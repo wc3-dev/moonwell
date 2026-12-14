@@ -68,7 +68,7 @@ namespace Moonwell
         /// <summary>When set, a unit the runtime removes keeps reading its type id, as the game's does for a unit removed and then killed in the same callback (game facts, 11-06): for a case where the game never shows a removal.</summary>
         public bool RemovedUnitsStay;
 
-        /// <summary>The spell-immune units: a hit of a magic damage type, or of attack type magic, fires no damage event and takes no life, though the game answers true (seen 10-31).</summary>
+        /// <summary>The spell-immune units, besides those that have Spell Immunity (Amim), which a unit of a type that carries it is from the start: a hit of a magic damage type, or of attack type magic, fires no damage event and takes no life, though the game answers true (seen 10-31).</summary>
         public HashSet<unit> SpellImmune = new HashSet<unit>();
 
         /// <summary>The events the runtime asked to hear, once each.</summary>
@@ -92,7 +92,7 @@ namespace Moonwell
         /// <summary>The ability calls, as "add 42", "hide 42" or "remove 42", with the ability id in decimal.</summary>
         public List<string> AbilityCalls = new List<string>();
 
-        /// <summary>The units UnitsInWorld returns.</summary>
+        /// <summary>The units a map's editor placed, which UnitsInWorld returns first; the units SpawnUnit made (Unit.Create) it lists too, without being added here.</summary>
         public List<unit> PlacedUnits = new List<unit>();
 
         /// <summary>The items ItemsInWorld returns.</summary>
@@ -376,11 +376,12 @@ namespace Moonwell
             return created;
         }
 
-        /// <summary>Makes an item with a type id, not placed in the world.</summary>
+        /// <summary>Makes an item with a type id, not placed in the world, with the charges its type declares (see SeedCharges).</summary>
         public item NewItem(int typeId)
         {
             var created = new item();
             itemTypes[created] = typeId;
+            SeedCharges(created, typeId);
             return created;
         }
 
@@ -519,6 +520,44 @@ namespace Moonwell
             if (Listening.Contains(GameEvent.Upgrade))
             {
                 Upgrading.FromGame(building, Upgrading.Finished);
+            }
+        }
+
+        /// <summary>A building starts researching an upgrade, as the game's research start event: the level is unchanged, and the building's research reactions run when something listens for them (seen 11-08).</summary>
+        public void StartResearch(unit building, int upgradeId)
+        {
+            if (Listening.Contains(GameEvent.Research))
+            {
+                Researching.FromGame(building, OwnerOf(building), upgradeId, Researching.Started);
+            }
+        }
+
+        /// <summary>A building's research is cancelled, as the game's research cancel event: the level is unchanged (seen 11-08).</summary>
+        public void CancelResearch(unit building, int upgradeId)
+        {
+            if (Listening.Contains(GameEvent.Research))
+            {
+                Researching.FromGame(building, OwnerOf(building), upgradeId, Researching.Cancelled);
+            }
+        }
+
+        /// <summary>
+        /// A building finishes researching an upgrade, as the game's research finish event: the building's owner has one level more
+        /// of it already (seen 11-08), the upgrade's OnResearched runs for that level, then the building's research reactions
+        /// and its components'. The level goes up whether or not something listens, as the game's does; it is not held to the
+        /// upgrade's top level, which the game's order keeps it to.
+        /// </summary>
+        public void FinishResearch(unit building, int upgradeId)
+        {
+            var owner = OwnerOf(building);
+            if (owner != null)
+            {
+                SetUpgradeLevel(SlotOf(owner), upgradeId, UpgradeLevel(owner, upgradeId) + 1);
+            }
+
+            if (Listening.Contains(GameEvent.Research))
+            {
+                Researching.FromGame(building, owner!, upgradeId, Researching.Finished);
             }
         }
 
@@ -852,8 +891,24 @@ namespace Moonwell
         /// <summary>The chat lines shown, as "viewer slot, sender slot, channel: line", in the order shown.</summary>
         public List<string> ShownChats = new List<string>();
 
-        /// <summary>This machine's clock, in seconds since 1970; 0 until a case sets it.</summary>
-        public int RealSeconds;
+        private int realSeconds;
+
+        /// <summary>Whether a simulation shared the date for a map that names RealTime: then a change of RealSeconds is the date that arrives.</summary>
+        internal bool SharesDate;
+
+        /// <summary>This machine's clock, in seconds since 1970; 0 until a case sets it. In a simulation of a map that names RealTime it is the shared date too: set again, RealTime.Now reads the new date from then on, and goes on with the game's time.</summary>
+        public int RealSeconds
+        {
+            get => realSeconds;
+            set
+            {
+                realSeconds = value;
+                if (SharesDate)
+                {
+                    RealClock.Arrived(value);
+                }
+            }
+        }
 
         /// <summary>This machine's zone's offset from UTC, in seconds.</summary>
         public int RealOffset;

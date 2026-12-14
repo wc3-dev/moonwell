@@ -10,6 +10,53 @@ namespace Moonwell
         /// <summary>The charges of each item, 1 until set.</summary>
         private readonly Dictionary<item, int> itemCharges = new Dictionary<item, int>();
 
+        /// <summary>The items that started with their type's charges: a use of one takes a charge off.</summary>
+        private readonly HashSet<item> chargedFromType = new HashSet<item>();
+
+        /// <summary>The items whose type is perishable (a hand-set type value "iper", else the object data's): the use that takes the last charge removes the item.</summary>
+        private readonly HashSet<item> perishables = new HashSet<item>();
+
+        /// <summary>
+        /// Gives a new item the charges its type declares, as the game's CreateItem does: a Potion of Healing 1, a Wand of Negation
+        /// 3, a Claws of Attack 0 (seen 10-21), and a map's class with <c>Default.Charges = 3</c> 3. A type set with SetTypeValue
+        /// ("iuse") gives that; else, while a Simulation plays on .NET, the object data's. A type with neither keeps the 1 an item
+        /// reads until set.
+        /// </summary>
+        private void SeedCharges(item made, int typeId)
+        {
+            int? charges = null;
+            if (TypeValue(typeId, "iuse") is int set)
+            {
+                charges = set;
+            }
+#if !MOONWELL_LUA
+            else if (playing)
+            {
+                charges = ObjectNumbers.ChargesOf(typeId);
+            }
+#endif
+            if (charges != null)
+            {
+                itemCharges[made] = charges.Value;
+                chargedFromType.Add(made);
+                bool? perishable = null;
+                if (TypeValue(typeId, "iper") is bool flag)
+                {
+                    perishable = flag;
+                }
+#if !MOONWELL_LUA
+                else if (playing)
+                {
+                    perishable = ObjectNumbers.PerishableOf(typeId);
+                }
+#endif
+                if (perishable == true)
+                {
+                    perishables.Add(made);
+                }
+            }
+        }
+
         /// <summary>Makes an item at the place; null for a type in Unmakeable, as the game's CreateItem gives for a type it cannot make.</summary>
         public item SpawnItem(int typeId, float x, float y)
         {

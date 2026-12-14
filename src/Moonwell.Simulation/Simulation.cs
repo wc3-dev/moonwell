@@ -30,6 +30,9 @@ namespace Moonwell
 
         /// <summary>The first cast through a dummy that found no dummy type or no order registered and was not yet thrown; null for none.</summary>
         private string? unregisteredCast;
+
+        /// <summary>The class the map's last build wrote into its assembly (SimulatedStart); null for none or for a game started with no map.</summary>
+        private Type? builtStart;
 #endif
 
         /// <summary>The fake world the game runs on. Its own Advance moves time without the play: units neither walk nor fight, and the steps Run counts fall behind, so it is not to be mixed with Run.</summary>
@@ -63,10 +66,12 @@ namespace Moonwell
         /// built yet has none, and they read their base fields. A hero's attributes add no damage or armor. Components given
         /// start in place of the map's own starting components, in list order, each hearing OnGameStart, for a test of a part of
         /// the map its start leaves out; the map's slots, classes and player components stay. An empty list starts none.
+        /// On .NET, a map whose assembly names RealTime has the date shared before its start, as a built map's start does, so that RealTime.Now reads
+        /// realSeconds (seconds since 1970; 0 reads 1970-01-01) from the first OnGameStart on, with no report; sim.World.RealSeconds set later gives the date from then on.
         /// </summary>
-        public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null)
+        public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null, int realSeconds = 0)
         {
-            return Start(() => map, seed, components);
+            return Start(() => map, seed, components, realSeconds);
         }
 
         /// <summary>
@@ -76,7 +81,7 @@ namespace Moonwell
         /// class its constructor makes or first touches, throws here as it does there; a map made before the call
         /// (<c>Start(new Settings())</c>) is made before the fresh game, when an earlier start's classes may still be registered, and passes.
         /// </summary>
-        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null)
+        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null, int realSeconds = 0)
             where TMap : Map, new()
         {
             return Start(
@@ -89,23 +94,28 @@ namespace Moonwell
                     return new TMap();
                 },
                 seed,
-                components);
+                components,
+                realSeconds);
         }
 
         /// <summary>Starts a game, makes the map on it with the function, and registers the map's classes and starts it.</summary>
-        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components)
+        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components, int realSeconds)
         {
             var simulation = Begin(seed);
             var map = make();
 #if !MOONWELL_LUA
             ObjectNumbers.UseHeroBonus(map);
+            simulation.builtStart = map.GetType().Assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
 #endif
             Seat(simulation.World, map.StartSlots);
+            simulation.World.RealSeconds = realSeconds;
             simulation.InstallFrames();
             Runtime.InstallSaveFolder(FolderOf(map));
 #if MOONWELL_LUA
             Runtime.Begin(() => Runtime.Install(map, () => { }, components));
 #else
+            // What the built map's register step does with SaveData.Register; here before the step, which reports a throw and goes on, so that a member's type the build refuses stops the start.
+            SaveCodecs.Register(map);
             Runtime.Begin(() => Runtime.Install(map, () =>
             {
                 Registry.Register(map);
@@ -258,7 +268,7 @@ namespace Moonwell
                 var registered = error.Message.StartsWith("no dummy type is registered", StringComparison.Ordinal) || error.Message.StartsWith("no order is known for", StringComparison.Ordinal);
                 if (registered)
                 {
-                    unregisteredCast = label + " cast nothing: " + error.Message + ". A simulation does not run the generated ObjectRegistry, which registers the casting dummy's type and each spell's order in a built map: before the cast, call ObjectTypes.DummyType(typeId) and ObjectTypes.CastOrder(abilityId, order, selfOnly) with the values written in the map's Generated/ObjectRegistry.g.cs, and give the spell an effect with sim.World.Dummies.Spell(...).";
+                    unregisteredCast = label + " cast nothing: " + error.Message + ". A simulation registers the casting dummy's type and each spell's order from the map's last moonwell build, which writes them into the map's assembly (build/generated/SimulatedStart.g.cs): this map's assembly has none, so build the map with moonwell build, then compile the tests again. The spell still needs an effect, given with sim.World.Dummies.Spell(...).";
                 }
             }
 

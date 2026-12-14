@@ -529,6 +529,12 @@ namespace Moonwell.Testing
             world.SetSlot(0, SlotState.Playing, Controller.User);
             world.SetSlot(1, SlotState.Playing, Controller.User);
             SaveGame.Key = "the case key";
+            RegisterCodecs();
+        }
+
+        /// <summary>Registers the cases' save classes by hand, with the code the build's generated file has for each kind of member; the key is the caller's.</summary>
+        public static void RegisterCodecs()
+        {
             SaveGame.Register<CaseSave>("", () => new CaseSave(), (save, writer) =>
             {
                 writer.Int(1, save.Gold);
@@ -689,7 +695,8 @@ namespace Moonwell.Testing
             }
         }
 
-        private static CaseSave Filled()
+        /// <summary>A save with a value in every field, the awkward ones too.</summary>
+        public static CaseSave Filled()
         {
             return new CaseSave
             {
@@ -716,7 +723,8 @@ namespace Moonwell.Testing
             };
         }
 
-        private static void ExpectSame(CaseSave want, CaseSave? got)
+        /// <summary>Fails unless the save read back holds every value of the one wanted.</summary>
+        public static void ExpectSame(CaseSave want, CaseSave? got)
         {
             Expect.True(got != null, "read back");
             Expect.Equal(want.Gold, got!.Gold, "Gold");
@@ -784,6 +792,16 @@ namespace Moonwell.Testing
             }
 
             return text.ToString();
+        }
+    }
+
+    /// <summary>A map in this assembly, beside the save classes, whose key is the cases' key: a simulation of it registers them.</summary>
+    public sealed class SaveMap : Map
+    {
+        /// <summary>Gives the map the cases' SaveKey.</summary>
+        public SaveMap()
+        {
+            SaveKey = "the case key";
         }
     }
 

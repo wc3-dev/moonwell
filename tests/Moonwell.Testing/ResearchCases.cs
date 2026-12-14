@@ -123,6 +123,34 @@ namespace Moonwell.Testing
             Expect.Equal("started R000,cancelled,level 1 slot 0,finished True,component", string.Join(",", TestLog.Lines), "the reactions");
         }
 
+        /// <summary>The fake's research controls: a start and a cancel leave the level, a finish takes the owner one level up and runs the upgrade's OnResearched for it once, then the building's and its components' reactions, for each of three researches in a row.</summary>
+        public static void FakeControls(FakeWorld world)
+        {
+            TestLog.Lines.Clear();
+            ObjectTypes.Upgrade(Swords, () => new SharpSwords());
+            ObjectTypes.Unit(Smithy, () => new Forge());
+            var forge = Unit.Of(world.NewUnit(Smithy, slot: 0))!;
+            forge.Add(new Ledger());
+            var owner = Player.Get(0).Handle;
+            world.StartResearch(forge.Handle, Swords);
+            world.CancelResearch(forge.Handle, Swords);
+            Expect.Equal(0, world.UpgradeLevel(owner, Swords), "a start and a cancel leave the level");
+            Expect.Equal("started R000,cancelled", string.Join(",", TestLog.Lines), "the start and the cancel");
+            TestLog.Lines.Clear();
+            for (var level = 1; level <= 3; level++)
+            {
+                world.StartResearch(forge.Handle, Swords);
+                world.FinishResearch(forge.Handle, Swords);
+                Expect.Equal(level, world.UpgradeLevel(owner, Swords), "the level a finish gives");
+            }
+
+            Expect.Equal(
+                "started R000,level 1 slot 0,finished True,component,started R000,level 2 slot 0,finished True,component,started R000,level 3 slot 0,finished True,component",
+                string.Join(",", TestLog.Lines),
+                "each level once, the upgrade first");
+            Expect.Equal(3, Player.Get(0).LevelOf<SharpSwords>(), "the player reads the level");
+        }
+
         /// <summary>A research of an upgrade with no class gives the building a plain Upgrade of its id, the same object each time.</summary>
         public static void PlainUpgrade(FakeWorld world)
         {

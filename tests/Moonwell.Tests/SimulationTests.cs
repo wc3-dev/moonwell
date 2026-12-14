@@ -1,3 +1,4 @@
+using Moonwell.Hosting;
 using Moonwell.Objects;
 using Moonwell.Testing;
 
@@ -545,6 +546,29 @@ namespace Moonwell.Tests
             Assert.Throws<ExpectationFailed>(() => sim.World.Chat(Player.Get(7), "hi"));
         }
 
+        /// <summary>A map whose code reads IsUnderConstruction, which the build answers with a listen for constructions from the start.</summary>
+        private sealed class ConstructionMap : Map
+        {
+            public bool Building(Unit unit)
+            {
+                return unit.IsUnderConstruction;
+            }
+        }
+
+        /// <summary>A simulated map that reads IsUnderConstruction listens for constructions from its start, as its build has it do, so its first building reads true while it is built.</summary>
+        [Fact]
+        public void AMapThatReadsConstructionListensForItFromItsStart()
+        {
+            var sim = Simulation.Start(new ConstructionMap());
+            Expect.True(sim.World.Listening.Contains(GameEvent.Construction), "listening before any read");
+
+            var first = sim.World.NewUnit(ObjectTypes.FourCC("hhou"));
+            sim.World.StartConstruction(first);
+            Expect.True(new ConstructionMap().Building(Unit.Of(first)!), "the first building is being built");
+            sim.World.FinishConstruction(first);
+            Expect.True(!new ConstructionMap().Building(Unit.Of(first)!), "built");
+        }
+
         /// <summary>A Moonwell.Physics call with no simulation behind it has no world: it throws an InvalidOperationException naming the package, not a BadImageFormatException from a native.</summary>
         [Fact]
         public void PhysicsCallWithNoSimulationNamesThePackage()
@@ -555,6 +579,47 @@ namespace Moonwell.Tests
             var error = Assert.Throws<InvalidOperationException>(() => caster.Fire(new Dart(), 800.0f, 0.0f, Game.Instance));
             Assert.Contains("Moonwell.Physics", error.Message);
             Assert.Contains("Simulation", error.Message);
+        }
+
+        /// <summary>A unit of a type whose object data carries Spell Immunity (a Dryad) starts spell immune, so a magic hit of 150 does nothing to it and does to a footman; the ability added to a footman makes it immune and taken away makes it not, and a hand-added SpellImmune entry still holds. Without it the Dryad read not immune and lost 150.</summary>
+        [Fact]
+        public void ATypeWithSpellImmunityStartsImmune()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var dryad = Unit.Create<NightElf.Units.Dryad>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.Two, 100.0f, 0.0f, Game.Instance);
+            Expect.True(dryad.IsSpellImmune, "the dryad is immune from the start");
+            Expect.True(!footman.IsSpellImmune, "the footman is not");
+            var life = dryad.Life;
+            footman.Damage(dryad, 150.0f);
+            Expect.Near(life, dryad.Life, "the magic hit did nothing to the dryad");
+            dryad.Damage(footman, 150.0f);
+            Expect.True(footman.Life < 420.0f, "and hurt the footman");
+
+            var spellImmunity = ObjectTypes.FourCC("Amim");
+            footman.AddAbility(spellImmunity);
+            Expect.True(footman.IsSpellImmune, "the ability added makes the footman immune");
+            footman.RemoveAbility(spellImmunity);
+            Expect.True(!footman.IsSpellImmune, "and taken away it does not");
+            dryad.RemoveAbility(spellImmunity);
+            Expect.True(!dryad.IsSpellImmune, "a dryad that lost it is not immune either");
+            sim.World.SpellImmune.Add(footman.Handle);
+            Expect.True(footman.IsSpellImmune, "a hand-added entry still makes a unit immune");
+        }
+
+        /// <summary>A unit of a flying type (a Gryphon Rider) starts flying at its data's fly height of 240, so it is not on the ground; a footman is, and MakeFlying still makes one fly. Without it the Gryphon Rider read IsFlying false and IsGround true.</summary>
+        [Fact]
+        public void AFlyingTypeStartsFlying()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var gryphon = Unit.Create<Human.Units.GryphonRider>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 100.0f, 0.0f, Game.Instance);
+            Expect.True(gryphon.IsFlying, "the gryphon flies");
+            Expect.True(!gryphon.IsGround, "and is not on the ground");
+            Expect.Near(240.0f, gryphon.FlyHeight, "at its data's fly height");
+            Expect.True(!footman.IsFlying && footman.IsGround, "a footman walks");
+            sim.World.MakeFlying(footman.Handle, 100.0f);
+            Expect.True(footman.IsFlying && !footman.IsGround, "MakeFlying still makes one fly");
         }
     }
 }

@@ -35,14 +35,19 @@ namespace Moonwell
             ["Moonwell.Objects.StandardUpgrade"] = "upgrade",
         };
 
-        /// <summary>Runs the map's register step: the listens, then every used class's id, then the makers, the pooled types and the buffs' displays.</summary>
+        /// <summary>Runs the map's register step: the constants of the map's last build, the listens, then every used class's id, then the makers, the pooled types and the buffs' displays, and last the build's registrations of ids and strings.</summary>
         internal static void Register(Map map)
         {
             var assembly = map.GetType().Assembly;
+
+            // What the map's last build worked out: its constants first, as the built map's start applies them before anything registers.
+            var built = assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
+            RunBuilt(built, Moonwell.Build.SimulatedStartNames.Constants);
             var objectTypes = new List<string>();
             var members = new HashSet<string>(StringComparer.Ordinal);
             ReadReferences(assembly, objectTypes, members);
             Listen(members);
+            ShareDate(members);
 
             var used = Used(assembly, objectTypes);
             var replaced = new HashSet<Type>();
@@ -95,6 +100,25 @@ namespace Moonwell
             }
 
             RegisterChannelOrders(registered, ids);
+
+            // The built registrations that name only ids and strings, in the same register step, so that a maker's constructor, which runs after it, reads them; after the orders worked out above, which they replace where they differ.
+            RunBuilt(built, Moonwell.Build.SimulatedStartNames.Register);
+        }
+
+        /// <summary>Runs a public static method with no parameters of the class the build wrote into the map's assembly (<see cref="Moonwell.Build.SimulatedStartNames"/>); nothing for a map not built since 0.49.0, which has no such class.</summary>
+        /// <param name="built">The class; null for none.</param>
+        /// <param name="method">The method's name.</param>
+        internal static void RunBuilt(Type? built, string method)
+        {
+            built?.GetMethod(method, Type.EmptyTypes)?.Invoke(null, BindingFlags.DoNotWrapExceptions, null, null, null);
+        }
+
+        /// <summary>Calls a public static method with no parameters of the class the build wrote into the map's assembly and gives the string it returns; null for no class, no such method or no string.</summary>
+        /// <param name="built">The class; null for none.</param>
+        /// <param name="method">The method's name.</param>
+        internal static string? ReadBuilt(Type? built, string method)
+        {
+            return built?.GetMethod(method, Type.EmptyTypes)?.Invoke(null, BindingFlags.DoNotWrapExceptions, null, null, null) as string;
         }
 
         /// <summary>
@@ -215,28 +239,65 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The listens a built map's Main makes when its code reads what only they fill: last orders, selections, transports and summons.</summary>
+        /// <summary>
+        /// The listens a built map's Main makes when its code reads what only they fill: one for each row of the build's table
+        /// (<see cref="Moonwell.Build.ListenRules"/>) that the map reads a member of. A row whose method is not handled here
+        /// throws, so a new row fails the simulation's tests until it is.
+        /// </summary>
         private static void Listen(HashSet<string> members)
         {
-            if (members.Contains("Unit.get_LastOrder") || members.Contains("Unit.Reissue"))
+            foreach (var rule in Moonwell.Build.ListenRules.Rows)
             {
-                Runtime.ListenForOrders();
+                var read = false;
+                foreach (var name in rule.Members)
+                {
+                    read |= members.Contains(rule.Type + "." + name);
+                }
+
+                if (!read)
+                {
+                    continue;
+                }
+
+                switch (rule.Method)
+                {
+                    case "ListenForOrders":
+                        Runtime.ListenForOrders();
+                        break;
+                    case "ListenForSelection":
+                        Runtime.ListenForSelection();
+                        break;
+                    case "ListenForTransports":
+                        Runtime.ListenForTransports();
+                        break;
+                    case "ListenForConstruction":
+                        Runtime.ListenForConstruction();
+                        break;
+                    case "ListenForSummons":
+                        Runtime.ListenForSummons();
+                        break;
+                    default:
+                        throw new InvalidOperationException("The listen rule for " + rule.Type + "." + string.Join("/", rule.Members) + " calls Runtime." + rule.Method + ", which the simulation's Registry.Listen does not know: add a case for it.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// The shared start date, when the map's code names RealTime, as the build's loading step has the map's Main share it
+        /// (Runtime.ShareStartDate): the date arrives here, in the register step, before the game's start, which so does not wait.
+        /// It is the fake's RealSeconds (the start's realSeconds), and a later change of RealSeconds moves it.
+        /// </summary>
+        private static void ShareDate(HashSet<string> members)
+        {
+            if (!members.Contains("RealTime") || FakeWorld.Latest == null)
+            {
+                return;
             }
 
-            if (members.Contains("Player.get_Selection"))
-            {
-                Runtime.ListenForSelection();
-            }
-
-            if (members.Contains("Unit.get_Transport") || members.Contains("Unit.get_Cargo"))
-            {
-                Runtime.ListenForTransports();
-            }
-
-            if (members.Contains("Unit.get_Summoner") || members.Contains("Unit.get_Summons"))
-            {
-                Runtime.ListenForSummons();
-            }
+            var world = FakeWorld.Latest;
+            Runtime.ShareStartDate();
+            world.SharesDate = true;
+            RealClock.Arrived(world.ClockSeconds());
         }
 
         /// <summary>The map's declared classes and the classes of Moonwell.Objects it names, with their bases up to the kind base, in name order.</summary>
@@ -293,6 +354,13 @@ namespace Moonwell
             var reader = pe.GetMetadataReader();
             foreach (var handle in reader.TypeReferences)
             {
+                // A type of Moonwell the code names, as the build's ReferencesType reads it: by its name alone, which no "Type.member" entry can equal.
+                var reference = reader.GetTypeReference(handle);
+                if (reader.GetString(reference.Namespace) == "Moonwell")
+                {
+                    members.Add(reader.GetString(reference.Name));
+                }
+
                 var name = NameIn(reader, handle);
                 if (name != null)
                 {

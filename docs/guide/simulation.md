@@ -90,6 +90,37 @@ public class GuardTests
   `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
   `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
   and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
+- A start gets what the map's last `moonwell build` worked out, from `build/generated/SimulatedStart.g.cs`, which the
+  test project compiles with the map: the casting dummy's type and each spell's order, requirements and targets
+  (`ObjectTypes.DummyType`, `CastOrder`, `Requires`, `StandardTargets`, `TargetsAllowed`), the Channel abilities and
+  the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table and the
+  day's hours of the map's gameplay constants, so `CastOn` and `CastAt` reach their effect once the test gives the
+  spell one with `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
+  a hero levels past 10 when the map's constants allow it, and dawn and dusk are the map's. The file is written after
+  the build's compile, so a simulation is one build behind: build the map with `moonwell build`, then compile the
+  tests again, whenever the object data, the spells or the constants change. A map never built, or built before
+  0.49.0, has none of it; in a development build a cast with no dummy type registered stops the next `sim.Run` with a
+  message that says to build and compile again, and a release build returns false from the cast as before. It still
+  gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
+  the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
+- A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
+  the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
+  as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
+  makes for the same values, for the same player start name: a person's slot is `Player 1` in a simulation and `Local
+  Player` in a single-player game, so player one's code from a simulation is not the one a single-player game makes
+  for player one, while player two (`Player 2` in both) makes the same code and loads the other's (seen 12-14). A
+  saved member of a type the build refuses stops `Simulation.Start` with the build's message. A test that registers a
+  class by hand with `SaveGame.Register` after the start replaces the one made here, and needs none. The classes are
+  found from the assembly of the map's class, as the build finds them, so a save class that lives only in the test
+  project is not found.
+- A map whose assembly names `RealTime` has the date shared before its start (since 0.49.0), as the built map's start
+  has it, so `RealTime.Now` reads in the first `OnGameStart` and the start does not wait. The date is `0` (1970-01-01)
+  unless the test gives one: `Simulation.Start(map, realSeconds: 1793664000)`, seconds since 1970, which is there from
+  the first `OnGameStart` on, with no report. `sim.World.RealSeconds = ...` after the start sets the date from then
+  on; it goes on with the game's time (`sim.Run(10)` adds ten seconds). The map's own assembly is read, not its
+  libraries': a map that names `RealTime` only in a library of its own reads 1970 with the report, as before. A map
+  that names none shares nothing, and `RealTime.Now` still reports and reads 1970. `RealTime.LocalNow` reads
+  `RealSeconds` plus `sim.World.RealOffset` inside `Local.For`, as before.
 - A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
   spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
   `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
@@ -103,6 +134,13 @@ public class GuardTests
   or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
   item. `AddAbility` on a unit that carries an item giving the same ability answers false and keeps no copy, so the unit
   has the ability only while it holds the item, as the game's `UnitAddAbility` does.
+- An item made in a simulation (`Item.Create<T>`, a purchase, a placed item) starts with the charges its type
+  declares, as the game's `CreateItem` does: `Default.Charges = 3` of a class reads 3, a Wand of Negation 3, a Potion
+  of Healing 1 and Claws of Attack 0; a type with no object data reads 1 until set. A use with no place and no target
+  takes one charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target
+  takes none, where the game takes one when the cast happens (0.12 s after the order when near, 0.96 s after a walk of
+  900, seen 12-14). A perishable item whose last charge a use takes is removed inside the same call, its type reading
+  0 at once, as the game does (seen 12-14); whether its drop event comes is not seen.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -125,8 +163,18 @@ public class GuardTests
   over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
   `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
   `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
-  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)` (the simulation does not read the map's object files, so
-  `Paths.CollisionOf` and `FindPathFor` know only the types given). Units stand in the way as the package sees them in
+  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game started with a map whose last `moonwell build`
+  wrote the pathing tables (its code asks a unit type's size or where a building fits) has those types already, since
+  0.49.0: `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
+  `CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test
+  gives by `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a
+  build (an empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three
+  building calls throw for a type with no row. Give a building with `ground.Building("hhou", 4, 4)`: its id, its cells
+  across and up (cells of 32: a Farm is 4 by 4, a Town Hall 16 by 16), then the ground none of its cells may have
+  (`avoid`, by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
+  `BuildingGround.Blighted` for an Undead building) and its `kind` (`BuildingKind.TakesGold` for a hall, refused
+  within 768 of a gold mine; `GoldMine`). A footprint of only some cells of its rectangle cannot be given by hand.
+  Units stand in the way as the package sees them in
   the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
   square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
   buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are
@@ -180,7 +228,17 @@ public class GuardTests
 - `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
-  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own.
+  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own. An order to a
+  played unit does not reach them unless `sim.World.PlaySpellEvents` is set (see the cast's bullet below).
+- `sim.World.StartResearch(building, upgradeId)`, `CancelResearch` and `FinishResearch` run a building's research as
+  the game's events do, as `StartTraining`, `CancelTraining` and `FinishTraining` run its training
+  (`StartConstruction` and `StartUpgrade` are the same for them): `Unit.OnResearchStarted`, `OnResearchCancelled` and
+  `OnResearchFinished`, those of its components, and the game's. `FinishResearch` first takes the building's owner one
+  level up (the game's finish event reads the new level, seen 11-08), then runs `Upgrade.OnResearched` for that level
+  once, then the building's reactions. `sim.World.Research(player, upgradeId, level)` sets a level with no event, as
+  `SetPlayerTechResearched` does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's
+  reaction. The three take no cost and give no refusal: they tell only the events, and a finish is not held to the
+  upgrade's top level.
 - With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
   or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
   unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
@@ -205,6 +263,15 @@ public class GuardTests
   one. A dead, hidden or Locust unit is not selected. Only the machine of `sim.World.LocalSlot` (slot 0) selects, as in
   the game's local blocks, so another player's `Select` raises nothing; `sim.World.PlayerSelects(unit.Handle, slot)`
   raises one for any player at once.
+- A hero made in a simulation has 1 skill point, as a new Paladin has in the game (seen 10-21), and each level it
+  gains by `SetLevel` or experience gives one more, before the level event, which reads the final points. A Paladin
+  read 5 points at level 5 and 10 at level 10 with none spent (seen 11-02 and in the talents probe), so
+  `hero.SetLevel(12)` then `hero.Learn<Spell>()` learns, as it does in the game. Experience gives them the same way (a
+  hero at level 5 by `AddExperience` alone read 5, seen 12-14). Taking levels away takes one point per level lost, not
+  below 0: 5 became 3 for 2 levels with all points unspent (seen 12-14); with points spent it is not seen. Past level
+  10 the rule is not known: the game gave a level-12 Paladin 10 points where the simulation gives 12 (seen 12-14), and
+  it may cap at level 10 or at what the hero can still learn. Points set by a test (`SetSkillPoints`, or assigning
+  `hero.SkillPoints`) are what they are then, and the levels it raises afterwards add to them.
 - `Alive(player)` counts the player's units alive and not removed, Moonwell's dummies left out. `OrdersOf(unit)` counts
   the orders the unit was given, repeats included, and `StoodOf(unit)` the seconds it stood at their holds. `Time` is
   the game's seconds so far.
@@ -232,6 +299,25 @@ public class GuardTests
   `AttacksGround` hold when an enabled attack's targets allow air or ground (a Gryphon Rider is air only). A test gives
   them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
   unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
+- A unit whose type has Spell Immunity (`Amim`, `NightElf.Abilities.SpellImmunity`: a Dryad, or a map's class that
+  lists it) starts spell immune (since 0.49.0): `IsSpellImmune` reads true and a magic hit does nothing to it, as the
+  game's did (seen 0.46.0). The simulation reads the ability each time it is asked, so `AddAbility` makes a unit
+  immune and `RemoveAbility` ends it, as the game does for an ability added or taken away in play (a 50 magic hit did
+  0 after the add and 50 after the remove, seen 12-14). A unit in `sim.World.SpellImmune` stays immune whatever
+  abilities it has.
+- `World.UnitsInWorld()`, which `GrowingWorld` and the debug tools ask, lists every unit in the world (since 0.49.0):
+  those in `PlacedUnits` first, then each one `Unit.Create` or `SpawnUnit` made, in the order made, dead, hidden and
+  Locust ones too, and none that was removed, as the game's enumeration over every player slot does (seen 10-17 for
+  hidden and Locust units and corpses). A unit loaded in a transport is listed too, as the simulation lists it (seen
+  12-14). A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
+  needed.
+- A unit whose type flies (movement type Fly, a Gryphon Rider) starts flying at its object data's fly height (since
+  0.49.0): `IsFlying` reads true, `IsGround` false, `FlyHeight` and `DefaultFlyHeight` the data's 240, and it takes
+  the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,
+  height)` still makes any other unit fly. A hover type (a Death Revenant, a Banshee) walks as a foot unit does, and
+  the game's `IsUnitType` agrees: ground true, flying false (seen 12-14). An amphibious type (an Ancient Hydra, a
+  Dragon Turtle) is read as ground in a simulation, where the game reads it neither ground nor flying: that difference
+  remains.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
@@ -266,8 +352,26 @@ public class GuardTests
   unit's own (`LiveCooldown`, `LiveManaCost`), from the object data unless code changed them. While the cooldown runs, or
   with less mana than the cost, the order is refused as the game refuses it: false, no order event, and the unit's
   attack goes on. A spell's order of an ability the unit lacks is taken as a name the fake does not know.
-- A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time; it
-  fires no spell events, deals no damage and gives no buff.
+- An ability's `LiveRange` reads the cast range its object data declares at the ability's level (`Default.Range` of a
+  class, a stock ability's), on .NET, as `LiveCooldown` and `LiveManaCost` do, unless code or `SetAbilityData` gave
+  another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
+  The area (`AbilityAreas`), the cast time and follow through time and the durations are not read from the object
+  data: they read what a test set, else 0.
+- A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time;
+  it fires no spell events, deals no damage and gives no buff. So `unit.Order<SomeSpell>(...)` then `sim.Run()` starts
+  the cooldown and spends the mana, but a `SpellTemplate`'s `OnCast`, an ability class's `OnCasting`, `OnCast` and
+  `OnFinished`, and the map's spell reactions do not run: an order does not reach `StartCasting` and `TakeEffect`. The
+  game gives the channel event inside the order's call, the effect event the caster's cast point later (0.30 s for an
+  Archmage, 0.40 for a Mountain King) and the finish and end-cast events together a backswing after that, or the
+  spell's casting time in its place (seen 11-19); the play carries none of these numbers, so the events are not played
+  by default, and a spell with an effect given with `sim.World.Dummies.Spell(...)` has its effect and events inside
+  the order's call instead. Set `sim.World.PlaySpellEvents = true` to have a played unit's cast fire them when it goes
+  off: the channel event first (a `cast.Refuse` in `OnCasting` stops the cast with nothing spent), then the mana spent
+  and the cooldown started, then the effect, the finish and the end-cast event, with the order's target and place (a
+  unit target's own place, a point order's point, 0 and 0 for a spell with no target). They all come in the step the
+  cast goes off, where the game's effect comes a cast point after the order and its finish a backswing later; a
+  channel's finish comes there too and not at the end of the channel. Call `StartCasting` and `TakeEffect` yourself
+  when a test depends on that timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the

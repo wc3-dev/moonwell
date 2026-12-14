@@ -23,6 +23,9 @@ namespace Moonwell
         /// <summary>The standard ability classes of Moonwell.Objects by id, read once.</summary>
         private static Dictionary<int, Type>? abilityStandards;
 
+        /// <summary>The standard item classes of Moonwell.Objects by id, read once.</summary>
+        private static Dictionary<int, Type>? itemStandards;
+
         /// <summary>
         /// Gives Moonwell.Objects the hero bonus the map's build wrote into its assembly (HeroBonus.g.cs), so a hero's MaxLife,
         /// MaxMana and Mana read their totals as in the build; with no map, or a map built before the file, it has none and they
@@ -119,6 +122,8 @@ namespace Moonwell
                     Convert.ToInt32(Value(declared, "LumberBountyAwardedBase") ?? 0), Convert.ToInt32(Value(declared, "LumberBountyAwardedNumberOfDice") ?? 0), Convert.ToInt32(Value(declared, "LumberBountyAwardedSidesPerDie") ?? 0),
                 },
                 TargetedAs = TargetsOf(Value(declared, "TargetedAs")),
+                Flies = Value(declared, "Type") is { } move && move.GetType().IsEnum && move.ToString() == "Fly",
+                FlyHeight = Convert.ToSingle(Value(declared, "FlyHeight") ?? 0.0f),
                 AttacksEnabled = Convert.ToInt32(Value(declared, "AttacksEnabled") ?? 0),
                 AttackTargets = new[] { TargetsOf(Value(declared, "Attack1TargetsAllowed")), TargetsOf(Value(declared, "Attack2TargetsAllowed")) },
                 MagicAttacks = new[] { IsMagic(Value(declared, "AttackType")), IsMagic(Value(declared, "Attack2Type")) },
@@ -301,7 +306,52 @@ namespace Moonwell
             return ids.ToArray();
         }
 
-        /// <summary>An ability type's order string, and its cooldown and mana cost at each level, read from its object data as a unit type's numbers are; null when it has none.</summary>
+        /// <summary>The charges an item of the type starts with, read from its object data as a unit type's numbers are (the default object of the map's class registered for the type, else a new object of the Moonwell.Objects standard class of its id); null when it has none.</summary>
+        internal static int? ChargesOf(int typeId)
+        {
+            var declared = DeclaredItem(typeId);
+            var charges = declared == null ? null : Value(declared, "Charges");
+            return charges == null ? null : Convert.ToInt32(charges);
+        }
+
+        /// <summary>Whether an item of the type is perishable (a use that takes its last charge removes it), read as ChargesOf reads; null when the type has no object data.</summary>
+        internal static bool? PerishableOf(int typeId)
+        {
+            var declared = DeclaredItem(typeId);
+            var perishable = declared == null ? null : Value(declared, "Perishable");
+            return perishable == null ? null : Convert.ToBoolean(perishable);
+        }
+
+        /// <summary>An item type's declared object: the default object of the map's class registered for the type, else a new object of the Moonwell.Objects standard class of its id; null with neither.</summary>
+        private static object? DeclaredItem(int typeId)
+        {
+            var standardItem = Type.GetType("Moonwell.Objects.StandardItem, Moonwell.Objects");
+            if (standardItem == null)
+            {
+                return null;
+            }
+
+            object? declared = null;
+            if (ObjectTypes.ItemMaker(typeId) != null)
+            {
+                declared = ObjectTypes.DefaultOf((Item)null!, typeId);
+            }
+
+            if (declared == null || !IsFieldsOf(declared, standardItem))
+            {
+                itemStandards ??= StandardsOf(standardItem, standardItem);
+                if (!itemStandards.TryGetValue(typeId, out var standard))
+                {
+                    return null;
+                }
+
+                declared = Activator.CreateInstance(standard, true)!;
+            }
+
+            return declared;
+        }
+
+        /// <summary>An ability type's order string, and its cooldown, mana cost and cast range at each level, read from its object data as a unit type's numbers are; null when it has none.</summary>
         internal static SpellNumbers? SpellOf(int abilityId)
         {
             var declared = AbilityObject(abilityId);
@@ -313,12 +363,14 @@ namespace Moonwell
             var levels = Math.Max(1, Convert.ToInt32(Value(declared, "LevelCount")));
             var cooldown = Value(declared, "Cooldown");
             var manaCost = Value(declared, "ManaCost");
+            var range = Value(declared, "Range");
             var targets = Value(declared, "TargetsAllowed");
-            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Targets = new int[targets == null ? 0 : levels] };
+            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], Targets = new int[targets == null ? 0 : levels] };
             for (var level = 1; level <= levels; level++)
             {
                 numbers.Cooldowns[level - 1] = Convert.ToSingle(At(cooldown, level));
                 numbers.ManaCosts[level - 1] = Convert.ToInt32(At(manaCost, level));
+                numbers.Ranges[level - 1] = Convert.ToSingle(At(range, level));
                 if (targets != null)
                 {
                     numbers.Targets[level - 1] = TargetsOf(At(targets, level));
@@ -443,7 +495,7 @@ namespace Moonwell
         }
     }
 
-    /// <summary>An ability type's numbers from its object data, on .NET only: its order string, and its cooldown and mana cost at each level.</summary>
+    /// <summary>An ability type's numbers from its object data, on .NET only: its order string, and its cooldown, mana cost and cast range at each level.</summary>
     internal sealed class SpellNumbers
     {
         /// <summary>The order string it is cast with.</summary>
@@ -454,6 +506,9 @@ namespace Moonwell
 
         /// <summary>The mana cost at each level, from level 1.</summary>
         internal int[] ManaCosts = Array.Empty<int>();
+
+        /// <summary>The cast range at each level, from level 1.</summary>
+        internal float[] Ranges = Array.Empty<float>();
 
         /// <summary>What it may target at each level, from level 1, in the game's target flags; none when its object data has no Targets Allowed.</summary>
         internal int[] Targets = Array.Empty<int>();

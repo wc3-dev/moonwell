@@ -33,10 +33,6 @@ namespace Moonwell.Build
     /// </summary>
     public static class SaveClasses
     {
-        private const string SaveGameName = "Moonwell.SaveGame";
-
-        private const string SavedName = "Moonwell.SavedAttribute";
-
         /// <summary>The save classes, then the part classes, each by name.</summary>
         /// <exception cref="BuildException">A saved member's type cannot be saved, which the analyzer's rule rejects first, or a library's class is not public.</exception>
         public static IReadOnlyList<SaveClass> Read(string assemblyPath)
@@ -60,9 +56,9 @@ namespace Moonwell.Build
             var assemblies = CompiledFiles.MapAssemblies(assemblyPath).Skip(1)
                 .Select(path => context.LoadFromAssemblyName(new AssemblyName(Path.GetFileNameWithoutExtension(path))))
                 .Prepend(main).ToList();
-            var saves = assemblies.SelectMany(assembly => assembly.GetTypes()).Where(type => !type.IsAbstract && IsSave(type)).OrderBy(type => type.FullName, StringComparer.Ordinal).ToList();
+            var saves = assemblies.SelectMany(assembly => assembly.GetTypes()).Where(type => !type.IsAbstract && SaveShape.IsSave(type)).OrderBy(type => type.FullName, StringComparer.Ordinal).ToList();
             var parts = new SortedDictionary<string, Type>(StringComparer.Ordinal);
-            var classes = saves.Select(type => Of(type, false, IdOf(type), parts, assemblies)).ToList();
+            var classes = saves.Select(type => Of(type, false, SaveShape.IdOf(type), parts, assemblies)).ToList();
 
             var done = new HashSet<string>(StringComparer.Ordinal);
             while (parts.Keys.FirstOrDefault(name => !done.Contains(name)) is { } next)
@@ -83,113 +79,18 @@ namespace Moonwell.Build
 
         private static SaveClass Of(Type type, bool isPart, string id, SortedDictionary<string, Type> parts, IReadOnlyList<Assembly> map)
         {
-            var members = new List<SavedMember>();
-            const BindingFlags Public = BindingFlags.Public | BindingFlags.Instance;
-            foreach (var member in type.GetFields(Public).Cast<MemberInfo>().Concat(type.GetProperties(Public)))
+            List<ShapeMember> shaped;
+            try
             {
-                var saved = SavedOf(member);
-                if (saved == null)
-                {
-                    continue;
-                }
-
-                var valueType = member is FieldInfo field ? field.FieldType : ((PropertyInfo)member).PropertyType;
-                members.Add(new SavedMember(member.Name, (int)saved.ConstructorArguments[0].Value!, TypeOf(valueType, MapClasses.Describe(type) + "." + member.Name, parts, map)));
+                shaped = SaveShape.MembersOf(type, parts, map);
+            }
+            catch (SaveShapeException error)
+            {
+                throw new BuildException(error.Message);
             }
 
-            return new SaveClass(MapClasses.Describe(type), isPart, id, members.OrderBy(one => one.Number).ToList());
-        }
-
-        // An override keeps the [Saved] of the property it overrides, as an attribute is inherited; its own one comes first.
-        private static CustomAttributeData? SavedOf(MemberInfo member)
-        {
-            while (true)
-            {
-                var saved = member.GetCustomAttributesData().FirstOrDefault(data => data.AttributeType.FullName == SavedName);
-                if (saved != null || member is not PropertyInfo property || (property.GetMethod ?? property.SetMethod) is not { } accessor
-                    || accessor.GetBaseDefinition().DeclaringType == accessor.DeclaringType)
-                {
-                    return saved;
-                }
-
-                const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-                MemberInfo? overridden = null;
-                for (var parent = property.DeclaringType!.BaseType; parent != null && overridden == null; parent = parent.BaseType)
-                {
-                    overridden = parent.GetProperties(Declared).FirstOrDefault(one => one.Name == property.Name);
-                }
-
-                if (overridden == null)
-                {
-                    return null;
-                }
-
-                member = overridden;
-            }
-        }
-
-        private static SavedType TypeOf(Type type, string where, SortedDictionary<string, Type> parts, IReadOnlyList<Assembly> map)
-        {
-            if (type.IsArray && type.GetArrayRank() == 1)
-            {
-                return ElementOf(type.GetElementType()!, where, parts, map) with { List = true, Array = true };
-            }
-
-            if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "System.Collections.Generic.List`1")
-            {
-                return ElementOf(type.GetGenericArguments()[0], where, parts, map) with { List = true };
-            }
-
-            return ElementOf(type, where, parts, map);
-        }
-
-        private static SavedType ElementOf(Type type, string where, SortedDictionary<string, Type> parts, IReadOnlyList<Assembly> map)
-        {
-            switch (type.FullName)
-            {
-                case "System.Int32":
-                    return new SavedType("int", false, false, null);
-                case "System.Single":
-                    return new SavedType("float", false, false, null);
-                case "System.Boolean":
-                    return new SavedType("bool", false, false, null);
-                case "System.String":
-                    return new SavedType("string", false, false, null);
-                case "Moonwell.RealTime":
-                    return new SavedType("time", false, false, null);
-            }
-
-            if (type.IsEnum)
-            {
-                return new SavedType("int", false, false, MapClasses.Describe(type));
-            }
-
-            if (type.IsClass && !type.IsAbstract && !IsSave(type) && map.Contains(type.Assembly))
-            {
-                parts[MapClasses.Describe(type)] = type;
-                return new SavedType("part", false, false, MapClasses.Describe(type));
-            }
-
-            throw new BuildException($"{where}: a {type.Name} cannot be saved; a saved field is an int, float, bool, string, enum, RealTime, a list or array of those, or a part class of the map's own");
-        }
-
-        private static string IdOf(Type type)
-        {
-            var id = type.GetCustomAttributesData().FirstOrDefault(data => data.AttributeType.FullName == "Moonwell.SaveIdAttribute");
-            return id == null ? string.Empty : (string)id.ConstructorArguments[0].Value!;
-        }
-
-        private static bool IsSave(Type type)
-        {
-            for (var parent = type.BaseType; parent != null; parent = parent.BaseType)
-            {
-                if (parent.FullName == SaveGameName)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            var members = shaped.Select(one => new SavedMember(one.Info.Name, one.Number, new SavedType(one.Type.Stored, one.Type.List, one.Type.Array, one.Type.Name))).ToList();
+            return new SaveClass(MapClasses.Describe(type), isPart, id, members);
         }
     }
 }

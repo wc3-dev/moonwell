@@ -74,9 +74,23 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Raises a hero to a level and fires one level event inside the call, as the game does for a jump of several levels (seen 11-02), when the runtime listens for it.</summary>
+        /// <summary>
+        /// Raises a hero to a level and fires one level event inside the call, as the game does for a jump of several levels (seen 11-02),
+        /// when the runtime listens for it. Each level gained gives one skill point, before the event, which reads the final points
+        /// (seen 11-02): a Paladin that read 1 at level 1 read 5 at level 5, and 10 at level 10 with its points unspent (game-facts, the
+        /// hero levels and the talents probes). The count per level rests on those two readings of SetHeroLevel and on the game's
+        /// rule that a level gives a point; experience gained in play gives them the same way (a hero at level 5 by AddHeroXP alone read 5, seen 12-14, and
+        /// AddHeroXP and SetHeroXP take this path). Past level 10 the rule is not known: the game gave a level-12 Paladin 10 points
+        /// (seen 12-14), where this gives 12; it may cap at level 10 or at what the hero can still learn.
+        /// </summary>
         private void RaiseLevel(unit hero, int level)
         {
+            var was = levels.TryGetValue(hero, out var kept) ? kept : 1;
+            if (level > was)
+            {
+                skillPoints[hero] = PointsOf(hero) + (level - was);
+            }
+
             levels[hero] = level;
             if (Listening.Contains(GameEvent.HeroLevel))
             {
@@ -104,13 +118,20 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Takes levels from a hero, down to 1, and records a "strip": UnitStripHeroLevel lowers the level and sets the experience to the lower level's (seen 11-02). What it does to the skill points is not modelled.</summary>
+        /// <summary>Takes levels from a hero, down to 1, and records a "strip": UnitStripHeroLevel lowers the level and sets the experience to the lower level's (seen 11-02). Each level lost takes one skill point, down to 0: from level 5 with all five unspent, taking 2 left 3 (seen 12-14). With points already spent the game's count is not seen: the simulation takes the same one per level and stops at 0.</summary>
         public void StripLevels(unit hero, int count)
         {
             NoteGone(hero);
             HeroCalls.Add("strip " + count);
             var now = LevelOf(hero) - count;
             var level = now < 1 ? 1 : now;
+            var lost = LevelOf(hero) - level;
+            if (lost > 0)
+            {
+                var left = PointsOf(hero) - lost;
+                skillPoints[hero] = left < 0 ? 0 : left;
+            }
+
             levels[hero] = level;
             var table = HeroTable.Experience;
             experiences[hero] = table[(level < table.Length ? level : table.Length) - 1];
@@ -184,11 +205,22 @@ namespace Moonwell
             SetStat(hero, 2, "intelligence", intelligence);
         }
 
-        /// <summary>The skill points of a hero; 0 until set.</summary>
+        /// <summary>The skill points of a hero: the ones set or gained, else the 1 a new hero has (a new Paladin has 1, seen 10-21); 0 for a unit that is not a hero.</summary>
         public int SkillPointsOf(unit hero)
         {
             NoteGone(hero);
-            return !vanishedUnits.Contains(hero) && skillPoints.TryGetValue(hero, out var points) ? points : 0;
+            return vanishedUnits.Contains(hero) ? 0 : PointsOf(hero);
+        }
+
+        /// <summary>The skill points a hero holds now, without counting the call: those set or gained, else 1 for a hero and 0 for any other unit.</summary>
+        private int PointsOf(unit hero)
+        {
+            if (skillPoints.TryGetValue(hero, out var points))
+            {
+                return points;
+            }
+
+            return heroes.TryGetValue(hero, out var isHero) && isHero ? 1 : 0;
         }
 
         /// <summary>Adds skill points to a hero and records "skill-points"; true unless the points would go below 0, which leaves them as they were.</summary>

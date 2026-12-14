@@ -244,6 +244,11 @@ not private, protected, file-local or generic, as the build's code names them. A
 under its base's number. Error MW0052 says when one doesn't hold, or when a number is used twice. A library of the map's
 own may hold save classes too; they are public.
 
+A simulation registers the map's save classes itself (since 0.49.0), the ones of its libraries too, so a test of a map
+calls `SaveGame.Save`, `FromCode` and `Typed` and loads a save with no setup, and the code it makes is the code the game
+makes for the same values. A saved member of a type that cannot be saved stops `Simulation.Start`, with the message the
+build gives.
+
 A unit's or a player's stats are kept as a `List<float>` by a `StatSet` ([Saving stats](stats.md#saving)).
 
 `SaveGame.Save(player, save)` runs on every machine: it sets `save.Code`, a code the player can type, such as
@@ -317,9 +322,10 @@ line whole.
 A save is sealed under the map's `SaveKey` for the player's name and the save class: encrypted with ChaCha20, with a
 check of 8 bytes from HMAC-SHA256. Without the key a save cannot be read, changed or made, so a code is no use to
 another player, and a changed key fails every save made before. Single player names player 1 "Local Player", so a save
-made offline does not load online. A file that fails its check loads as null and writes a line to the log, so "no file"
-and "changed" can be told apart. A save made before 0.23, with its older and weaker check, still loads; saving again
-writes it the new way.
+made offline does not load online. A simulation names the person's slot "Player 1", so player one's code from a
+simulation is not the one a single-player game makes for player one; player two's is the same in both (seen 12-14). A
+file that fails its check loads as null and writes a line to the log, so "no file" and "changed" can be told apart. A
+save made before 0.23, with its older and weaker check, still loads; saving again writes it the new way.
 
 What the seal cannot stop: the key is in the map's script, which anyone with the map can read, and the game has no
 server and gives a map nothing secret, so whoever reads the key there can make any save. Nor can it stop a player

@@ -84,6 +84,12 @@ namespace Moonwell
         /// <summary>What a unit of the type is targeted as, in the game's target flags: on .NET its object data's Targeted As; 0 for numbers a test gives, which the world reads as ground, air or a structure.</summary>
         internal int TargetedAs;
 
+        /// <summary>Whether a unit of the type flies, from its object data's movement type Fly on .NET (a hover or amphibious type walks); false for numbers a test gives, which a test makes fly with MakeFlying.</summary>
+        internal bool Flies;
+
+        /// <summary>The height a flying unit of the type starts at and keeps as its default, its object data's Height (umvh) on .NET.</summary>
+        internal float FlyHeight;
+
         /// <summary>Which weapons are enabled, 1 the first and 2 the second: on .NET its object data's; the first for numbers a test gives.</summary>
         internal int AttacksEnabled = 1;
 

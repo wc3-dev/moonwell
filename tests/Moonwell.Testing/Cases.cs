@@ -334,6 +334,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.order-names", Run = SimulationCases.OrderNames });
             list.Add(new Case { Name = "simulation.cast", Run = SimulationCases.Cast });
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
+            list.Add(new Case { Name = "simulation.cast-events", Run = SimulationCases.CastEvents });
+            list.Add(new Case { Name = "simulation.cast-events-refused-and-off", Run = SimulationCases.CastEventsRefusedAndOff });
             list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
             list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
             list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });
@@ -364,6 +366,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.shown-again-fights", Run = SimulationReportedCases.ShownAgainFights });
             list.Add(new Case { Name = "simulation.acquired-attack-ends-at-alliance", Run = SimulationReportedCases.AcquiredAttackEndsAtAlliance });
             list.Add(new Case { Name = "simulation.ordered-attack-goes-on-at-alliance", Run = SimulationReportedCases.OrderedAttackGoesOnAtAlliance });
+            list.Add(new Case { Name = "simulation.units-in-world-lists-created", Run = SimulationReportedCases.UnitsInWorldListsCreatedUnits });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-control", Run = SimulationHideFightCases.MeleeControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.ranged-control", Run = SimulationHideFightCases.RangedControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-before-landing", Run = SimulationHideFightCases.HideBeforeTheSwingLands });
@@ -2942,6 +2945,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "research.set-inside-runs-in-order", Run = ResearchCases.SetInsideRunsInOrder });
             list.Add(new Case { Name = "research.lowered-inside-stops", Run = ResearchCases.LoweredInsideStops });
             list.Add(new Case { Name = "research.game-research", Run = ResearchCases.GameResearch });
+            list.Add(new Case { Name = "research.fake-controls", Run = ResearchCases.FakeControls });
             list.Add(new Case { Name = "research.plain-upgrade", Run = ResearchCases.PlainUpgrade });
         }
 
@@ -3092,6 +3096,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "heroes.stat-bonus", Run = HeroCases.StatBonus });
             list.Add(new Case { Name = "heroes.stat-bonus-without-handle", Run = HeroCases.StatBonusWithoutHandle });
             list.Add(new Case { Name = "heroes.skill-points", Run = HeroCases.SkillPoints });
+            list.Add(new Case { Name = "heroes.skill-points-from-levels", Run = HeroCases.SkillPointsFromLevels });
             list.Add(new Case { Name = "heroes.revive", Run = HeroCases.Revive });
             list.Add(new Case { Name = "heroes.gone", Run = HeroCases.Gone });
             list.Add(new Case { Name = "heroes.gone-before-sweep", Run = HeroCases.GoneBeforeSweep });

@@ -39,9 +39,9 @@ namespace Moonwell.Testing
 
             world.SetStats(handle, 22, 13, 17);
             world.SetStatBonuses(handle, 4, 5, 6);
-            world.SetSkillPoints(handle, 2);
             world.SetInventorySize(handle, 6);
             hero.SetLevel(6);
+            world.SetSkillPoints(handle, 2);
             hero.Experience = 2100;
             hero.IsPaused = true;
             hero.Scale = 2.5f;

@@ -443,7 +443,7 @@ natives read no such list, and the runtime holds only the fields a map reads of 
 writes the whole table, every standard type's and every type of the map's own (a declared class's list, else its
 standard root's; World Editor's changes included), into a map whose own code calls `TrainsOf`. The same on every
 machine, so it is allowed anywhere. A call from a package, which the build does not look into, in a map whose own code
-never calls it throws, naming the cause. In the simulation, `ObjectTypes.RegisterTrains` stands in for the build's table.
+never calls it throws, naming the cause. A simulation of a built map has the table the map's last build wrote (the simulation chapter); `ObjectTypes.RegisterTrains` still stands in for it in a test.
 Not checked in the game.
 
 ### What a member means

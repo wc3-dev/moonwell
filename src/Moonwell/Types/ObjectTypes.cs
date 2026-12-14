@@ -454,7 +454,7 @@ namespace Moonwell
         {
             if (trains == null)
             {
-                throw new InvalidOperationException("what a unit type trains is not known: the build writes the table only for a map whose own code calls ObjectTypes.TrainsOf");
+                throw new InvalidOperationException("what a unit type trains is not known: the build writes the table only for a map whose own code calls ObjectTypes.TrainsOf. In a simulation the table is the one the map's last moonwell build wrote (build/generated/SimulatedStart.g.cs): build the map, then compile the tests again");
             }
 
             return trains.TryGetValue(unitTypeId, out var list) ? list : NoTrains;

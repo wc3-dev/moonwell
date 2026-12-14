@@ -1060,6 +1060,104 @@ namespace Moonwell.Testing
             Expect.Near(1000.0f, foe.Life, "and the spell did nothing to the foe");
         }
 
+        /// <summary>An ability class that logs its reactions and keeps what its caster had when its effect came.</summary>
+        private sealed class SpyBolt : Ability
+        {
+            /// <summary>Whether OnCasting refuses the cast.</summary>
+            public bool Refuse;
+
+            /// <summary>The caster's mana and the ability's cooldown left when OnCast ran, and the cast's target.</summary>
+            public float ManaAtCast;
+            public float CooldownAtCast;
+            public Unit? TargetAtCast;
+
+            public override void OnCasting(Cast cast)
+            {
+                TestLog.Lines.Add("casting");
+                if (Refuse)
+                {
+                    cast.Refuse("no");
+                }
+            }
+
+            public override void OnCast(Cast cast)
+            {
+                TestLog.Lines.Add("cast");
+                ManaAtCast = cast.Caster.Mana;
+                CooldownAtCast = CooldownLeft;
+                TargetAtCast = cast.Target;
+            }
+
+            public override void OnFinished(Cast cast)
+            {
+                TestLog.Lines.Add("finished");
+            }
+        }
+
+        /// <summary>With PlaySpellEvents set, an ordered cast fires the ability class's OnCasting, OnCast and OnFinished in the step it goes off, in the game's order, with the mana spent and the cooldown started by the effect and the order's target; nothing runs in the hold, and the cast is left idle as before.</summary>
+        public static void CastEvents(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Attacker, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f, AttackRange = 100.0f, AttackCooldown = 1.0f, Damage = 10 });
+            sim.SetNumbers(Target, new UnitNumbers { Life = 1000.0f, MoveSpeed = 200.0f });
+            sim.World.SetAbilityOrder(Bolt, "thunderbolt");
+            sim.World.PlaySpellEvents = true;
+            ObjectTypes.Ability(Bolt, () => new SpyBolt());
+            TestLog.Lines.Clear();
+            var caster = Make(Attacker, Player.One, 0.0f, 0.0f);
+            var foe = Make(Target, Player.Two, 300.0f, 0.0f);
+            caster.MaxMana = 200.0f;
+            caster.Mana = 120.0f;
+            var bolt = (SpyBolt)caster.AddAbility(Bolt);
+            bolt.LiveCooldown = 6.0f;
+            bolt.LiveManaCost = 50;
+
+            Expect.True(caster.OrderOn("thunderbolt", foe), "taken");
+            Steps(sim, 8);
+            Expect.Equal("", string.Join(",", TestLog.Lines), "nothing in the hold");
+            Steps(sim, 1);
+            Expect.Equal("casting,cast,finished", string.Join(",", TestLog.Lines), "the channel, the effect and the finish, once each, in order");
+            Expect.Near(70.0f, bolt.ManaAtCast, "the cost already spent at the effect");
+            Expect.Near(6.0f, bolt.CooldownAtCast, "and the cooldown already started");
+            Expect.Same(foe, bolt.TargetAtCast, "the effect has the order's target");
+            Expect.Equal("", caster.CurrentOrder, "the unit is idle");
+            Steps(sim, 20);
+            Expect.Equal(3, TestLog.Lines.Count, "and the events do not come again");
+        }
+
+        /// <summary>A refusal in OnCasting stops an ordered cast with nothing spent and no effect, when PlaySpellEvents is set; with it unset the same cast fires no event and spends as before.</summary>
+        public static void CastEventsRefusedAndOff(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Attacker, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f, AttackRange = 100.0f, AttackCooldown = 1.0f, Damage = 10 });
+            sim.SetNumbers(Target, new UnitNumbers { Life = 1000.0f, MoveSpeed = 200.0f });
+            sim.World.SetAbilityOrder(Bolt, "thunderbolt");
+            ObjectTypes.Ability(Bolt, () => new SpyBolt());
+            TestLog.Lines.Clear();
+            var caster = Make(Attacker, Player.One, 0.0f, 0.0f);
+            var foe = Make(Target, Player.Two, 300.0f, 0.0f);
+            caster.MaxMana = 200.0f;
+            caster.Mana = 120.0f;
+            var bolt = (SpyBolt)caster.AddAbility(Bolt);
+            bolt.LiveCooldown = 6.0f;
+            bolt.LiveManaCost = 50;
+
+            caster.OrderOn("thunderbolt", foe);
+            Steps(sim, 9);
+            Expect.Equal("", string.Join(",", TestLog.Lines), "off: no spell event");
+            Expect.Near(70.0f, caster.Mana, "off: the cost is spent as before");
+
+            sim.World.PlaySpellEvents = true;
+            bolt.Refuse = true;
+            bolt.ResetCooldown();
+            caster.Mana = 120.0f;
+            caster.OrderOn("thunderbolt", foe);
+            Steps(sim, 9);
+            Expect.Equal("casting", string.Join(",", TestLog.Lines), "on: the refused cast hears its channel only");
+            Expect.Near(120.0f, caster.Mana, "and spends nothing");
+            Expect.Near(0.0f, bolt.CooldownLeft, "and starts no cooldown");
+        }
+
         /// <summary>A cast while its ability's cooldown runs, or with mana below its cost, is refused as the game refuses it (seen 11-14): false, with no order event, not counted or held, and the unit's attack goes on; with mana at the cost it is taken.</summary>
         public static void CastRefused(FakeWorld world)
         {

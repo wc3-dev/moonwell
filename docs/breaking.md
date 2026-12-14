@@ -9,6 +9,78 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.49.0
+
+- **A unit whose type has Spell Immunity is spell immune in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type
+  with `Amim` in its abilities was not in `sim.World.SpellImmune`, so `IsSpellImmune` read false and a magic hit
+  landed, where the game blocks it. A simulation test that expected such a hit to land now sees it do nothing; one
+  that added the unit to `SpellImmune` by hand is unchanged. The game does the same for `AddAbility` and
+  `RemoveAbility` of `Amim` in play (seen 12-14).
+- **`UnitsInWorld()` lists the units a map created, not only the placed ones.** On 0.48.0 a unit made by
+  `Unit.Create<T>()` was not in the list, so what asks for every unit (`GrowingWorld` looking for heroes, the debug
+  tools, `TakeInEveryUnit`) saw none of them in a simulation, where the game sees all. A simulation test that added a
+  created unit to `sim.World.PlacedUnits` by hand still works (it is listed once); one that relied on the created
+  units being missing, say a `GrowingWorld` that grew no chunk round a created hero, now sees them.
+- **A unit whose type flies is flying in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type with movement type
+  Fly (a Gryphon Rider, a Gargoyle) read `IsFlying` false and `IsGround` true, took a hit meant for ground units only,
+  and walked as a ground unit in a `Paths` simulation, unless the test called `sim.World.MakeFlying`. It now flies at
+  its data's fly height from the start; a test that called `MakeFlying` for it is unchanged, and one that counted on
+  the unit being on the ground now sees it in the air. A hover type is ground, as the game reads it; an amphibious
+  type is read as ground, where the game reads it neither ground nor flying (seen 12-14).
+- **A simulation of a map that reads `Unit.IsUnderConstruction` listens for constructions from its start.** On 0.48.0
+  the build had the map's start listen for them, and a simulation did not: the first read began the listen, so a
+  building whose construction began before it read false. A test of such a map that relied on that, or that called
+  `Runtime.ListenForConstruction()` by hand, now sees the building true while it is built, and needs no call.
+- **A simulation of a built map starts with the registrations and constants of the map's last `moonwell build`.** The
+  build now writes `build/generated/SimulatedStart.g.cs`, which the map's compile (and so a test project's) takes in,
+  and `Simulation.Start(map)` runs it in its register step. A simulation then has the casting dummy's type, each spell's
+  order, requirements and targets, what each type trains, and the hero experience table and the day of the map's
+  gameplay constants; on 0.48.0 it had none of them, so a hero stopped at level 10, dawn and dusk were 6 and 18, and
+  `TrainsOf` threw. A test that registered them by hand keeps working, except that `ObjectTypes.Requires` called after
+  the start now adds a second requirement; one that relied on a hero capping at 10 or on the standard day, in a map
+  whose constants differ, sees the map's. The file is written after the build's compile, so a simulation is one build
+  behind: build the map, then compile the tests again. The message of a cast with no dummy type or order registered now
+  says to do that, not to call `ObjectTypes.DummyType` by hand.
+- **A simulation registers the map's `SaveGame` classes itself.** On 0.48.0 `SaveGame.Save` in a simulation gave an
+  empty `Code` and no `Lines` and said nothing, until a test called the hidden `SaveGame.Register<T>(...)` by hand. A
+  test that does so still works (its registration replaces the one made at the start), and can drop it. A test that
+  relied on a save doing nothing, or on `FromCode` giving null for want of a registration, sees a real code and a real
+  load instead. The code is the game's for the same player start name: a person's slot is `Player 1` in a simulation
+  and `Local Player` in a single-player game, so player one's code differs, and player two's is the same (seen 12-14).
+  A map whose save class has a member of a type the build refuses now fails at `Simulation.Start` with the build's
+  message, where it saved nothing before.
+- **A simulated item starts with the charges its type declares, and a use takes one off.** On 0.48.0 every item made
+  in a simulation read 1 charge and `UseItem` left it at 1; it now reads the type's (`Default.Charges` of a class, a
+  stock item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off
+  before `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the
+  charges as they were, stops expecting it; a type with no object data still reads 1. A perishable item whose last
+  charge a use takes is removed in the same call (seen 12-14); a test that kept using it afterwards stops doing so. A
+  use on a target or at a place still takes no charge, where the game takes one when the cast happens (seen 12-14).
+- **A simulated hero starts with 1 skill point and gains one for each level.** On 0.48.0 a new hero had 0 and
+  `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
+  game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
+  hero's level and expected the points to stay, sets the points to what it wants after the level change. A level taken
+  away takes one point per level, not below 0 (seen 12-14). Past level 10 the game's rule is not known: it gave a
+  level-12 Paladin 10 points, where the simulation gives 12.
+- **A simulated ability reads the cast range its object data declares.** `Ability.LiveRange` read 0 in a simulation
+  until a test set it (`world.SetAbilityRange`, `SetAbilityData`), though the cooldown and mana cost read the declared
+  numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and
+  `Stat.CastRange` scales it. A test that expected 0, or set the range by hand to make `Stat.CastRange` work, can drop
+  the setting; one that set it still gets its number.
+- **A simulation of a map that names `RealTime` shares the start date.** On 0.48.0 `RealTime.Now` read 1970-01-01 and
+  reported "the shared date has not arrived" in a simulation, whatever `sim.World.RealSeconds` was, where the game
+  gave the real date. It now reads `RealSeconds` (0 unless `Simulation.Start(map, realSeconds: ...)` or a later
+  assignment gives one), goes on with the game's time, and reports nothing, for a map whose assembly names `RealTime`.
+  A test that expected the report or 1970 from such a map, or that read `RealTime.Now` to see the date as not shared,
+  now sees the date; a map that names no `RealTime` is unchanged.
+- **`sim.InstallPathing()` of a built map gives the map's unit types and building types.** On 0.48.0 a simulation knew
+  only the types a test gave with `ground.UnitType(...)`, so `Paths.CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>`
+  threw ("the map's object data has no building type") and `Paths.CollisionOf` threw for a type not given. A map whose
+  last `moonwell build` wrote the tables (its code calls them) now has them from `sim.InstallPathing()` on, with the
+  collision sizes and movements of its object data; a test that expected the throw, or that gave a type by hand with a
+  size that differs from the data's, now sees the build's types, the hand type still replacing the one of its id. A
+  map not built since 0.49.0 is unchanged.
+
 ## 0.48.0
 
 - **A summoned unit of a `[Pooled]` class is removed when it ends, not kept.** On 0.47.0 a `Summon<T>` (or a unit given

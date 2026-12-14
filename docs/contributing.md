@@ -85,8 +85,10 @@ Take `OnTransport` as the one to read. A reaction passes through these places:
    `try` that reports an error. The `Inbound` methods are in `src/Moonwell/Events/Inbound*.cs`.
 5. The fake delivers the same call: `FakeWorld` calls the `Inbound` method when `Listening` holds the event (`Load`).
 6. For state that only a listen fills, such as `Unit.Transport`, the map must listen from its start:
-   `Runtime.ListenFor...` in `Runtime.cs`; `MapBuild.Installs` emits that call when the map's code reads the member
-   (`ReadsTransports`); and `Registry.Listen` in the simulation does the same for a map that is run there.
+   `Runtime.ListenFor...` in `Runtime.cs`, and a row in `src/Moonwell.Build/ListenRules.cs` (the type, the members whose
+   read counts, the `Runtime` method). `MapBuild.Installs` emits the call of each row the map's code reads, and
+   `Registry.Listen` in the simulation makes the same calls from the same rows; it throws for a row it has no case for,
+   so the simulation's tests fail until it has one.
 
 ### A case
 

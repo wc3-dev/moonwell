@@ -115,8 +115,11 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether a unit is immune to spells: one in SpellImmune.</summary>
-        public bool IsMagicImmune(unit unit) => SpellImmune.Contains(unit);
+        /// <summary>The ability that makes a unit immune to spells, Spell Immunity.</summary>
+        private static readonly int SpellImmunityAbility = ObjectTypes.FourCC("Amim");
+
+        /// <summary>Whether a unit is immune to spells: one in SpellImmune, or one that has Spell Immunity (Amim), at its type or added in play, and no more once removed (the game's, seen for a unit of such a type in 0.46.0; that an ability added or removed in play changes it is not seen).</summary>
+        public bool IsMagicImmune(unit unit) => SpellImmune.Contains(unit) || AbilityLevel(unit, SpellImmunityAbility) > 0;
 
         /// <summary>Whether a unit was made ethereal.</summary>
         public bool IsEthereal(unit unit) => ethereals.Contains(unit);

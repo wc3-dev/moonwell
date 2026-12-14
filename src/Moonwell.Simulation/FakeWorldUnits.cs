@@ -96,6 +96,9 @@ namespace Moonwell
             return null;
         }
 
+        /// <summary>The units SpawnUnit made, which UnitsInWorld lists beside PlacedUnits.</summary>
+        private readonly HashSet<unit> spawnedUnits = new HashSet<unit>();
+
         /// <summary>Makes a unit owned by the owner's slot at the place and facing, a hero when its type's id starts with a capital letter (the id decides, seen 10-28), and keeps the facing in LastFacing; null for a type in Unmakeable, as the game's CreateUnit gives for a type it cannot make.</summary>
         public unit SpawnUnit(player owner, int typeId, float x, float y, float facing)
         {
@@ -107,6 +110,7 @@ namespace Moonwell
 
             var first = (typeId >> 24) & 0xFF;
             var created = NewUnit(typeId, SlotOf(owner), first >= 'A' && first <= 'Z');
+            spawnedUnits.Add(created);
             unitXs[created] = x;
             unitYs[created] = y;
             facings[created] = facing;

@@ -22,6 +22,12 @@
   <ItemGroup>
     <!-- The base order the build gives a Channel class that sets none: one file, so the simulation gives the same. -->
     <Compile Include="..\Moonwell.Build\ChannelOrders.cs" Link="ChannelOrders.cs" />
+    <!-- The listens a map's reads ask for: one table, so the simulation listens for what the build has the map's Main listen for. -->
+    <Compile Include="..\Moonwell.Build\ListenRules.cs" Link="ListenRules.cs" />
+    <!-- The names of the class the build writes into a map's assembly for a simulation to run. -->
+    <Compile Include="..\Moonwell.Build\SimulatedStartNames.cs" Link="SimulatedStartNames.cs" />
+    <!-- Which classes and members of a map are saved, and as what: one file, so the simulation's save codecs follow the rules of the build's. -->
+    <Compile Include="..\Moonwell.Build\SaveShape.cs" Link="SaveShape.cs" />
   </ItemGroup>
 
   <ItemGroup>
