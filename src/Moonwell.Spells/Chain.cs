@@ -60,23 +60,40 @@ namespace Moonwell.Spells
                 return;
             }
 
-            var next = Nearest(cast, to, hit);
+            // The place is kept: the unit jumped from may be gone by the time the jump is made.
+            var x = to.X;
+            var y = to.Y;
+            var next = Nearest(cast, x, y, hit);
             if (next != null)
             {
-                After(Delay, () => Jump(cast, to, next, jumped + 1, damage * Falloff, hit));
+                var chosen = next;
+                After(Delay, () =>
+                {
+                    // The unit chosen may have died or been removed in the delay: the nearest one now takes its place.
+                    var target = chosen;
+                    if (target.IsGone || !CanHit(cast, target))
+                    {
+                        target = Nearest(cast, x, y, hit);
+                    }
+
+                    if (target != null)
+                    {
+                        Jump(cast, to, target, jumped + 1, damage * Falloff, hit);
+                    }
+                });
             }
         }
 
-        /// <summary>The nearest unit to a unit within JumpRange that the cast can hit and has not hit; null when none.</summary>
-        private Unit? Nearest(Cast cast, Unit around, List<Unit> hit)
+        /// <summary>The nearest unit to a place within JumpRange that the cast can hit and has not hit; null when none.</summary>
+        private Unit? Nearest(Cast cast, float x, float y, List<Unit> hit)
         {
-            var found = Find.InRange<Unit>(around.X, around.Y, JumpRange, unit => !hit.Contains(unit) && CanHit(cast, unit));
+            var found = Find.InRange<Unit>(x, y, JumpRange, unit => !hit.Contains(unit) && CanHit(cast, unit));
             Unit? nearest = null;
             var best = 0.0f;
             for (var i = 0; i < found.Count; i++)
             {
-                var dx = found[i].X - around.X;
-                var dy = found[i].Y - around.Y;
+                var dx = found[i].X - x;
+                var dy = found[i].Y - y;
                 var distance = dx * dx + dy * dy;
                 if (nearest == null || distance < best)
                 {

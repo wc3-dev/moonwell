@@ -89,6 +89,9 @@ namespace Moonwell
         {
         }
 
+        /// <summary>Whether the piece is tied to a map frame, with Fill or Attach: a tied piece shows over a hidden HUD unless the map hid it; none for a piece that cannot be tied.</summary>
+        internal virtual bool Tied => false;
+
         /// <summary>Sets again, on this machine, what the game shows or places again by itself; nothing for most pieces.</summary>
         internal virtual void Hold(GameUi ui)
         {

@@ -198,7 +198,7 @@ namespace Moonwell.Build
             return one.Changed.TryGetValue("Ncl6:1", out var put) && put is string text && text.Length > 0 ? text : one.Changed.TryGetValue("Ncl6", out var whole) && whole is string all && all.Length > 0 ? all : "channel";
         }
 
-        /// <summary>Whether a map's code orders a unit's ability by its class: a call to <c>Order</c>, <c>OrderAt</c> or <c>OrderOn</c> of <c>Moonwell.Unit</c> with a type argument.</summary>
+        /// <summary>Whether a map's code orders a unit's ability by its class: a call to <c>Order</c>, <c>OrderAt</c> or <c>OrderOn</c> of <c>Moonwell.Unit</c>, to <c>Cast</c> of <c>Moonwell.AI.Nodes</c>, or to <c>On</c>, <c>Self</c>, <c>OnSelf</c>, <c>Ally</c> or <c>At</c> of <c>Moonwell.AI.Combat.Spell</c>, with a type argument.</summary>
         /// <param name="assemblyPath">The map's built assembly.</param>
         public static bool OrdersBy(string assemblyPath)
         {
@@ -227,7 +227,19 @@ namespace Moonwell.Build
 
                 var type = metadata.GetTypeReference((System.Reflection.Metadata.TypeReferenceHandle)member.Parent);
                 var name = metadata.GetString(member.Name);
-                if (metadata.GetString(type.Name) == "Unit" && metadata.GetString(type.Namespace) == "Moonwell" && (name == "Order" || name == "OrderAt" || name == "OrderOn"))
+                var owner = metadata.GetString(type.Name);
+                var space = metadata.GetString(type.Namespace);
+                if (owner == "Unit" && space == "Moonwell" && (name == "Order" || name == "OrderAt" || name == "OrderOn"))
+                {
+                    return true;
+                }
+
+                if (owner == "Nodes" && space == "Moonwell.AI" && name == "Cast")
+                {
+                    return true;
+                }
+
+                if (owner == "Spell" && space == "Moonwell.AI.Combat" && (name == "On" || name == "Self" || name == "OnSelf" || name == "Ally" || name == "At"))
                 {
                     return true;
                 }

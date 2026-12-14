@@ -64,6 +64,14 @@ namespace Moonwell.AI.Combat
             return On(ObjectTypes.IdOf<T>(), order, when);
         }
 
+        /// <summary>As <c>On&lt;T&gt;(string, ...)</c>, with the order the ability's class is cast with, the one the build registered for it (a Channel class's own, a stock ability's); throws when none is known.</summary>
+        public static Spell On<T>(Func<Unit, bool>? when = null)
+            where T : Ability
+        {
+            var id = ObjectTypes.IdOf<T>();
+            return On(id, OrderOfClass(id), when);
+        }
+
         /// <summary>A spell with no target, when the condition holds for the fighter: <c>Spell.Self(ThunderClapId, "thunderclap", when: f =&gt; f.EnemiesNear &gt;= 3)</c>.</summary>
         public static Spell Self(int abilityId, string order, Func<Fighter, bool>? when = null)
         {
@@ -75,6 +83,14 @@ namespace Moonwell.AI.Combat
             where T : Ability
         {
             return Self(ObjectTypes.IdOf<T>(), order, when);
+        }
+
+        /// <summary>As <c>Self&lt;T&gt;(string, ...)</c>, with the order the ability's class is cast with, the one the build registered for it (a Channel class's own, a stock ability's); throws when none is known.</summary>
+        public static Spell Self<T>(Func<Fighter, bool>? when = null)
+            where T : Ability
+        {
+            var id = ObjectTypes.IdOf<T>();
+            return Self(id, OrderOfClass(id), when);
         }
 
         /// <summary>A spell cast on the fighter's own unit, as a spell on a unit, when the condition holds for the fighter: <c>Spell.OnSelf(FrostArmorId, "frostarmor", when: f =&gt; f.EnemiesNear &gt;= 2)</c>.</summary>
@@ -90,6 +106,14 @@ namespace Moonwell.AI.Combat
             return OnSelf(ObjectTypes.IdOf<T>(), order, when);
         }
 
+        /// <summary>As <c>OnSelf&lt;T&gt;(string, ...)</c>, with the order the ability's class is cast with, the one the build registered for it (a Channel class's own, a stock ability's); throws when none is known.</summary>
+        public static Spell OnSelf<T>(Func<Fighter, bool>? when = null)
+            where T : Ability
+        {
+            var id = ObjectTypes.IdOf<T>();
+            return OnSelf(id, OrderOfClass(id), when);
+        }
+
         /// <summary>A spell cast on an ally in meet range, the fighter's unit counted: of those for whom the condition holds, the one with the least share of its most life, the condition checked from the most hurt. Without a condition, an ally whose life is below its most.</summary>
         public static Spell Ally(int abilityId, string order, Func<Unit, bool>? when = null)
         {
@@ -103,6 +127,14 @@ namespace Moonwell.AI.Combat
             return Ally(ObjectTypes.IdOf<T>(), order, when);
         }
 
+        /// <summary>As <c>Ally&lt;T&gt;(string, ...)</c>, with the order the ability's class is cast with, the one the build registered for it (a Channel class's own, a stock ability's); throws when none is known.</summary>
+        public static Spell Ally<T>(Func<Unit, bool>? when = null)
+            where T : Ability
+        {
+            var id = ObjectTypes.IdOf<T>();
+            return Ally(id, OrderOfClass(id), when);
+        }
+
         /// <summary>A spell cast at the place where the fighter's target stands, when the condition holds for the target: <c>Spell.At(BlizzardId, "blizzard")</c>.</summary>
         public static Spell At(int abilityId, string order, Func<Unit, bool>? when = null)
         {
@@ -114,6 +146,26 @@ namespace Moonwell.AI.Combat
             where T : Ability
         {
             return At(ObjectTypes.IdOf<T>(), order, when);
+        }
+
+        /// <summary>As <c>At&lt;T&gt;(string, ...)</c>, with the order the ability's class is cast with, the one the build registered for it (a Channel class's own, a stock ability's); throws when none is known.</summary>
+        public static Spell At<T>(Func<Unit, bool>? when = null)
+            where T : Ability
+        {
+            var id = ObjectTypes.IdOf<T>();
+            return At(id, OrderOfClass(id), when);
+        }
+
+        /// <summary>The order string a class's ability is cast with, as <c>Nodes.Cast&lt;T&gt;</c> reads it (a non-generic helper); throws when none is known.</summary>
+        private static string OrderOfClass(int abilityId)
+        {
+            var order = ObjectTypes.OrderFor(abilityId);
+            if (string.IsNullOrEmpty(order))
+            {
+                throw new MoonwellException("Spell: no order is known for " + ObjectTypes.NameOfId(abilityId) + ": the build registers the map's own abilities and the standard ones its code names, so name its class, or give the order string to Spell");
+            }
+
+            return order!;
         }
 
         /// <summary>Whether the unit can cast it now: it has the ability, the ability's cooldown is over, and its mana is at least the ability's mana cost now.</summary>

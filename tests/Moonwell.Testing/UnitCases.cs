@@ -575,8 +575,9 @@ namespace Moonwell.Testing
             unit.Give(potion, 2);
 
             Expect.True(unit.UseItem(potion), "the game takes the use");
-            Expect.Equal(852010, world.CurrentOrderOf(unit.Handle), "the fake reads the third slot's order, 852008 and two");
+            Expect.Equal(0, world.CurrentOrderOf(unit.Handle), "a use with no aim is done inside the call and leaves no order, as the game's");
             Expect.True(unit.UseItemAt(potion, 100.5f, -200f), "at a place");
+            Expect.Equal(852010, world.CurrentOrderOf(unit.Handle), "the fake reads the third slot's order, 852008 and two");
             Expect.True(unit.UseItemOn(potion, target), "on a unit");
             Expect.True(unit.UseItemOn(potion, item), "on an item");
             Expect.True(unit.UseItemOn(potion, tree), "on a destructable");
@@ -608,6 +609,28 @@ namespace Moonwell.Testing
             Expect.True(!unit.UseItemOn(potion, unit), "or on a target");
             Expect.Equal(0, world.Orders.Count, "nothing reached the game from a removed unit");
             Expect.Equal(0, world.GoneCalls, "no call to the game for the gone unit");
+        }
+
+        /// <summary>AddAbility of an ability that a carried item gives fails and keeps no copy on the unit, as the game's UnitAddAbility does, so the unit loses the ability with the item; for one the item does not give it works.</summary>
+        public static void AddAbilityAnItemGives(FakeWorld world)
+        {
+            var itemSpell = ObjectTypes.FourCC("AHhb");
+            var other = ObjectTypes.FourCC("AHtb");
+            var charm = ObjectTypes.FourCC("I0hl");
+            world.SetItemAbilityData(charm, itemSpell, 0, 5.0f, 10, 600.0f);
+            var handle = world.NewUnit(ObjectTypes.FourCC("hfoo"));
+            var holy = world.NewItem(charm);
+            world.GiveItem(handle, holy);
+            Expect.Equal(1, world.AbilityLevel(handle, itemSpell), "the carried item gives the ability");
+
+            Expect.True(!world.AddAbility(handle, itemSpell), "the add fails while the unit carries the item");
+            Expect.True(!world.HasAddedAbility(handle, itemSpell), "and no copy is kept on the unit");
+            Expect.True(world.AddAbility(handle, other), "an ability the item does not give is added");
+
+            world.DropItem(handle, holy);
+            Expect.Equal(0, world.AbilityLevel(handle, itemSpell), "the unit loses the ability with the item");
+            Expect.Equal(1, world.AbilityLevel(handle, other), "and keeps the one it was given");
+            Expect.True(world.AddAbility(handle, itemSpell), "without the item the add works");
         }
 
         /// <summary>A unit's name is the game's: read inside Local.For, set for every machine; once the unit is gone, the last name set (a read keeps nothing, as it differs by machine), and a set calls nothing.</summary>

@@ -27,6 +27,9 @@ namespace Moonwell
         private string nativeName = string.Empty;
 
         private string nativeWhere = string.Empty;
+
+        /// <summary>The first cast through a dummy that found no dummy type or no order registered and was not yet thrown; null for none.</summary>
+        private string? unregisteredCast;
 #endif
 
         /// <summary>The fake world the game runs on. Its own Advance moves time without the play: units neither walk nor fight, and the steps Run counts fall behind, so it is not to be mixed with Run.</summary>
@@ -120,6 +123,7 @@ namespace Moonwell
             world.StartPlay(seed);
             world.InstallDamage();
             SimulatedInteractionWorld.Install(world);
+            SimulatedPhysicsWorld.Install(world);
             SimulatedAreaWorld.Install(world);
             // The stats package acts on a unit only for a stat the map set, so a map that does not use it sees no change.
             StatsSystem.Install();
@@ -249,6 +253,15 @@ namespace Moonwell
         /// <summary>Keeps the first raw native's failure among the errors the runtime reports, which it shows and goes on from, for the next ThrowNative.</summary>
         private void Noted(string label, Exception error)
         {
+            if (unregisteredCast == null && error is MoonwellException && (label.EndsWith(".CastAt", StringComparison.Ordinal) || label.EndsWith(".CastOn", StringComparison.Ordinal)))
+            {
+                var registered = error.Message.StartsWith("no dummy type is registered", StringComparison.Ordinal) || error.Message.StartsWith("no order is known for", StringComparison.Ordinal);
+                if (registered)
+                {
+                    unregisteredCast = label + " cast nothing: " + error.Message + ". A simulation does not run the generated ObjectRegistry, which registers the casting dummy's type and each spell's order in a built map: before the cast, call ObjectTypes.DummyType(typeId) and ObjectTypes.CastOrder(abilityId, order, selfOnly) with the values written in the map's Generated/ObjectRegistry.g.cs, and give the spell an effect with sim.World.Dummies.Spell(...).";
+                }
+            }
+
             if (nativeFailure != null)
             {
                 return;
@@ -263,9 +276,16 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Throws the raw native's failure kept since the last, with the native's name, the reaction it failed in and the way round it.</summary>
+        /// <summary>Throws the raw native's failure kept since the last, with the native's name, the reaction it failed in and the way round it; first a cast that found no dummy type or order registered, and what to register.</summary>
         private void ThrowNative()
         {
+            if (unregisteredCast != null)
+            {
+                var message = unregisteredCast;
+                unregisteredCast = null;
+                throw new InvalidOperationException(message);
+            }
+
             if (nativeFailure == null)
             {
                 return;

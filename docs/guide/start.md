@@ -184,6 +184,61 @@ StartHidden = true;                                            // black screen a
   A `LightEnvironment` in the map class replaces both, and the build notes the models it replaces. A custom light whose
   model is not in the map folder stops the build: save the map in World Editor again. A `war3map.w3l` of another version
   than 3 is copied and not applied, with a note.
+- **Making the two custom lights from code** (since 0.47.0, with `Moonwell.MapFiles`): a tool of your own writes the models
+  and the two files into the map folder (`map.w3x/`), and the next build carries them over as above. The terrain and the
+  unit light are two models of their own; `LightFile` names them and switches each on (`TerrainCustomLightValue` and
+  `UnitCustomLightValue`, 1 for on), and `PostProcessingFile` holds only the values you set. Colours are given as red,
+  green, blue with `OfRgb`, `FromRgb` and `SetStaticRgb`. The numbers the API holds are blue, green, red, as MDL text
+  and every key track do; an MDX model's two static colour fields are red, green, blue in the file, and Moonwell
+  reverses them on reading and writing, so a colour means the same in both forms. Seen in the game 12-14 (MDL and
+  MDX, static and track) for the directional and the ambient colour, with Reforged graphics; classic graphics were not looked at.
+  So every colour in MDL and every colour track in MDX is blue, green, red, and only MDX's two static fields are red, green, blue.
+
+  ```csharp
+  using Moonwell.MapFiles;
+
+  var mapFolder = @"C:\maps\MyMap\map.w3x";
+
+  // The terrain light: static colours.
+  var terrain = LightModel.CreateDirectional(LightValueData.OfRgb(0.9f, 0.8f, 0.6f), LightValueData.OfRgb(0.3f, 0.3f, 0.4f));
+  terrain.Lights[0].Intensity.SetStatic(1.2f);
+
+  // The unit light: a colour track over the day (times in the model's milliseconds, the day is 333 to 60333).
+  var unit = LightModel.CreateDirectional(LightValueData.Of(new LightTrack(LightInterpolation.Linear, null,
+  [
+      LightKey.FromRgb(333, 1f, 0.6f, 0.3f),
+      LightKey.FromRgb(30333, 0.3f, 0.4f, 1f),
+      LightKey.FromRgb(60333, 1f, 0.6f, 0.3f),
+  ])));
+  unit.Lights[0].Color.SetKeyTime(1, 28000);                // moves the middle key
+
+  File.WriteAllBytes(Path.Combine(mapFolder, "dusk-terrain.mdl"), terrain.Write());
+  File.WriteAllBytes(Path.Combine(mapFolder, "dusk-unit.mdl"), unit.Write());
+
+  // war3map.w3l: the two models, and the two custom flags.
+  var lights = LightFile.Empty();
+  lights.TerrainModelPath = "dusk-terrain.mdl";
+  lights.TerrainCustomLightValue = 1;
+  lights.UnitModelPath = "dusk-unit.mdl";
+  lights.UnitCustomLightValue = 1;
+  File.WriteAllBytes(Path.Combine(mapFolder, LightFile.FileName), lights.ToBytes());
+
+  // war3mapPostProcessing.txt: bloom and tonemap on, two values changed.
+  var post = PostProcessingFile.Empty();
+  post.Set(PostProcessingSettings.Bloom.Enabled, true);
+  post.Set(PostProcessingSettings.Bloom.BaseIntensity, 0.8);
+  post.Set(PostProcessingSettings.Tonemap.Enabled, true);
+  post.Set(PostProcessingSettings.Tonemap.Exposure, 1.5);
+  File.WriteAllBytes(Path.Combine(mapFolder, PostProcessingFile.FileName), post.ToBytes());
+  ```
+
+  The build applies a light only when its flag is on and its path is set, and stops when the model is not in the folder
+  (`MapScenery.ApplyCustomLight`); it checks only that the file is there, and the example does not list the models in `war3map.imp`, as the editor's own saves do. `LightModel.Read`
+  reads a model back, and `ConvertTo(LightModelFormat.Mdx)` makes the binary form the editor's presets use. The build
+  copies `war3mapPostProcessing.txt` unread. The example ran in the game 12-14 as written: at noon the terrain was
+  warmer and the units bluer than under the stock lights, and the post processing override visibly brightened the picture.
+  A `LightEnvironment` in the map class overrides both custom lights, these too: `ApplyCustomLight` notes the models and
+  returns before it keeps them, so `main` calls `SetDayNightModels` with the tileset's two.
 - **The lights of a doodad and the Post Processing window** (since 0.46.0) are kept by the build. World Editor 3.0's
   doodad window has a Lights tab: each doodad holds its lights in `war3map.doo` (version 13), and the build copies the file
   as it is, writes it back with them when `moonwell resize` or `moonwell import --terrain` with `--doodads` changes it, and
@@ -267,7 +322,10 @@ StartHidden = true;                                            // black screen a
   Classic's (337 units, among them Cenarius, whose Classic model is the Keeper of the Grove's), the Classic name is
   written. A path the game's Classic storage does not hold (seven in the data: `tomeBlue.mdl` and others) is left out, so the
   asset check has nothing false to report; with no game install found the build writes every path and says so. The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Not written: doodads,
-  icons, and the effect lists of abilities (`EfctID`, which hold effect ids, not paths). Whether the game reads
+  icons (a unit's, ability's or item's button art keeps the file the mode gives it), and the effect lists of abilities
+  (`EfctID`, which hold effect ids, not paths). A path a class sets itself, or a value with a storage in front of it,
+  keeps exactly the path it was given, so a model path wants `war3.w3mod:` written by hand to read the Classic file;
+  whether the game honors the prefix on an icon has not been checked. Whether the game reads
   `war3.w3mod:` before a model path without an extension (the units' own), or before each path of a list, and whether a
   new object keeps its base's value as a map's own is not checked in the game. The prefix is the form a map has used by
   hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`), which started in `-hd 2`; what it drew was not

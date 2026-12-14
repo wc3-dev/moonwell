@@ -90,6 +90,19 @@ public class GuardTests
   `Unit.Create<Human.Units.Footman>(...)` and `ObjectTypes.IdOf<T>` work in both; the map's own classes, its
   `[Replaces]` ones too, are known only with the map's start. Either takes a `seed`: it gives the dice of the attacks,
   and the seed after it the map's own random numbers (`Game.Random` and a `Dice` made without a seed).
+- A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
+  spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
+  `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
+  in the map's `Generated/ObjectRegistry.g.cs`, and gives the spell an effect:
+  `ObjectTypes.DummyType(ObjectTypes.FourCC("hMWd"))`, `ObjectTypes.CastOrder(abilityId, "thunderbolt", false)` and
+  `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`. In a development
+  build a cast made without them stops the next `sim.Run` with a message that says so; a release build returns false
+  from the cast as before.
+- Using an item with `unit.UseItem(item)`, with no place and no target, leaves the unit with no order, as the game's
+  does (seen 11-30): `CurrentOrder` reads idle at once and `Nodes.UseItem` succeeds in its first pass. A use at a place
+  or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
+  item. `AddAbility` on a unit that carries an item giving the same ability answers false and keeps no copy, so the unit
+  has the ability only while it holds the item, as the game's `UnitAddAbility` does.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -126,7 +139,7 @@ public class GuardTests
   `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in have not ended, are `Visible`
   (honouring `Visible` set inside `Local.For` on `sim.World.LocalSlot`), and none is
   another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
-  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it.
+  when the player could not click: the frame is hidden to them or does not take the mouse, or nothing listens to it. It also works on a `Panel` with `Clicked`, `Dropped` or `Draggable`, which listens on its own catcher (since 0.47.0).
   A frame set inside `Local.For` is one machine's alone: `sim.Of(frame).Shown` reads this game's local machine
   (`sim.World.LocalSlot`), and `sim.ShownTo` and `sim.Click` follow it for that slot. `sim.Frames` is the fake world itself, for the rest (the frames made, the TOC files loaded).
   `sim.TypeInChat(player, "-hi")` types in a person's chat box (its text becomes that, which runs `TextChanged` with it),
@@ -279,10 +292,14 @@ public class GuardTests
   - A swing that has not reached its damage point is dropped, nothing dealt, when its attacker is given any order (a
     stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
     a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
-    which the game showed for a stop, a move, a pause and a storm bolt's stun. The simulation has no stun: a stunned
-    unit swings and lands as if it were free, where the game's stun (at 0.25 s and 0.45 s into a footman's swing, at 0.15 s
-    and 0.81 s into an archer's) dropped the swing, with no hit, the cooldown not spent, and the next swing began 0.1 s after
-    the stun's end, 0.18 s after a pause's (seen 12-13, 3.0.1.24371). A hidden attacker's swing lands: the game's did.
+    which the game showed for a stop, a move, a pause and a storm bolt's stun. A stun is a game buff, since 0.47.0: a unit
+    holding `BPSE` or `BSTN` (given with `world.GameBuffs.Give`, or by a dummy spell's effect with `GameBuffs.Hit`) does
+    nothing while it holds it: no swing, no walking, no acquiring, and its swing under way is dropped, with no hit and the
+    cooldown not spent. The next swing begins 5 steps, 0.1 s, after the buff is gone (the game's stun at 0.25 s and 0.45 s
+    into a footman's swing, at 0.15 s and 0.81 s into an archer's did so, and its next swing began 0.1 s after the stun's
+    end, 0.18 s after a pause's; seen 12-13, 3.0.1.24371). Not known: which buff Storm Bolt gives (it is not `BSTN`, so
+    `BPSE` is the one seen), and what a stun does to a unit's orders given or queued during it; the simulation neither
+    stuns by a spell's own data nor refuses orders to a stunned unit. A hidden attacker's swing lands: the game's did.
   - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
     when the target is dead, hidden, loaded, invulnerable, or farther than the attack range plus the buffer
     (`AttackRangeBuffer`, the object data's Range Motion Buffer, 250 for a footman and 300 for a knight) plus both units'
@@ -327,6 +344,10 @@ public class GuardTests
   The game read each archer as not visible to the other's owner; the simulation has no vision or invisibility, so an idle
   unit acquires by range alone. The Elven Archer carries Shadow Meld (`Ashm`), which is the likely cause; not separated.
   A map's test of idle archers (or any unit that can hide) fights in the simulation where the game's may not.
+- An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
+  `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
+  lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
+  game for an acquired attack: it is the simulation's choice.
 - The [Damage](spells.md#damage) package runs on the simulation, as in a map that uses it: every swing and every
   `source.Damage(...)` from code goes through the before-armor stage, the armor, the after-armor stage, the lethal stage
   (`Spare` works), and landing and the burst 0 s later, with core's `OnDamaged` family as the package runs it. A miss
@@ -339,8 +360,8 @@ public class GuardTests
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
-  not follow (an artillery shell), and a stun; what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
-  evasion; units placed in World Editor; and the Terrain, Input and Physics systems. A simulation shows how the
+  not follow (an artillery shell), and a stun that a spell gives by its own data (a test gives the buff); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
+  evasion; units placed in World Editor; and the Terrain and Input systems, and what the Physics package takes from the game's own world (see Physics and missiles). A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
   reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the
@@ -481,6 +502,11 @@ public sealed class Shell : Missile // a mortar shell that arcs to a point and b
 target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
 ```
 
+- **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
+  package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
+  `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
+  placed bridges are not read, so no deck is ground; shadows and looping sounds are drawn and heard nowhere; a unit
+  that walks while a push moves it gets both moves, with no pathing round the push.
 - Every missile moves the same way: `Acceleration` (up to `MaxSpeed`), `Gravity` (`Physics.Gravity` is 800), then the
   move. Set `Speed` or `Velocity`, and `Radius` (16), `Mass`, `Bounciness`, `Friction`, `Duration` or `MaxDistance`, in
   the constructor.

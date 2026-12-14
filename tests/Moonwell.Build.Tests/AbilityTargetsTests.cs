@@ -179,7 +179,7 @@ namespace Moonwell.Build.Tests
         }
 
         // Compiles an assembly of one source into the folder, referencing the runtime and the given assemblies.
-        private static string Compile(string folder, string name, string source, params string[] references)
+        internal static string Compile(string folder, string name, string source, params string[] references)
         {
             var metadata = new List<MetadataReference>();
             foreach (var path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator))
@@ -200,6 +200,54 @@ namespace Moonwell.Build.Tests
             var result = compilation.Emit(assembly);
             Assert.True(result.Success, string.Join("\n", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
             return assembly;
+        }
+    }
+
+    /// <summary>Whether a map's code orders an ability by its class (J613, J614), read from its assembly: Unit.Order*, Nodes.Cast and the Spell factories with a type argument.</summary>
+    public sealed class OrdersByTests : IDisposable
+    {
+        // Stand-ins for the runtime: only the members the build looks for.
+        private const string RuntimeSource = "namespace Moonwell { public class Ability { } public class Unit { public bool Order(string o) { return false; } public bool Order<T>() where T : Ability { return false; } } }"
+            + " namespace Moonwell.AI { public class Node { } public static class Nodes { public static Node Cast(string o) { return new Node(); } public static Node Cast<T>() where T : Moonwell.Ability { return new Node(); } } }"
+            + " namespace Moonwell.AI.Combat { public class Spell { public static Spell On(int i, string o) { return new Spell(); } public static Spell On<T>(string o) where T : Moonwell.Ability { return new Spell(); } public static Spell On<T>() where T : Moonwell.Ability { return new Spell(); } public static Spell At<T>() where T : Moonwell.Ability { return new Spell(); } } }";
+
+        private readonly TestFolders folders;
+
+        public OrdersByTests(ITestOutputHelper output)
+        {
+            folders = new TestFolders(output);
+        }
+
+        public void Dispose()
+        {
+            folders.Dispose();
+        }
+
+        [Theory]
+        [InlineData("Moonwell.Unit u = null; u.Order<Smite>();")]
+        [InlineData("Moonwell.AI.Nodes.Cast<Smite>();")]
+        [InlineData("Moonwell.AI.Combat.Spell.On<Smite>();")]
+        [InlineData("Moonwell.AI.Combat.Spell.At<Smite>();")]
+        public void a_map_that_orders_by_class_is_found(string statement)
+        {
+            Assert.True(OrdersBy(statement));
+        }
+
+        [Theory]
+        [InlineData("Moonwell.Unit u = null; u.Order(\"stop\");")]
+        [InlineData("Moonwell.AI.Nodes.Cast(\"stop\");")]
+        [InlineData("Moonwell.AI.Combat.Spell.On(1, \"stop\");")]
+        public void a_map_that_orders_by_string_is_not(string statement)
+        {
+            Assert.False(OrdersBy(statement));
+        }
+
+        private bool OrdersBy(string statement)
+        {
+            var folder = folders.TemporaryFolderOutsideRepository();
+            var runtime = AbilityTargetsUseTests.Compile(folder, "Moonwell", RuntimeSource);
+            var map = AbilityTargetsUseTests.Compile(folder, "MapCode", "class Smite : Moonwell.Ability { } class A { void F() { " + statement + " } }", runtime);
+            return DummyType.OrdersBy(map);
         }
     }
 }

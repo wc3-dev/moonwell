@@ -92,6 +92,20 @@ namespace Moonwell.Testing
             Expect.Near(0.05f, set.Height, "and the height is taken");
         }
 
+        /// <summary>A grid of no size set takes the size of its lines again when Columns changes after frames were added, as Gap and Padding do.</summary>
+        public static void GridFitsItselfAfterColumns(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var grid = Screen.Add(new Grid { CellWidth = 0.1f, CellHeight = 0.05f }, Game.Instance);
+            grid.Add(new Panel { Width = 0.1f, Height = 0.05f });
+            grid.Add(new Panel { Width = 0.1f, Height = 0.05f });
+            Expect.Near(0.1f, grid.Width, "one column");
+            Expect.Near(0.1f, grid.Height, "two lines");
+            grid.Columns = 2;
+            Expect.Near(0.2f, grid.Width, "two columns across");
+            Expect.Near(0.05f, grid.Height, "one line");
+        }
+
         /// <summary>A container in a container: the inner one's size reaches the outer one, which gives its own to the game; a frame covering the container follows.</summary>
         public static void ContainersNest(FakeWorld world)
         {

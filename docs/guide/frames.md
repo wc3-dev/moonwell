@@ -328,7 +328,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Width` and `Height` are the map's too when it sets them, but one it does not set (0) is taken from what it lays out
   (since 0.45.0), as the game draws none of the frames in a frame of no size: a row is the widths of its frames and the
   `Gap`s between them, with `Padding` at both ends, by its tallest frame; a column the same turned; a grid is `Columns`
-  cells across and as many lines as its frames take, with `Gap`s and `Padding` round them. Each side is taken apart, so
+  cells across and as many lines as its frames take, with `Gap`s and `Padding` round them (a grid whose `CellWidth` and `CellHeight` are 0 has cells of no size: it stacks its frames at one place and takes only the tiny size below, so set both; the grid does not take a cell size from its frames). Each side is taken apart, so
   `Width` set and no `Height` takes only the height, and setting a side back to 0 gives it back to the frames. It follows
   frames added, ended or given a new `Width` or `Height`, and counts a hidden frame, which keeps its place in the layout.
   A frame of no `Width` or `Height` counts as none (a frame's template size is only the game's, not read), and an empty container has no size.
@@ -465,7 +465,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   The game plays a unit's voice, when it is selected or ordered, only while the portrait shows. With
   `Portrait.Visible = false`, or the whole HUD hidden, the unit says nothing. `Portrait.PictureVisible = false` hides
   the picture and keeps the voice. With the whole HUD hidden, set `Portrait.Visible = true` as well:
-  `ui.Visible = false; ui.Portrait.PictureVisible = false; ui.Portrait.Visible = true;`. A portrait filled into a frame
+  `ui.Visible = false; ui.Portrait.PictureVisible = false; ui.Portrait.Visible = true;`. A piece tied to a map's frame (`Fill` or `Attach`) shows over a hidden HUD without that, as the item buttons do, unless the map set it `Visible = false` (since 0.47.0, not checked in the game). A portrait filled into a frame
   off the screen keeps the voice too, but there is no call that puts it back in its own place (heard, classic
   graphics). In a
   development build, `-frames` writes the game's frame tree to `CustomMapData\Moonwell\frames.txt`:

@@ -210,8 +210,11 @@ each unit of the class.
 - `[Pooled]` on a unit class keeps its units when they end (`Remove()`, or their scope ending) hidden, and
   `Unit.Create` gives a kept one out again, as a new object of the class: making a unit costs the game about ten times
   what hiding, moving and showing one does (0.4 ms against 0.04), which shows when a wave of units comes at once. A
-  kept unit has its items removed and its buffs taken off, and comes out with its life and mana as made; anything else
-  code changed on the unit itself (its scale, its colour, abilities added with natives) stays. A dead unit, a hero, an
+  kept unit has its items removed (the six slots, and since 0.47.0 the 3.0 equipment slots and bag) and its buffs taken
+  off, and comes out with its life and mana as made; anything else code changed on the unit itself stays: abilities
+  added to it (`AddAbility`, natives), its weapons' numbers (`Weapon(0).BaseDamage` and the rest), its stats, its
+  scale and its colour. A pool records only the type's life and mana, so it resets nothing of those; undo such a
+  change in `OnLeave`, or do not pool a unit that gets them. A dead unit, a hero, an
   illusion, a unit inside a transport and a transport carrying units are never kept,
   and `[Pooled]` on a hero class fails the build.
 - A unit keeps the class it came in as, also when the game changes its type. A morph (Bear Form, Metamorphosis) and a

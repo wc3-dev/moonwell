@@ -143,6 +143,9 @@ namespace Moonwell
             FramesSystem.GameUiOf(player).Held();
         }
 
+        /// <summary>Whether the portrait fills a map frame.</summary>
+        internal override bool Tied => filling != null;
+
         /// <summary>The frame the portrait fills ended: it goes back to its own place.</summary>
         internal override void TargetEnded(Frame frame)
         {

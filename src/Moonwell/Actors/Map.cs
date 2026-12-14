@@ -62,6 +62,13 @@ namespace Moonwell
         /// <c>StockAssets.None</c>, the default, leaves them to the graphics mode the player picked. <c>StockAssets.Classic</c> has the
         /// build write, for each of them and for each object of the map based on one, the Classic path of every model field the map
         /// does not set (<c>war3.w3mod:</c> before the path), so the Reforged and Definitive Edition modes draw the Classic models.
+        /// Covered: the fields of the kinds unit, ability, buff, item and destructable whose type in the game's metadata is a model or
+        /// a list of models (a unit's model, portrait, missile, special and target art; an ability's or buff's caster, target,
+        /// missile, special, effect and area art; an item's or destructable's model), also on an object based on a standard one
+        /// that does not set the field. Not covered: icons, doodads (every other kind), the effect-id lists of abilities
+        /// (<c>EfctID</c>), and any value that already has a storage in front of it or that a class sets: a path a class gives
+        /// keeps exactly the path it was given (write <c>war3.w3mod:</c> by hand to point it at the Classic file). A path the
+        /// Classic storage does not hold is left out.
         /// Needs the map to use <c>Moonwell.Objects</c>.
         /// </summary>
         public StockAssets StockAssets { get; protected set; }

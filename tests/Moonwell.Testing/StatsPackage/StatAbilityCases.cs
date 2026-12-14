@@ -462,7 +462,9 @@ namespace Moonwell.Testing
             var unit = NewBearer(world);
             var late = NewBearer(world);
             world.BagSizes[unit.Handle] = 30;
+            world.SetAbilityLevel(unit.Handle, ObjectTypes.FourCC("AEqu"), 1);
             world.BagSizes[late.Handle] = 30;
+            world.SetAbilityLevel(late.Handle, ObjectTypes.FourCC("AEqu"), 1);
             unit.SetBase(Stat.CooldownReduction, 25.0f);
             var charm = NewCharm(world);
             world.EquipItem(unit.Handle, charm);
@@ -484,6 +486,7 @@ namespace Moonwell.Testing
             var unit = NewBearer(world);
             var next = NewBearer(world);
             world.BagSizes[unit.Handle] = 30;
+            world.SetAbilityLevel(unit.Handle, ObjectTypes.FourCC("AEqu"), 1);
             unit.SetBase(Stat.CooldownReduction, 25.0f);
             next.SetBase(Stat.CooldownReduction, 50.0f);
             var charm = NewCharm(world);
@@ -504,6 +507,7 @@ namespace Moonwell.Testing
             var unit = NewBearer(world);
             var plain = NewBearer(world);
             world.BagSizes[unit.Handle] = 30;
+            world.SetAbilityLevel(unit.Handle, ObjectTypes.FourCC("AEqu"), 1);
             unit.SetBase(Stat.CooldownReduction, 25.0f);
             var charm = NewCharm(world);
             world.EquipItem(unit.Handle, charm);
@@ -522,6 +526,7 @@ namespace Moonwell.Testing
             var unit = NewBearer(world);
             var next = NewBearer(world);
             world.BagSizes[unit.Handle] = 30;
+            world.SetAbilityLevel(unit.Handle, ObjectTypes.FourCC("AEqu"), 1);
             unit.SetBase(Stat.CooldownReduction, 25.0f);
             world.ConsumableTypes.Add(Charm);
             var charm = NewCharm(world);

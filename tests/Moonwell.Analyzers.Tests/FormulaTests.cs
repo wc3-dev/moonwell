@@ -34,6 +34,70 @@ public class FormulaTests
     }
 
     [Fact]
+    public void a_formula_may_read_a_stat_a_static_class_of_the_map_makes()
+    {
+        // A formula is set up on every machine, so the class that makes its stats is touched on every machine.
+        var found = MapCode.Check("""
+            Fury.Formula(read => read(Defs.Luck) * 2.0f + read(Defs.Fortune), Defs.Luck, Defs.Fortune);
+            """, """
+                private static readonly Stat Fury = new Stat("Fury");
+
+                private static class Defs
+                {
+                    public static readonly Stat Luck = new Stat("Luck", 1.0f);
+                    public static readonly Stat Fortune;
+
+                    static Defs()
+                    {
+                        Fortune = new Stat("Fortune");
+                    }
+                }
+            """);
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public void a_stat_made_by_a_method_a_formula_reaches_is_still_refused()
+    {
+        var found = MapCode.Check("""
+            Fury.Formula(read => read(Defs.Luck) * 2.0f, Defs.Luck);
+            """, """
+                private static readonly Stat Fury = new Stat("Fury");
+
+                private static class Defs
+                {
+                    public static readonly Stat Luck = Make();
+
+                    private static Stat Make() => new Stat("Luck");
+                }
+            """);
+
+        Assert.Contains(found, line => line.StartsWith("MW0001", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void the_same_static_class_reached_from_local_for_is_still_refused_in_either_order(bool formulaFirst)
+    {
+        // Local.For may be the first to touch the class, on one machine, so what answers for a formula is not kept for it.
+        var formula = "Fury.Formula(read => read(Defs.Luck) * 2.0f, Defs.Luck);";
+        var local = "Local.For(p, () => { var luck = Defs.Luck; });";
+        var found = MapCode.Check(formulaFirst ? formula + "\n" + local : local + "\n" + formula, """
+                private static readonly Stat Fury = new Stat("Fury");
+
+                private static class Defs
+                {
+                    public static readonly Stat Luck = new Stat("Luck", 1.0f);
+                }
+            """);
+
+        Assert.Single(found);
+        Assert.StartsWith("MW0001", found[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void the_message_says_a_formula_runs_wherever_the_stat_is_read()
     {
         var message = MapCode.Message("""

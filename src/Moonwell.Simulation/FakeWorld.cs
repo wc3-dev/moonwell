@@ -396,6 +396,7 @@ namespace Moonwell
             // A world a Simulation made the interactions package's is let go, so no later case reads a world gone by.
             Interactions.native = null;
             Physics.ResetSettings();
+            Physics.native = null;
             StatsSystem.ShowTexts = true;
 #if !MOONWELL_LUA
             Stat.PutBackAsMade();
@@ -1651,6 +1652,7 @@ namespace Moonwell
         {
             RemovedItems.Add(item);
             TakeFromHolder(item);
+            TakeFromGear(item);
             VanishItem(item);
         }
 
@@ -2290,11 +2292,11 @@ namespace Moonwell
             return !IsAllyOf(source, other);
         }
 
-        /// <summary>Records an add-ability call; a unit that lacks the ability gets it at level 1, kept among those code gave it, and the answer is true, as UnitAddAbility does (seen 11-02).</summary>
+        /// <summary>Records an add-ability call; a unit that lacks the ability gets it at level 1, kept among those code gave it, and the answer is true, as UnitAddAbility does (seen 11-02); one that a carried item gives is the unit's already, so the call fails with false and keeps no copy, and the unit loses the ability with the item (seen in the game, 0.45.0).</summary>
         public bool AddAbility(unit unit, int abilityId)
         {
             AbilityCalls.Add("add " + abilityId);
-            if (OwnAbilityLevel(unit, abilityId) > 0)
+            if (OwnAbilityLevel(unit, abilityId) > 0 || NewestItemInstance(unit, abilityId) != null)
             {
                 return false;
             }
@@ -2959,9 +2961,14 @@ namespace Moonwell
             return equipped.Contains(item);
         }
 
-        /// <summary>UnitEquipItem as the game does it: an item held in the six slots or the bag is dropped first, then picked up into the equipment slots (seen 11-08); the equipment type is not looked at.</summary>
+        /// <summary>UnitEquipItem as the game does it: an item held in the six slots or the bag is dropped first, then picked up into the equipment slots (seen 11-08); the equipment type is not looked at. A unit equips only with both the equipment slots (AEqu) and the bag (AIni), at its type or added in play; with one of them the call does nothing, the item stays where it was and no event fires (seen 12-14).</summary>
         public void EquipItem(unit unit, item item)
         {
+            if (AbilityLevel(unit, EquipmentSlotsAbility) <= 0 || BagSizeOf(unit) <= 0)
+            {
+                return;
+            }
+
             var slots = SlotsOf(unit);
             for (var i = 0; i < slots.Length; i++)
             {
@@ -3075,10 +3082,21 @@ namespace Moonwell
             return slot < list.Count ? list[slot] : null;
         }
 
-        /// <summary>A unit's bag size: BagSizes, else 0.</summary>
+        /// <summary>The ability that gives a unit the 3.0 equipment slots, Equipment Slots (Hero).</summary>
+        private static readonly int EquipmentSlotsAbility = ObjectTypes.FourCC("AEqu");
+
+        /// <summary>The ability that gives a unit the 3.0 bag, Expanded Inventory.</summary>
+        private static readonly int ExpandedInventoryAbility = ObjectTypes.FourCC("AIni");
+
+        /// <summary>A unit's bag size: BagSizes when one is set, else 30 for a unit with the bag ability (AIni, 30 seen 11-08, also when added in play, seen 12-14), else 0.</summary>
         public int BagSizeOf(unit unit)
         {
-            return BagSizes.TryGetValue(unit, out var size) ? size : 0;
+            if (BagSizes.TryGetValue(unit, out var size))
+            {
+                return size;
+            }
+
+            return AbilityLevel(unit, ExpandedInventoryAbility) > 0 ? 30 : 0;
         }
 
         /// <summary>Puts an item in a slot of a unit without the game telling anyone, as when the item was there before the runtime came.</summary>
@@ -4218,7 +4236,7 @@ namespace Moonwell
             return UsedItem(unit, item, "useitem target");
         }
 
-        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; an item outside its inventory gives false and leaves the order.</summary>
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30), while one at a place or on a target keeps the order until the unit's own SetCurrentOrder, as the play does not walk to cast it; an item outside its inventory gives false and leaves the order.</summary>
         private bool UsedItem(unit unit, item item, string call)
         {
             NoteGone(unit);
@@ -4235,6 +4253,12 @@ namespace Moonwell
                         if (Listening.Contains(GameEvent.ItemUse))
                         {
                             Inbound.ItemUsed(unit, item);
+                        }
+
+                        // A use with no aim is done inside the call and leaves no order to read (seen 11-30), unless the event gave the unit another.
+                        if (call == "useitem" && currentOrders.TryGetValue(unit, out var now) && now == 852008 + i)
+                        {
+                            currentOrders[unit] = 0;
                         }
                     }
 

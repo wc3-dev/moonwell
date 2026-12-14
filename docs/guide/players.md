@@ -36,7 +36,10 @@ every machine. `player.ClearMessages()` clears the player's screen. A team has `
 `ClearMessages` too, for each of its players. `Game.Log("wave 2 started")` writes a line to the log file instead (under The build). `Package.Version` is the version of Moonwell the map is built with. `Gold`, `Lumber`, `FoodUsed`, `FoodCap`, `FoodCapCeiling`, `GoldGathered`, `LumberGathered`,
 `GoldUpkeepRate` and `LumberUpkeepRate` are the player's own: `player.Gold += 25`. `HeroTokens` (the free heroes an
 altar still gives) and `MaxHeroes` (how many heroes the player may have, `Player.NoLimit` unless set) are read and set
-too.
+too. `GivesBounty` (since 0.47.0) is whether the player's units give their killer the gold of their bounty: a unit of a
+player slot gave 0 gold when killed in the game while the experience came, and only Neutral Aggressive gave it (seen on
+0.45.0), so `player.GivesBounty = true` is what a map that wants a slot's units to pay sets; that setting it does this has
+not been checked in the game.
 
 `player.GoldSpent` and `player.LumberSpent` are what the player spent in the game, for a run's stats or an AI that
 weighs them against `GoldGathered` and `LumberGathered`; they are only read. A map pays for them only when its code
@@ -290,8 +293,11 @@ public sealed class Tally : GameComponent
   `OnTrainCancelled(building, unitTypeId)` and `OnTrained(building, trainedUnit)`, for any building, with or without a
   class, after the building's own. The unit type of a start and a cancel is the type being trained; the unit comes
   into the game at the finish.
-- A construction's start runs as the builder lays the building down, before the game's enter for it; Moonwell takes the
-  building in first, so its `OnCreated` and the map's `OnUnitCreated` have run. A cancel runs after the building's
+- A building a worker starts comes into the game before its construction start (the game's enter event comes first;
+  seen on 0.45.0), so the building's `OnCreated` and the map's `OnUnitCreated` run first, and `IsUnderConstruction` reads
+  false there and true from `OnConstructionStarted` on (read a tick later or in `OnConstructionStarted`, not in
+  `OnCreated`). How long the two events are apart was not measured; a game probe would log the game time and
+  `IsUnderConstruction` in `OnUnitCreated`, in `OnConstructionStarted` and every 0.1 s after. A cancel runs after the building's
   death (its `OnDeath` and `OnUnitDied` come first), with the refund already given, and the game removes it at once.
   Upgrading a Town Hall to a Keep is no construction and runs none of the three; it has its own reactions (below).
 - `OnTrained`'s unit has come into the game: its `OnCreated` and the map's `OnUnitCreated` have run.
@@ -403,7 +409,7 @@ A hero given the equipment slots (`AEqu`) and the bag (`AIni`) has nine equipmen
 rings, primary, offhand, trinket, in that order) and a bag of 30, with the game's own panel:
 
 ```csharp
-hero.Equip(ring);               // from the ground, the six slots or the bag; false when its slots are full (it goes to the bag)
+hero.Equip(ring);               // from the ground, the six slots or the bag; false when its slots are full (it goes to the bag), and for a unit that lacks `AEqu` or `AIni`
 hero.Unequip(ring);             // into the bag
 var worn = hero.Equipped;       // a new list each read, in slot order
 var bagged = hero.Bag;
@@ -422,6 +428,9 @@ public sealed class Helm : Items.AncientBronzeHelmet
   where the item went, in `OnDropped` too. `Item.Carry` runs in the equipment slots, so a gift
   `heldBy: Item.Carry` holds while the item is worn and ends when it goes to the bag, where an item's abilities do
   nothing.
+- Equipping needs both abilities, at the unit's type or added in play (`AddAbility`): with `AEqu` alone, with `AIni`
+  alone, or with one added to a unit that lacks the other, the game's `UnitEquipItem` answers false and the item stays
+  where it was (seen 12-14), so `Equip` answers false, with no call and no reaction. The simulation does the same.
 - `Equipped` and `Bag` take in items Moonwell has not seen, so they are not for `Local.For`. Items do not stack: the game
   never stacked any in the probes, the Max Stacks field set or not.
 

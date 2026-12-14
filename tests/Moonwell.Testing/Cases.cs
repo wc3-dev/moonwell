@@ -103,6 +103,7 @@ namespace Moonwell.Testing
             AddRelease031Units(list);
             AddRelease032Gaps(list);
             AddRelease032Pathing(list);
+            AddSimulatedPhysics(list);
             AddFlowField(list);
             AddRelease032StatTable(list);
             AddRelease032Cache(list);
@@ -144,6 +145,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release031.unit-reset-cooldowns", Run = Release031UnitCases.ResetCooldowns });
             list.Add(new Case { Name = "release031.ability-disable", Run = Release031UnitCases.DisableAbility });
             list.Add(new Case { Name = "release031.unit-game-buff-by-id", Run = Release031UnitCases.GameBuffById });
+            list.Add(new Case { Name = "release031.unit-game-buff-by-class", Run = Release031UnitCases.GameBuffByClass });
+            list.Add(new Case { Name = "release031.unit-research-by-class", Run = Release031UnitCases.ResearchByClass });
             list.Add(new Case { Name = "release031.destructables-in-range", Run = Release031UnitCases.DestructablesInRange });
         }
 
@@ -173,6 +176,15 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
             list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
             list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
+        }
+
+        /// <summary>Adds the cases for the physics package in a simulation (J600).</summary>
+        private static void AddSimulatedPhysics(List<Case> list)
+        {
+            list.Add(new Case { Name = "physics.simulated-body-falls-and-lands", Run = SimulatedPhysicsCases.BodyFallsAndLands });
+            list.Add(new Case { Name = "physics.simulated-knockback", Run = SimulatedPhysicsCases.KnockbackMovesTheUnit });
+            list.Add(new Case { Name = "physics.simulated-missile-reaches-a-unit", Run = SimulatedPhysicsCases.MissileReachesAUnit });
+            list.Add(new Case { Name = "physics.simulated-missile-meets-a-wall", Run = SimulatedPhysicsCases.MissileMeetsAWall });
         }
 
         /// <summary>Adds the cases for Grid2D and FlowField (J536).</summary>
@@ -350,6 +362,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.loaded-do-not-fight", Run = SimulationReportedCases.LoadedUnitsDoNotFight });
             list.Add(new Case { Name = "simulation.attack-on-hidden-ends", Run = SimulationReportedCases.AttackOnAHiddenUnitWalksUpAndEnds });
             list.Add(new Case { Name = "simulation.shown-again-fights", Run = SimulationReportedCases.ShownAgainFights });
+            list.Add(new Case { Name = "simulation.acquired-attack-ends-at-alliance", Run = SimulationReportedCases.AcquiredAttackEndsAtAlliance });
+            list.Add(new Case { Name = "simulation.ordered-attack-goes-on-at-alliance", Run = SimulationReportedCases.OrderedAttackGoesOnAtAlliance });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-control", Run = SimulationHideFightCases.MeleeControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.ranged-control", Run = SimulationHideFightCases.RangedControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-before-landing", Run = SimulationHideFightCases.HideBeforeTheSwingLands });
@@ -381,6 +395,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.attack-timing.stopped-before-the-hit", Run = SimulationAttackTimingCases.StoppedBeforeTheHitDealsNoneAndKeepsTheCooldown });
             list.Add(new Case { Name = "simulation.attack-timing.archer-moved-or-stopped-before-launch", Run = SimulationAttackTimingCases.ArcherMovedOrStoppedBeforeTheLaunchDealsNone });
             list.Add(new Case { Name = "simulation.attack-timing.paused-before-the-hit", Run = SimulationAttackTimingCases.PausedBeforeTheHitDealsNoneAndSwingsAgainWhenFreed });
+            list.Add(new Case { Name = "simulation.attack-timing.stun-during-the-swing", Run = SimulationAttackTimingCases.StunDuringTheSwingDropsItAndSwingsAgainATenthAfter });
+            list.Add(new Case { Name = "simulation.attack-timing.stunned-idle-unit-does-nothing", Run = SimulationAttackTimingCases.StunnedIdleUnitDoesNotAcquireOrWalk });
             list.Add(new Case { Name = "simulation.attack-timing.attacker-killed-or-removed-before-the-hit", Run = SimulationAttackTimingCases.AttackerKilledOrRemovedBeforeTheHitDealsNone });
             list.Add(new Case { Name = "simulation.attack-timing.hidden-attacker-swing-lands", Run = SimulationAttackTimingCases.HiddenAttackerSwingLands });
             list.Add(new Case { Name = "simulation.attack-timing.arrow-lands-whatever-the-archer-does", Run = SimulationAttackTimingCases.ArrowInTheAirLandsWhateverTheArcherDoes });
@@ -592,6 +608,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "selection.silent-drops", Run = SelectionCases.SilentDrops });
             list.Add(new Case { Name = "selection.read-in-local", Run = SelectionCases.ReadInLocal });
             list.Add(new Case { Name = "selection.select-calls", Run = SelectionCases.SelectCalls });
+            list.Add(new Case { Name = "selection.select-unselectable-keeps-selection", Run = SelectionCases.SelectUnselectableKeepsSelection });
             list.Add(new Case { Name = "selection.only-when-wanted", Run = SelectionCases.OnlyWhenWanted });
             list.Add(new Case { Name = "selection.changed-once", Run = KitHudCases.SelectionChangedOnce });
             list.Add(new Case { Name = "teams.numbered", Run = TeamCases.Numbered });
@@ -626,6 +643,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "transports.full-or-too-big", Run = TransportCases.FullOrTooBig });
             list.Add(new Case { Name = "transports.pool-skips-transports", Run = TransportCases.PoolSkipsTransports });
             list.Add(new Case { Name = "pool.kept-and-given-out", Run = PoolCases.KeptAndGivenOut });
+            list.Add(new Case { Name = "pool.gear-removed", Run = PoolCases.GearRemoved });
             list.Add(new Case { Name = "pool.not-kept", Run = PoolCases.NotKept });
             list.Add(new Case { Name = "pool.morphed-not-kept", Run = PoolCases.MorphedNotKept });
             list.Add(new Case { Name = "pool.scope-ends", Run = PoolCases.ScopeEnds });
@@ -2059,6 +2077,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "players.gold", Run = PlayerCases.PlayersGold });
             list.Add(new Case { Name = "players.states", Run = PlayerCases.PlayersStates });
+            list.Add(new Case { Name = "players.gives-bounty", Run = PlayerCases.PlayersGivesBounty });
             list.Add(new Case { Name = "players.playing", Run = PlayerCases.PlayersPlaying });
             list.Add(new Case { Name = "players.slot-state", Run = PlayerCases.PlayersSlotState });
             list.Add(new Case { Name = "players.leave-order", Run = PlayerCases.PlayersLeaveOrder });
@@ -2183,6 +2202,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.order-target", Run = UnitCases.OrderTarget });
             list.Add(new Case { Name = "units.order-gone", Run = UnitCases.OrderGone });
             list.Add(new Case { Name = "units.use-item", Run = UnitCases.UseItem });
+            list.Add(new Case { Name = "units.add-ability-an-item-gives", Run = UnitCases.AddAbilityAnItemGives });
             list.Add(new Case { Name = "units.name", Run = UnitCases.NameReadAndSet });
             list.Add(new Case { Name = "units.given-name", Run = UnitCases.GivenNameRead });
             list.Add(new Case { Name = "units.icon", Run = UnitCases.IconRead });
@@ -2219,6 +2239,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.simulation-start-screen", Run = SimulationFramesCases.StartScreen });
             list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
             list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
+            list.Add(new Case { Name = "frames.simulation-click-panel-with-clicked", Run = SimulationFramesCases.ClickPanelWithClicked });
         }
 
         /// <summary>Adds the frames package's cases.</summary>
@@ -2428,11 +2449,13 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.row-keeps-the-maps-size", Run = ContainerSizeCases.RowKeepsTheMapsSize });
             list.Add(new Case { Name = "frames.column-fits-itself", Run = ContainerSizeCases.ColumnFitsItself });
             list.Add(new Case { Name = "frames.grid-fits-itself", Run = ContainerSizeCases.GridFitsItself });
+            list.Add(new Case { Name = "frames.grid-fits-itself-after-columns", Run = ContainerSizeCases.GridFitsItselfAfterColumns });
             list.Add(new Case { Name = "frames.container-size-by-add-is-kept", Run = ContainerSizeCases.SizeGivenByAddIsKept });
             list.Add(new Case { Name = "frames.container-size-to-is-kept", Run = ContainerSizeCases.SizeToIsKept });
             list.Add(new Case { Name = "frames.container-frames-of-no-size-get-a-tiny-size", Run = ContainerSizeCases.FramesOfNoSizeGetATinySize });
             list.Add(new Case { Name = "frames.containers-nest", Run = ContainerSizeCases.ContainersNest });
             list.Add(new Case { Name = "frames.item-buttons-draw-over-a-hidden-hud", Run = PieceResetCases.ItemButtonsDrawOverAHiddenHud });
+            list.Add(new Case { Name = "frames.filled-pieces-show-over-a-hidden-hud", Run = PieceResetCases.FilledPiecesShowOverAHiddenHud });
             list.Add(new Case { Name = "frames.piece-button-back-when-frame-ends", Run = PieceResetCases.ButtonBackWhenTheFrameEnds });
             list.Add(new Case { Name = "frames.piece-minimap-back-when-frame-ends", Run = PieceResetCases.MinimapBackWhenTheFrameEnds });
             list.Add(new Case { Name = "frames.piece-two-ties-back-with-the-last", Run = PieceResetCases.TwoTiesBackWithTheLast });
@@ -2889,6 +2912,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "inventory.equip-from-slots", Run = InventoryCases.EquipFromSlots });
             list.Add(new Case { Name = "inventory.by-hand", Run = InventoryCases.ByHand });
             list.Add(new Case { Name = "inventory.no-slots", Run = InventoryCases.NoSlots });
+            list.Add(new Case { Name = "inventory.equip-needs-both-abilities", Run = InventoryCases.EquipNeedsBothAbilities });
+            list.Add(new Case { Name = "inventory.replace-carries-gear", Run = InventoryCases.ReplaceCarriesGear });
             list.Add(new Case { Name = "inventory.death-drop", Run = InventoryCases.DeathDrop });
         }
 
@@ -3515,6 +3540,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.forms.resized-bound-set", Run = FormCases.ResizedBoundSet });
             list.Add(new Case { Name = "compiler.forms.resized-bound-dictionary", Run = FormCases.ResizedBoundDictionary });
             list.Add(new Case { Name = "compiler.forms.many-members", Run = FormCases.ManyMembers });
+            list.Add(new Case { Name = "compiler.forms.tuple-arities", Run = FormCases.TupleArities });
             list.Add(new Case { Name = "compiler.forms.strings", Run = FormCases.Strings });
             list.Add(new Case { Name = "compiler.forms.boxed-text", Run = FormCases.BoxedText });
             list.Add(new Case { Name = "compiler.forms.catches", Run = FormCases.Catches });

@@ -162,6 +162,11 @@ namespace Moonwell.Testing
             }
 
             Expect.True(threw, "a class with no order known throws");
+
+            ObjectTypes.AbilityOrder(ObjectTypes.FourCC("A0E2"), "shockwave");
+            world.SetCurrentOrder(brain.Unit.Handle, 0);
+            new Tree(brain, Nodes.Cast<LearnedAbility>(() => foe)).Run();
+            Expect.Equal("target shockwave", world.Orders[world.Orders.Count - 1], "the order registered for the class, as a Channel class's or a stock ability's is, with no dummy order");
         }
 
         /// <summary>Cast orders the spell, then runs while the unit's order id is the one read just after and succeeds once it differs, or at once when it was 0; a second cast of the same plain spell is sent; a unit still carrying it out as the brain gave it is only watched, but the same spell on another target is sent; a null or dead target and a refused cast fail.</summary>
@@ -313,14 +318,12 @@ namespace Moonwell.Testing
             Item? used = potion;
             var tree = new Tree(brain, Nodes.UseItem(() => used));
 
-            Is(Status.Running, tree.Run(), "the unit carries the use");
-            Expect.Equal(852009, world.CurrentOrderOf(unit.Handle), "the second slot's order");
-            Is(Status.Running, tree.Run(), "still");
+            Is(Status.Succeeded, tree.Run(), "a potion's use leaves no order, so the node is done at once");
+            Expect.Equal(0, world.CurrentOrderOf(unit.Handle), "the unit reads no order");
             Expect.Equal("useitem", string.Join(", ", world.Orders), "used once");
-            world.SetCurrentOrder(unit.Handle, 0);
-            Is(Status.Succeeded, tree.Run(), "done");
 
             Is(Status.Running, new Tree(brain, Nodes.UseItem(() => potion, () => 10f, () => 20f)).Run(), "at a place");
+            Expect.Equal(852009, world.CurrentOrderOf(unit.Handle), "the second slot's order");
             Expect.Near(20f, world.OrderPoints[1], "the place reached the game");
             Is(Status.Running, new Tree(brain, Nodes.UseItem(() => potion)).Run(), "a use of the item the unit carries out");
             Expect.Equal(2, world.Orders.Count, "is watched, not sent again");

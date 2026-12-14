@@ -7,7 +7,7 @@ namespace Moonwell
         /// mana are set: a new unit of the type is made for the same owner, at the same place and facing, in the scope, after this unit
         /// is hidden so the game does not push the new one aside (it stood at 368,528 instead of 300,600 when this one was still shown,
         /// seen 12-11); a mine's gold goes across; when both are heroes the experience goes across (no effect) and the items are dropped by this
-        /// hero and picked up by the new one in slot order; then its life and mana are set by <paramref name="state"/>, after the level-up and the
+        /// hero and picked up by the new one in slot order; the 3.0 equipped and bag items of any unit are carried over too, equipped by the new unit, and the bag items put in its bag, when it has the equipment slots (AEqu) and the bag (AIni), a unit wears nothing with only one of them (seen 12-14), and left on the ground where they were dropped when it has not (the bag items go in by being equipped and unequipped, so their equip and unequip reactions run; not seen in the game, 12-14); then its life and mana are set by <paramref name="state"/>, after the level-up and the
         /// items have changed the new hero's most (ReplaceUnitBJ sets them first, so a hero's share drifts, 0.55 for 0.50 at level 2, and an
         /// absolute life is held to the level 1 most, seen 12-13); and this unit is removed. Returns the new unit, which is also the one
         /// <c>OnUnitCreated</c> runs for; null when this unit is already gone. When the new unit cannot be made, the exception of
@@ -75,6 +75,8 @@ namespace Moonwell
                 }
             }
 
+            CarryGear(made);
+
             if (state == ReplaceState.Relative)
             {
                 if (mostLife > 0.0f)
@@ -103,6 +105,57 @@ namespace Moonwell
 
             Remove();
             return made;
+        }
+
+        /// <summary>
+        /// Moves the 3.0 equipped and bag items of this unit to the unit that replaces it: each is taken to the ground at the old
+        /// unit's feet (an equipped one unequipped into the bag first, a drop of a bag item is seen, 10-28), then an equipped one is
+        /// equipped by the new unit when it has the equipment slots and the bag (it equips with both, seen 12-14), and a bagged one goes to its bag by being equipped and
+        /// unequipped, the only way to the bag seen. What the new unit cannot take stays on the ground. The equip and unequip
+        /// reactions of the items run for the moves.
+        /// </summary>
+        private void CarryGear(Unit made)
+        {
+            if (!HasEquipmentSlots() && BagSizeOrZero() == 0)
+            {
+                return;
+            }
+
+            var worn = Equipped;
+            var bagged = Bag;
+            if (worn.Count == 0 && bagged.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var item in worn)
+            {
+                Unequip(item);
+                Drop(item);
+            }
+
+            foreach (var item in bagged)
+            {
+                Drop(item);
+            }
+
+            if (!made.CanEquip())
+            {
+                return;
+            }
+
+            foreach (var item in worn)
+            {
+                made.Equip(item);
+            }
+
+            foreach (var item in bagged)
+            {
+                if (made.Equip(item))
+                {
+                    made.Unequip(item);
+                }
+            }
         }
 
         /// <summary>Puts a unit of a registered class in this unit's place, as <c>Replace(typeId, scope, state)</c> does.</summary>

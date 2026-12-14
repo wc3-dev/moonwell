@@ -8,7 +8,7 @@ namespace Moonwell
         /// <summary>The kinds of the game's construction events.</summary>
         internal const int Started = 0, Cancelled = 1, Finished = 2;
 
-        /// <summary>A building's construction starts, is cancelled or finishes: the building is taken in when Moonwell does not hold it yet (at the start it is coming into the game), then its reactions run, its components', the game's components' and its owner's.</summary>
+        /// <summary>A building's construction starts, is cancelled or finishes: the building is taken in when Moonwell does not hold it yet (for a worker's building the game's enter event comes first and has taken it in already, seen on 0.45.0, so its OnCreated and the map's OnUnitCreated ran with IsUnderConstruction false; the take-in here is for a building the enter event did not reach), then its reactions run, its components', the game's components' and its owner's.</summary>
         internal static void FromGame(unit? handle, int kind)
         {
             if (handle == null)

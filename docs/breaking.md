@@ -9,6 +9,50 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.47.0
+
+- **An MDX light's static `Color` and `AmbColor` are read and written blue, green, red.** The file's two static colour
+  fields hold red, green, blue (seen in the game 12-14), and on 0.46.0 `Static` of an MDX model's `Color` or `AmbColor`
+  returned those numbers as the file has them, red first, while MDL and every key track are blue first. It now returns
+  them blue first, as in MDL. A map tool that read one on 0.46.0 reverses what it took; one that wrote one with
+  `SetStatic` or `Create` into an MDX model reverses what it passes (or uses `OfRgb` or `SetStaticRgb`, which are right
+  for both forms). `ConvertTo` between the forms now keeps the colour. The bytes of a file that is read and written
+  without a change are the same, and tracks are untouched.
+- **A simulated unit holding the game buff `BPSE` or `BSTN` is stunned.** It makes no swing, does not walk or acquire, and
+  a swing under way is dropped with no hit; its next swing comes 0.1 s after the buff is gone. A test that gave one of
+  these buffs to an attacker (`GameBuffs.Give` or `Hit`) and expected it to go on fighting stops expecting it.
+- **`Nodes.Cast<T>` reads the order registered for the class, and the build registers it.** It threw "no order is
+  known for the ability" for a Channel class that sets no `BaseOrderID`, and for a stock ability such as
+  `Human.Abilities.StormBolt`. A map that gave `Nodes.Cast` the order string for these may use the class instead; one
+  that kept the string is unchanged. `Spell.On<T>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` are new
+  overloads with no order string (the ones that take it stay). A map whose code only called `Nodes.Cast<T>` or these
+  now has the standard abilities it names registered for ordering, as one that called `Unit.Order<T>` does.
+- **A simulated unit that used an item with no place and no target has no order.** `unit.UseItem(item)` left the order
+  852008 plus the slot for ever in a simulation, so `Nodes.UseItem` never succeeded; it now reads idle as the game's does,
+  and the node succeeds at once. A test that read `CurrentOrder` after such a use, or waited for the order to end,
+  stops expecting it. A use at a place or on a target keeps its order as before.
+- **`AddAbility` on a simulated unit that carries an item giving that ability answers false** and keeps no copy on the unit,
+  as `UnitAddAbility` does in the game: the unit loses the ability with the item. A test that added the ability and
+  expected it to stay after the item was dropped adds it after the drop.
+- **A simulated attack taken on its own ends when its target becomes an ally.** Idle enemies that were fighting stop at
+  `MakeAllies`; an attack that was ordered goes on. A test that cleared the attack orders at the alliance change can drop it.
+- **A cast through the dummy in a simulation with no dummy type or order registered stops the next `sim.Run` in a
+  development build,** with a message that names `ObjectTypes.DummyType` and `ObjectTypes.CastOrder`; before it, the
+  cast returned false and said nothing a test saw. See the [simulation chapter](guide/simulation.md).
+- **A kept `[Pooled]` unit has its 3.0 equipment and bag items removed**, as its six slots already were. A map that
+  relied on a pooled unit coming back wearing its last life's items gives them again. Abilities added to the unit and
+  weapon edits are still not reset; the guide says so.
+- **`Unit.Replace` carries a unit's 3.0 equipped and bag items to the new unit** (to the ground when the new type has
+  no equipment slots or no bag), where they were destroyed with the old one. A map that moved them out before and equipped them
+  after can drop that, and an item's `OnEquipped` and `OnUnequipped` now run for the move.
+- **A `Moonwell.Physics` call in a simulation runs, where it threw an `InvalidOperationException`.** Missiles, `Push`,
+  `Knockback`, walls and `Body` move on the fake's own units, a step at a time. A test that expected the exception
+  (`Assert.Throws<InvalidOperationException>` around a `Fire` or a push) now sees the call run: it drops that
+  expectation, and calls `sim.InstallPathing()` first, as the package reads the ground through the terrain package
+  (without it the call throws the terrain package's "not installed" error). Limits: the ground is flat at 0, placed
+  bridges are not read so no deck is ground, and shadow images and looping sounds are drawn and heard nowhere. A call
+  with no simulation behind it still throws, naming the package. See the [simulation chapter](guide/simulation.md).
+
 ## 0.45.0
 
 - **A value set before its bound is kept.** `ProgressBar.Value`, `Slider.Value`, `Label.ScrollLine`,

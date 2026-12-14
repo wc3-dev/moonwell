@@ -7,6 +7,24 @@ namespace Moonwell.Testing
     {
         private static readonly int RingId = ObjectTypes.FourCC("ebtf");
         private static readonly int Paladin = ObjectTypes.FourCC("Hpal");
+        private static readonly int EquipmentSlots = ObjectTypes.FourCC("AEqu");
+        private static readonly int ExpandedInventory = ObjectTypes.FourCC("AIni");
+        private static readonly int Knight = ObjectTypes.FourCC("hkni");
+        private static readonly int Peasant = ObjectTypes.FourCC("hpea");
+
+        /// <summary>The world a unit of <see cref="Geared"/> is given the equipment slots and the bag in when it is made.</summary>
+        private static FakeWorld? gearing;
+
+        /// <summary>A unit class that comes with the 3.0 equipment slots and bag.</summary>
+        private sealed class Geared : Unit
+        {
+            protected override void OnCreated()
+            {
+                var world = gearing!;
+                world.SetAbilityLevel(Handle, EquipmentSlots, 1);
+                world.BagSizes[Handle] = 30;
+            }
+        }
 
         /// <summary>An item class that logs its reactions.</summary>
         private sealed class Ring : Item
@@ -53,6 +71,7 @@ namespace Moonwell.Testing
             ObjectTypes.Item(RingId, () => new Ring());
             var hero = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
             world.BagSizes[hero.Handle] = 30;
+            world.SetAbilityLevel(hero.Handle, EquipmentSlots, 1);
             hero.Add(new Wardrobe());
             return (hero, Item.Of(world.NewItem(RingId))!);
         }
@@ -132,6 +151,62 @@ namespace Moonwell.Testing
                 Places.Add((int)droppedItem.Place);
                 var carry = droppedItem.Carry;
             }
+        }
+
+        /// <summary>A unit equips only with both the equipment slots (AEqu) and the bag (AIni), at its type or added in play: with one of them the game's UnitEquipItem answers false and the item stays on the ground (seen 12-14).</summary>
+        public static void EquipNeedsBothAbilities(FakeWorld world)
+        {
+            var (_, ring) = Setup(world);
+            var slotsOnly = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
+            world.SetAbilityLevel(slotsOnly.Handle, EquipmentSlots, 1);
+            Expect.True(!slotsOnly.Equip(ring), "a unit with the slots and no bag equips nothing");
+            Expect.Equal((int)ItemPlace.Ground, (int)ring.Place, "still on the ground");
+            Expect.Equal(0, slotsOnly.Equipped.Count, "nothing in its slots");
+            var bagOnly = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
+            world.BagSizes[bagOnly.Handle] = 30;
+            Expect.True(!bagOnly.Equip(ring), "a unit with a bag and no slots equips nothing");
+            Expect.Equal((int)ItemPlace.Ground, (int)ring.Place, "still on the ground");
+            Expect.Equal(0, TestLog.Lines.Count, "no reaction");
+
+            Expect.True(world.AddAbility(slotsOnly.Handle, ExpandedInventory), "the bag added in play");
+            Expect.True(slotsOnly.Equip(ring), "the unit equips once it has both");
+            Expect.Same(ring, slotsOnly.Equipped[0], "in Equipped");
+        }
+
+        /// <summary>Replace carries the equipped and bag items to a new unit with the slots and the bag, and leaves them on the ground for one without.</summary>
+        public static void ReplaceCarriesGear(FakeWorld world)
+        {
+            var (_, ring) = Setup(world);
+            gearing = world;
+            ObjectTypes.Unit(Knight, () => new Geared());
+            var old = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+            world.SetAbilityLevel(old.Handle, EquipmentSlots, 1);
+            world.BagSizes[old.Handle] = 30;
+            var spare = Item.Of(world.NewItem(RingId))!;
+            Expect.True(old.Equip(ring), "equipped before");
+            world.PutInBag(old.Handle, spare.Handle);
+            var made = old.Replace(Knight, Game.Instance)!;
+            Expect.True(old.HasEnded, "the old unit is gone");
+            Expect.True(!ring.IsGone && !spare.IsGone, "neither item went with it");
+            Expect.Equal(1, made.Equipped.Count, "one equipped");
+            Expect.Same(ring, made.Equipped[0], "the worn item is worn by the new unit");
+            Expect.Equal(1, made.Bag.Count, "one in the bag");
+            Expect.Same(spare, made.Bag[0], "the bag item is in the new unit's bag");
+            Expect.Equal((int)ItemPlace.Bag, (int)spare.Place, "its place");
+
+            var third = Item.Of(world.NewItem(RingId))!;
+            var fourth = Item.Of(world.NewItem(RingId))!;
+            var holder = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;
+            world.SetAbilityLevel(holder.Handle, EquipmentSlots, 1);
+            world.BagSizes[holder.Handle] = 30;
+            Expect.True(holder.Equip(third), "equipped");
+            world.PutInBag(holder.Handle, fourth.Handle);
+            var bare = holder.Replace(Peasant, Game.Instance)!;
+            Expect.True(!third.IsGone && !fourth.IsGone, "kept in the game");
+            Expect.Equal(0, bare.Equipped.Count, "nothing worn by a unit without slots");
+            Expect.Equal((int)ItemPlace.Ground, (int)third.Place, "the worn item is on the ground");
+            Expect.Equal((int)ItemPlace.Ground, (int)fourth.Place, "the bag item is on the ground");
+            gearing = null;
         }
 
         /// <summary>A unit without the 3.0 slots equips nothing and has an empty bag.</summary>
