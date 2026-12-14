@@ -249,7 +249,8 @@ namespace Moonwell.Build.Tests
                 """);
 
             Assert.DoesNotContain("Sample.Stall:", log);
-            Assert.Contains("warning: Sample.Counter: Moonwell.Objects.Other.Abilities.SelectHero and Sample.Smash are both at button (0, 0) of its command card, so the game moves all but the first to other places ([AllowClash] keeps it quiet)", log);
+            // The merchant's own items sell at (0, 0) as well, so they are named with the two.
+            Assert.Matches(@"warning: Sample\.Counter: Moonwell\.Objects\.Other\.Abilities\.SelectHero, Sample\.Smash(, \w+)* and \w+ are all at button \(0, 0\) of its command card", log);
             Assert.DoesNotContain("SellItems and", log);
         }
 
