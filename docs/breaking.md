@@ -15,6 +15,11 @@ the notes of each release and from the guide's "since" remarks.
   with `Amim` in its abilities was not in `sim.World.SpellImmune`, so `IsSpellImmune` read false and a magic hit
   landed, where the game blocks it. A simulation test that expected such a hit to land now sees it do nothing; one
   that added the unit to `SpellImmune` by hand is unchanged.
+- **`UnitsInWorld()` lists the units a map created, not only the placed ones.** On 0.48.0 a unit made by
+  `Unit.Create<T>()` was not in the list, so what asks for every unit (`GrowingWorld` looking for heroes, the debug
+  tools, `TakeInEveryUnit`) saw none of them in a simulation, where the game sees all. A simulation test that added a
+  created unit to `sim.World.PlacedUnits` by hand still works (it is listed once); one that relied on the created
+  units being missing, say a `GrowingWorld` that grew no chunk round a created hero, now sees them.
 
 ## 0.48.0
 

@@ -364,6 +364,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.shown-again-fights", Run = SimulationReportedCases.ShownAgainFights });
             list.Add(new Case { Name = "simulation.acquired-attack-ends-at-alliance", Run = SimulationReportedCases.AcquiredAttackEndsAtAlliance });
             list.Add(new Case { Name = "simulation.ordered-attack-goes-on-at-alliance", Run = SimulationReportedCases.OrderedAttackGoesOnAtAlliance });
+            list.Add(new Case { Name = "simulation.units-in-world-lists-created", Run = SimulationReportedCases.UnitsInWorldListsCreatedUnits });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-control", Run = SimulationHideFightCases.MeleeControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.ranged-control", Run = SimulationHideFightCases.RangedControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-before-landing", Run = SimulationHideFightCases.HideBeforeTheSwingLands });

@@ -237,6 +237,12 @@ public class GuardTests
   game's did (seen 0.46.0). The simulation reads the ability each time it is asked, so `AddAbility` makes a unit
   immune and `RemoveAbility` ends it; that the game does the same for an ability added or taken away in play is not
   seen. A unit in `sim.World.SpellImmune` stays immune whatever abilities it has.
+- `World.UnitsInWorld()`, which `GrowingWorld` and the debug tools ask, lists every unit in the world (since 0.49.0):
+  those in `PlacedUnits` first, then each one `Unit.Create` or `SpawnUnit` made, in the order made, dead, hidden and
+  Locust ones too, and none that was removed, as the game's enumeration over every player slot does (seen 10-17 for
+  hidden and Locust units and corpses). Whether a loaded unit is listed is not checked in the game; the simulation
+  lists it. A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
+  needed.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
