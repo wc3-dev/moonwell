@@ -94,7 +94,7 @@ namespace Moonwell
             get { return Installed() ? host! : Native; }
         }
 
-        /// <summary>The game's own world, made from the natives on first use. On .NET it throws an InvalidOperationException naming the package, as there is no game to ask.</summary>
+        /// <summary>The game's own world, made from the natives on first use. On .NET only a Simulation gives one; else it throws an InvalidOperationException naming the package.</summary>
         private static IPhysicsWorld Native
         {
             get
@@ -102,8 +102,8 @@ namespace Moonwell
                 if (native == null)
                 {
 #if !MOONWELL_LUA
-                    // On .NET there is no game: only a simulation or a test runs here, and the package has no world of its own there.
-                    throw new InvalidOperationException("Moonwell.Physics has no world in a simulation: a simulation leaves the physics package out, so a missile, a push or a wall cannot run there. Test that part in the game (see the Simulation chapter of the guide, 'Left to the game').");
+                    // On .NET there is no game: a Simulation gives the package its world, and nothing else does.
+                    throw new InvalidOperationException("Moonwell.Physics has no world here: the package runs on the game's own, or in a Simulation (Simulation.Start, then InstallPathing for the ground). See the Simulation chapter of the guide, 'Physics and missiles'.");
 #else
                     native = new NativePhysicsWorld();
 #endif

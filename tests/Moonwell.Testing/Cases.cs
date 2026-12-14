@@ -103,6 +103,7 @@ namespace Moonwell.Testing
             AddRelease031Units(list);
             AddRelease032Gaps(list);
             AddRelease032Pathing(list);
+            AddSimulatedPhysics(list);
             AddFlowField(list);
             AddRelease032StatTable(list);
             AddRelease032Cache(list);
@@ -175,6 +176,15 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "release032.pathing-open-ground", Run = Release032PathingCases.OpenGround });
             list.Add(new Case { Name = "release032.pathing-wall-and-gap", Run = Release032PathingCases.WallAndGap });
             list.Add(new Case { Name = "release032.pathing-units-in-the-way", Run = Release032PathingCases.UnitsStandInTheWay });
+        }
+
+        /// <summary>Adds the cases for the physics package in a simulation (J600).</summary>
+        private static void AddSimulatedPhysics(List<Case> list)
+        {
+            list.Add(new Case { Name = "physics.simulated-body-falls-and-lands", Run = SimulatedPhysicsCases.BodyFallsAndLands });
+            list.Add(new Case { Name = "physics.simulated-knockback", Run = SimulatedPhysicsCases.KnockbackMovesTheUnit });
+            list.Add(new Case { Name = "physics.simulated-missile-reaches-a-unit", Run = SimulatedPhysicsCases.MissileReachesAUnit });
+            list.Add(new Case { Name = "physics.simulated-missile-meets-a-wall", Run = SimulatedPhysicsCases.MissileMeetsAWall });
         }
 
         /// <summary>Adds the cases for Grid2D and FlowField (J536).</summary>
