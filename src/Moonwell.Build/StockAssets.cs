@@ -72,6 +72,7 @@ namespace Moonwell.Build
                 return 0;
             }
 
+            var texField = kind == "destructable" ? standard.Fields(kind).FirstOrDefault(field => field.Id == "btxf") : null;
             var written = 0;
             var mainEntries = OriginalsOf(main);
             var skinEntries = OriginalsOf(skin);
@@ -82,13 +83,19 @@ namespace Moonwell.Build
                     continue;
                 }
 
-                var variations = CountOf(kind, standard.Value(id, "dvar", 0, Set));
+                var variations = CountOf(kind, VariationsOf(kind, standard.Value(id, VariationField(kind), 0, Set)));
+                var texture = TextureOf(kind, standard.ClassicValue(id, "btxf", Set));
                 foreach (var field in fields)
                 {
                     var table = field.Skin ? skin : main;
                     var entries = field.Skin ? skinEntries : mainEntries;
                     foreach (var level in LevelsOf(field, standard.Value(id, "glvl", 0, Set)))
                     {
+                        if (texture.Lacking && field.Id == "bfil")
+                        {
+                            continue;
+                        }
+
                         var text = Prefixed(standard.ClassicValue(id, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                         if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, level) != null))
                         {
@@ -102,6 +109,20 @@ namespace Moonwell.Build
 
                         existing.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                         written++;
+                        if (texture.Text != null && field.Id == "bfil" && texField != null)
+                        {
+                            var texEntries = texField.Skin ? skinEntries : mainEntries;
+                            if (!texEntries.TryGetValue(id, out var texEntry))
+                            {
+                                texEntries[id] = texEntry = (texField.Skin ? skin : main).File.AddOriginal(id);
+                            }
+
+                            if (texEntry.Find("btxf", 0) == null)
+                            {
+                                texEntry.Set("btxf", 0, 0, new FieldValue.Text(texture.Text));
+                                written++;
+                            }
+                        }
                     }
                 }
             }
@@ -111,16 +132,28 @@ namespace Moonwell.Build
                 foreach (var entry in table.File.Custom)
                 {
                     var own = entry.Find("glvl", 0)?.Value is FieldValue.Int count ? count.Value.ToString(CultureInfo.InvariantCulture) : null;
-                    var variations = CountOf(kind, entry.Find("dvar", 0)?.Value is FieldValue.Int dvar ? dvar.Value.ToString(CultureInfo.InvariantCulture) : standard.Value(entry.BaseId, "dvar", 0, Set));
+                    var varField = VariationField(kind);
+                    var variations = CountOf(kind, VariationsOf(kind, entry.Find(varField, 0)?.Value is FieldValue.Int dvar ? dvar.Value.ToString(CultureInfo.InvariantCulture) : standard.Value(entry.BaseId, varField, 0, Set)));
+                    var texture = TextureOf(kind, standard.ClassicValue(entry.BaseId, "btxf", Set));
                     foreach (var field in fields.Where(field => (field.Skin ? skin : main) == table))
                     {
                         foreach (var level in LevelsOf(field, own ?? standard.Value(entry.BaseId, "glvl", 0, Set)))
                         {
-                            var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
+                            var text = texture.Lacking && field.Id == "bfil" ? null : Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                             if (text != null && entry.Find(field.Id, level) == null)
                             {
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                                 written++;
+                                if (texture.Text != null && field.Id == "bfil" && texField != null)
+                                {
+                                    // The texture lives in the file the table above is not always; its entry is this one in the other file.
+                                    var other = (texField.Skin ? skin : main).File.Custom.FirstOrDefault(one => one.Id == entry.Id);
+                                    if (other != null && other.Find("btxf", 0) == null)
+                                    {
+                                        other.Set("btxf", 0, 0, new FieldValue.Text(texture.Text));
+                                        written++;
+                                    }
+                                }
                             }
                         }
                     }
@@ -130,19 +163,45 @@ namespace Moonwell.Build
             return written;
         }
 
-        // The number of variations of a doodad (dvar, at least 1); 1 for any other kind.
-        private static int CountOf(string kind, string? text)
+        // The field that holds the number of variations: a doodad's dvar, a destructable's bvar; none for the other kinds.
+        private static string VariationField(string kind)
         {
-            return kind == "doodad" && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(count, 1) : 1;
+            return kind == "doodad" ? "dvar" : kind == "destructable" ? "bvar" : string.Empty;
         }
 
-        // What a field's path must satisfy to be written. A doodad's model is also held when the Classic storage lacks the bare path
+        private static string? VariationsOf(string kind, string? text)
+        {
+            return VariationField(kind).Length == 0 ? null : text;
+        }
+
+        // The Classic reading of a destructable's replaceable texture (btxf), for the model written with the storage in front of it.
+        // A texture with no extension is a tree's (Reforged reads the HD tier's set for it): it is written with the storage too when
+        // the Classic storage holds it (looked up with .dds, which also finds a .blp), and the model is left out when it does not,
+        // as a Classic mesh with the HD texture draws garbled. No value, the placeholder _ and a texture with an extension stay.
+        private (string? Text, bool Lacking) TextureOf(string kind, string? value)
+        {
+            if (kind != "destructable" || string.IsNullOrEmpty(value) || value == "_" || value.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase)
+                || Path.GetExtension(value).Length > 0)
+            {
+                return (null, false);
+            }
+
+            return Holds == null || Holds(value + ".dds") ? (Fields.AssetPrefix + value, false) : (null, true);
+        }
+
+        // The number of variations of a doodad or a destructable (at least 1); 1 for any other kind.
+        private static int CountOf(string kind, string? text)
+        {
+            return (kind == "doodad" || kind == "destructable") && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(count, 1) : 1;
+        }
+
+        // What a field's path must satisfy to be written. A doodad's or destructable's model is also held when the Classic storage lacks the bare path
         // but holds a file for each variation, the path with the number of the variation after it (Obelisk0, Obelisk1, ...): the game
         // appends the number itself, so the bare path is written (seen 12-14). A count above the files the storage holds leaves it out.
         private Func<string, bool>? HoldsFor(string kind, string field, int variations)
         {
             var holds = Holds;
-            if (holds == null || kind != "doodad" || field != "dfil")
+            if (holds == null || !((kind == "doodad" && field == "dfil") || (kind == "destructable" && field == "bfil")))
             {
                 return holds;
             }
