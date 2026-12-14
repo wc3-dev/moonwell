@@ -646,6 +646,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pool.gear-removed", Run = PoolCases.GearRemoved });
             list.Add(new Case { Name = "pool.not-kept", Run = PoolCases.NotKept });
             list.Add(new Case { Name = "pool.morphed-not-kept", Run = PoolCases.MorphedNotKept });
+            list.Add(new Case { Name = "pool.summoned-not-kept", Run = PoolCases.SummonedNotKept });
             list.Add(new Case { Name = "pool.scope-ends", Run = PoolCases.ScopeEnds });
             list.Add(new Case { Name = "teams.alliance-from-the-game", Run = TeamCases.AllianceFromTheGame });
             list.Add(new Case { Name = "teams.alliance-listened-when-reacted", Run = TeamCases.AllianceListenedWhenReacted });

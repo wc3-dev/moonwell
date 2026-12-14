@@ -72,6 +72,26 @@ namespace Moonwell.Testing
             Expect.Equal(true, world.RemovedUnits.Contains(other.Handle), "the other type removed");
         }
 
+        /// <summary>A summoned unit of a pooled type, and one given a timed life, are removed when they end, not kept: the game cannot take "summoned" or the timed life off a unit, so a kept one would be given out as a summon that dies.</summary>
+        public static void SummonedNotKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var plain = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var summoner = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hkni"), slot: 0))!;
+            var summoned = summoner.Summon(Footman, 0.0f, 0.0f, 30.0f, Game.Instance);
+            var timed = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            timed.Expire(30.0f);
+            summoned.End();
+            timed.End();
+
+            Expect.Equal(0, world.PutAwayUnits.Count, "nothing put away");
+            Expect.Equal(true, world.RemovedUnits.Contains(summoned.Handle), "the summon removed");
+            Expect.Equal(true, world.RemovedUnits.Contains(timed.Handle), "the unit with a timed life removed");
+
+            plain.End();
+            Expect.Same(plain.Handle, world.PutAwayUnits[0], "a plain unit of the type is still kept");
+        }
+
         /// <summary>A unit of a pooled type that has morphed into a type not pooled is removed, not kept: given out again it would not be of the pooled type (decision 274).</summary>
         public static void MorphedNotKept(FakeWorld world)
         {

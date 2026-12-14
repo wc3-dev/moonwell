@@ -215,8 +215,9 @@ each unit of the class.
   added to it (`AddAbility`, natives), its weapons' numbers (`Weapon(0).BaseDamage` and the rest), its stats, its
   scale and its colour. A pool records only the type's life and mana, so it resets nothing of those; undo such a
   change in `OnLeave`, or do not pool a unit that gets them. A dead unit, a hero, an
-  illusion, a unit inside a transport and a transport carrying units are never kept,
-  and `[Pooled]` on a hero class fails the build.
+  illusion, a summoned unit (one made by `Summon`, or given a timed life with `Expire`; the game gives no way to take
+  "summoned" or the timed life off a unit, so a kept one would come out as a summon that dies at the old time), a unit
+  inside a transport and a transport carrying units are never kept, and `[Pooled]` on a hero class fails the build.
 - A unit keeps the class it came in as, also when the game changes its type. A morph (Bear Form, Metamorphosis) and a
   building's upgrade change the type of the same unit: a morph when its morph time is up, an upgrade when it finishes.
   `TypeId` reads the type the unit has now, so `hall.TypeId == ObjectTypes.IdOf<Keep>()` tells that a `Hall` has
