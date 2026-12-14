@@ -29,6 +29,16 @@ the notes of each release and from the guide's "since" remarks.
   the build had the map's start listen for them, and a simulation did not: the first read began the listen, so a
   building whose construction began before it read false. A test of such a map that relied on that, or that called
   `Runtime.ListenForConstruction()` by hand, now sees the building true while it is built, and needs no call.
+- **A simulation of a built map starts with the registrations and constants of the map's last `moonwell build`.** The
+  build now writes `build/generated/SimulatedStart.g.cs`, which the map's compile (and so a test project's) takes in,
+  and `Simulation.Start(map)` runs it in its register step. A simulation then has the casting dummy's type, each spell's
+  order, requirements and targets, what each type trains, and the hero experience table and the day of the map's
+  gameplay constants; on 0.48.0 it had none of them, so a hero stopped at level 10, dawn and dusk were 6 and 18, and
+  `TrainsOf` threw. A test that registered them by hand keeps working, except that `ObjectTypes.Requires` called after
+  the start now adds a second requirement; one that relied on a hero capping at 10 or on the standard day, in a map
+  whose constants differ, sees the map's. The file is written after the build's compile, so a simulation is one build
+  behind: build the map, then compile the tests again. The message of a cast with no dummy type or order registered now
+  says to do that, not to call `ObjectTypes.DummyType` by hand.
 
 ## 0.48.0
 
