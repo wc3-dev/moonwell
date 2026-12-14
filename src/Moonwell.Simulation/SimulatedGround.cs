@@ -22,6 +22,45 @@ namespace Moonwell
         Float = 8,
     }
 
+    /// <summary>The ground a building's cells must not have, or must have, to be laid down (see <see cref="SimulatedGround.Building"/>), as the game's pathing words of a building type give them.</summary>
+    [Flags]
+    public enum BuildingGround
+    {
+        /// <summary>Nothing.</summary>
+        None = 0,
+
+        /// <summary>Blight: a building that needs it takes only blighted ground.</summary>
+        Blighted = 1,
+
+        /// <summary>Ground that cannot be built on (<c>Block</c> with <see cref="GroundKinds.Build"/>).</summary>
+        Unbuildable = 2,
+
+        /// <summary>Ground that cannot be flown over.</summary>
+        Unflyable = 4,
+
+        /// <summary>Ground that cannot be walked on.</summary>
+        Unwalkable = 8,
+
+        /// <summary>Ground that is neither walkable nor water.</summary>
+        Unamphibious = 16,
+
+        /// <summary>Ground that is not water.</summary>
+        Unfloatable = 32,
+    }
+
+    /// <summary>What a building does that <c>Paths.CanBuild</c> keeps in mind: a building that takes gold in is refused within 768 of a gold mine.</summary>
+    public enum BuildingKind
+    {
+        /// <summary>Neither.</summary>
+        Plain,
+
+        /// <summary>It takes gold in (a Town Hall, a Great Hall): refused within 768 of a gold mine.</summary>
+        TakesGold,
+
+        /// <summary>It is a gold mine.</summary>
+        GoldMine,
+    }
+
     /// <summary>
     /// The ground the terrain and pathing packages run on in a Simulation, once <see cref="Simulation.InstallPathing"/> has
     /// installed them: open ground the whole of the fake world (-4096 to 4096), flat at height 0, where units walk and fly
@@ -39,6 +78,9 @@ namespace Moonwell
         private readonly Dictionary<long, int> cells = new Dictionary<long, int>();
 
         private readonly FakeWorld world;
+
+        /// <summary>The building types given to the pathing package, as the rows of the build's table, by id: the map's last build's, then those given by <see cref="Building"/>.</summary>
+        private readonly Dictionary<string, string> buildings = new Dictionary<string, string>();
 
         private Action<float, float>? changed;
 
@@ -105,6 +147,88 @@ namespace Moonwell
             var letter = movement == Movement.Fly ? 'y' : movement == Movement.Float ? 'f' : movement == Movement.Amphibious ? 'a' : 'g';
             Paths.UnitTypes(id + letter + collision.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
+
+        /// <summary>
+        /// Tells the pathing package a building type's placement, as the map's object data would, for <c>Paths.CanBuild</c>,
+        /// <c>BuildPlace</c> and <c>BuildSpots</c> of the type, by its four-letter id (<c>ObjectTypes.IdOf&lt;T&gt;()</c> gives it
+        /// for a class). The building takes a rectangle of 32 by 32 cells, centred on its place (a Farm is 4 by 4, a Town Hall
+        /// 16 by 16); <paramref name="avoid" /> is the ground none of its cells may have (by default ground that cannot be built
+        /// on, which <c>Block</c> makes) and <paramref name="need" /> the ground each must have (blight, for an Undead building).
+        /// A building of the map's last build is known without it; giving a type again changes it, and the others are kept. A
+        /// footprint that takes only some cells of its rectangle cannot be given here.
+        /// </summary>
+        /// <exception cref="ArgumentException">The id is not four characters, or a side is under 1 or over 64.</exception>
+        public void Building(string id, int cellsAcross, int cellsUp, BuildingGround avoid = BuildingGround.Unbuildable, BuildingGround need = BuildingGround.None, BuildingKind kind = BuildingKind.Plain)
+        {
+            if (id == null || id.Length != 4 || id.IndexOf(';') >= 0)
+            {
+                throw new ArgumentException("a building type's id is four characters, as \"hhou\"", nameof(id));
+            }
+
+            if (cellsAcross < 1 || cellsAcross > 64 || cellsUp < 1 || cellsUp > 64)
+            {
+                throw new ArgumentException("a building's sides are 1 to 64 cells, not " + cellsAcross + " by " + cellsUp, nameof(cellsAcross));
+            }
+
+            var letter = kind == BuildingKind.TakesGold ? 'g' : kind == BuildingKind.GoldMine ? 'm' : '-';
+            buildings[id] = id + cellsAcross + "x" + cellsUp + "," + (int)avoid + "," + (int)need + "," + letter;
+            GiveBuildings();
+        }
+
+        // Gives the pathing package every row, as it takes the whole table at once.
+        private void GiveBuildings()
+        {
+            var table = new StringBuilder();
+            foreach (var row in buildings.Values)
+            {
+                if (table.Length > 0)
+                {
+                    table.Append(';');
+                }
+
+                table.Append(row);
+            }
+
+            Paths.Buildings(table.ToString());
+        }
+
+#if !MOONWELL_LUA
+        /// <summary>
+        /// Gives the pathing package the unit types' and building types' tables the map's last build wrote into its assembly
+        /// (<see cref="Moonwell.Build.SimulatedStartNames"/>), which the game's start gives it in the map's Main. Run after the install, which clears them.
+        /// </summary>
+        /// <param name="built">The class the build wrote into the map's assembly; null for none (a game with no map, or a map not built since the tables were written).</param>
+        internal void TakeInBuilt(Type? built)
+        {
+            var unitTypes = Registry.ReadBuilt(built, Moonwell.Build.SimulatedStartNames.PathingUnitTypes);
+            if (!string.IsNullOrEmpty(unitTypes))
+            {
+                Paths.UnitTypes(unitTypes);
+            }
+
+            var table = Registry.ReadBuilt(built, Moonwell.Build.SimulatedStartNames.PathingBuildings);
+            if (string.IsNullOrEmpty(table))
+            {
+                return;
+            }
+
+            // The id is the first four characters, as the package reads it.
+            var start = 0;
+            while (start + 4 < table.Length)
+            {
+                var end = table.IndexOf(';', start + 4);
+                if (end < 0)
+                {
+                    end = table.Length;
+                }
+
+                buildings[table.Substring(start, 4)] = table.Substring(start, end - start);
+                start = end + 1;
+            }
+
+            GiveBuildings();
+        }
+#endif
 
         // Tells the pathing package a rect changed, at points across it close enough that its answers round each are dropped (the package drops those within 544 of a point).
         private void Tell(float minX, float minY, float maxX, float maxY)

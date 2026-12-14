@@ -113,6 +113,14 @@ namespace Moonwell
             built?.GetMethod(method, Type.EmptyTypes)?.Invoke(null, BindingFlags.DoNotWrapExceptions, null, null, null);
         }
 
+        /// <summary>Calls a public static method with no parameters of the class the build wrote into the map's assembly and gives the string it returns; null for no class, no such method or no string.</summary>
+        /// <param name="built">The class; null for none.</param>
+        /// <param name="method">The method's name.</param>
+        internal static string? ReadBuilt(Type? built, string method)
+        {
+            return built?.GetMethod(method, Type.EmptyTypes)?.Invoke(null, BindingFlags.DoNotWrapExceptions, null, null, null) as string;
+        }
+
         /// <summary>
         /// The base order of each Channel class of the map, as the build gives it (<see cref="Moonwell.Build.ChannelOrders"/>): the one the class
         /// puts, else a string of its own, none that another class puts or a stock ability of the map's names carries. The fake casts the

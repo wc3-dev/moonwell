@@ -66,6 +66,13 @@ the notes of each release and from the guide's "since" remarks.
   gives one), goes on with the game's time, and reports nothing, for a map whose assembly names `RealTime`. A test
   that expected the report or 1970 from such a map, or that read `RealTime.Now` to see the date as not shared, now
   sees the date; a map that names no `RealTime` is unchanged.
+- **`sim.InstallPathing()` of a built map gives the map's unit types and building types.** On 0.48.0 a simulation knew
+  only the types a test gave with `ground.UnitType(...)`, so `Paths.CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>`
+  threw ("the map's object data has no building type") and `Paths.CollisionOf` threw for a type not given. A map whose
+  last `moonwell build` wrote the tables (its code calls them) now has them from `sim.InstallPathing()` on, with the
+  collision sizes and movements of its object data; a test that expected the throw, or that gave a type by hand with a
+  size that differs from the data's, now sees the build's types, the hand type still replacing the one of its id. A
+  map not built since 0.49.0 is unchanged.
 
 ## 0.48.0
 

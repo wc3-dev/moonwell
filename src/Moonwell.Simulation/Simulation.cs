@@ -30,6 +30,9 @@ namespace Moonwell
 
         /// <summary>The first cast through a dummy that found no dummy type or no order registered and was not yet thrown; null for none.</summary>
         private string? unregisteredCast;
+
+        /// <summary>The class the map's last build wrote into its assembly (SimulatedStart); null for none or for a game started with no map.</summary>
+        private Type? builtStart;
 #endif
 
         /// <summary>The fake world the game runs on. Its own Advance moves time without the play: units neither walk nor fight, and the steps Run counts fall behind, so it is not to be mixed with Run.</summary>
@@ -102,6 +105,7 @@ namespace Moonwell
             var map = make();
 #if !MOONWELL_LUA
             ObjectNumbers.UseHeroBonus(map);
+            simulation.builtStart = map.GetType().Assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
 #endif
             Seat(simulation.World, map.StartSlots);
             simulation.World.RealSeconds = realSeconds;
