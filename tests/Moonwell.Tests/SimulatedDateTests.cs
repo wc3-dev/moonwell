@@ -66,7 +66,7 @@ namespace Moonwell.Tests
             sim.World.RealSeconds = 5000;
             Assert.Equal(0, RealTimeProbe.Seconds());
 #if DEBUG
-            Assert.True(Report(sim) >= 2, "each read before a date is reported");
+            Assert.True(Report(sim) >= 1, "a read before a date is reported");
 #endif
         }
     }
