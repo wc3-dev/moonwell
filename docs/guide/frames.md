@@ -131,8 +131,12 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   edge lies on it. `Inset` (since 0.38.0) is the border's width for the panel's `Template`: 0.024 for the window,
   0 for an empty template, 0.01 for the slim look; a map's own template reads 0.024 unless it sets `Inset`. Place
   children from it: `Offset = new Vector2(panel.Inset, -panel.Inset)` from the top left. `Slim = true` (since 0.38.0,
-  or `Template = Panel.SlimTemplate`) gives a thin border from the same art as the window, made smaller. The game makes a
-  frame from its template (seen 12-11); how it looks and whether 0.01 clears it are not checked in the game. `Label` shows `Text` in the game's font, set where its
+  or `Template = Panel.SlimTemplate`) gives a thin border from the same art as the window, made smaller. The game
+  makes a frame from its template (seen 12-11); seen in the game 12-14 (both graphics modes, 1900 by 1013): the window
+  look's border is 22 to 24 px from the outer edge to the inside of the gold line (about 0.013 to 0.015) and a text at
+  its `Inset` of 0.024 starts about 14 px clear of it; the slim border is 6 to 8 px (5 to 7 in Reforged), three to
+  four times thinner, unbroken at all four corners, and a text at its `Inset` of 0.01 (16.9 px) starts about 10 to 12
+  px clear of the border's inner edge, so 0.01 clears it. `Label` shows `Text` in the game's font, set where its
   `Alignment` says (a `FramePoint`: `Left` for the middle of the left edge; `TopLeft` unless set). `Size` sets the
   text's height in the units `Screen.DesignHeight` sets (12 is the game's own at 768), `Font` a `.ttf` in the map's
   assets by its path in the map (`"war3mapImported\\Fonts\\Title.ttf"`), and `Shadow` a black shadow and `Outline` a colour
