@@ -233,7 +233,7 @@ Which to run:
 | The standard objects or the generator | `Moonwell.Objects.Tests` and `Moonwell.Generator.Tests` |
 | `Moonwell.MapFiles` | `Moonwell.MapFiles.Tests` |
 | The build or the `moonwell` command (`src/Moonwell.Build`, `src/Moonwell.Cli`) | `Moonwell.Build.Tests` |
-| The guide's chapters, headings or list of rules, or any link in the docs | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`, `DocLinksTests`, `GuideNamesTests`) |
+| The guide's chapters, headings or list of rules, or any link in the docs | `Moonwell.Analyzers.Tests` (`GuideContentsTests`, `GuideRulesTests`, `DocLinksTests`, `GuideNamesTests`, `GuideCompileTests`) |
 
 ## Tests on GitHub
 
@@ -309,5 +309,8 @@ each workaround can go. When a workaround is added or removed, that list changes
   change.
 - A deliberate limit in the code is marked with a `shortcut:` comment that says what it does not cover and when to
   revisit it, as in `src/Moonwell.Analyzers/LuaAnalyzer.cs`.
+- A C# block of the guide that compiles on its own is marked `csharp compile` after its fence, and
+  `GuideCompileTests` compiles it against the packages; a fragment that leans on a map's own variables or classes
+  stays plain `csharp`.
 - A commit message is one short line in the imperative, with no body: `Add squads that stand in spots and march
   together`.
