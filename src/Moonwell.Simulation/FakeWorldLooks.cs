@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Moonwell
 {
     /// <summary>A weather effect the runtime asked the fake world for.</summary>
@@ -84,5 +86,93 @@ namespace Moonwell
         public int Red, Green, Blue;
         public bool Shown = true;
         public bool Ended;
+    }
+
+    /// <summary>The fake world's looks, as IWorldLooks declares them.</summary>
+    public sealed partial class FakeWorld
+    {
+        /// <summary>The scale of each unit, 1 until set.</summary>
+        private readonly Dictionary<unit, float> scales = new Dictionary<unit, float>();
+
+        /// <summary>The scale of a unit as the game's native reads it (<c>UNIT_RF_SCALING_VALUE</c>): what <see cref="ScaleUnit"/> set, else the machine's own scale of the unit's type (<see cref="SetMachineScale"/>), else the type's declared <c>usca</c>, else 1.</summary>
+        public float ScaleOf(unit unit)
+        {
+            NoteGone(unit);
+            if (vanishedUnits.Contains(unit))
+            {
+                return 0.0f;
+            }
+
+            if (scales.TryGetValue(unit, out var scale))
+            {
+                return scale;
+            }
+
+            var typeId = UnitTypeId(unit);
+            if (machineScales.TryGetValue(typeId, out var own))
+            {
+                return own;
+            }
+
+            return TypeValue(typeId, "usca") is float declared && declared > 0.0f ? declared : 1.0f;
+        }
+
+        /// <summary>Sets the scale of a unit, and counts the call.</summary>
+        public void ScaleUnit(unit unit, float scale)
+        {
+            NoteGone(unit);
+            ScaleCalls++;
+            scales[unit] = scale;
+        }
+
+        /// <summary>Keeps the four values a unit was tinted with.</summary>
+        public void TintUnit(unit unit, int red, int green, int blue, int alpha)
+        {
+            NoteGone(unit);
+            Tints[unit] = new int[] { red, green, blue, alpha };
+        }
+
+        /// <summary>Keeps the player colour a unit was given.</summary>
+        public void SetUnitTeamColor(unit unit, int color)
+        {
+            NoteGone(unit);
+            TeamColors[unit] = color;
+        }
+
+        /// <summary>Records an animation played by name, or queued.</summary>
+        public void AnimateUnit(unit unit, string name, bool queued)
+        {
+            Animated(unit, (queued ? "queue " : "play ") + name);
+        }
+
+        /// <summary>Records an animation played by index.</summary>
+        public void AnimateUnitByIndex(unit unit, int index)
+        {
+            Animated(unit, "index " + index);
+        }
+
+        /// <summary>Records an animation speed.</summary>
+        public void SetUnitAnimationSpeed(unit unit, float speed)
+        {
+            Animated(unit, "speed " + speed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Records a tag added or removed.</summary>
+        public void TagUnitAnimation(unit unit, string tag, bool add)
+        {
+            Animated(unit, (add ? "tag " : "untag ") + tag);
+        }
+
+        private void Animated(unit unit, string what)
+        {
+            NoteGone(unit);
+            if (!UnitAnimations.TryGetValue(unit, out var asked))
+            {
+                asked = new List<string>();
+                UnitAnimations[unit] = asked;
+            }
+
+            asked.Add(what);
+        }
     }
 }
