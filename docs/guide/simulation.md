@@ -436,14 +436,25 @@ public class GuardTests
   550.01, a footman up to 562.01 and a tauren up to 579.01, a tauren (48) 564, 579 and 596, a rifleman (32) 648, 663
   and 680, a dragonhawk rider (8) 624, 639 and 656, with no exception in 216 cases; a footman of attack range 90 began
   its swing at 137, 152, 169 and 193 against a peasant, a footman, a tauren and a farm, a rifleman of 400 at 448, 463,
-  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Seen 12-14 too (since 0.52.0): a held unit
-  started a swing at a target that stood still iff the centres were at most its attack range plus both sizes apart,
-  in all 12 pairs (a footman against a footman 152 and not 155, a rifleman against a footman 463 and not 466, a
-  dragonhawk rider against a tauren 356 and not 359, a footman against a farm 193 and not 196), for its first swing
-  and for each later one, and never moved. The range buffer plays no part in starting a swing, and a held melee unit
-  neither swung at nor walked toward a target beyond that though inside its acquisition range. Not measured: a
-  building as the acquirer, and the exact edge at night. A unit under
-  a brain's full control is put on hold position at that moment instead, as in the game.
+  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Seen 12-14 too (since 0.52.0): a held unit started
+  a swing at a target that stood still iff the centres were at most its attack range plus both sizes apart, in all 12
+  pairs (a footman against a footman 152 and not 155, a rifleman against a footman 463 and not 466, a dragonhawk rider
+  against a tauren 356 and not 359, a footman against a farm 193 and not 196), for its first swing and for each later
+  one, and never moved. The range buffer plays no part in starting a swing, and a held melee unit neither swung at nor
+  walked toward a target beyond that though inside its acquisition range. A structure as the acquirer, seen 12-14
+  (since 0.52.0): a tower acquired and attacked at a centre distance of at most the less of its acquisition range and
+  its attack range, plus both sizes, its own (72) counting: a Guard Tower (700 and 700) took a footman at 803 and not
+  806, a peasant at 788 and not 791, a tauren at 820 and not 823; a Cannon Tower (800) at 903 and 906, 888 and 891,
+  920 and 923; with the Guard Tower's acquisition range set to 500 the edge was 603 and 606, and set to 1000 it stayed
+  803, so nothing was acquired beyond the attack range. A tower took a building too (a farm, at 844 and 944), and a
+  Scout Tower, with no attack, never acquired. An Orc Burrow with peons inside acted as a Guard Tower. The simulation
+  plays a structure as one by the object data's building flag (`UnitKind.Structure`, which `MakeKind` gives a unit of
+  numbers a test made) and takes its range as the less of the two; a unit that is no structure keeps its acquisition
+  range whatever its speed. Every unit the play plays is a target, a building too, whatever the attack's targets
+  allowed in the object data say (they are read, `AttackTargetsOf`, and not asked by the play), so an idle footman
+  takes an enemy farm as it takes a footman; not measured in the game. Not measured: a Burrow with no peons, a Cannon
+  Tower with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full
+  control is put on hold position at that moment instead, as in the game.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
   a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
@@ -536,9 +547,8 @@ public class GuardTests
   where magic, the default, never did.
 - Where a simulation still differs from the game in a fight, since 0.51.0: no day or night and no sight range, so a
   unit acquires every enemy within its acquisition range whose owner is not told to miss it (the game's night and fog
-  take away those it cannot see); a building as the acquirer was not measured; an enemy at the edge is chosen by the
-  nearest centre, as the game's choice among several was not measured; an item's use walks to the item's range from
-  the aim's centre, with no collision sizes.
+  take away those it cannot see); an enemy at the edge is chosen by the nearest centre, as the game's choice among
+  several was not measured; an item's use walks to the item's range from the aim's centre, with no collision sizes.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does

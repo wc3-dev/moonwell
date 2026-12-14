@@ -170,5 +170,59 @@ namespace Moonwell.Tests
             Assert.Equal(settled, target.Life);
             Assert.Equal(0.0f, attacker.X);
         }
+
+        /// <summary>Whether an idle tower of a type at the origin, with its acquisition range set when given, has taken an enemy of another type that far away on its first step.</summary>
+        private static bool TowerAcquires<TTower, TTarget>(float distance, float acquisition = 0.0f)
+            where TTower : Unit, new()
+            where TTarget : Unit, new()
+        {
+            var sim = Simulation.Start();
+            var tower = Unit.Create<TTower>(Player.One, 0.0f, 0.0f, Game.Instance);
+            if (acquisition > 0.0f)
+            {
+                tower.AcquireRange = acquisition;
+            }
+
+            Unit.Create<TTarget>(Player.Two, distance, 0.0f, Game.Instance);
+            sim.Run(0.02f);
+            return tower.CurrentOrder == "attack";
+        }
+
+        /// <summary>A Guard Tower (range 700, acquisition 700, size 72) acquired a footman up to 803 and not at 806, a tauren (48) up to 820 and not at 823; a Cannon Tower (800) a peasant up to 888 and not at 891.</summary>
+        [Fact]
+        public void ATowerAcquiresAtItsRangeAndBothSizes()
+        {
+            Assert.True(TowerAcquires<Human.Units.GuardTower, Human.Units.Footman>(803.0f));
+            Assert.False(TowerAcquires<Human.Units.GuardTower, Human.Units.Footman>(806.0f));
+            Assert.True(TowerAcquires<Human.Units.GuardTower, Orc.Units.Tauren>(820.0f));
+            Assert.False(TowerAcquires<Human.Units.GuardTower, Orc.Units.Tauren>(823.0f));
+            Assert.True(TowerAcquires<Human.Units.CannonTower, Human.Units.Peasant>(888.0f));
+            Assert.False(TowerAcquires<Human.Units.CannonTower, Human.Units.Peasant>(891.0f));
+        }
+
+        /// <summary>A tower acquires up to the less of its acquisition range and its attack range, as it cannot walk up: a Guard Tower with its acquisition range set to 500 took a footman at 603 and not 606, and set to 1000 at 803 and not 806. Without the less it took one at 1103.</summary>
+        [Fact]
+        public void ATowerAcquiresByTheLessOfItsTwoRanges()
+        {
+            Assert.True(TowerAcquires<Human.Units.GuardTower, Human.Units.Footman>(603.0f, 500.0f));
+            Assert.False(TowerAcquires<Human.Units.GuardTower, Human.Units.Footman>(606.0f, 500.0f));
+            Assert.True(TowerAcquires<Human.Units.GuardTower, Human.Units.Footman>(803.0f, 1000.0f));
+            Assert.False(TowerAcquires<Human.Units.GuardTower, Human.Units.Footman>(806.0f, 1000.0f));
+        }
+
+        /// <summary>A Guard Tower acquired a building too: a farm (72) at 844 and not at 847, as the simulation takes the buildings of its play as it takes units.</summary>
+        [Fact]
+        public void ATowerAcquiresAFarm()
+        {
+            Assert.True(TowerAcquires<Human.Units.GuardTower, Human.Units.Farm>(844.0f));
+            Assert.False(TowerAcquires<Human.Units.GuardTower, Human.Units.Farm>(847.0f));
+        }
+
+        /// <summary>A Scout Tower has no attack and never acquires.</summary>
+        [Fact]
+        public void AScoutTowerNeverAcquires()
+        {
+            Assert.False(TowerAcquires<Human.Units.ScoutTower, Human.Units.Footman>(100.0f));
+        }
     }
 }
