@@ -39,6 +39,72 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_start_for_a_simulation_holds_the_registrations_of_ids_and_strings_and_the_constants_and_changes_no_lua()
+        {
+            // A map that casts through the dummy, asks what an ability may target and what a barracks trains, with its own experience
+            // table and day: a simulation of it starts with what the build worked out, not with none of it.
+            var project = folders.TemporaryCopyOfSample();
+            File.WriteAllText(
+                Path.Combine(project, "Thunder.cs"),
+                "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class Thunder : GameComponent\n    {\n        public void Strike(Unit from, Unit to)\n        {\n            from.CastOn<Moonwell.Objects.Human.Abilities.StormBolt>(to, Game.Instance);\n        }\n\n        public bool Can(Moonwell.Objects.Human.Abilities.StormBolt bolt, Unit target)\n        {\n            return bolt.CanTarget(target);\n        }\n\n        public int Trained()\n        {\n            return ObjectTypes.TrainsOf(ObjectTypes.FourCC(\"hbar\")).Count;\n        }\n    }\n}\n");
+            File.WriteAllText(Path.Combine(project, "assets", "war3mapMisc.txt"), "[Misc]\nMaxHeroLevel=4\nNeedHeroXP=100,300\nNeedHeroXPFormulaA=1.5\nNeedHeroXPFormulaB=10\nNeedHeroXPFormulaC=5\nDawn=5\nDusk=20.5\n");
+
+            Build(project);
+
+            var generated = Path.Combine(project, "build", "generated");
+            var start = File.ReadAllText(Path.Combine(generated, "SimulatedStart.g.cs"));
+            var registry = File.ReadAllText(Path.Combine(generated, "ObjectRegistry.g.cs"));
+            var main = File.ReadAllText(Path.Combine(generated, "MapMain.g.cs"));
+            var lua = File.ReadAllText(Path.Combine(project, "build", "Sample", "war3map.lua"));
+
+            // Only for the .NET compile, which a stale copy must always pass: Moonwell's core and no class of the map.
+            Assert.Contains("#if !MOONWELL_LUA", start);
+            Assert.Contains("namespace Moonwell.Generated", start);
+            Assert.Contains("public static class SimulatedStart", start);
+            Assert.Contains("public static void InstallConstants()", start);
+            Assert.Contains("public static void Register()", start);
+            Assert.DoesNotContain("global::Sample", start);
+            Assert.DoesNotContain("WatchedBuff", start);
+            Assert.DoesNotContain("ListsBuff", start);
+            Assert.DoesNotContain("BuffIcon", start);
+
+            Assert.Contains("global::Moonwell.Runtime.InstallHeroExperience(new int[] { 0, 100, 300, 495 });", start);
+            Assert.Contains("global::Moonwell.Runtime.InstallDay(5f, 20.5f, 24f);", start);
+            Assert.Contains("global::Moonwell.ObjectTypes.DummyType(global::Moonwell.ObjectTypes.FourCC(\"hMWd\"));", start);
+            Assert.Contains("global::Moonwell.ObjectTypes.CastOrder(global::Moonwell.ObjectTypes.FourCC(\"AHtb\"), \"thunderbolt\", false);", start);
+            Assert.Contains("global::Moonwell.ObjectTypes.StandardTargets(", start);
+            Assert.Contains("global::Moonwell.ObjectTypes.RegisterTrains(global::Moonwell.ObjectTypes.FourCC(\"hbar\"), ", start);
+
+            // The lines are the registry's and the map's Main's own, not a second derivation, in the registry's order.
+            var lines = start.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith("global::", StringComparison.Ordinal)).ToList();
+            Assert.All(lines, line => Assert.Contains(line, line.StartsWith("global::Moonwell.Runtime.", StringComparison.Ordinal) ? main : registry));
+            var inRegistry = registry.Split('\n').Select(line => line.Trim()).Where(lines.Contains).ToList();
+            Assert.Equal(lines.Where(line => line.StartsWith("global::Moonwell.ObjectTypes.", StringComparison.Ordinal)), inRegistry);
+
+            // The registry and the Lua keep what they were, and the file adds nothing to the Lua.
+            Assert.Contains("global::Moonwell.ObjectTypes.DummyType(", registry);
+            Assert.DoesNotContain("SimulatedStart", lua);
+            Build(project);
+            Assert.Equal(lua, File.ReadAllText(Path.Combine(project, "build", "Sample", "war3map.lua")));
+            Assert.Equal(start, File.ReadAllText(Path.Combine(generated, "SimulatedStart.g.cs")));
+
+            // The second build compiled it into the map's assembly, which Moonwell.Simulation looks into by the class's name.
+            var context = new System.Runtime.Loader.AssemblyLoadContext("simulated-start", true);
+            try
+            {
+                using var stream = File.OpenRead(Path.Combine(project, "bin", "Debug", "net10.0", "Sample.dll"));
+                var type = context.LoadFromStream(stream).GetType("Moonwell.Generated.SimulatedStart");
+                Assert.NotNull(type);
+                Assert.NotNull(type!.GetMethod("InstallConstants", Type.EmptyTypes));
+                Assert.NotNull(type.GetMethod("Register", Type.EmptyTypes));
+            }
+            finally
+            {
+                context.Unload();
+            }
+        }
+
+        [Fact]
         public void map_that_does_not_cast_gets_no_dummy()
         {
             Assert.Equal(0, builds.Development.ExitCode);
