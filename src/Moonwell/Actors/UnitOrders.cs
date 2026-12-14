@@ -147,7 +147,7 @@ namespace Moonwell
             return order != null && OrderOn(order, target);
         }
 
-        /// <summary>The order string of an ability the unit has (a non-generic helper: the compiler to Lua calls a private generic method as a global); null once the unit is gone, when it lacks the ability or when no order is known.</summary>
+        /// <summary>The order string of an ability the unit has (a non-generic helper, shared by the three generic methods above); null once the unit is gone, when it lacks the ability or when no order is known.</summary>
         private string? OrderOfOwn(int id, string label)
         {
             if (IsGone)
