@@ -563,6 +563,7 @@ public static class ObjectsWriter
 
     // The Classic value of each asset key (a model path) the graphics modes read differently: the keys of obj.Modes that an asset
     // field holds, whose Classic reading is not the values' own (the Definitive Edition's). A mode that has none leaves the key out.
+    // A destructable's replaceable texture (btxf) is held too: StockAssets writes it with its model, and a tree bridge's differs.
     private static Dictionary<string, string> ClassicAssets(StandardObject obj, HashSet<string> assets)
     {
         var classic = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -647,7 +648,7 @@ public static class ObjectsWriter
                 text.Append(']');
             }
 
-            var classic = ClassicAssets(obj, assets);
+            var classic = ClassicAssets(obj, assets.Append("btxf").ToHashSet(StringComparer.Ordinal));
             if (classic.Count > 0)
             {
                 text.Append(",\"classic\":");

@@ -210,6 +210,92 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void Classic_writes_a_trees_model_and_its_texture_with_the_storage_in_front()
+        {
+            var texture = built.Standard.ClassicValue("LTlt", "btxf", null)!;
+            var model = built.Standard.Value("LTlt", "bfil", 0, null)!;
+            var stock = new StockAssets(null) { Holds = Holding(Enumerable.Range(0, 10).Select(number => model + number).Append(texture + ".dds").ToArray()) };
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), stock), "LTlt");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+            Assert.Equal("war3.w3mod:" + texture, TextOf(entry, "btxf"));
+            Assert.Null(entry.Find("btxi", 0));
+        }
+
+        [Fact]
+        public void Classic_leaves_out_a_trees_model_and_texture_when_the_storage_lacks_the_texture()
+        {
+            var model = built.Standard.Value("LTlt", "bfil", 0, null)!;
+            var stock = new StockAssets(null) { Holds = Holding(model) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId == "LTlt");
+        }
+
+        [Fact]
+        public void Classic_writes_only_the_model_of_a_destructable_whose_texture_has_an_extension()
+        {
+            var model = built.Standard.Value("YT00", "bfil", 0, null)!;
+            Assert.EndsWith("Cliff0.blp", built.Standard.ClassicValue("YT00", "btxf", null));
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(model) }), "YT00");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+            Assert.Null(entry.Find("btxf", 0));
+        }
+
+        [Fact]
+        public void Classic_writes_the_bare_path_of_a_destructable_whose_classic_files_are_numbered_by_variation()
+        {
+            Assert.Equal("5", built.Standard.Value("LTw0", "bvar", 0, null));
+            var model = built.Standard.Value("LTw0", "bfil", 0, null)!;
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(Enumerable.Range(0, 5).Select(number => model + number).ToArray()) }), "LTw0");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+        }
+
+        [Fact]
+        public void Classic_leaves_out_a_destructable_with_more_variations_than_the_classic_files()
+        {
+            var model = built.Standard.Value("LTw0", "bfil", 0, null)!;
+
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(model + "0", model + "1", model + "2") });
+
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId == "LTw0");
+        }
+
+        // The standard destructables a write left, from whichever of the kind's files it put them in.
+        private static List<ObjectEntry> StagedDestructables(string staged)
+        {
+            return new[] { "war3map.w3b", "war3mapSkin.w3b" }
+                .Where(name => File.Exists(Path.Combine(staged, name)))
+                .SelectMany(name => ObjectFile.ReadLenient(Kind.Destructable, File.ReadAllBytes(Path.Combine(staged, name)), name).Original)
+                .ToList();
+        }
+
+        // One standard destructable's fields from both files, as one entry.
+        private static ObjectEntry Destructable(string staged, string id)
+        {
+            return StagedDestructables(staged).Where(entry => entry.BaseId == id).Aggregate((all, one) =>
+            {
+                foreach (var mod in one.Mods)
+                {
+                    all.Set(mod.Field, mod.Level, mod.Pointer, mod.Value);
+                }
+
+                return all;
+            });
+        }
+
+        private static string TextOf(ObjectEntry entry, string field)
+        {
+            return ((FieldValue.Text)entry.Find(field, 0)!.Value).Value;
+        }
+
+        [Fact]
         public void Classic_keeps_an_icon_and_a_doodad_model_the_class_sets_and_prefixes_the_ones_it_inherits()
         {
             var unit = Declared("Objects.Footman", "hfoo", true, new SortedDictionary<string, object?> { ["uico"] = "ReplaceableTextures\\CommandButtons\\BTNMine.blp" });
@@ -260,7 +346,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 342 written, 75 left out; doodad models: 563 written, 208 left out; "
+                + "destructable models: 392 written, 25 left out; destructable textures: 37 written, 0 left out; doodad models: 563 written, 208 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
                 + "upgrade icons: 140 written, 0 left out",
@@ -270,6 +356,7 @@ namespace Moonwell.Build.Tests
         // The paths with the storage prefix in the files a write left, for each kind and for icons and models apart (a list counts each path).
         private static Dictionary<string, int> CountByKind(string staged)
         {
+            var textures = new HashSet<string> { "btxf" };
             var icons = new HashSet<string> { "uico", "ussi", "ucua", "aart", "auar", "arar", "fart", "iico", "gar1" };
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var kind in Moonwell.MapFiles.Kinds.All)
@@ -287,7 +374,7 @@ namespace Moonwell.Build.Tests
                         foreach (var mod in entry.Mods.Where(mod => mod.Value is FieldValue.Text))
                         {
                             var number = ((FieldValue.Text)mod.Value).Value.Split(',').Count(part => part.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase));
-                            var key = Moonwell.MapFiles.Kinds.Key(kind) + (icons.Contains(mod.Field) ? " icons" : " models");
+                            var key = Moonwell.MapFiles.Kinds.Key(kind) + (icons.Contains(mod.Field) ? " icons" : textures.Contains(mod.Field) ? " textures" : " models");
                             counts[key] = counts.GetValueOrDefault(key) + number;
                         }
                     }

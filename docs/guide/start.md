@@ -349,7 +349,7 @@ StartHidden = true;                                            // black screen a
   icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
   check has nothing false to report; with no game install found the build writes every path and says so. On the
   3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
-  models, 75 destructable models, 66 unit models, 329 item models and 208 doodad models (203 of the doodads have no
+  models, 25 destructable models, 66 unit models, 329 item models and 208 doodad models (203 of the doodads have no
   Classic file at all, being Reforged only), and writes 4,045 model paths of the kinds of 0.50.0, 3,905 icons and
   563 doodad models, 133 of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has no
   number). The build log says how many paths it wrote. It needs the
@@ -364,8 +364,19 @@ StartHidden = true;                                            // black screen a
   whose model is `war3.w3mod:` and the path with no number draws the Classic model of each variation, as the game
   appends the number itself. The build writes the bare path for a doodad whose Classic storage lacks it but holds a
   file for each variation, `0` to the count less one; one with more variations than files (5 doodads, among them
-  `ImpaledBody`) is left out, as is a destructable with variations (50 of the 75 left out have numbered files, not
-  seen). Taken alike and not seen: a buff's and an upgrade's icon, an
+  `ImpaledBody`) is left out. A destructable with variations takes the same rule on its variation count: 50
+  destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice rock,
+  shrooms and the rest) are written, seen at variation 0 for all 50 and at every variation for three kinds; 25
+  have no Classic file and stay out. A tree takes its bark and leaves from the destructable's replaceable
+  texture, which Reforged reads as the HD set for the stock path (no extension), so a Classic model with the stock
+  texture drew garbled (seen for all 28 trees pictured): a destructable whose texture has no extension (the 37
+  trees and tree bridges) gets `war3.w3mod:` in front of its texture too, the Classic reading of it
+  (`ReplaceableTextureFile`; the Classic storage holds it as `.dds`), and its model is left out when the storage
+  lacks the texture (none today). Seen right in Reforged graphics, identical to classic graphics, for five trees
+  and one tree bridge, also after being killed and regrown; the other trees are taken alike. A texture with an
+  extension (`Cliff0.blp`, the bridges, ramps, gates and doors) is never prefixed, as that draws the object white.
+  The tree bridges (`LTt0` to `LTt5`, `ATt0`, `ATt1`) were written by 0.47.0 to 0.51.0 with the model alone and
+  drew garbled in Reforged graphics. Taken alike and not seen: a buff's and an upgrade's icon, an
   ability's turn-off and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which
   the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
   paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
