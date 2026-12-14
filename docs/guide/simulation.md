@@ -259,6 +259,8 @@ public class GuardTests
 - `unit.Cancel()` (since 0.50.0) reaches the simulation as the order 851976 and cancels nothing: the fake does not
   know what a building is training, upgrading, researching or building, so it answers as it answers any order
   (`OrderAnswer`), runs the order reactions, and leaves the building on the order it had, as the game's reads 0 there.
+  The game answers true for an idle building and does nothing, false for a unit that is no building, and takes the
+  last entry of a queue of units, which the simulation does not (seen 12-14).
   A test that wants the cancel's reactions calls `CancelTraining`, `CancelUpgrade`, `CancelResearch` or
   `CancelConstruction`; nothing is given back to the player either.
   The string "cancel" is no order of the game's, so `Order("cancel")` answers false there too and issues nothing
