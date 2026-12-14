@@ -39,6 +39,12 @@ the notes of each release and from the guide's "since" remarks.
   whose constants differ, sees the map's. The file is written after the build's compile, so a simulation is one build
   behind: build the map, then compile the tests again. The message of a cast with no dummy type or order registered now
   says to do that, not to call `ObjectTypes.DummyType` by hand.
+- **A simulation registers the map's `SaveGame` classes itself.** On 0.48.0 `SaveGame.Save` in a simulation gave an empty
+  `Code` and no `Lines` and said nothing, until a test called the hidden `SaveGame.Register<T>(...)` by hand. A test
+  that does so still works (its registration replaces the one made at the start), and can drop it. A test that relied
+  on a save doing nothing, or on `FromCode` giving null for want of a registration, sees a real code and a real load
+  instead. A map whose save class has a member of a type the build refuses now fails at `Simulation.Start` with the
+  build's message, where it saved nothing before.
 
 ## 0.48.0
 

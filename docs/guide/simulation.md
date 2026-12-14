@@ -104,6 +104,20 @@ public class GuardTests
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
   the build installs from the map's files: its ground, regions, bridges, cameras and pathing tables, the save codec,
   the shared start date of `RealTime` and the round icons.
+- A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
+  the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
+  as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game makes
+  for the same values. A saved member of a type the build refuses stops `Simulation.Start` with the build's message. A
+  test that registers a class by hand with `SaveGame.Register` after the start replaces the one made here, and needs
+  none.
+- A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
+  spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
+  `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
+  in the map's `Generated/ObjectRegistry.g.cs`, and gives the spell an effect:
+  `ObjectTypes.DummyType(ObjectTypes.FourCC("hMWd"))`, `ObjectTypes.CastOrder(abilityId, "thunderbolt", false)` and
+  `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`. In a development
+  build a cast made without them stops the next `sim.Run` with a message that says so; a release build returns false
+  from the cast as before.
 - Using an item with `unit.UseItem(item)`, with no place and no target, leaves the unit with no order, as the game's
   does (seen 11-30): `CurrentOrder` reads idle at once and `Nodes.UseItem` succeeds in its first pass. A use at a place
   or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
