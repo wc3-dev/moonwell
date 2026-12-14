@@ -421,6 +421,44 @@ public sealed class LightModelTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_red_green_blue_helpers_store_blue_green_red_and_read_back_the_same()
+    {
+        var track = LightValueData.Of(new LightTrack(LightInterpolation.Hermite, null,
+        [
+            LightKey.FromRgb(333, 0.1f, 0.2f, 0.3f, Zero, [0.5f, 0.25f, 0.125f]),
+            LightKey.FromRgb(30000, 0.9f, 0.8f, 0.7f, [0.5f, 0.25f, 0.125f], Zero),
+        ]));
+        var spec = LightModelSpec.Directional(track, LightValueData.OfRgb(1, 0, 0));
+
+        Floats([0, 0, 1], spec.Lights[0].Values["AmbColor"].Static);
+        foreach (var format in new[] { LightModelFormat.Mdl, LightModelFormat.Mdx })
+        {
+            var light = LightModel.Read(LightModel.Create(spec, format).Write()).Lights[0];
+
+            Floats([0.3f, 0.2f, 0.1f], light.Color.Track!.Keys[0].Value);
+            Floats([0.125f, 0.25f, 0.5f], light.Color.Track.Keys[0].OutTan);
+            Floats([0.7f, 0.8f, 0.9f], light.Color.Track.Keys[1].Value);
+            Floats([0.125f, 0.25f, 0.5f], light.Color.Track.Keys[1].InTan);
+
+            var plain = LightModel.Read(LightModel.CreateDirectional(format: format).Write());
+            plain.Lights[0].Color.SetStaticRgb(1, 0, 0);
+            plain.Lights[0].AmbColor.SetStaticRgb(0.25f, 0.5f, 0.75f);
+            var again = LightModel.Read(plain.Write()).Lights[0];
+            Floats([0, 0, 1], again.Color.Static);
+            Floats([0.75f, 0.5f, 0.25f], again.AmbColor.Static);
+        }
+    }
+
+    [Fact]
+    public void SetStaticRgb_is_for_the_two_colours_only()
+    {
+        var light = LightModel.CreateDirectional().Lights[0];
+
+        Assert.Throws<InvalidOperationException>(() => light.Intensity.SetStaticRgb(1, 0, 0));
+        Assert.Throws<ArgumentException>(() => LightKey.FromRgb(0, 1, 0, 0, [1f], null));
+    }
+
+    [Fact]
     public void A_new_default_model_is_the_samples_structure_with_static_colours()
     {
         var model = LightModel.CreateDirectional();
