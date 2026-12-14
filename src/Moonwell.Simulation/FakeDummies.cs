@@ -63,6 +63,20 @@ namespace Moonwell
             spells.Add(new FakeSpell { Ability = abilityId, Order = order, Kind = kind, Effect = effect, Channel = channel });
         }
 
+        /// <summary>Whether a spell is defined for an ability a unit has: its order's effect is then taken inside the order's call, with its events.</summary>
+        internal bool Defines(unit caster, int abilityId)
+        {
+            for (var i = 0; i < spells.Count; i++)
+            {
+                if (spells[i].Ability == abilityId && world.AbilityLevel(caster, abilityId) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Makes the game refuse every order of a spell, as for a target the spell does not allow.</summary>
         public void Refuse(int abilityId)
         {
