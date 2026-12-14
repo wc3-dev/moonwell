@@ -421,7 +421,7 @@ cluster.Follow(player);                         // their minimap in a border, wi
   button draws over a frame beneath the HUD and hides Kit's sweep, hotkey, count and `Selected` frame (seen 12-13; a
   development build warns for one added with `Screen.Add`), size it
   (0.04 square unless set), and `Follow(player, place)` puts the player's game command button of that place on it with
-  `GamePiece.Fill` (0 to 11 on the card, from the top left, four to a row) or `FollowItem(player, slot)` the item
+  `MovablePiece.Fill` (0 to 11 on the card, from the top left, four to a row) or `FollowItem(player, slot)` the item
   button of that slot (0 to 5). A second `Follow` is refused: a game button cannot be taken off a frame it fills. What
   Kit draws over the game's button takes no click, so the click reaches it: the sweep, `Hotkey`, `Count` and `Selected`
   as on an `ActionButton`. The sweep follows the cooldown of the first selected unit's ability that sits on that place
