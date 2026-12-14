@@ -193,5 +193,55 @@ namespace Moonwell
 
             public bool IsAttack;
         }
+
+        /// <summary>Records the damage; unless refused, delivers it to Inbound as the game does, inside the call, when the runtime listens for damage. The game's event says no attack even for one dealt as an attack. Then the life drops by what the reactions left, before the call returns, and 0.405 or less kills with the source as the killer; a unit whose life was never set keeps its 0. A dead unit gets no event and takes nothing, though the game answers true (seen 10-31).</summary>
+        public bool DealDamage(unit source, unit target, float amount, bool attack, bool ranged, int attackType, int damageType, int weaponType)
+        {
+            Dealt.Add((int)amount + " attack:" + attack + " ranged:" + ranged + " " + attackType + " " + damageType + " " + weaponType);
+            if (RefuseDamage)
+            {
+                return false;
+            }
+
+            // With the damage package the hit is played in full, and spell immunity stops it after its before-armor event.
+            if (!damageInstalled && SpellImmune.Contains(target) && (attackType == 4 || IsMagicDamage(damageType)))
+            {
+                return true;
+            }
+
+            return Hurt(source, target, amount, false, attackType, damageType, weaponType);
+        }
+
+        /// <summary>Whether spell immunity stops a damage type with any attack type: fire, cold, lightning, divine, magic, sonic, force, death, mind, plant, defensive, spirit link and shadow strike (seen 10-31).</summary>
+        private static bool IsMagicDamage(int damageType)
+        {
+            switch (damageType)
+            {
+                case 8:
+                case 9:
+                case 10:
+                case 13:
+                case 14:
+                case 15:
+                case 17:
+                case 18:
+                case 19:
+                case 20:
+                case 21:
+                case 24:
+                case 25:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Records the damage to a destructable: the game's numbers, and the handles it was dealt between.</summary>
+        public void DealDamageTo(unit source, destructable target, float amount, bool attack, bool ranged, int attackType, int damageType, int weaponType)
+        {
+            DealtToDestructables.Add((int)amount + " attack:" + attack + " ranged:" + ranged + " " + attackType + " " + damageType + " " + weaponType);
+            DealtToDestructableSources.Add(source);
+            DealtToDestructableTargets.Add(target);
+        }
     }
 }
