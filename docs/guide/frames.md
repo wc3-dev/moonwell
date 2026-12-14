@@ -146,6 +146,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   `Scale` sizes the text too, and leaves the label's place and box alone: the game scales a label's offset and box with
   it (seen), so Moonwell gives them divided by it. That is so since 0.17.0, where a scaled label used to move: a map
   that divides a label's place or box by its `Scale` itself should stop, or the label is off by the scale twice.
+  A text is laid out at the scaled size, as the game does it (seen 12-14: a frame's `BlzFrameSetScale` at 0.5, 1.5 and
+  2 gave the widths of the text at the scaled pixel size, to 9 digits, and `Label.Measure` of a scaled label agrees
+  with them).
   The game has no outline for text, so `Outline` draws what a map draws by hand: eight copies of the text in the outline's
   colour, each moved 0.001 of the game's units to one side, under the text itself. The copies are children of the label,
   so they follow its text, `Alignment`, place, `Scale`, `Visible` and `Alpha`, and colour codes in the text stay out of
@@ -155,7 +158,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
   (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
-  room and keep a pair's kerning across them (since 0.51.0, seen 12-14: `A|cffff0000V|r` is as wide as `AV`), and `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
+  room and keep a pair's kerning across them (since 0.51.0, seen 12-14: `A|cffff0000V|r` is as wide as `AV`), and
+  `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
   line, and when one passes `maxWidth` the line breaks at the last space on it, so a word only fits with the space after
   it, and the spaces after that break are left off the next line (no new line when nothing is left). A line with no space
   to break at breaks before the letter that passes the width, a space too: `"aaaaa "` in the width of `"aaaaa"` is two
@@ -174,7 +178,9 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   rounded to a sixty-fourth of a pixel and then up to a whole pixel; the last letter of a text takes the width alone, in
   sixty-fourths of a pixel, which the game draws to the digit (all 760 widths of the 95 letters at eight sizes, and every
   advance at two sizes in four windows, match). A kerned pair (349 of the 9,025 kern at some size from 6 to 66 pixels: AV, To, `r.`, the digits 1 and 7 beside others
-  among them) adds its thousandths, in steps of half a thousandth, to the first letter's before it rounds; 325 of them fit all 61 sizes measured with one value, and 24 have readings (47 of them) that need a value of their own, the pair `11` most.
+  among them) adds its thousandths, in steps of half a thousandth, to the first letter's before it rounds; 325 of them
+  fit all 61 sizes measured with one value, and 24 have readings (47 of them) that need a value of their own, the pair
+  `11` most.
   The game drew the same text in Reforged and in classic graphics (the 59 lines of `p44-text-heights` at the 1013 window, none differing). The font is made at 64 pixels at most: above
   that the 64-pixel size is scaled by the size over 64, widths and advances alike, with no rounding after (seen at 68 pixels
   on a window 1013 high and at 67 on one 1057 high, where the 64-pixel widths times 67/64 are the game's to the digit).
@@ -214,14 +220,15 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   and a pair with both letters accented (none of these kern); a character beyond the 241 (taken as having no glyph, as
   every one measured outside Windows-1252 had none); the control characters 0 to 31 and 127, which keep the width of
   0.55 em they had.
-  The kerning was measured at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels only since 0.51.0, with
-  the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning times 65/64). A pair's value is the middle of
-  the half thousandths that fit every size, 1.6 thousandths wide on average.
-  Not measured: the pair `11` (18 sizes have a value of their own and the
-  rest follow its thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98
-  thousandths, taken as 889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a half),
-  other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
-  reading for every window), and `Scale` other than 1. The wrap
+  The kerning was measured at every size from 6 to 66 pixels (the sizes of 31, 41, 54, 55, 58, 59, 62 and 65 pixels
+  only since 0.51.0, with the sizes 30, 40 and 57 read again as controls: no difference; 65 is the 64-pixel kerning
+  times 65/64). A pair's value is the middle of the half thousandths that fit every size, 1.6 thousandths wide on
+  average.
+  Not measured: the pair `11` (18 sizes have a value of their own and the rest follow its thousandths), `1l` and `l1`
+  (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98 thousandths, taken as
+  889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a
+  half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no
+  rounding and one reading for every window). The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.
