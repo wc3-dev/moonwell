@@ -343,6 +343,20 @@ namespace Moonwell
             pass.Kern = new float[count];
             pass.Slack = new float[views.Length];
             var registered = tables.ContainsKey(font.ToLowerInvariant());
+
+            // The atom each one is kerned with: the letter or space before it, looking back past colour codes (seen 12-14: the game keeps a pair's kerning across them), not past a line break.
+            var partner = new int[atoms.Count];
+            for (var i = 0; i < atoms.Count; i++)
+            {
+                var back = i - 1;
+                while (back >= 0 && atoms[back].Kind == 2)
+                {
+                    back--;
+                }
+
+                partner[i] = back >= 0 && atoms[back].Kind <= 1 ? back : -1;
+            }
+
             for (var v = 0; v < views.Length; v++)
             {
                 var window = WindowOf(views[v]);
@@ -370,9 +384,9 @@ namespace Moonwell
                     pass.Advances++;
                     pass.Advance[at] = advance * unit;
                     pass.Trail[at] = (advance - Drawn(units, pixels)) * unit;
-                    if (i > 0 && atoms[i - 1].Kind <= 1)
+                    if (partner[i] >= 0)
                     {
-                        pass.Kern[at] = KernPixels(atoms[i - 1], atom, pixels) * unit;
+                        pass.Kern[at] = KernPixels(atoms[partner[i]], atom, pixels) * unit;
                     }
                 }
             }
@@ -435,7 +449,7 @@ namespace Moonwell
         /// left off the next line, which is no line at all when nothing else is left. A line with no space to break at
         /// breaks before the letter that passes the width, a space too: "aaaaa " in a width of five letters
         /// is 2 lines, the second a space. A line holds what is drawn within WrapSlack of the width, a text drawn as wide as its
-        /// advances added up less the last letter's trail (seen 12-13). Kerning acts between neighbours on a line, not across a break or a colour code. A line that starts with spaces breaks at them (seen 12-13):
+        /// advances added up less the last letter's trail (seen 12-13). Kerning acts between neighbours on a line, not across a break, but across a colour code, which has no width (seen 12-14: "A|cffff0000V|r" is as wide as "AV"). A line that starts with spaces breaks at them (seen 12-13):
         /// "_aaaaa" too narrow for the word is the space alone and then the word. An empty text has no lines. The game's font is laid out as the game draws it on a window ScreenHeight high.
         /// </summary>
         internal static List<TextLine> Layout(string text, string font, float height, float maxWidth)

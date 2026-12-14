@@ -30,6 +30,10 @@ the notes of each release and from the guide's "since" remarks.
   thousandth or so and 10 readings of their own were added. At those sizes a text with such a pair (`11`, `Ta`, `Po`,
   `y.` and others) measures a pixel more or less per pair than on 0.50.0; at every other size nothing changes. A test
   that pins a `Measure` width to the pixel at those sizes can change.
+- **A text with a colour code inside a kerned pair measures a few pixels narrower.** The game keeps a pair's kerning
+  across a colour code (`A|cffff0000V|r` is as wide as `AV`), and `Measure`, `MeasureWidest`, `Overflow` and
+  `FitText` now do: 3 pixels for `AV` and `To` and 5 for `11` at 40 pixels, 3, 4 and 9 at 64. A test that pins such a
+  text's width, or a wrap that sat on its edge, can change.
 
 ## 0.50.0
 

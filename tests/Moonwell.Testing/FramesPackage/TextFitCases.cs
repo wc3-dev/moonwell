@@ -362,6 +362,44 @@ namespace Moonwell.Testing
             Expect.Near(Wide("AVAV") - Wide("AV"), Wide(many) - Wide(fewer), "a long text of kerned pairs grows by the same each pair: 200 of AV");
         }
 
+        /// <summary>A text's width in the game's own pixels on a window 1000 high, at a text height.</summary>
+        private static float Pixels(string text, float height)
+        {
+            return TextMetrics.Measure(text, "", height, 0.0f).X / (0.6f / 1000.0f);
+        }
+
+        /// <summary>
+        /// A colour code has no width and keeps the kerning of the pair it stands in (12-14, probe p051mc, hidden, a window 1000 high): "A|cffff0000V|r", "T|cffff0000o|r", "1|cffff00001|r" and "A|rV" are as wide as "AV", "To" and "11" at 40 pixels (a text height of 0.024) and
+        /// 64 (0.0385); a pair split by a line break is no pair.
+        /// </summary>
+        public static void KerningAcrossColourCode(FakeWorld world)
+        {
+            FrameCases.Installed();
+            TextMetrics.ScreenHeight = 1000;
+            var heights = new[] { 0.024f, 0.0385f };
+            var plain = new[] { "AV", "To", "11" };
+            var split = new[] { "A|cffff0000V|r", "T|cffff0000o|r", "1|cffff00001|r" };
+            for (var h = 0; h < heights.Length; h++)
+            {
+                for (var i = 0; i < plain.Length; i++)
+                {
+                    var alone = Pixels(plain[i], heights[h]);
+                    Expect.Near(alone, Pixels(split[i], heights[h]), split[i] + " is as wide as " + plain[i] + " at " + (h == 0 ? 40 : 64) + " pixels");
+                    Expect.Near(alone, Pixels("|cffff0000" + plain[i] + "|r", heights[h]), "a code around the pair is no width");
+                }
+
+                Expect.Near(Pixels("AV", heights[h]), Pixels("A|rV", heights[h]), "A|rV is as wide as AV");
+                Expect.Near(Pixels("AV", heights[h]), Pixels("A|cffff0000|cff00ff00V|r", heights[h]), "two codes in a row are no width either");
+                var broken = TextMetrics.Measure("A|nV", "", heights[h], 0.0f);
+                var wider = Pixels("A", heights[h]) > Pixels("V", heights[h]) ? Pixels("A", heights[h]) : Pixels("V", heights[h]);
+                Expect.Near(wider, broken.X / (0.6f / 1000.0f), "a pair split by a line break is two lines, the width of the wider");
+                Expect.Near(Pixels("A |cffff0000V", heights[h]), Pixels("A |cffff0000V|r", heights[h]), "a space between the letters has no kerning with either");
+            }
+
+            Expect.Near(54.203f, Pixels("AV", 0.024f), "AV at 40 pixels: 54.2 pixels");
+            Expect.Near(86.922f, Pixels("AV", 0.0385f), "AV at 64 pixels: 86.9 pixels");
+        }
+
         /// <summary>The widths the game drew at four text sizes through Moonwell's labels (12-13, probe p43-text-sizes): each at the size the game draws it in whole pixels (16, 24, 32 and 51): every width within 0.05%.</summary>
         public static void GameSizes(FakeWorld world)
         {
