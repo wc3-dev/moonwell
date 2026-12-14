@@ -205,7 +205,7 @@ namespace Moonwell
             return UsedItem(unit, item, "useitem target", 0.0f, 0.0f, target);
         }
 
-        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30); an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one that a use takes the last charge of is removed inside the call, its type reading 0 from the use event on (seen 12-14). A use at a place or on a target by a unit the play plays is a cast at its times (see BeginItemUse): the unit walks into the item ability's range, the ability's channel, effect and finish events come, then the charge is taken and the use event comes, and the order ends. By a unit the play does not play it keeps the order until the unit's own SetCurrentOrder and spends no charge, as nothing walks the unit to cast it.</summary>
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30); an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one that a use takes the last charge of is removed inside the call after the use event's reactions have run: inside them its type still reads and its charges read 0, after them its type reads 0 (seen 12-14). A use at a place or on a target by a unit the play plays is a cast at its times (see BeginItemUse): the unit walks into the item ability's range, the ability's channel, effect and finish events come, then the charge is taken and the use event comes, and the order ends. By a unit the play does not play it keeps the order until the unit's own SetCurrentOrder and spends no charge, as nothing walks the unit to cast it.</summary>
         private bool UsedItem(unit unit, item item, string call, float x = 0.0f, float y = 0.0f, widget? target = null)
         {
             NoteGone(unit);
@@ -246,14 +246,10 @@ namespace Moonwell
                 spentLast = charges == 1;
             }
 
-            // A perishable item whose last charge a use took is gone as the use takes it: its type reads 0 in the use event and after (seen 12-14).
-            // Whether its drop event comes, and whether before or after the use event, is not seen: it comes after, as a carried item's removal's does.
+            // A perishable item whose last charge a use took is removed after the use event's handlers have run: inside them its type still reads
+            // and its charges read 0, and after them its type reads 0 (seen 12-14). Whether its drop event comes is not seen: it comes after, as a
+            // carried item's removal's does.
             var usedUp = spentLast && perishables.Contains(item);
-            if (usedUp)
-            {
-                VanishItem(item);
-            }
-
             if (Listening.Contains(GameEvent.ItemUse))
             {
                 Inbound.ItemUsed(unit, item);
@@ -261,6 +257,7 @@ namespace Moonwell
 
             if (usedUp)
             {
+                VanishItem(item);
                 TakeFromHolder(item);
                 TakeFromGear(item);
             }

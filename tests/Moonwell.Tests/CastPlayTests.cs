@@ -145,7 +145,7 @@ namespace Moonwell.Tests
             Assert.Equal(900.0f, caster.X, 0.01f);
         }
 
-        /// <summary>A perishable wand on its last charge, used on a foe: it is whole until the cast, then gone inside the use event with 0 charges. Before the change it was never used up.</summary>
+        /// <summary>A perishable wand on its last charge, used on a foe: it is whole until the cast; inside the use event it is still there with 0 charges, as the game has it (seen 12-14); one step after the cast (the zero-second timer that finds the game's type id 0, as in the game) it is gone. A wand that is not perishable stays with 0 charges.</summary>
         [Fact]
         public void TheLastTargetedUseOfAPerishableItemEndsIt()
         {
@@ -161,11 +161,30 @@ namespace Moonwell.Tests
             Assert.Equal(1, wand.Charges);
 
             Steps(1);
-            Assert.Equal("used-gone-charges-0@" + (at + 6), TestLog.Lines[TestLog.Lines.Count - 1]);
+            Assert.Equal("used-charges-0@" + (at + 6), TestLog.Lines[TestLog.Lines.Count - 1]);
+            Assert.False(wand.IsGone);
+            Assert.Equal(0, wand.Charges);
+            Steps(1);
             Assert.True(wand.IsGone);
             Assert.Equal(0, wand.Charges);
         }
 
+        /// <summary>The same wand that is not perishable keeps its type and reads 0 charges, not gone, after its last use.</summary>
+        [Fact]
+        public void TheLastTargetedUseOfAnItemThatIsNotPerishableLeavesIt()
+        {
+            var caster = Start(1, false, 0.0f, 0.0f);
+            var foe = Make(FoeType, 300.0f, 0.0f, Player.Two);
+            var wand = Item.Create(WandType, caster, Game.Instance);
+            var at = sim.World.PlayedSteps;
+
+            Assert.True(caster.UseItemOn(wand, foe));
+            Steps(6);
+            Assert.Equal("used-charges-0@" + (at + 6), TestLog.Lines[TestLog.Lines.Count - 1]);
+            Steps(10);
+            Assert.False(wand.IsGone);
+            Assert.Equal(0, wand.Charges);
+        }
         /// <summary>A wand used at a place 500 away: the events have the place and no target, and the charge goes at the use event.</summary>
         [Fact]
         public void AWandUsedAtAPlaceCastsThere()

@@ -93,6 +93,10 @@ namespace Moonwell
             Inbound.CodeOrders++;
             var taken = Runtime.World.UseItem(Handle, item.Handle);
             Inbound.CodeOrders--;
+
+            // The game removes a perishable item whose last charge the use took after the use event's handlers, still inside this call: its
+            // type id reads 0 now (seen 12-14), so it is ended here and not 0.25 s later by the sweep.
+            item.EndIfUsedUp();
             return taken;
         }
 
