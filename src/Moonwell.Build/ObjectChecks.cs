@@ -177,41 +177,45 @@ namespace Moonwell.Build
             }
         }
 
+        // Select Hero (Aneu): a shop draws it at (3, 2) whatever its data says (seen 12-14).
+        private const string SelectHero = "Aneu";
+
         private static IEnumerable<string> Card(Objects objects, DeclaredObject unit, string[] lists, string card, int places)
         {
             // A clash among the things the game itself gave the standard unit is the game's own (a Headhunter and its Berserker), so one of the map's must be in it.
             var games = lists.SelectMany(list => objects.StandardList(unit, list)).ToHashSet(StringComparer.Ordinal);
-            // What a shop sells is drawn at the thing's own button position (its Buttonpos), as any other button is placed.
-            var buttons = lists.SelectMany(list => objects.Listed(unit, list).Select(id => (Id: id, Sold: list == "usei" ? "item" : list == "useu" ? "unit" : string.Empty)))
+            var listed = lists.SelectMany(list => objects.Listed(unit, list).Select(id => (Id: id, Sold: list == "usei" ? "item" : list == "useu" ? "unit" : string.Empty)))
                 .DistinctBy(one => one.Id)
                 .Where(one => !NoButton.Contains(one.Id))
+                .ToList();
+            var selling = listed.Any(one => one.Sold.Length > 0);
+            var hero = selling && listed.Any(one => one.Id == SelectHero);
+            var buttons = listed
+                .Where(one => !(hero && one.Id == SelectHero))
                 .Select(one => (Button: objects.Button(one.Id)?.WithSold(one.Sold), Maps: !games.Contains(one.Id)))
                 .Where(one => one.Button != null)
                 .Select(one => (Button: one.Button!, Maps: one.Maps || one.Button!.Declared))
                 .ToList();
             // The game's own that share a place take turns in it, so they count once.
             var count = buttons.Count(one => one.Maps) + buttons.Where(one => !one.Maps).Select(one => (one.Button.X, one.Button.Y)).Distinct().Count();
-            if (count > places && buttons.Any(one => one.Maps))
+            var shop = buttons.Any(one => one.Button.Sold.Length > 0);
+            if (!shop && count > places && buttons.Any(one => one.Maps))
             {
                 var beside = places < 12 ? " beside Cancel" : string.Empty;
                 yield return $"{unit.ClassName}: its {card} holds {count} buttons, and has {places} places{beside} ([AllowClash] keeps it quiet)";
             }
 
-            foreach (var place in buttons.GroupBy(one => (one.Button.X, one.Button.Y)).Where(Clashes))
+            foreach (var place in buttons.Where(one => one.Button.Sold.Length == 0).GroupBy(one => (one.Button.X, one.Button.Y)).Where(Clashes))
             {
-                var sold = place.Select(one => one.Button).Where(one => one.Sold.Length > 0).ToList();
-                if (sold.Count == 0)
-                {
-                    yield return $"{unit.ClassName}: {Names(place.Select(one => one.Button))} at button ({place.Key.X}, {place.Key.Y}) of its {card}, so the game moves all but the first to other places ([AllowClash] keeps it quiet)";
-                    continue;
-                }
+                yield return $"{unit.ClassName}: {Names(place.Select(one => one.Button))} at button ({place.Key.X}, {place.Key.Y}) of its {card}, so the game moves all but the first to other places ([AllowClash] keeps it quiet)";
+            }
 
-                // The game draws a sold thing at its own place and moves what else is there (seen for items).
-                var others = place.Select(one => one.Button).Where(one => one.Sold.Length == 0).Select(one => one.Name).ToList();
-                var also = others.Count > 0 ? " with " + Join(others) : string.Empty;
-                var moves = others.Count > 0 ? "moves " + Join(others) : "moves the rest to other places";
-                var all = others.Count > 0 || sold.Count == 1 ? string.Empty : "both ";
-                yield return $"{unit.ClassName}: {Sold(sold)} {(sold.Count == 1 ? "is" : "are")} {all}at button ({place.Key.X}, {place.Key.Y}) of its {card}{also}, so the game draws the sold {(sold.Select(one => one.Sold).Distinct().Count() > 1 ? "things" : sold[0].Sold + (sold.Count > 1 ? "s" : string.Empty))} there and {moves} ([AllowClash] keeps it quiet)";
+            if (shop && buttons.Any(one => one.Maps))
+            {
+                foreach (var warning in Shop(unit.ClassName, card, buttons, hero))
+                {
+                    yield return warning;
+                }
             }
 
             foreach (var hotkey in buttons.Where(one => one.Button.Hotkey.Length > 0).GroupBy(one => one.Button.Hotkey.ToUpperInvariant()).Where(Clashes))
@@ -243,11 +247,144 @@ namespace Moonwell.Build
             return names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
         }
 
-        // "the item A it sells", "the items A and B it sells", "the items A and B and the unit C it sells".
-        private static string Sold(IReadOnlyList<Button> sold)
+        // A shop's card as the game lays it out (seen 12-14, a Goblin Merchant's): what it sells in order (items, then units), each in its own place if it
+        // has one and the place is free, else in the first free place from (0, 0) (a thing at (0, 0) has none); then the abilities, each in its own place
+        // if free. What finds no place is not drawn. Select Hero holds (3, 2). Where a thing whose place is taken goes is not known (the first free place
+        // from the start, or the next free one after its own), so the layout is run both ways and only what both say is told.
+        private static IEnumerable<string> Shop(string unit, string card, IReadOnlyList<(Button Button, bool Maps)> buttons, bool hero)
         {
-            var parts = sold.GroupBy(one => one.Sold).Select(kind => "the " + kind.Key + (kind.Count() > 1 ? "s " : " ") + Join(kind.Select(one => one.Name).ToList()));
-            return string.Join(" and ", parts) + " it sells";
+            var sold = buttons.Select(one => one.Button).Where(one => one.Sold.Length > 0).ToList();
+            var others = buttons.Select(one => one.Button).Where(one => one.Sold.Length == 0).ToList();
+            var maps = buttons.Where(one => one.Maps).Select(one => one.Button.Name).ToHashSet(StringComparer.Ordinal);
+            var places = hero ? 11 : 12;
+            var first = Lay(sold, others, hero, false);
+            var second = Lay(sold, others, hero, true);
+
+            var same = first.Dropped.ToHashSet(StringComparer.Ordinal).SetEquals(second.Dropped);
+            var dropped = same ? first.Dropped : first.Dropped.Union(second.Dropped).ToList();
+            if (dropped.Count > 0)
+            {
+                var held = hero ? " (Select Hero is drawn at (3, 2))" : string.Empty;
+                var some = same ? string.Empty : $"{first.Dropped.Count} of ";
+                yield return $"{unit}: it sells {Count(sold.Count, "thing")} and has {Count(others.Count, "other button")}, but its {card} has {Count(places, "place")} for them{held}, so the game draws nothing for {some}{Join(dropped)} and gives no message ([AllowClash] keeps it quiet)";
+            }
+
+            var kinds = sold.ToDictionary(one => one.Name, one => one.Sold, StringComparer.Ordinal);
+            var moved = Agreed(first.OthersHeld, second.OthersHeld)
+                .Where(one => !dropped.Contains(one.Name) && (maps.Contains(one.Name) || maps.Contains(one.Holder)))
+                .ToList();
+            if (moved.Count > 0)
+            {
+                var clauses = moved.Select(one => $"{one.Name} is at button ({one.X}, {one.Y}), where the {kinds[one.Holder]} {one.Holder} it sells is drawn");
+                var names = moved.Select(one => one.Name).ToList();
+                yield return $"{unit}: {Join(clauses.ToList())}, so the game draws {Join(names)} in {(names.Count == 1 ? "another free place" : "other free places")} of its {card} ([AllowClash] keeps it quiet)";
+            }
+
+            var displaced = Agreed(first.SoldHeld, second.SoldHeld)
+                .Where(one => !dropped.Contains(one.Name) && (maps.Contains(one.Name) || maps.Contains(one.Holder)))
+                .ToList();
+            if (displaced.Count > 0)
+            {
+                var clauses = displaced.Select(one => $"{one.Name} is at button ({one.X}, {one.Y}), where the {kinds[one.Holder]} {one.Holder} it sells, ahead of it, is drawn");
+                var names = displaced.Select(one => one.Name).ToList();
+                yield return $"{unit}: {Join(clauses.ToList())}, so the game draws {Join(names)} in {(names.Count == 1 ? "another free place" : "other free places")} of its {card} ([AllowClash] keeps it quiet)";
+            }
+        }
+
+        // What both layouts hold, in the order of the first.
+        private static IEnumerable<Held> Agreed(IReadOnlyList<Held> first, IReadOnlyList<Held> second)
+        {
+            return first.Where(one => second.Any(other => other == one));
+        }
+
+        private static Layout Lay(IReadOnlyList<Button> sold, IReadOnlyList<Button> others, bool hero, bool nextFree)
+        {
+            var layout = new Layout();
+            var taken = new Dictionary<int, (string Name, bool Sold)>();
+            if (hero)
+            {
+                taken[11] = (string.Empty, false);
+            }
+
+            int Free(int from)
+            {
+                for (var step = 0; step < 12; step++)
+                {
+                    var cell = (from + step) % 12;
+                    if (!taken.ContainsKey(cell))
+                    {
+                        return cell;
+                    }
+                }
+
+                return -1;
+            }
+
+            foreach (var thing in sold)
+            {
+                var wanted = (thing.Y * 4) + thing.X;
+                var placed = wanted != 0;
+                if (placed && !taken.ContainsKey(wanted))
+                {
+                    taken[wanted] = (thing.Name, true);
+                    continue;
+                }
+
+                if (placed && taken[wanted].Name.Length > 0)
+                {
+                    layout.SoldHeld.Add(new Held(thing.Name, thing.X, thing.Y, taken[wanted].Name));
+                }
+
+                var cell = Free(placed && nextFree ? wanted + 1 : 0);
+                if (cell < 0)
+                {
+                    layout.Dropped.Add(thing.Name);
+                }
+                else
+                {
+                    taken[cell] = (thing.Name, true);
+                }
+            }
+
+            foreach (var thing in others)
+            {
+                var wanted = (thing.Y * 4) + thing.X;
+                if (!taken.ContainsKey(wanted))
+                {
+                    taken[wanted] = (thing.Name, false);
+                    continue;
+                }
+
+                if (taken[wanted].Sold)
+                {
+                    layout.OthersHeld.Add(new Held(thing.Name, thing.X, thing.Y, taken[wanted].Name));
+                }
+
+                var cell = Free(nextFree ? wanted + 1 : 0);
+                if (cell < 0)
+                {
+                    layout.Dropped.Add(thing.Name);
+                }
+                else
+                {
+                    taken[cell] = (thing.Name, false);
+                }
+            }
+
+            return layout;
+        }
+
+        /// <summary>A thing at its own place, which a sold thing holds.</summary>
+        private sealed record Held(string Name, int X, int Y, string Holder);
+
+        /// <summary>What a shop's card leaves out, and what is displaced.</summary>
+        private sealed class Layout
+        {
+            public List<string> Dropped { get; } = new List<string>();
+
+            public List<Held> OthersHeld { get; } = new List<Held>();
+
+            public List<Held> SoldHeld { get; } = new List<Held>();
         }
 
         private static IEnumerable<string> Unused(DeclarationSet declarations, IReadOnlyDictionary<string, string> ids, IReadOnlySet<string> placed, MapCode code, IReadOnlySet<string>? namedByKept)
