@@ -25,6 +25,10 @@ the notes of each release and from the guide's "since" remarks.
   `IsGround` to tell such a unit from a flying one now sees it in neither group. Attacks and spells that take ground
   units still take it (a Footman's attack and Entangling Roots landed on both in the game, seen 12-14), and it still
   walks as a ground unit.
+- **A simulated order by the name "cancel" answers false.** On 0.49.0 `unit.Order("cancel")` (also at a place or on a
+  target) answered true in a simulation and made the unit's order 851976, where the game's `OrderId("cancel")` is 0
+  and the order is refused (seen 12-14). It now answers false and issues nothing. A test that ordered "cancel" by name
+  to cancel a building's work calls `Cancel()` (the order by its id, 851976, as before) instead.
 - **A simulated hero's skill points stop at what its spells can be learned to, and a lower level unlearns.** On 0.49.0
   every level gave a point with no end (a level-12 Paladin read 12) and a lower level took one point per level, with
   the learned spells left as they were. A hero made from a type's object data (a standard hero, or a map's class) is

@@ -5,6 +5,9 @@ namespace Moonwell
     /// <summary>The fake world's orders, as IWorldOrders declares them.</summary>
     public sealed partial class FakeWorld
     {
+        /// <summary>Whether an order string is one the game has no order for: "cancel" reads 0 there, so an order by that name is refused and never issued (seen 12-14); the cancel button's order is by its id, 851976.</summary>
+        private static bool IsNoOrder(string order) => order.ToLowerInvariant() == "cancel";
+
         /// <summary>Records an order and gives the answer set in OrderAnswer, or a spell's (<see cref="FakeDummies"/>), or the play's for a cast (PlayId); when the runtime listens for orders, delivers the order event inside the call, as the game does (seen 11-03), then a spell's effect; a stop ends a channel.</summary>
         public bool OrderUnit(unit unit, string order)
         {
@@ -13,7 +16,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
-            var answer = spell ?? (OrderAnswer && id >= 0);
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
@@ -52,7 +55,7 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
-            var answer = spell ?? (OrderAnswer && id >= 0 && !(order == "move" && Dummies.Channels(unit)));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && !(order == "move" && Dummies.Channels(unit)));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
@@ -76,7 +79,7 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
-            var answer = spell ?? (OrderAnswer && id >= 0 && (boardsOn == null || HasRoomFor(boardsOn, unit)));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
