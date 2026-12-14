@@ -412,30 +412,7 @@ namespace Moonwell.Build
                 installs.Add("global::Moonwell.Runtime.InstallHeroExperience(new int[] { " + string.Join(", ", table.Select(total => total.ToString(CultureInfo.InvariantCulture))) + " });");
             }
 
-            if (ReadsLastOrders(targetPath))
-            {
-                installs.Add("global::Moonwell.Runtime.ListenForOrders();");
-            }
-
-            if (ReadsSelection(targetPath))
-            {
-                installs.Add("global::Moonwell.Runtime.ListenForSelection();");
-            }
-
-            if (ReadsTransports(targetPath))
-            {
-                installs.Add("global::Moonwell.Runtime.ListenForTransports();");
-            }
-
-            if (ReadsConstruction(targetPath))
-            {
-                installs.Add("global::Moonwell.Runtime.ListenForConstruction();");
-            }
-
-            if (ReadsSummons(targetPath))
-            {
-                installs.Add("global::Moonwell.Runtime.ListenForSummons();");
-            }
+            installs.AddRange(ListenCalls(targetPath));
 
             if (day != GameDay.Standard)
             {
@@ -596,45 +573,22 @@ namespace Moonwell.Build
         }
 
         /// <summary>
-        /// Whether a map's code reads a unit's last orders (a member reference to <c>Unit.LastOrder</c> or <c>Unit.Reissue</c>), which
-        /// only listening for every unit's orders from the start fills: order events come for every order of every unit, so a map
-        /// that reads none and writes no order reaction listens to none. A library of the map's own counts as its code.
+        /// The <c>Runtime</c> calls for the listens a map's code asks for, one for each row of <see cref="ListenRules"/> that its code
+        /// (or a library of its own) reads a member of, in the table's order.
         /// </summary>
         /// <param name="assemblyPath">The map's built assembly.</param>
-        internal static bool ReadsLastOrders(string assemblyPath)
+        internal static List<string> ListenCalls(string assemblyPath)
         {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_LastOrder", "Reissue"));
-        }
+            var calls = new List<string>();
+            foreach (var rule in ListenRules.Rows)
+            {
+                if (CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, rule.Type, rule.Members)))
+                {
+                    calls.Add("global::Moonwell.Runtime." + rule.Method + "();");
+                }
+            }
 
-        /// <summary>Whether a map's code reads a unit's summoner or summons (Unit.Summoner or Unit.Summons), which only listening for the game's summons from the start fills. A library of the map's own counts as its code.</summary>
-        /// <param name="assemblyPath">The map's built assembly.</param>
-        internal static bool ReadsSummons(string assemblyPath)
-        {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_Summoner", "get_Summons"));
-        }
-
-        /// <summary>
-        /// Whether a map's code reads a player's selection (a member reference to <c>Player.Selection</c>), which only listening
-        /// for every player's selections from the start fills (decision 203). A library of the map's own counts as its code.
-        /// </summary>
-        /// <param name="assemblyPath">The map's built assembly.</param>
-        internal static bool ReadsSelection(string assemblyPath)
-        {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Player", "get_Selection", "get_Selection"));
-        }
-
-        /// <summary>Whether a map's code reads a unit's transport or cargo (Unit.Transport or Unit.Cargo), which only listening for loads and unloads from the start fills (decision 219). A library of the map's own counts as its code.</summary>
-        /// <param name="assemblyPath">The map's built assembly.</param>
-        internal static bool ReadsTransports(string assemblyPath)
-        {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_Transport", "get_Cargo"));
-        }
-
-        /// <summary>Whether a map's code reads whether a unit is under construction (Unit.IsUnderConstruction), which only listening for constructions from the start has right for the map's first building. A library of the map's own counts as its code; no package of Moonwell's reads it.</summary>
-        /// <param name="assemblyPath">The map's built assembly.</param>
-        internal static bool ReadsConstruction(string assemblyPath)
-        {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Unit", "get_IsUnderConstruction", "get_IsUnderConstruction"));
+            return calls;
         }
 
         /// <summary>
@@ -645,11 +599,11 @@ namespace Moonwell.Build
         /// <param name="assemblyPath">The map's built assembly.</param>
         internal static bool ReadsSpending(string assemblyPath)
         {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Player", "get_GoldSpent", "get_LumberSpent"));
+            return CompiledFiles.MapAssemblies(assemblyPath).Any(path => References(path, "Player", new[] { "get_GoldSpent", "get_LumberSpent" }));
         }
 
-        /// <summary>Whether an assembly refers to either of two members of a Moonwell class.</summary>
-        private static bool References(string assemblyPath, string typeName, string first, string second)
+        /// <summary>Whether an assembly refers to any of the named members of a Moonwell class.</summary>
+        private static bool References(string assemblyPath, string typeName, string[] names)
         {
             using var stream = File.OpenRead(assemblyPath);
             using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
@@ -669,7 +623,7 @@ namespace Moonwell.Build
                 }
 
                 var name = metadata.GetString(member.Name);
-                if (name == first || name == second)
+                if (Array.IndexOf(names, name) >= 0)
                 {
                     return true;
                 }
