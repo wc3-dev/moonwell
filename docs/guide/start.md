@@ -349,24 +349,47 @@ StartHidden = true;                                            // black screen a
   icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
   check has nothing false to report; with no game install found the build writes every path and says so. On the
   3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
-  models, 75 destructable models, 66 unit models, 329 item models and 341 doodad models (for most of the doodads the
-  Classic files are numbered, `Obelisk0.mdx`, and the data's path has no number), and writes 4,045 model paths of
-  the kinds of 0.50.0, 3,905 icons and 430 doodad models. The build log says how many paths it wrote. It needs the
+  models, 25 destructable models, 66 unit models, 329 item models and 208 doodad models (203 of the doodads have no
+  Classic file at all, being Reforged only), and writes 4,045 model paths of the kinds of 0.50.0, 3,905 icons and
+  563 doodad models, 133 of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has no
+  number). The build log says how many paths it wrote. It needs the
   map to use `Moonwell.Objects`. Seen in the game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden
   pictures of each prefixed object beside the stock one and beside the same object in classic graphics): the prefix
   in front of the stock path gives the Classic art for a unit's icon (the hero bar and the group panel), an
   ability's icon on the command card, an item's icon in the inventory and a doodad's model (a custom doodad type
   placed in the map); the icons of a prefixed object differed from the classic picture by 1.6 to 2.8 (mean absolute
   difference of the icon's pixels), the stock ones by 11 to 20. An asset that is one file for both tiers (the torch
-  doodad `TorchHuman`) looks the same with the prefix. Taken alike and not seen: a buff's and an upgrade's icon, an
-  ability's turn-off and research icon, the score-screen icon, and a doodad that has variations, which the build
-  leaves out when its path has no file of its own. Not seen either: the disabled (`DISBTN`) icon, which the game
-  derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
-  paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
-  a storage in front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written
-  by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension
-  (the units' own), or before each path of a list, and whether a new object keeps its base's value as a map's own is
-  not checked in the game. The prefix is the form a map has used by hand
+  doodad `TorchHuman`) looks the same with the prefix. Seen 12-14 for doodads with variations (Obelisk Glowing,
+  3 variations, Cactus, 10, and Rocks, 10; 69 placed, every variation drew the Classic model): a custom doodad type
+  whose model is `war3.w3mod:` and the path with no number draws the Classic model of each variation, as the game
+  appends the number itself. The build writes the bare path for a doodad whose Classic storage lacks it but holds a
+  file for each variation, `0` to the count less one; one with more variations than files (5 doodads, among them
+  `ImpaledBody`) is left out. A destructable with variations takes the same rule on its variation
+  count: 21 destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice
+  rock, the Dalaran Building, the egg sack and a shroom kind) are written, seen right at variation 0 for all 21 and
+  at every variation for two kinds (a wall and crates); 25 have no Classic file and stay out. The other 29 of the
+  50 destructables with numbered files are tree-textured (the 28 trees and the underground mushroom tree), seen
+  garbled with the model alone. Trees are the exception: a tree takes its bark and leaves from the
+  destructable's replaceable texture, and a Classic model with the Reforged texture draws garbled. The game ignores
+  a changed texture on a standard destructable's entry (seen 12-14: the field in either file, with a changed id,
+  with flags and with every form of the string were tried), so the 37 standard destructables whose Classic texture
+  has no extension (the trees, the tree bridges and the underground mushroom tree) get no model and no texture, and
+  stay as Reforged draws them. The tree bridges were written with the model alone on 0.47.0 to 0.51.0 and drew
+  garbled; they are Reforged again. A map's own class that inherits one of them gets both, the model and the texture
+  (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for a class derived from Summer Tree Wall and
+  one derived from a tree bridge); its model is left out when the Classic storage lacks the texture (none today).
+  The replaceable texture id is never written, as any value written draws the object white. A texture with an
+  extension (`Cliff0.blp`: bridges, ramps, gates and doors) is never prefixed, as that draws the object white; those
+  get the Classic model with the tileset's Reforged cliff texture, which matches the terrain's cliffs and differs
+  from classic graphics (a rock bridge is rock-textured where classic graphics shows dirt).
+  Taken alike and not seen: a buff's and an upgrade's icon, an
+  ability's turn-off and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which
+  the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids,
+  not paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a
+  value with a storage in front of it, keeps exactly the path it was given, so a path of your own wants
+  `war3.w3mod:` written by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model
+  path without an extension (the units' own), or before each path of a list, and whether a new object keeps its
+  base's value as a map's own is not checked in the game. The prefix is the form a map has used by hand
   (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).

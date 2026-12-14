@@ -781,7 +781,7 @@ namespace Moonwell
                 return;
             }
 
-            var found = Nearest(made, unitPlay.AcquisitionRange, 0.0f, true);
+            var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true);
             if (found == null)
             {
                 return;
@@ -802,13 +802,19 @@ namespace Moonwell
             unitPlay.Walking = false;
         }
 
+        /// <summary>How far an acquirer looks, edge to edge: its acquisition range, and for a structure, which cannot walk up to what it acquires, no more than its attack range (seen 12-14: a Guard Tower of 700 and 700 acquired a footman at centre distance 803 and not 806, with its acquisition range set to 500 at 603 and not 606, and set to 1000 still at 803).</summary>
+        private float AcquiringRange(unit made, PlayedUnit unitPlay)
+        {
+            return structures.Contains(made) ? Math.Min(unitPlay.AcquisitionRange, unitPlay.AttackRange) : unitPlay.AcquisitionRange;
+        }
+
         /// <summary>An attack to a point: the nearest enemy within acquisition range is fought, else the unit walks on to the point.</summary>
         private void AttackMove(unit made, PlayedUnit unitPlay, int k)
         {
             unit? found = null;
             if (CanAcquire(unitPlay) && !HiddenOrLoaded(made))
             {
-                found = Nearest(made, unitPlay.AcquisitionRange, 0.0f, true);
+                found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true);
             }
 
             if (found != null)
@@ -821,7 +827,7 @@ namespace Moonwell
             Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
         }
 
-        /// <summary>Hold position: never moves, and swings at the nearest enemy in range when its cooldown is over.</summary>
+        /// <summary>Hold position: never moves, and starts a swing at the nearest enemy whose centre is within the attack range and both collision sizes when its cooldown is over (seen 12-14: a held unit swung at a target that stood still at that distance and not 3 farther, for the first swing and each later one).</summary>
         private void Hold(unit made, PlayedUnit unitPlay, int k)
         {
             if (unitPlay.Damage + unitPlay.DamageDice <= 0 || k < unitPlay.NextSwing)
@@ -1058,6 +1064,11 @@ namespace Moonwell
                 i--;
                 var removed = vanishedUnits.Contains(flight.Source) || pendingRemovals.Contains(flight.Source);
                 Hurt(removed ? null : flight.Source, flight.Target, IsInvulnerable(flight.Target) ? 0.0f : flight.Amount, true, SwingAttackType, NormalDamageType, 0);
+                if (!removed)
+                {
+                    AnswerHit(flight.Source, flight.Target);
+                }
+
                 RunDamageZero();
             }
 
@@ -1099,6 +1110,62 @@ namespace Moonwell
             }
         }
 
+        /// <summary>How far a worker moves away from the attacker that hit it while idle, and stops (seen 12-14: a peasant hit from 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away).</summary>
+        private const float WorkerFleeDistance = 285.0f;
+
+        /// <summary>
+        /// What an idle played unit does when an attack's hit lands on it (seen 12-14, a Glaive Thrower and a Mortar Team hitting idle
+        /// units from 700 to 1100 away, outside their acquisition range): nothing before the hit; at the hit a footman, a knight and a
+        /// tauren turned, walked straight to the attacker at their own speed and attacked it, with no leash seen to 1100, and a peasant
+        /// fled, moving directly away 285 and stopping, never attacking back. The play does the same, silently as an acquire does: a
+        /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
+        /// and attack takes the attacker as its target, as an acquired attack. Only a unit with no order answers, so a unit already
+        /// fighting, walking, casting or on hold position (not measured) goes on; a structure never does, and spell damage is not an
+        /// attack (not measured).
+        /// </summary>
+        private void AnswerHit(unit attacker, unit victim)
+        {
+            if (!played.TryGetValue(victim, out var unitPlay) || structures.Contains(victim) || Gone(victim) || Gone(attacker) || HiddenOrLoaded(victim) || HiddenOrLoaded(attacker))
+            {
+                return;
+            }
+
+            if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
+            {
+                return;
+            }
+
+            if (kinds.TryGetValue(victim, out var held) && held.Contains(UnitKind.Worker))
+            {
+                var dx = XOf(victim) - XOf(attacker);
+                var dy = YOf(victim) - YOf(attacker);
+                var distance = Maths.Sqrt(dx * dx + dy * dy);
+                var awayX = distance > 0.0f ? dx / distance : 1.0f;
+                var awayY = distance > 0.0f ? dy / distance : 0.0f;
+                currentOrders[victim] = 851986;
+                unitPlay.Target = null;
+                unitPlay.TargetIsEnemy = false;
+                unitPlay.Acquired = false;
+                unitPlay.HasPoint = true;
+                unitPlay.PointX = XOf(victim) + awayX * WorkerFleeDistance;
+                unitPlay.PointY = YOf(victim) + awayY * WorkerFleeDistance;
+                unitPlay.Walking = false;
+                return;
+            }
+
+            if (unitPlay.Damage + unitPlay.DamageDice <= 0 || !(SpeedOf(victim) > 0.0f))
+            {
+                return;
+            }
+
+            currentOrders[victim] = 851983;
+            unitPlay.Target = attacker;
+            unitPlay.TargetIsEnemy = true;
+            unitPlay.Acquired = true;
+            unitPlay.HasPoint = false;
+            unitPlay.Walking = false;
+        }
+
         /// <summary>A swing's hit: a hit with no missile, or one whose way (the distance less the launch Y) is short, lands now; else the missile leaves, from the launch Y in front of the attacker, and turns after its target all the way (seen 11-19).</summary>
         private void Release(unit made, PlayedUnit unitPlay, unit target, float amount)
         {
@@ -1108,6 +1175,7 @@ namespace Moonwell
             if (!(unitPlay.MissileSpeed > 0.0f) || distance - unitPlay.LaunchY <= LandsAtLaunch)
             {
                 Hurt(made, target, amount, true, SwingAttackType, NormalDamageType, 0);
+                AnswerHit(made, target);
                 return;
             }
 
@@ -1163,7 +1231,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a range, centre to centre (an acquiring unit's range gets both collision sizes added and needs the enemy visible to its owner; a hold position's has neither), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        /// <summary>The nearest living enemy of the unit within a range, centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float range, float margin, bool acquiring)
         {
             var x = XOf(made);
@@ -1171,7 +1239,7 @@ namespace Moonwell
             var owner = PlayerAt(UnitSlot(made));
             unit? nearest = null;
             var nearestSquared = 0.0f;
-            var size = acquiring ? CollisionSizeOf(made) : 0.0f;
+            var size = CollisionSizeOf(made);
             for (var i = 0; i < madeUnits.Count; i++)
             {
                 var other = madeUnits[i];
@@ -1186,8 +1254,8 @@ namespace Moonwell
                     continue;
                 }
 
-                // An acquirer sees an enemy whose edge is within the range: the centres' distance is at most the range and both sizes (seen 12-14), and the enemy must be visible to the acquirer's owner (at night, seen 12-14).
-                var reach = acquiring ? range + size + CollisionSizeOf(other) : range;
+                // An acquirer sees an enemy whose edge is within the range: the centres' distance is at most the range and both sizes (seen 12-14), and the enemy must be visible to the acquirer's owner (at night, seen 12-14). A held unit's swing starts by the same sum (seen 12-14).
+                var reach = range + size + CollisionSizeOf(other);
                 if (acquiring && !Dummies.Sees(owner, other))
                 {
                     continue;

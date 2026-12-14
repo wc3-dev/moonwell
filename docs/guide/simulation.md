@@ -363,8 +363,8 @@ public class GuardTests
   until the centres are as far apart as its attack range and both collision sizes, and swings at each cooldown, until
   the target is dead or gone. `smart` attacks an enemy and walks to
   anything else. An attack to a point fights the nearest enemy it acquires (below) on the way, then walks on. Hold
-  position never moves and swings at an enemy within its attack range, centre to centre, its `CurrentOrder` reading ""
-  as in the game.
+  position never moves and starts a swing at an enemy whose centre is within its attack range plus both collision
+  sizes (since 0.52.0, as an attack's swing starts), its `CurrentOrder` reading "" as in the game.
   `stop` leaves
   the unit idle, patrol stands, and any other order that is no cast (`attackground`, `harvest`) ends after its hold.
 - The fake knows the game's id of every order string in its ability data and of its base orders, in any case of the
@@ -436,9 +436,25 @@ public class GuardTests
   550.01, a footman up to 562.01 and a tauren up to 579.01, a tauren (48) 564, 579 and 596, a rifleman (32) 648, 663
   and 680, a dragonhawk rider (8) 624, 639 and 656, with no exception in 216 cases; a footman of attack range 90 began
   its swing at 137, 152, 169 and 193 against a peasant, a footman, a tauren and a farm, a rifleman of 400 at 448, 463,
-  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Not measured: a building as the acquirer, hold
-  position's range (it stays centre to centre, with no size and no sight), and the exact edge at night. A unit under
-  a brain's full control is put on hold position at that moment instead, as in the game.
+  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Seen 12-14 too (since 0.52.0): a held unit started
+  a swing at a target that stood still iff the centres were at most its attack range plus both sizes apart, in all 12
+  pairs (a footman against a footman 152 and not 155, a rifleman against a footman 463 and not 466, a dragonhawk rider
+  against a tauren 356 and not 359, a footman against a farm 193 and not 196), for its first swing and for each later
+  one, and never moved. The range buffer plays no part in starting a swing, and a held melee unit neither swung at nor
+  walked toward a target beyond that though inside its acquisition range. A structure as the acquirer, seen 12-14
+  (since 0.52.0): a tower acquired and attacked at a centre distance of at most the less of its acquisition range and
+  its attack range, plus both sizes, its own (72) counting: a Guard Tower (700 and 700) took a footman at 803 and not
+  806, a peasant at 788 and not 791, a tauren at 820 and not 823; a Cannon Tower (800) at 903 and 906, 888 and 891,
+  920 and 923; with the Guard Tower's acquisition range set to 500 the edge was 603 and 606, and set to 1000 it stayed
+  803, so nothing was acquired beyond the attack range. A tower took a building too (a farm, at 844 and 944), and a
+  Scout Tower, with no attack, never acquired. An Orc Burrow with peons inside acted as a Guard Tower. The simulation
+  plays a structure as one by the object data's building flag (`UnitKind.Structure`, which `MakeKind` gives a unit of
+  numbers a test made) and takes its range as the less of the two; a unit that is no structure keeps its acquisition
+  range whatever its speed. Every unit the play plays is a target, a building too, whatever the attack's targets
+  allowed in the object data say (they are read, `AttackTargetsOf`, and not asked by the play), so an idle footman
+  takes an enemy farm as it takes a footman; not measured in the game. Not measured: a Burrow with no peons, a Cannon
+  Tower with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full
+  control is put on hold position at that moment instead, as in the game.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
   a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
@@ -516,6 +532,17 @@ public class GuardTests
   as the game does (since 0.51.0, seen 12-14: a footman of acquisition range 1200 acquired at every distance by day
   and at night only where the enemy read visible to its owner, to 875 and not at 900), so an enemy a test hid from the
   owner (`Dummies.Hide`) or made invisible is not acquired, while an ordered attack still goes at it.
+- An idle unit that an attack's hit lands on answers it (since 0.52.0, seen 12-14: a Glaive Thrower and a Mortar Team,
+  range 1150, hit idle units 700 to 1100 away, outside their acquisition range). Nothing happens before the hit. At
+  the hit a played unit with no order, not on hold position, not casting and no structure, that can walk and attack,
+  takes the attacker as its target as an acquired attack does (silently, with no order event): it walks straight to it
+  at its own speed, with no leash, and attacks it. The game's footman, knight and tauren did so up to 1100. A worker
+  (the classification the object data gives a peasant or a peon, `UnitKind.Worker`, which `MakeKind` gives a unit of
+  numbers a test made) moves directly away from the attacker by 285 and stops there with a move order, never attacking
+  back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
+  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); hold position
+  is left standing (not measured); a worker that stopped and is hit again moves another 285. A hit by a
+  missile answers when it lands, as a melee hit does.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
@@ -529,12 +556,17 @@ public class GuardTests
   point or when its missile arrives (since 0.43.0). A death runs `OnDeath` and `OnKill` with the attacker as the killer. A map with no
   reaction to damage plays as it did before, apart from damage from code: a hit of damage type normal now loses armor,
   where magic, the default, never did.
-- Where a simulation still differs from the game in a fight, since 0.51.0: no day or night and no sight range, so a
-  unit acquires every enemy within its acquisition range whose owner is not told to miss it (the game's night and fog
-  take away those it cannot see); hold position swings by the attack range centre to centre, which was not measured; a
-  building as the acquirer was not measured; an enemy at the edge is chosen by the nearest centre, as the game's
-  choice among several was not measured; an item's use walks to the item's range from the aim's centre, with no
-  collision sizes.
+- Where a simulation still differs from the game in a fight, since 0.52.0: no day or night and no sight range, so a
+  unit acquires every enemy within its acquisition range whose owner is not told to miss it. The game's acquisition at
+  night (seen 12-14) happened exactly where `IsUnitVisible(target, owner)` was true, an edge that did not depend on
+  the target's size and fell at multiples of 128 (896 for a night sight of 800, 1024 for 900), not at the sight field
+  itself; why the fog's edge is where it is is not known, and nothing of it is built. Also not played as the game's:
+  an enemy at the edge is chosen by the nearest centre, as the game's choice among several was not measured; an item's
+  use walks to the item's range from the aim's centre, with no collision sizes. Not measured in the game: a Burrow
+  with no peons as an acquirer, a Cannon Tower with an acquisition range above its attack range, a chase beyond 1100,
+  the edge of the range buffer between 250 and 260 (the first swing's hit landed at +250 and not at +260), hold
+  position's answer to a hit, and an attack-move's own range, which was seen to acquire as an idle unit does (the
+  largest distance 638 for an edge of 639), as the simulation plays it.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does

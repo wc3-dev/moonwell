@@ -9,6 +9,34 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.52.0
+
+- **`StockAssets.Classic` also writes the Classic models of doodads with variations.** A map that sets it gets 133
+  more doodad models (563 in all), those whose Classic files are numbered by variation (`Obelisk0.mdx`).
+- **`StockAssets.Classic` also writes the Classic models of destructables with variations, and leaves the standard
+  trees as Reforged.** A map that sets it gets 21 more destructable models (walls, the barricade, crates, rock
+  chunks, the clear ice rock and the rest, numbered by variation) and 8 fewer, the tree bridges: 342 written
+  on 0.51.0, 355 now. The 37 standard destructables with a tree texture (the 28 trees, the 8 tree bridges, the
+  underground mushroom tree) get no model: the game ignores a changed
+  texture on a standard entry, so a Classic tree mesh drew garbled. The tree bridges, written on 0.47.0 to 0.51.0,
+  are Reforged again. A map's own class that inherits a tree gets the Classic model and texture.
+- **A held unit starts its swings from as far as an attacking one does.** Hold position now starts a swing at an
+  enemy whose centre is at most the attack range plus both collision sizes away (a held footman against a footman at
+  152, where 90 reached before), as the game's did in a run of 12-14, and still never moves. A test that put an
+  enemy just outside a held unit's bare range, or counted the hits it took, now sees the swing begin that much
+  farther away: move the units, or give them `sim.World.CollisionSizes[unit.Handle] = 0f`.
+- **A structure acquires by the less of its two ranges.** A structure that attacks (a tower) now acquires an enemy
+  whose centre is at most the less of its acquisition range and its attack range, plus both collision sizes, away,
+  as the game's did in a run of 12-14, where it took its acquisition range alone and so, with that above its attack
+  range, took a target it could not hit. A test that gave a tower an acquisition range above its attack range
+  (`AcquireRange`) and expected it to acquire farther now sees it acquire at the attack range.
+- **An idle unit answers an attack's hit.** In a simulation an idle unit with no order that an attack's hit lands on
+  from an attacker it was not fighting (one outside its acquisition range, as a Glaive Thrower's or a Mortar Team's)
+  now takes that attacker as its target, walks to it and attacks it, as the game's footman, knight and tauren did in a
+  run of 12-14; a worker (`UnitKind.Worker`, a peasant or a peon) moves 285 directly away and stops. It stood where
+  it was before. A test whose unit stood idle under such fire and expected it to stay or to die where it stood now
+  sees it move: give it hold position (`Order("holdposition")`, which is left standing) to keep it.
+
 ## 0.51.0
 
 - **`StockAssets.Classic` also writes the Classic icons and the doodad models.** On 0.50.0 it wrote the model fields
