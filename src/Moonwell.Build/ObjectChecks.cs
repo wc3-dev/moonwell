@@ -181,9 +181,11 @@ namespace Moonwell.Build
         {
             // A clash among the things the game itself gave the standard unit is the game's own (a Headhunter and its Berserker), so one of the map's must be in it.
             var games = lists.SelectMany(list => objects.StandardList(unit, list)).ToHashSet(StringComparer.Ordinal);
-            var buttons = lists.SelectMany(list => objects.Listed(unit, list)).Distinct()
-                .Where(id => !NoButton.Contains(id))
-                .Select(id => (Button: objects.Button(id), Maps: !games.Contains(id)))
+            // What a shop sells is drawn at the thing's own button position (its Buttonpos), as any other button is placed.
+            var buttons = lists.SelectMany(list => objects.Listed(unit, list).Select(id => (Id: id, Sold: list == "usei" ? "item" : list == "useu" ? "unit" : string.Empty)))
+                .DistinctBy(one => one.Id)
+                .Where(one => !NoButton.Contains(one.Id))
+                .Select(one => (Button: objects.Button(one.Id)?.WithSold(one.Sold), Maps: !games.Contains(one.Id)))
                 .Where(one => one.Button != null)
                 .Select(one => (Button: one.Button!, Maps: one.Maps || one.Button!.Declared))
                 .ToList();
@@ -197,7 +199,19 @@ namespace Moonwell.Build
 
             foreach (var place in buttons.GroupBy(one => (one.Button.X, one.Button.Y)).Where(Clashes))
             {
-                yield return $"{unit.ClassName}: {Names(place.Select(one => one.Button))} at button ({place.Key.X}, {place.Key.Y}) of its {card}, so the game moves all but the first to other places ([AllowClash] keeps it quiet)";
+                var sold = place.Select(one => one.Button).Where(one => one.Sold.Length > 0).ToList();
+                if (sold.Count == 0)
+                {
+                    yield return $"{unit.ClassName}: {Names(place.Select(one => one.Button))} at button ({place.Key.X}, {place.Key.Y}) of its {card}, so the game moves all but the first to other places ([AllowClash] keeps it quiet)";
+                    continue;
+                }
+
+                // The game draws a sold thing at its own place and moves what else is there (seen for items).
+                var others = place.Select(one => one.Button).Where(one => one.Sold.Length == 0).Select(one => one.Name).ToList();
+                var also = others.Count > 0 ? " with " + Join(others) : string.Empty;
+                var moves = others.Count > 0 ? "moves " + Join(others) : "moves the rest to other places";
+                var all = others.Count > 0 || sold.Count == 1 ? string.Empty : "both ";
+                yield return $"{unit.ClassName}: {Sold(sold)} {(sold.Count == 1 ? "is" : "are")} {all}at button ({place.Key.X}, {place.Key.Y}) of its {card}{also}, so the game draws the sold {(sold.Select(one => one.Sold).Distinct().Count() > 1 ? "things" : sold[0].Sold + (sold.Count > 1 ? "s" : string.Empty))} there and {moves} ([AllowClash] keeps it quiet)";
             }
 
             foreach (var hotkey in buttons.Where(one => one.Button.Hotkey.Length > 0).GroupBy(one => one.Button.Hotkey.ToUpperInvariant()).Where(Clashes))
@@ -221,6 +235,19 @@ namespace Moonwell.Build
         {
             var names = buttons.Select(one => one.Name).ToList();
             return string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1] + (names.Count == 2 ? (verb == "are" ? " are both" : " both " + verb) : (verb == "are" ? " are all" : " all " + verb));
+        }
+
+        // "A, B and C".
+        private static string Join(IReadOnlyList<string> names)
+        {
+            return names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
+        }
+
+        // "the item A it sells", "the items A and B it sells", "the items A and B and the unit C it sells".
+        private static string Sold(IReadOnlyList<Button> sold)
+        {
+            var parts = sold.GroupBy(one => one.Sold).Select(kind => "the " + kind.Key + (kind.Count() > 1 ? "s " : " ") + Join(kind.Select(one => one.Name).ToList()));
+            return string.Join(" and ", parts) + " it sells";
         }
 
         private static IEnumerable<string> Unused(DeclarationSet declarations, IReadOnlyDictionary<string, string> ids, IReadOnlySet<string> placed, MapCode code, IReadOnlySet<string>? namedByKept)
@@ -377,7 +404,16 @@ namespace Moonwell.Build
         }
 
         /// <summary>A button on a command card: where it is, its hotkey and the order it casts with.</summary>
-        private sealed record Button(string Name, bool Declared, int X, int Y, string Hotkey, string Order);
+        private sealed record Button(string Name, bool Declared, int X, int Y, string Hotkey, string Order)
+        {
+            /// <summary>"item" or "unit" for a thing the unit sells, else empty.</summary>
+            public string Sold { get; init; } = string.Empty;
+
+            public Button WithSold(string sold)
+            {
+                return this with { Sold = sold };
+            }
+        }
 
         /// <summary>The declared and standard objects, read by id.</summary>
         private sealed class Objects
