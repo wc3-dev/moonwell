@@ -1624,13 +1624,6 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Whether the unit's type flies.</summary>
-        public bool CanFly(unit unit)
-        {
-            NoteGone(unit);
-            return flyers.Contains(unit);
-        }
-
         /// <summary>Sets the number of inventory slots a unit has.</summary>
         public void SetInventorySize(unit unit, int size)
         {
