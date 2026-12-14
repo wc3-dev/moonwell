@@ -258,7 +258,7 @@ namespace Moonwell
                 var registered = error.Message.StartsWith("no dummy type is registered", StringComparison.Ordinal) || error.Message.StartsWith("no order is known for", StringComparison.Ordinal);
                 if (registered)
                 {
-                    unregisteredCast = label + " cast nothing: " + error.Message + ". A simulation does not run the generated ObjectRegistry, which registers the casting dummy's type and each spell's order in a built map: before the cast, call ObjectTypes.DummyType(typeId) and ObjectTypes.CastOrder(abilityId, order, selfOnly) with the values written in the map's Generated/ObjectRegistry.g.cs, and give the spell an effect with sim.World.Dummies.Spell(...).";
+                    unregisteredCast = label + " cast nothing: " + error.Message + ". A simulation registers the casting dummy's type and each spell's order from the map's last moonwell build, which writes them into the map's assembly (build/generated/SimulatedStart.g.cs): this map's assembly has none, so build the map with moonwell build, then compile the tests again. The spell still needs an effect, given with sim.World.Dummies.Spell(...).";
                 }
             }
 

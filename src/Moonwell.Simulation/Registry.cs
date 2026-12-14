@@ -35,10 +35,14 @@ namespace Moonwell
             ["Moonwell.Objects.StandardUpgrade"] = "upgrade",
         };
 
-        /// <summary>Runs the map's register step: the listens, then every used class's id, then the makers, the pooled types and the buffs' displays.</summary>
+        /// <summary>Runs the map's register step: the constants of the map's last build, the listens, then every used class's id, then the makers, the pooled types and the buffs' displays, and last the build's registrations of ids and strings.</summary>
         internal static void Register(Map map)
         {
             var assembly = map.GetType().Assembly;
+
+            // What the map's last build worked out: its constants first, as the built map's start applies them before anything registers.
+            var built = assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
+            RunBuilt(built, Moonwell.Build.SimulatedStartNames.Constants);
             var objectTypes = new List<string>();
             var members = new HashSet<string>(StringComparer.Ordinal);
             ReadReferences(assembly, objectTypes, members);
@@ -95,6 +99,17 @@ namespace Moonwell
             }
 
             RegisterChannelOrders(registered, ids);
+
+            // The built registrations that name only ids and strings, in the same register step, so that a maker's constructor, which runs after it, reads them; after the orders worked out above, which they replace where they differ.
+            RunBuilt(built, Moonwell.Build.SimulatedStartNames.Register);
+        }
+
+        /// <summary>Runs a public static method with no parameters of the class the build wrote into the map's assembly (<see cref="Moonwell.Build.SimulatedStartNames"/>); nothing for a map not built since 0.49.0, which has no such class.</summary>
+        /// <param name="built">The class; null for none.</param>
+        /// <param name="method">The method's name.</param>
+        internal static void RunBuilt(Type? built, string method)
+        {
+            built?.GetMethod(method, Type.EmptyTypes)?.Invoke(null, BindingFlags.DoNotWrapExceptions, null, null, null);
         }
 
         /// <summary>
