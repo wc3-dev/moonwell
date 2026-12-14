@@ -9,18 +9,11 @@ namespace Moonwell.Tests
     /// A simulation registers the map's save classes itself, as the build's generated SaveData.g.cs does in the game, which only
     /// CSharp.lua compiles: <c>SaveGame.Save</c> gave an empty code and no lines, with nothing said, until a test registered the
     /// class by hand (seen on 0.46.0). The classes are those of Moonwell.Testing's SaveCases, whose hand-written registration is
-    /// the generated code's form for every kind of member.
+    /// the generated code's form for every kind of member. The map, SaveMap, is in Moonwell.Testing beside the classes, as a map's
+    /// classes are found from the map's assembly.
     /// </summary>
     public class SaveSimulationTests
     {
-        private sealed class SaveMap : Map
-        {
-            public SaveMap()
-            {
-                SaveKey = "the case key";
-            }
-        }
-
         /// <summary>A save of every kind of member saves and loads with no hand registration, and a save class with an id of its own does too.</summary>
         [Fact]
         public void SavesAndLoadsWithoutRegisteringByHand()

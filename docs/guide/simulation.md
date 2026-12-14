@@ -109,7 +109,8 @@ public class GuardTests
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game makes
   for the same values. A saved member of a type the build refuses stops `Simulation.Start` with the build's message. A
   test that registers a class by hand with `SaveGame.Register` after the start replaces the one made here, and needs
-  none.
+  none. The classes are found from the assembly of the map's class, as the build finds them, so a save class that lives
+  only in the test project is not found.
 - A start does not run the build's generated `ObjectRegistry`, which also registers the casting dummy's type and each
   spell's order (`ObjectTypes.DummyType` and `ObjectTypes.CastOrder`, which the build works out from the object data), so
   `CastOn` and `CastAt` make no dummy and no effect in a simulation until a test registers them with the values written
