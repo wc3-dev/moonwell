@@ -239,6 +239,27 @@ StartHidden = true;                                            // black screen a
   warmer and the units bluer than under the stock lights, and the post processing override visibly brightened the picture.
   A `LightEnvironment` in the map class overrides both custom lights, these too: `ApplyCustomLight` notes the models and
   returns before it keeps them, so `main` calls `SetDayNightModels` with the tileset's two.
+
+  What pictures showed of custom lights (seen 12-14, hidden pictures of 1900 by 1013 with the time of day fixed). Of
+  the two models a map gives the game, the terrain model moves the ground and the unit model moves buildings and units
+  (in both graphics modes); the unit light does not reach the ground. A model a map supplies is used as it is in both
+  modes, while the game's own tileset path resolves to a different file in Reforged graphics: the HD tier's terrain
+  model has two lights (a key light with intensity keys 0.56 to 1.22 and a rim light, ambient -0.03 and 0) where the
+  classic one has one light (intensity 1.3, ambient 0.2). So a custom pair made from the classic models, as the Light
+  Editor's own presets are, draws the ground about 4 % lighter in Reforged graphics than the game's stock lights, and
+  exactly as the stock ones in classic graphics; a map that wants Reforged's stock look starts from the HD tier's
+  models. Custom lights take effect in classic graphics too (a strong pair: ground blue only, buildings red only).
+
+  What pictures showed of post processing (seen 12-14, Reforged graphics, the same pictures): a
+  `war3mapPostProcessing.txt` at the game's defaults changes nothing. Exposure
+  (`PostProcessingSettings.Tonemap.Enabled` on and `PostProcessingSettings.Tonemap.Exposure` 1.5) brightens the whole
+  picture (the ground's red went from 107 to 155 at dusk); an exposure value without the tonemap enabled changes
+  nothing. Bloom at its defaults (`PostProcessingSettings.Bloom.Enabled` on) brightens only lit doodads, slightly;
+  strong bloom (`PostProcessingSettings.Bloom.BloomIntensity` 2.5 and `PostProcessingSettings.Bloom.BloomThreshold`
+  0.3) also brightens a lit wall by about 12 % and never the ground. Ambient occlusion off
+  (`PostProcessingSettings.Assao.Enabled` off) shows no change in an open scene; strong
+  (`PostProcessingSettings.Assao.ShadowMultiplier` 3 and `PostProcessingSettings.Assao.Radius` 120) darkens the
+  surroundings of objects by 6 to 11 %. In classic graphics the file changes nothing at all.
 - **The lights of a doodad and the Post Processing window** (since 0.46.0) are kept by the build. World Editor 3.0's
   doodad window has a Lights tab: each doodad holds its lights in `war3map.doo` (version 13), and the build copies the file
   as it is, writes it back with them when `moonwell resize` or `moonwell import --terrain` with `--doodads` changes it, and
@@ -247,8 +268,9 @@ StartHidden = true;                                            // black screen a
   holds; the other numbers are as stored, and a colour is stored as the bytes blue, green, red, alpha. The Post Processing
   window saves `war3mapPostProcessing.txt` in the map's root, which the build copies unchanged and `moonwell import` takes
   out of an old map's archive; as seen in one map the editor writes only the values that differ from the game's own
-  `PostProcessingConfig.txt`. The build reads neither for its own use, and how either looks in the game has not been
-  checked. `Moonwell.MapFiles` has `PostProcessingFile` to read and write the text file.
+  `PostProcessingConfig.txt`. The build reads neither for its own use; how the doodad lights look in the game has not
+  been checked, and what the post processing file does is told above. `Moonwell.MapFiles` has `PostProcessingFile` to
+  read and write the text file.
 - **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
   `NewSoundEnvironment`.
 - **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World
