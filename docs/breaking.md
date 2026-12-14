@@ -54,6 +54,10 @@ the notes of each release and from the guide's "since" remarks.
   readings in the game, seen 12-14). A test that raised a hero past its spells and learned from the extra points now
   finds none; one that set the points by hand and then stripped levels now reads the rule's points, not the hand-set
   ones less a point a level. A hero in a plain `FakeWorld` or of a type with no data is as before.
+- **A shop whose sold things and abilities outnumber the places of its command card gets a build warning.** On 0.49.0
+  the check named such a shop only for a clash of places. It now warns that the game draws nothing for what finds no
+  place (a Goblin Merchant given one ability, or a twelfth item), and when an ability or a placed sold thing is drawn
+  elsewhere because a sold thing holds its place. `[AllowClash]` on the unit keeps it quiet.
 
 ## 0.49.0
 
