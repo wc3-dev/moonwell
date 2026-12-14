@@ -45,11 +45,11 @@ the notes of each release and from the guide's "since" remarks.
   on a save doing nothing, or on `FromCode` giving null for want of a registration, sees a real code and a real load
   instead. A map whose save class has a member of a type the build refuses now fails at `Simulation.Start` with the
   build's message, where it saved nothing before.
-- **A simulated item starts with the charges its type declares, and a use takes one off.** On 0.48.0 every item made in
-  a simulation read 1 charge and `UseItem` left it at 1; it now reads the type's (`Default.Charges` of a class, a stock
-  item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off before
-  `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the charges as
-  they were, stops expecting it; a type with no object data still reads 1.
+- **A simulated item starts with the charges its type declares, and a use takes one off.** On 0.48.0 every item made
+  in a simulation read 1 charge and `UseItem` left it at 1; it now reads the type's (`Default.Charges` of a class, a
+  stock item's own: a Wand of Negation 3, Claws of Attack 0) and a use with no place and no target takes one off
+  before `OnItemUsed`, as the game does. A test that expected 1 charge of a charged type, or that a use left the
+  charges as they were, stops expecting it; a type with no object data still reads 1.
 - **A simulated hero starts with 1 skill point and gains one for each level.** On 0.48.0 a new hero had 0 and
   `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
   game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
@@ -57,9 +57,9 @@ the notes of each release and from the guide's "since" remarks.
   away still takes no point away.
 - **A simulated ability reads the cast range its object data declares.** `Ability.LiveRange` read 0 in a simulation
   until a test set it (`world.SetAbilityRange`, `SetAbilityData`), though the cooldown and mana cost read the declared
-  numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and `Stat.CastRange`
-  scales it. A test that expected 0, or set the range by hand to make `Stat.CastRange` work, can drop the setting; one
-  that set it still gets its number.
+  numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and
+  `Stat.CastRange` scales it. A test that expected 0, or set the range by hand to make `Stat.CastRange` work, can drop
+  the setting; one that set it still gets its number.
 
 ## 0.48.0
 

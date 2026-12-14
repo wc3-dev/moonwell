@@ -124,12 +124,12 @@ public class GuardTests
   or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
   item. `AddAbility` on a unit that carries an item giving the same ability answers false and keeps no copy, so the unit
   has the ability only while it holds the item, as the game's `UnitAddAbility` does.
-- An item made in a simulation (`Item.Create<T>`, a purchase, a placed item) starts with the charges its type declares,
-  as the game's `CreateItem` does: `Default.Charges = 3` of a class reads 3, a Wand of Negation 3, a Potion of Healing 1
-  and Claws of Attack 0; a type with no object data reads 1 until set. A use with no place and no target takes one
-  charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target takes none,
-  as the cast it waits for is not simulated. A perishable item that reaches 0 stays: when the game removes it is not
-  recorded.
+- An item made in a simulation (`Item.Create<T>`, a purchase, a placed item) starts with the charges its type
+  declares, as the game's `CreateItem` does: `Default.Charges = 3` of a class reads 3, a Wand of Negation 3, a Potion
+  of Healing 1 and Claws of Attack 0; a type with no object data reads 1 until set. A use with no place and no target
+  takes one charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target
+  takes none, as the cast it waits for is not simulated. A perishable item that reaches 0 stays: when the game removes
+  it is not recorded.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -209,14 +209,15 @@ public class GuardTests
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
   effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own. An order to a
   played unit does not reach them unless `sim.World.PlaySpellEvents` is set (see the cast's bullet below).
-- `sim.World.StartResearch(building, upgradeId)`, `CancelResearch` and `FinishResearch` run a building's research as the
-  game's events do, as `StartTraining`, `CancelTraining` and `FinishTraining` run its training (`StartConstruction` and
-  `StartUpgrade` are the same for them): `Unit.OnResearchStarted`, `OnResearchCancelled` and `OnResearchFinished`, those of
-  its components, and the game's. `FinishResearch` first takes the building's owner one level up (the game's finish
-  event reads the new level, seen 11-08), then runs `Upgrade.OnResearched` for that level once, then the building's
-  reactions. `sim.World.Research(player, upgradeId, level)` sets a level with no event, as `SetPlayerTechResearched`
-  does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's reaction. The three take
-  no cost and give no refusal: they tell only the events, and a finish is not held to the upgrade's top level.
+- `sim.World.StartResearch(building, upgradeId)`, `CancelResearch` and `FinishResearch` run a building's research as
+  the game's events do, as `StartTraining`, `CancelTraining` and `FinishTraining` run its training
+  (`StartConstruction` and `StartUpgrade` are the same for them): `Unit.OnResearchStarted`, `OnResearchCancelled` and
+  `OnResearchFinished`, those of its components, and the game's. `FinishResearch` first takes the building's owner one
+  level up (the game's finish event reads the new level, seen 11-08), then runs `Upgrade.OnResearched` for that level
+  once, then the building's reactions. `sim.World.Research(player, upgradeId, level)` sets a level with no event, as
+  `SetPlayerTechResearched` does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's
+  reaction. The three take no cost and give no refusal: they tell only the events, and a finish is not held to the
+  upgrade's top level.
 - With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
   or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
   unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
