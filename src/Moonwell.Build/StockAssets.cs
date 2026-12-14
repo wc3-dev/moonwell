@@ -91,7 +91,9 @@ namespace Moonwell.Build
                     var entries = field.Skin ? skinEntries : mainEntries;
                     foreach (var level in LevelsOf(field, standard.Value(id, "glvl", 0, Set)))
                     {
-                        if (texture.Lacking && field.Id == "bfil")
+                        // The game ignores a changed texture (btxf) on a standard destructable's entry (seen 12-14), so a tree, whose
+                        // Classic mesh needs the Classic texture, stays as Reforged draws it: no model, no texture.
+                        if ((texture.Text != null || texture.Lacking) && field.Id == "bfil")
                         {
                             continue;
                         }
@@ -109,20 +111,6 @@ namespace Moonwell.Build
 
                         existing.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                         written++;
-                        if (texture.Text != null && field.Id == "bfil" && texField != null)
-                        {
-                            var texEntries = texField.Skin ? skinEntries : mainEntries;
-                            if (!texEntries.TryGetValue(id, out var texEntry))
-                            {
-                                texEntries[id] = texEntry = (texField.Skin ? skin : main).File.AddOriginal(id);
-                            }
-
-                            if (texEntry.Find("btxf", 0) == null)
-                            {
-                                texEntry.Set("btxf", 0, 0, new FieldValue.Text(texture.Text));
-                                written++;
-                            }
-                        }
                     }
                 }
             }
@@ -175,9 +163,11 @@ namespace Moonwell.Build
         }
 
         // The Classic reading of a destructable's replaceable texture (btxf), for the model written with the storage in front of it.
-        // A texture with no extension is a tree's (Reforged reads the HD tier's set for it): it is written with the storage too when
-        // the Classic storage holds it (looked up with .dds, which also finds a .blp), and the model is left out when it does not,
-        // as a Classic mesh with the HD texture draws garbled. No value, the placeholder _ and a texture with an extension stay.
+        // A texture with no extension is a tree's (Reforged reads the HD tier's set for it): a map's own class that inherits it gets it
+        // with the storage too when the Classic storage holds it (looked up with .dds, which also finds a .blp), and its model is left
+        // out when it does not, as a Classic mesh with the HD texture draws garbled. A standard destructable gets neither. No value,
+        // the placeholder _ and a texture with an extension stay. The replaceable texture id (btxi) is never written: a written
+        // value, even the standard one, draws the object white (seen 12-14).
         private (string? Text, bool Lacking) TextureOf(string kind, string? value)
         {
             if (kind != "destructable" || string.IsNullOrEmpty(value) || value == "_" || value.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase)

@@ -364,19 +364,23 @@ StartHidden = true;                                            // black screen a
   whose model is `war3.w3mod:` and the path with no number draws the Classic model of each variation, as the game
   appends the number itself. The build writes the bare path for a doodad whose Classic storage lacks it but holds a
   file for each variation, `0` to the count less one; one with more variations than files (5 doodads, among them
-  `ImpaledBody`) is left out. A destructable with variations takes the same rule on its variation count: 50
-  destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice rock,
-  shrooms and the rest) are written, seen at variation 0 for all 50 and at every variation for three kinds; 25
-  have no Classic file and stay out. A tree takes its bark and leaves from the destructable's replaceable
-  texture, which Reforged reads as the HD set for the stock path (no extension), so a Classic model with the stock
-  texture drew garbled (seen for all 28 trees pictured): a destructable whose texture has no extension (the 37
-  trees and tree bridges) gets `war3.w3mod:` in front of its texture too, the Classic reading of it
-  (`ReplaceableTextureFile`; the Classic storage holds it as `.dds`), and its model is left out when the storage
-  lacks the texture (none today). Seen right in Reforged graphics, identical to classic graphics, for five trees
-  and one tree bridge, also after being killed and regrown; the other trees are taken alike. A texture with an
-  extension (`Cliff0.blp`, the bridges, ramps, gates and doors) is never prefixed, as that draws the object white.
-  The tree bridges (`LTt0` to `LTt5`, `ATt0`, `ATt1`) were written by 0.47.0 to 0.51.0 with the model alone and
-  drew garbled in Reforged graphics. Taken alike and not seen: a buff's and an upgrade's icon, an
+  `ImpaledBody`) is left out. A destructable with variations takes the same rule on its variation
+  count: 50 destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice
+  rock, shrooms and the rest) are written, seen right at variation 0 for all 50 and at every variation for three
+  kinds; 25 have no Classic file and stay out. Trees are the exception: a tree takes its bark and leaves from the
+  destructable's replaceable texture, and a Classic model with the Reforged texture draws garbled. The game ignores
+  a changed texture on a standard destructable's entry (seen 12-14: the field in either file, with a changed id,
+  with flags and with every form of the string were tried), so the 37 standard destructables whose Classic texture
+  has no extension (the trees, the tree bridges and the underground mushroom tree) get no model and no texture, and
+  stay as Reforged draws them. The tree bridges were written with the model alone on 0.47.0 to 0.51.0 and drew
+  garbled; they are Reforged again. A map's own class that inherits one of them gets both, the model and the texture
+  (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for a class derived from Summer Tree Wall and
+  one derived from a tree bridge); its model is left out when the Classic storage lacks the texture (none today).
+  The replaceable texture id is never written, as any value written draws the object white. A texture with an
+  extension (`Cliff0.blp`: bridges, ramps, gates and doors) is never prefixed, as that draws the object white; those
+  get the Classic model with the tileset's Reforged cliff texture, which matches the terrain's cliffs and differs
+  from classic graphics (a rock bridge is rock-textured where classic graphics shows dirt).
+  Taken alike and not seen: a buff's and an upgrade's icon, an
   ability's turn-off and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which
   the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
   paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
