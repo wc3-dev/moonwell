@@ -123,6 +123,7 @@ namespace Moonwell
                 },
                 TargetedAs = TargetsOf(Value(declared, "TargetedAs")),
                 Flies = Value(declared, "Type") is { } move && move.GetType().IsEnum && move.ToString() == "Fly",
+                Amphibious = Value(declared, "Type") is { } amphibian && amphibian.GetType().IsEnum && amphibian.ToString() == "Amphibious",
                 FlyHeight = Convert.ToSingle(Value(declared, "FlyHeight") ?? 0.0f),
                 AttacksEnabled = Convert.ToInt32(Value(declared, "AttacksEnabled") ?? 0),
                 AttackTargets = new[] { TargetsOf(Value(declared, "Attack1TargetsAllowed")), TargetsOf(Value(declared, "Attack2TargetsAllowed")) },
