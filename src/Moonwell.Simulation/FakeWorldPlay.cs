@@ -27,6 +27,15 @@ namespace Moonwell
         /// <summary>The bonus ability Moonwell's stats put a unit's attack speed on (field Isx1).</summary>
         private static readonly int attackSpeedBonusAbility = ObjectTypes.FourCC("AMWs");
 
+        /// <summary>The stun's buff of a Bash and of the stun by pause, the one the game's stun was seen to carry (game facts, 11-21); a unit holding it is stunned.</summary>
+        private static readonly int stunBuff = ObjectTypes.FourCC("BPSE");
+
+        /// <summary>The stun buff of the Stunned object type, a stun by its tooltip, "cannot move, attack or cast spells"; not seen on a unit in the game, and Storm Bolt's buff is not it (game facts, 11-03).</summary>
+        private static readonly int tooltipStunBuff = ObjectTypes.FourCC("BSTN");
+
+        /// <summary>The steps from a stun's end to the earliest next swing: 0.1 s, as the game's first swing after a stun came (seen 12-13, 3.0.1.24371).</summary>
+        private const int StunRecoverySteps = 5;
+
         /// <summary>The least 1 + attack speed bonus a swing is played at, so a swing still comes: five times slower at most. The game's own slow limit is not measured.</summary>
         private const float LeastAttackSpeedFactor = 0.2f;
 
@@ -153,11 +162,26 @@ namespace Moonwell
                     unitPlay.Target = null;
                     unitPlay.HasPoint = false;
                     unitPlay.Holding = false;
+                    unitPlay.Stunned = false;
                 }
 
                 if (PausedUnits.Contains(made))
                 {
                     continue;
+                }
+
+                if (IsStunnedByBuff(made))
+                {
+                    // A stunned unit does nothing: no swing, walk or acquiring (the swing under way is dropped in LandHits).
+                    unitPlay.Stunned = true;
+                    continue;
+                }
+
+                if (unitPlay.Stunned)
+                {
+                    // Its first swing after a stun comes 0.1 s after the stun's end (seen 12-13); a longer cooldown still running holds.
+                    unitPlay.Stunned = false;
+                    unitPlay.NextSwing = Math.Max(unitPlay.NextSwing, k + StunRecoverySteps);
                 }
 
                 if (k < unitPlay.ReadyStep)
@@ -175,6 +199,12 @@ namespace Moonwell
                 RunDamageZero();
                 StartNextQueued(made);
             }
+        }
+
+        /// <summary>Whether a unit holds a stun buff (BPSE or BSTN, any level above 0), which a test gives with <c>GameBuffs.Give</c> or a dummy spell's <c>GameBuffs.Hit</c>. The model rests on the game's stun by Storm Bolt (seen 12-13): that its buff is one of these two is not known.</summary>
+        private bool IsStunnedByBuff(unit unit)
+        {
+            return OwnAbilityLevel(unit, stunBuff) > 0 || OwnAbilityLevel(unit, tooltipStunBuff) > 0;
         }
 
         /// <summary>The armor's factor on damage, as the game's: 1 - 0.06a / (1 + 0.06a) for armor of 0 or more, 2 - 0.94^n below, n the armor's whole part toward zero, at most 20 (seen 11-06).</summary>
@@ -756,7 +786,7 @@ namespace Moonwell
 
         /// <summary>
         /// The hits that land in step k: each swing that reaches its damage point, then each missile in the air. A swing is dropped
-        /// when its attacker is paused (the cooldown not spent), dead or removed before the damage point; at the damage point it is
+        /// when its attacker is paused or stunned (the cooldown not spent), dead or removed before the damage point; at the damage point it is
         /// dropped, with nothing dealt and the cooldown not spent, when the target is dead, hidden, loaded, invulnerable or farther than the
         /// attack range, its buffer and both collision radii (seen 12-13). A missile launched is not the attacker's any more: it lands whatever happens to
         /// the attacker, a dead one's with the attacker as source and killer, a removed one's with none.
@@ -803,7 +833,7 @@ namespace Moonwell
                         continue;
                     }
 
-                    if (Gone(made) || PausedUnits.Contains(made))
+                    if (Gone(made) || PausedUnits.Contains(made) || IsStunnedByBuff(made))
                     {
                         DropSwing(unitPlay, !Gone(made));
                         continue;
@@ -1099,5 +1129,8 @@ namespace Moonwell
 
         /// <summary>Whether the play saw the unit dead, so that it comes back idle if it lives again.</summary>
         public bool SeenDead;
+
+        /// <summary>Whether the play saw the unit stunned, so that its first swing after the stun waits 0.1 s.</summary>
+        public bool Stunned;
     }
 }

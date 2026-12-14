@@ -370,6 +370,45 @@ namespace Moonwell.Testing
             Expect.True(rig.Swings.Starts[1] - rig.First < 60, "inside 1.2 s of the first, the cooldown not spent: " + (rig.Swings.Starts[1] - rig.First));
         }
 
+        /// <summary>
+        /// A stun 0.2 s into a footman's swing (the damage point is 0.50 s) drops the swing: no hit while stunned, the cooldown not
+        /// spent, and the next swing begins about 0.1 s after the stun's end (seen 12-13: 0.1 s after a Storm Bolt's; here a
+        /// <c>BPSE</c> buff given for 1 s, which a dummy spell's <c>GameBuffs.Hit</c> gives the same way). The next swing is 5 steps after
+        /// the stun's end, 60 from the first.
+        /// </summary>
+        public static void StunDuringTheSwingDropsItAndSwingsAgainATenthAfter(FakeWorld world)
+        {
+            var rig = Start(Footman, 50.0f);
+            rig.Run(10);
+            rig.Sim.World.GameBuffs.Give(rig.A.Handle, ObjectTypes.FourCC("BPSE"), 1.0f);
+            rig.Run(50);
+            Expect.Equal(0, rig.Hits.Steps.Count, "no hit from a stunned footman, in its swing or after it");
+            Expect.Equal(1, rig.Swings.Starts.Count, "no swing while stunned");
+            Expect.True(rig.RunUntil(() => rig.Swings.Starts.Count == 2, 30), "a second swing began after the stun");
+            var gap = rig.Swings.Starts[1] - rig.First;
+            Expect.True(gap >= 64 && gap <= 66, "the second swing came 0.1 s after the stun's end, 65 steps from the first, read " + gap);
+            Expect.Equal(25, HitAfter(rig, 60) - gap, "and its hit a damage point after it");
+        }
+
+        /// <summary>A stunned idle footman neither acquires an enemy in its range nor walks to it; after the stun it does both. Not seen in the game: the model takes a stun as a pause for acquiring and walking.</summary>
+        public static void StunnedIdleUnitDoesNotAcquireOrWalk(FakeWorld world)
+        {
+            var rig = new Rig();
+            rig.Sim = Simulation.Start();
+            rig.Sim.SetNumbers(Footman, NumbersOf(Footman));
+            rig.Sim.SetNumbers(Quarry, NumbersOf(Quarry));
+            rig.A = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            rig.X = Unit.Create(Quarry, Player.Two, 300.0f, 0.0f, Game.Instance);
+            rig.Swings = rig.A.Add(new SwingClock());
+            rig.Swings.Now = rig.Now;
+            rig.Sim.World.GameBuffs.Give(rig.A.Handle, ObjectTypes.FourCC("BPSE"), 1.0f);
+            rig.Run(40);
+            Expect.Equal(0, rig.Swings.Starts.Count, "no swing while stunned");
+            Expect.True(rig.A.X == 0.0f, "it did not walk");
+            Expect.True(rig.RunUntil(() => rig.Swings.Starts.Count == 1, 200), "after the stun it acquires, walks up and swings");
+            Expect.True(rig.A.X > 100.0f, "it walked");
+        }
+
         /// <summary>An attacker killed or removed before its damage point deals no hit, and a killed one's quarry keeps its life (seen 12-13, d6, d7, d9, d15, d16, d17: the quarry's life 5 stayed 6.25 by regeneration).</summary>
         public static void AttackerKilledOrRemovedBeforeTheHitDealsNone(FakeWorld world)
         {
