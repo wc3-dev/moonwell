@@ -11,20 +11,20 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.51.0
 
-- **`StockAssets.Classic` also writes the Classic icons and the doodad models.** On 0.50.0 it wrote the model fields of
-  units, abilities, buffs, items and destructables. It now writes `war3.w3mod:` in front of the icons too (a unit's,
-  ability's, buff's, item's and upgrade's, and the score-screen icon) and in front of the models of doodads, so a map
-  that set `StockAssets = Moonwell.StockAssets.Classic` for models gets Classic icons and doodads in Reforged graphics
-  as well, with 3,905 more paths in its object files (`war3map.w3d` and `war3map.w3q` appear). There is no setting for
-  the models alone; an icon or a doodad's model a class sets itself stays as the class gives it.
+- **`StockAssets.Classic` also writes the Classic icons and the doodad models.** On 0.50.0 it wrote the model fields
+  of units, abilities, buffs, items and destructables. It now writes `war3.w3mod:` in front of the icons too (a
+  unit's, ability's, buff's, item's and upgrade's, and the score-screen icon) and in front of the models of doodads,
+  so a map that set `StockAssets = Moonwell.StockAssets.Classic` for models gets Classic icons and doodads in Reforged
+  graphics as well, with 3,905 more paths in its object files (`war3map.w3d` and `war3map.w3q` appear). There is no
+  setting for the models alone; an icon or a doodad's model a class sets itself stays as the class gives it.
 - **A `GameButton` hides the game's own hotkey letter and charges number while Kit shows its own.** On 0.50.0 the
   game's letter and charges drew beside Kit's `Hotkey` and count (the game's "Z" next to Kit's "Q", two charge
   numbers). On the player's machine the game's hotkey letter is now hidden while `Hotkey` is set, and an item
   button's charges while Kit's count shows, and they are hidden again each time the game shows them (0.3 s after the
   unit is selected again). A map that wants the game's own beside Kit's sets `KeepGameLabels = true`. The game's
-  cooldown sweep is hidden only with the new `HideGameSweep = true`, which hides the button's children that have no size
-  at every read, and the cooldown's number cannot be hidden. The children are found by their size and looked up again
-  when their number changes, as the game makes a command button's children one by one in no fixed order.
+  cooldown sweep is hidden only with the new `HideGameSweep = true`, which hides the button's children that have no
+  size at every read, and the cooldown's number cannot be hidden. The children are found by their size and looked up
+  again when their number changes, as the game makes a command button's children one by one in no fixed order.
 - **A simulated fight starts where the game's does: edge to edge.** A unit now acquires an enemy whose centre is at
   most its acquisition range plus its own collision size plus the enemy's away, begins its swing (and ends its chase)
   at its attack range plus both sizes, melee and ranged alike, and acquires only an enemy its owner sees
@@ -34,10 +34,10 @@ the notes of each release and from the guide's "since" remarks.
   `sim.World.CollisionSizes[unit.Handle] = 0f` to count centre to centre again, or move the positions. Hold position
   is unchanged.
 - **Kerned text is a pixel narrower or wider at some sizes.** The game's kerning was read at the eight text sizes
-  (31, 41, 54, 55, 58, 59, 62 and 65 pixels) it had been fitted for without a reading: 45 pairs change by a
-  thousandth or so and 10 readings of their own were added. At those sizes a text with such a pair (`11`, `Ta`, `Po`,
-  `y.` and others) measures a pixel more or less per pair than on 0.50.0; at every other size nothing changes. A test
-  that pins a `Measure` width to the pixel at those sizes can change.
+  (31, 41, 54, 55, 58, 59, 62 and 65 pixels) it had been fitted for without a reading. The 352 ASCII pairs now take
+  the font's own value by one rule at every size, and `11` keeps its measured values. At those eight sizes a text
+  with such a pair (`11`, `Ta`, `Po`, `y.` and others) measures a pixel more or less per pair than on 0.50.0; at every
+  other size from 6 to 64 nothing changes. A test that pins a `Measure` width to the pixel at those sizes can change.
 - **A text with a colour code inside a kerned pair measures a few pixels narrower.** The game keeps a pair's kerning
   across a colour code (`A|cffff0000V|r` is as wide as `AV`), and `Measure`, `MeasureWidest`, `Overflow` and
   `FitText` now do: 3 pixels for `AV` and `To` and 5 for `11` at 40 pixels, 3, 4 and 9 at 64. A test that pins such a
@@ -61,7 +61,9 @@ the notes of each release and from the guide's "since" remarks.
   per-size readings are not known for these pairs. A text with such pairs, a tab or a control character measures
   differently, a test that pins its width or its wrap can change, and `Smörgåsbord` at 40 pixels is 0.9 pixel
   narrower. The font's table now gives the ASCII kerning too, the same at every size from 6 to 100 pixels read or
-  checked here; at 1 to 5 pixels, which were never read, a few pairs (`11`, `ke`, `ko`) can measure a pixel differently.
+  checked here; at 1 to 5 pixels, which were never read, a few pairs (`11`, `ke`, `ko`) can measure a pixel
+  differently.
+
 ## 0.50.0
 
 - **A perishable item whose last charge a use takes reads gone right after the use, not up to 0.25 s later.** On
