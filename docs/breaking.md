@@ -11,6 +11,9 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.47.0
 
+- **A simulated unit holding the game buff `BPSE` or `BSTN` is stunned.** It makes no swing, does not walk or acquire, and
+  a swing under way is dropped with no hit; its next swing comes 0.1 s after the buff is gone. A test that gave one of
+  these buffs to an attacker (`GameBuffs.Give` or `Hit`) and expected it to go on fighting stops expecting it.
 - **`Nodes.Cast<T>` reads the order registered for the class, and the build registers it.** It threw "no order is
   known for the ability" for a Channel class that sets no `BaseOrderID`, and for a stock ability such as
   `Human.Abilities.StormBolt`. A map that gave `Nodes.Cast` the order string for these may use the class instead; one

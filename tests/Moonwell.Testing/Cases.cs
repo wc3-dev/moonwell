@@ -385,6 +385,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.attack-timing.stopped-before-the-hit", Run = SimulationAttackTimingCases.StoppedBeforeTheHitDealsNoneAndKeepsTheCooldown });
             list.Add(new Case { Name = "simulation.attack-timing.archer-moved-or-stopped-before-launch", Run = SimulationAttackTimingCases.ArcherMovedOrStoppedBeforeTheLaunchDealsNone });
             list.Add(new Case { Name = "simulation.attack-timing.paused-before-the-hit", Run = SimulationAttackTimingCases.PausedBeforeTheHitDealsNoneAndSwingsAgainWhenFreed });
+            list.Add(new Case { Name = "simulation.attack-timing.stun-during-the-swing", Run = SimulationAttackTimingCases.StunDuringTheSwingDropsItAndSwingsAgainATenthAfter });
+            list.Add(new Case { Name = "simulation.attack-timing.stunned-idle-unit-does-nothing", Run = SimulationAttackTimingCases.StunnedIdleUnitDoesNotAcquireOrWalk });
             list.Add(new Case { Name = "simulation.attack-timing.attacker-killed-or-removed-before-the-hit", Run = SimulationAttackTimingCases.AttackerKilledOrRemovedBeforeTheHitDealsNone });
             list.Add(new Case { Name = "simulation.attack-timing.hidden-attacker-swing-lands", Run = SimulationAttackTimingCases.HiddenAttackerSwingLands });
             list.Add(new Case { Name = "simulation.attack-timing.arrow-lands-whatever-the-archer-does", Run = SimulationAttackTimingCases.ArrowInTheAirLandsWhateverTheArcherDoes });
