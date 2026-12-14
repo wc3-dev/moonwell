@@ -336,7 +336,7 @@ namespace Moonwell
             return charges == null ? null : Convert.ToInt32(charges);
         }
 
-        /// <summary>An ability type's order string, and its cooldown and mana cost at each level, read from its object data as a unit type's numbers are; null when it has none.</summary>
+        /// <summary>An ability type's order string, and its cooldown, mana cost and cast range at each level, read from its object data as a unit type's numbers are; null when it has none.</summary>
         internal static SpellNumbers? SpellOf(int abilityId)
         {
             var declared = AbilityObject(abilityId);
@@ -348,12 +348,14 @@ namespace Moonwell
             var levels = Math.Max(1, Convert.ToInt32(Value(declared, "LevelCount")));
             var cooldown = Value(declared, "Cooldown");
             var manaCost = Value(declared, "ManaCost");
+            var range = Value(declared, "Range");
             var targets = Value(declared, "TargetsAllowed");
-            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Targets = new int[targets == null ? 0 : levels] };
+            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], Targets = new int[targets == null ? 0 : levels] };
             for (var level = 1; level <= levels; level++)
             {
                 numbers.Cooldowns[level - 1] = Convert.ToSingle(At(cooldown, level));
                 numbers.ManaCosts[level - 1] = Convert.ToInt32(At(manaCost, level));
+                numbers.Ranges[level - 1] = Convert.ToSingle(At(range, level));
                 if (targets != null)
                 {
                     numbers.Targets[level - 1] = TargetsOf(At(targets, level));
@@ -478,7 +480,7 @@ namespace Moonwell
         }
     }
 
-    /// <summary>An ability type's numbers from its object data, on .NET only: its order string, and its cooldown and mana cost at each level.</summary>
+    /// <summary>An ability type's numbers from its object data, on .NET only: its order string, and its cooldown, mana cost and cast range at each level.</summary>
     internal sealed class SpellNumbers
     {
         /// <summary>The order string it is cast with.</summary>
@@ -489,6 +491,9 @@ namespace Moonwell
 
         /// <summary>The mana cost at each level, from level 1.</summary>
         internal int[] ManaCosts = Array.Empty<int>();
+
+        /// <summary>The cast range at each level, from level 1.</summary>
+        internal float[] Ranges = Array.Empty<float>();
 
         /// <summary>What it may target at each level, from level 1, in the game's target flags; none when its object data has no Targets Allowed.</summary>
         internal int[] Targets = Array.Empty<int>();
