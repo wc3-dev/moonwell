@@ -257,6 +257,11 @@ namespace Moonwell
                 MakeFlying(made, numbers.FlyHeight);
             }
 
+            if (numbers.Amphibious)
+            {
+                MakeAmphibious(made);
+            }
+
             moveSpeeds[made] = numbers.MoveSpeed;
             armors[made] = numbers.Armor;
             defenseTypes[made] = TypeCodes.DefenseCode(numbers.DefenseType);

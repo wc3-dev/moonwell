@@ -19,6 +19,12 @@ the notes of each release and from the guide's "since" remarks.
   in `OnItemUsed` to tell a last use from another now reads 0 and true; one that used `Item.Carrier`, `Owner` or
   `X` of the item there reads what a gone item reads. A simulation test sees the same: the item's type reads 0 in
   the use event, and the item gets no `OnDropped`.
+- **An amphibious type reads `IsGround` false in a simulation.** On 0.49.0 a `Unit.Create<T>()` of a type with
+  movement type Amphibious (an Ancient Hydra, a Dragon Turtle) read `IsGround` true, where the game reads it neither
+  ground nor flying (seen 12-14). It now reads false, with `IsFlying` false as before. A test or map that read
+  `IsGround` to tell such a unit from a flying one now sees it in neither group. Attacks and spells that take ground
+  units still take it (a Footman's attack and Entangling Roots landed on both in the game, seen 12-14), and it still
+  walks as a ground unit.
 
 ## 0.49.0
 

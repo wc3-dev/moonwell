@@ -87,6 +87,9 @@ namespace Moonwell
         /// <summary>Whether a unit of the type flies, from its object data's movement type Fly on .NET (a hover or amphibious type walks); false for numbers a test gives, which a test makes fly with MakeFlying.</summary>
         internal bool Flies;
 
+        /// <summary>Whether a unit of the type is amphibious, from its object data's movement type Amphibious on .NET: the game reads it neither ground nor flying, though ground-only attacks and spells land on it (seen 12-14); false for numbers a test gives, which a test makes so with MakeAmphibious.</summary>
+        internal bool Amphibious;
+
         /// <summary>The height a flying unit of the type starts at and keeps as its default, its object data's Height (umvh) on .NET.</summary>
         internal float FlyHeight;
 

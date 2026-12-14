@@ -621,5 +621,22 @@ namespace Moonwell.Tests
             sim.World.MakeFlying(footman.Handle, 100.0f);
             Expect.True(footman.IsFlying && !footman.IsGround, "MakeFlying still makes one fly");
         }
+
+        /// <summary>An amphibious type (a Dragon Turtle, an Ancient Hydra) reads neither ground nor flying, as the game's IsUnitType does (seen 12-14), yet a Footman's ground-only attack and Entangling Roots (ground only) still reach it; a Footman reads ground as before. Without it the turtle read IsGround true.</summary>
+        [Fact]
+        public void AnAmphibiousTypeReadsNeitherGroundNorFlying()
+        {
+            Simulation.Start(new EmptyMap());
+            var turtle = Unit.Create(ObjectTypes.FourCC("nhyc"), Player.Two, 100.0f, 0.0f, Game.Instance);
+            var hydra = Unit.Create(ObjectTypes.FourCC("nahy"), Player.Two, 200.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var keeper = Unit.Create(ObjectTypes.FourCC("Ekee"), Player.One, 300.0f, 0.0f, Game.Instance);
+            Expect.True(!turtle.IsGround && !turtle.IsFlying, "the turtle is neither");
+            Expect.True(!hydra.IsGround && !hydra.IsFlying, "nor the hydra");
+            Expect.True(footman.IsGround && !footman.IsFlying, "a footman is ground");
+            Expect.True(footman.CanAttack(turtle) && footman.CanAttack(hydra), "a ground-only attack still reaches both");
+            var roots = keeper.AbilityOf(ObjectTypes.FourCC("AEer"));
+            Expect.True(roots.CanTarget(turtle) && roots.CanTarget(hydra), "so does Entangling Roots, ground only");
+        }
     }
 }

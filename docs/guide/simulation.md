@@ -328,8 +328,10 @@ public class GuardTests
   the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,
   height)` still makes any other unit fly. A hover type (a Death Revenant, a Banshee) walks as a foot unit does, and
   the game's `IsUnitType` agrees: ground true, flying false (seen 12-14). An amphibious type (an Ancient Hydra, a
-  Dragon Turtle) is read as ground in a simulation, where the game reads it neither ground nor flying: that difference
-  remains.
+  Dragon Turtle) reads `IsGround` false and `IsFlying` false in a simulation, as the game's `IsUnitType` does (since
+  0.50.0, seen 12-14), yet is still targeted as ground: a ground-only attack or spell (`CanAttack`, `CanTarget`) takes
+  it, as the game's did for a Footman's attack and Entangling Roots, and it walks in a `Paths` simulation as a ground
+  unit does. Only the `IsGround` reading changed. `sim.World.MakeAmphibious(unit.Handle)` makes any other unit so.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`
