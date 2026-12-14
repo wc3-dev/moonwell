@@ -34,6 +34,14 @@ the notes of each release and from the guide's "since" remarks.
   across a colour code (`A|cffff0000V|r` is as wide as `AV`), and `Measure`, `MeasureWidest`, `Overflow` and
   `FitText` now do: 3 pixels for `AV` and `To` and 5 for `11` at 40 pixels, 3, 4 and 9 at 64. A test that pins such a
   text's width, or a wrap that sat on its edge, can change.
+- **Text with characters beyond ASCII measures differently.** `Label.Measure`, `MeasureWidest`, `Overflow`,
+  `LineCount` and `FitText` took every character above `~` as 0.55 of the text's height (and, in the game's Lua, each
+  UTF-8 byte of it as one). They now measure the game's own font: the Windows-1252 characters (`å`, `É`, `ß`, `£`,
+  `…`, `–` and the others of U+00A0 to U+00FF, ten of U+0100 to U+017F and fourteen marks) have the width the game
+  draws them at, an accented letter that of its base letter, and a character the font has no glyph for (Cyrillic, CJK,
+  the euro sign, emoji) takes no width, as the game draws nothing for it. The same text now measures the same in a
+  test and in the game. A map with such text, or a test that pins its width or its line count, sees other numbers; a
+  map that shows text in a script the font lacks needs a font of its own (`TextMetrics.Register`).
 
 ## 0.50.0
 

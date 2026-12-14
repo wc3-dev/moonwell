@@ -16,7 +16,7 @@ namespace Moonwell
         /// <summary>How tall a line is, in multiples of the text's height; 1 unless set (seen 12-11: a label of 1, 2 and 3 lines is 1, 2 and 3 times its text height).</summary>
         public static float LineSpacing = 1.0f;
 
-        /// <summary>The width of a letter a font's table does not list, and of the game's font's; in multiples of the text's height.</summary>
+        /// <summary>The width of a letter a registered font's table does not list, and of the game's font's control characters (codes 0 to 31 and 127, not measured); in multiples of the text's height.</summary>
         private const float UnlistedWidth = 0.55f;
 
         private static Dictionary<string, Dictionary<string, float>> tables = new Dictionary<string, Dictionary<string, float>>();
@@ -76,6 +76,36 @@ namespace Moonwell
         };
 
         /// <summary>
+        /// The game's font's advances of U+00A0 to U+00FF, in thousandths of the em as GameUnits (seen 12-14 in 3.0.1.24371, probe p051lat: each letter alone at 40 and 64 pixels, the one value that fits both, 241 characters of all). Every one has a glyph;
+        /// an accented letter has exactly its base letter's width (À to Å 767 as A, È to Ë 550 as E, à to å 545 as a), and Æ, Ø, ß, £, ½ and the rest have their own.
+        /// </summary>
+        private static readonly int[] GameLatin1 =
+        {
+            261, 426, 542, 563, 640, 640, 521, 640, 521, 814, 426, 381, 521, 393, 814, 521,
+            670, 640, 420, 420, 522, 521, 633, 257, 521, 420, 426, 381, 966, 966, 966, 532,
+            767, 767, 767, 767, 767, 767, 992, 670, 550, 550, 550, 550, 304, 304, 304, 304,
+            743, 788, 856, 856, 856, 856, 856, 640, 857, 752, 752, 752, 752, 638, 577, 596,
+            545, 545, 545, 545, 545, 545, 886, 521, 582, 582, 582, 582, 256, 256, 256, 256,
+            623, 593, 631, 631, 631, 631, 631, 640, 631, 589, 589, 589, 589, 561, 627, 561,
+        };
+
+        /// <summary>The other characters beyond ASCII that have a glyph (seen 12-14, with GameLatin1): the code points, and the same-numbered advance in thousandths of the em. Every other character measured, 121 of the 241 (the rest of Latin Extended-A, the euro sign, the primes), has none: no width and no advance, as Cyrillic and CJK have none.</summary>
+        private static readonly int[] OtherCodes =
+        {
+            0x131, 0x141, 0x142, 0x152, 0x153, 0x160, 0x161, 0x178, 0x17D, 0x17E,
+            0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x201E, 0x2020, 0x2021, 0x2022, 0x2026, 0x2039, 0x203A, 0x2122,
+        };
+
+        private static readonly int[] OtherUnits =
+        {
+            256, 552, 277, 1118, 1008, 580, 467, 638, 654, 517,
+            494, 845, 239, 239, 413, 413, 413, 640, 640, 695, 770, 240, 240, 820,
+        };
+
+        /// <summary>The ASCII capital whose kerning an accented capital U+00C0 to U+00DD takes as the first letter of a pair (seen 12-14 for Å, À, Á and Ä; the rest taken alike): "." for one with no base letter (Æ, Ð, ×, Ø).</summary>
+        private const string KernBases = "AAAAAA.CEEEEIIII.NOOOOO..UUUUY";
+
+        /// <summary>
         /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p44-text-kern: every ordered pair of ASCII 32 to 126 but "|", at 53 pixel sizes from 6 to 66 in 13
         /// windows, and 12-14 at the other eight, 31, 41, 54, 55, 58, 59, 62 and 65, in 3 windows; 349 pairs kern at some size, size 65 being the 64-pixel kerning times 65/64), by the first letter's advance: the game adds the kerning, in thousandths of the em, to the first letter's advance before it rounds, so the
         /// kerning in pixels is the difference of the two rounded advances. The table has each pair's kerning in half thousandths (the value is the middle of the half thousandths that fit every size: 1.6 thousandths wide on average,
@@ -128,15 +158,18 @@ namespace Moonwell
 
         /// <summary>
         /// Gives a font of the map's own, by the path its Label.Font takes, the width of each letter in <c>characters</c>: the
-        /// same-numbered entry of <c>widths</c>, in multiples of the text's height, as the probe prints them. A letter not listed
+        /// same-numbered entry of <c>widths</c> (a letter is a character: its UTF-8 bytes in the game's Lua, one or two chars on .NET), in multiples of the text's height, as the probe prints them. A letter not listed
         /// is <c>unlisted</c> wide. Setting a font again replaces its table.
         /// </summary>
         public static void Register(string font, string characters, float[] widths, float unlistedWidth = UnlistedWidth)
         {
             var table = new Dictionary<string, float>();
-            for (var i = 0; i < characters.Length && i < widths.Length; i++)
+            var at = 0;
+            for (var i = 0; at < characters.Length && i < widths.Length; i++)
             {
-                table[characters.Substring(i, 1)] = widths[i];
+                var length = Utf8.LetterLength(characters, at);
+                table[characters.Substring(at, length)] = widths[i];
+                at += length;
             }
 
             var key = font.ToLowerInvariant();
@@ -236,7 +269,7 @@ namespace Moonwell
             /// <summary>The letter as the font's table has it ("|" for a drawn bar).</summary>
             internal string Letter = "";
 
-            /// <summary>The letter's code (32 to 126), or -1 for anything else: the key of its kerning.</summary>
+            /// <summary>The letter's code point (an ASCII 32 to 126 is the key of its kerning), or -1 for a colour code and a line break.</summary>
             internal int Code = -1;
 
             /// <summary>0 for a letter, 1 a space, 2 a colour code, 3 a line break.</summary>
@@ -310,15 +343,57 @@ namespace Moonwell
             return KernPixels(new Atom { Code = first, Kind = 0 }, new Atom { Code = second, Kind = 0 }, pixels);
         }
 
+        /// <summary>The letter a first letter kerns as: itself, or for an accented capital its ASCII base letter (seen 12-14: Å, À and Á kern before V as A does, Ä before W; an accent on the second letter of a pair loses the kerning, and lower-case accented letters were not measured, so they have none); -1 for one with none.</summary>
+        private static int KernCode(int code)
+        {
+            if (code >= 0xC0 && code <= 0xDD)
+            {
+                var letter = KernBases[code - 0xC0];
+                return letter == '.' ? -1 : (int)letter;
+            }
+
+            return code == 0x160 ? 83 : code == 0x178 ? 89 : code == 0x17D ? 90 : code;
+        }
+
+        /// <summary>The advance of a letter in thousandths of the em: ASCII 32 to 126, U+00A0 to U+00FF and the other characters measured by their tables, 0 for a character with no glyph or never measured, the unlisted width of a control character.</summary>
+        internal static int UnitsOf(int code)
+        {
+            if (code >= 32 && code <= 126)
+            {
+                return GameUnits[code - 32];
+            }
+
+            if (code >= 0xA0 && code <= 0xFF)
+            {
+                return GameLatin1[code - 0xA0];
+            }
+
+            if (code < 128)
+            {
+                return (int)(UnlistedWidth * 1000.0f);
+            }
+
+            for (var i = 0; i < OtherCodes.Length; i++)
+            {
+                if (OtherCodes[i] == code)
+                {
+                    return OtherUnits[i];
+                }
+            }
+
+            return 0;
+        }
+
         /// <summary>The kerning of a pair in the game's font at a size, in pixels: the difference of the first letter's advance with and without the pair's thousandths, and the pair's own pixels; 0 for most pairs, with no advance worked out for them.</summary>
         private static float KernPixels(Atom before, Atom now, int pixels)
         {
-            if (before.Code < 32 || now.Code < 32 || before.Code > 126 || now.Code > 126)
+            var first = KernCode(before.Code);
+            if (first < 32 || now.Code < 32 || first > 126 || now.Code > 126)
             {
                 return 0.0f;
             }
 
-            var at = ((before.Code - 32) * 95) + now.Code - 32;
+            var at = ((first - 32) * 95) + now.Code - 32;
             if (exceptions.ContainsKey((at * 100) + pixels))
             {
                 return exceptions[(at * 100) + pixels];
@@ -329,7 +404,7 @@ namespace Moonwell
                 return 0.0f;
             }
 
-            var units = GameUnits[before.Code - 32];
+            var units = GameUnits[first - 32];
             return Advance(units + (kerning[at] * 0.5f), pixels) - Advance(units, pixels) + kernPixels[at];
         }
 
@@ -379,7 +454,7 @@ namespace Moonwell
                         continue;
                     }
 
-                    var units = atom.Code >= 32 && atom.Code <= 126 ? GameUnits[atom.Code - 32] : (int)(UnlistedWidth * 1000.0f);
+                    var units = atom.Code >= 32 && atom.Code <= 126 ? GameUnits[atom.Code - 32] : UnitsOf(atom.Code);
                     var advance = Advance(units, pixels);
                     pass.Advances++;
                     pass.Advance[at] = advance * unit;
@@ -400,6 +475,17 @@ namespace Moonwell
             var i = 0;
             while (i < text.Length)
             {
+                var first = (int)text[i];
+                if (first >= 128)
+                {
+                    // A letter beyond ASCII is one atom: its code point, from its UTF-8 bytes in the game's Lua and from its one or two chars on .NET, and all its chars as the atom's text.
+                    var length = Utf8.LetterLength(text, i);
+                    var letter = text.Substring(i, length);
+                    atoms.Add(new Atom { Raw = letter, Letter = letter, Code = Utf8.LetterCode(text, i, length), Kind = 0 });
+                    i += length;
+                    continue;
+                }
+
                 var c = text.Substring(i, 1);
                 var next = i + 1 < text.Length ? text.Substring(i + 1, 1) : "";
                 if (c == "|" && (next == "c" || next == "C") && i + 10 <= text.Length)
@@ -433,7 +519,7 @@ namespace Moonwell
                 }
                 else
                 {
-                    atoms.Add(new Atom { Raw = c, Letter = c, Code = (int)text[i], Kind = c == " " ? 1 : 0 });
+                    atoms.Add(new Atom { Raw = c, Letter = c, Code = first, Kind = c == " " ? 1 : 0 });
                     i++;
                 }
             }
