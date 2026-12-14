@@ -92,7 +92,7 @@ namespace Moonwell
         /// <summary>The ability calls, as "add 42", "hide 42" or "remove 42", with the ability id in decimal.</summary>
         public List<string> AbilityCalls = new List<string>();
 
-        /// <summary>The units UnitsInWorld returns.</summary>
+        /// <summary>The units a map's editor placed, which UnitsInWorld returns first; the units SpawnUnit made (Unit.Create) it lists too, without being added here.</summary>
         public List<unit> PlacedUnits = new List<unit>();
 
         /// <summary>The items ItemsInWorld returns.</summary>

@@ -144,5 +144,34 @@ namespace Moonwell.Testing
             Expect.True(target.Life < targetLife, "the ordered attack goes on");
             Expect.Near(attackerLife, attacker.Life, "the target's acquired attack ended");
         }
+
+        /// <summary>UnitsInWorld lists every unit in the world, as the game's enumeration over every player slot does: the units a map placed and those Unit.Create made, a dead one and a hidden one too, and none the game has removed; one that is also in PlacedUnits (the old workaround) is listed once.</summary>
+        public static void UnitsInWorldListsCreatedUnits(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var editor = sim.World.NewUnit(Footman);
+            sim.World.PlacedUnits.Add(editor);
+            var scout = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var dead = Unit.Create(Footman, Player.One, 100.0f, 0.0f, Game.Instance);
+            var hidden = Unit.Create(Footman, Player.Two, 200.0f, 0.0f, Game.Instance);
+            var gone = Unit.Create(Footman, Player.Two, 300.0f, 0.0f, Game.Instance);
+            dead.Kill();
+            hidden.IsHidden = true;
+            gone.Remove();
+            var found = sim.World.UnitsInWorld();
+            Expect.True(found.Contains(editor), "the placed unit");
+            Expect.True(found.Contains(scout.Handle), "the created unit");
+            Expect.True(found.Contains(dead.Handle), "the dead one");
+            Expect.True(found.Contains(hidden.Handle), "the hidden one");
+            Expect.True(!found.Contains(gone.Handle), "not the removed one");
+            sim.World.PlacedUnits.Add(scout.Handle);
+            var times = 0;
+            foreach (var one in sim.World.UnitsInWorld())
+            {
+                times += one == scout.Handle ? 1 : 0;
+            }
+
+            Expect.Equal(1, times, "a created unit that is also placed is listed once");
+        }
     }
 }

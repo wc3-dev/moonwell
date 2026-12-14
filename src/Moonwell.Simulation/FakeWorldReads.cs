@@ -93,10 +93,40 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A copy of the units placed in the world.</summary>
+        /// <summary>A copy of every unit in the world now: those in PlacedUnits, then those SpawnUnit made (the runtime's Unit.Create too) in the order made; dead, hidden, Locust and loaded ones too, as the game's enumeration over every player slot finds them (seen 10-17 for hidden and Locust units and corpses; a loaded unit is not checked), and none the game has removed.</summary>
         public List<unit> UnitsInWorld()
         {
-            return new List<unit>(PlacedUnits);
+            var found = new List<unit>();
+            foreach (var placed in PlacedUnits)
+            {
+                if (InWorldNow(placed))
+                {
+                    found.Add(placed);
+                }
+            }
+
+            var listed = new HashSet<unit>();
+            foreach (var placed in PlacedUnits)
+            {
+                listed.Add(placed);
+            }
+
+            for (var i = 0; i < madeUnits.Count; i++)
+            {
+                var made = madeUnits[i];
+                if (spawnedUnits.Contains(made) && !listed.Contains(made) && InWorldNow(made))
+                {
+                    found.Add(made);
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Whether the game has not removed a unit: it is not one the runtime removed, and its type id still reads.</summary>
+        private bool InWorldNow(unit unit)
+        {
+            return !RemovedUnits.Contains(unit) && !vanishedUnits.Contains(unit) && !(unitTypes.TryGetValue(unit, out var typeId) && typeId == 0);
         }
 
         /// <summary>A copy of the items placed in the world.</summary>
