@@ -1,0 +1,269 @@
+using Moonwell.Hosting;
+
+namespace Moonwell
+{
+    /// <summary>The fake world's orders, as IWorldOrders declares them.</summary>
+    public sealed partial class FakeWorld
+    {
+        /// <summary>Records an order and gives the answer set in OrderAnswer, or a spell's (<see cref="FakeDummies"/>), or the play's for a cast (PlayId); when the runtime listens for orders, delivers the order event inside the call, as the game does (seen 11-03), then a spell's effect; a stop ends a channel.</summary>
+        public bool OrderUnit(unit unit, string order)
+        {
+            NoteGone(unit);
+            Orders.Add("immediate " + order);
+            OrderUnits.Add(unit);
+            var spell = Dummies.Answer(unit, order, SpellKind.None, null);
+            var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
+            var answer = spell ?? (OrderAnswer && id >= 0);
+            if (answer)
+            {
+                DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
+            }
+
+            if (spell == true)
+            {
+                Dummies.TakeEffect(unit, order, null, 0f, 0f);
+            }
+
+            if (order == "stop")
+            {
+                Dummies.Stopped(unit);
+                if (casting.TryGetValue(unit, out var started))
+                {
+                    casting.Remove(unit);
+                    castAims.Remove(unit);
+                    if (Listening.Contains(GameEvent.Spell))
+                    {
+                        Inbound.SpellEnded(unit, started);
+                    }
+                }
+            }
+
+            return answer;
+        }
+
+        /// <summary>Records an order to a place and gives the answer set in OrderAnswer, or a spell's; delivers the order event inside the call when listened for, then a spell's effect.</summary>
+        public bool OrderUnitAt(unit unit, string order, float x, float y)
+        {
+            NoteGone(unit);
+            Orders.Add("point " + order);
+            OrderUnits.Add(unit);
+            OrderPoints.Add(x);
+            OrderPoints.Add(y);
+            var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
+            var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
+            // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
+            var answer = spell ?? (OrderAnswer && id >= 0 && !(order == "move" && Dummies.Channels(unit)));
+            if (answer)
+            {
+                DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
+            }
+
+            if (spell == true)
+            {
+                Dummies.TakeEffect(unit, order, null, x, y);
+            }
+
+            return answer;
+        }
+
+        /// <summary>Records an order on a widget and gives the answer set in OrderAnswer, or a spell's; delivers the order event inside the call when listened for, then a spell's effect at the target and its place. A board answers as the game's does (seen 11-25): false on a transport whose set capacity has no room for the unit's size (CargoSizes), and true on another player's transport, the order then dropped at once.</summary>
+        public bool OrderUnitOn(unit unit, string order, widget target)
+        {
+            NoteGone(unit);
+            Orders.Add("target " + order);
+            OrderUnits.Add(unit);
+            OrderTargets.Add(target);
+            var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
+            var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
+            var boardsOn = spell == null && order == "board" ? target as unit : null;
+            var answer = spell ?? (OrderAnswer && id >= 0 && (boardsOn == null || HasRoomFor(boardsOn, unit)));
+            if (answer)
+            {
+                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+                if (boardsOn != null && OwnerOf(boardsOn) != OwnerOf(unit) && currentOrders.TryGetValue(unit, out var now) && now == id)
+                {
+                    currentOrders[unit] = 0;
+                }
+            }
+
+            var aimed = target as unit;
+            if (spell == true)
+            {
+                Dummies.TakeEffect(unit, order, aimed, aimed == null ? 0f : UnitX(aimed), aimed == null ? 0f : UnitY(aimed));
+            }
+
+            return answer;
+        }
+
+        /// <summary>Records an order to build as "build hhou" (the type's id), its x and y in OrderPoints, and gives the answer set in OrderAnswer; one taken is a place order with the type's id, which the unit reads while it walks (seen 11-28). Nothing is laid down.</summary>
+        public bool OrderBuild(unit unit, int typeId, float x, float y)
+        {
+            NoteGone(unit);
+            Orders.Add("build " + Names.IdText(typeId));
+            OrderUnits.Add(unit);
+            OrderPoints.Add(x);
+            OrderPoints.Add(y);
+            if (OrderAnswer)
+            {
+                DeliverOrder(unit, typeId, OrderKind.Place, x, y, null, null);
+            }
+
+            return OrderAnswer;
+        }
+
+        /// <summary>How a by-id order reads in Orders: "id hpea" for a type's id, and the order's name or number for an order's own id ("id holybolt", "id 851974").</summary>
+        private string IdOrderText(int id)
+        {
+            if (id >= FirstTypeId)
+            {
+                return "id " + Names.IdText(id);
+            }
+
+            var name = GameOrders.NameOf(id);
+            return "id " + (name.Length == 0 ? id.ToString() : name);
+        }
+
+        /// <summary>Records an order by its id as "id hpea" (a type's id) and gives the answer set in OrderAnswer; one taken fires its event inside the call, where the unit reads it, and leaves the unit on the order it had, as a training building reads 0 (seen 11-29). Nothing is trained. An order's own id (below a type's) is recorded as "id " and its name, or its number when the fake knows none, and one taken is the unit's order, as a string order's is.</summary>
+        public bool OrderById(unit unit, int id)
+        {
+            NoteGone(unit);
+            Orders.Add(IdOrderText(id));
+            OrderUnits.Add(unit);
+            if (id < FirstTypeId)
+            {
+                if (OrderAnswer)
+                {
+                    DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
+                }
+
+                return OrderAnswer;
+            }
+
+            return OrderAnswer && TrainOrdered(unit, id);
+        }
+
+        /// <summary>Records an order by its id to a place as "point id" and the order's name or number, its x and y in OrderPoints, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>
+        public bool OrderByIdAt(unit unit, int id, float x, float y)
+        {
+            NoteGone(unit);
+            Orders.Add("point " + IdOrderText(id));
+            OrderUnits.Add(unit);
+            OrderPoints.Add(x);
+            OrderPoints.Add(y);
+            if (OrderAnswer)
+            {
+                DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
+            }
+
+            return OrderAnswer;
+        }
+
+        /// <summary>Records an order by its id on a widget as "target id" and the order's name or number, the widget in OrderTargets, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>
+        public bool OrderByIdOn(unit unit, int id, widget target)
+        {
+            NoteGone(unit);
+            Orders.Add("target " + IdOrderText(id));
+            OrderUnits.Add(unit);
+            OrderTargets.Add(target);
+            if (OrderAnswer)
+            {
+                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+            }
+
+            return OrderAnswer;
+        }
+
+        /// <summary>Records an item use as "useitem" and gives the answer set in OrderAnswer; see UsedItem.</summary>
+        public bool UseItem(unit unit, item item)
+        {
+            return UsedItem(unit, item, "useitem");
+        }
+
+        /// <summary>Records an item use at a place as "useitem point", its x and y in OrderPoints, and gives the answer set in OrderAnswer; see UsedItem.</summary>
+        public bool UseItemAt(unit unit, item item, float x, float y)
+        {
+            OrderPoints.Add(x);
+            OrderPoints.Add(y);
+            return UsedItem(unit, item, "useitem point");
+        }
+
+        /// <summary>Records an item use on a widget as "useitem target", the widget in OrderTargets, and gives the answer set in OrderAnswer; see UsedItem.</summary>
+        public bool UseItemOn(unit unit, item item, widget target)
+        {
+            OrderTargets.Add(target);
+            return UsedItem(unit, item, "useitem target");
+        }
+
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30), while one at a place or on a target keeps the order until the unit's own SetCurrentOrder, as the play does not walk to cast it; an item outside its inventory gives false and leaves the order.</summary>
+        private bool UsedItem(unit unit, item item, string call)
+        {
+            NoteGone(unit);
+            Orders.Add(call);
+            OrderUnits.Add(unit);
+            var slots = SlotsOf(unit);
+            for (var i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] == item)
+                {
+                    if (OrderAnswer)
+                    {
+                        currentOrders[unit] = 852008 + i;
+                        if (Listening.Contains(GameEvent.ItemUse))
+                        {
+                            Inbound.ItemUsed(unit, item);
+                        }
+
+                        // A use with no aim is done inside the call and leaves no order to read (seen 11-30), unless the event gave the unit another.
+                        if (call == "useitem" && currentOrders.TryGetValue(unit, out var now) && now == 852008 + i)
+                        {
+                            currentOrders[unit] = 0;
+                        }
+                    }
+
+                    return OrderAnswer;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The game's id of an order string, in any case; 0 for one the game has no id for (see GameOrders).</summary>
+        public int OrderIdOf(string order)
+        {
+            return GameOrders.IdOf(order);
+        }
+
+        /// <summary>The order a unit carries out now, as the game's GetUnitCurrentOrder reads it.</summary>
+        public int CurrentOrderOf(unit unit)
+        {
+            return currentOrders.TryGetValue(unit, out var id) ? id : 0;
+        }
+
+        /// <summary>The game's string of an order id; "" for one the fake does not know (see GameOrders).</summary>
+        public string OrderName(int id)
+        {
+            return GameOrders.NameOf(id);
+        }
+
+        /// <summary>Whether a transport has room for a unit: always for one whose capacity is not set, else when the sizes of the units in it and the unit's fit its capacity, as a full zeppelin and a unit too big for the room left are refused (seen 11-25).</summary>
+        private bool HasRoomFor(unit transport, unit cargo)
+        {
+            var capacity = CargoCapacity(transport);
+            if (capacity <= 0)
+            {
+                return true;
+            }
+
+            var used = 0;
+            foreach (var aboard in LoadedIn)
+            {
+                if (aboard.Value == transport)
+                {
+                    used += CargoSizes.TryGetValue(aboard.Key, out var size) ? size : 1;
+                }
+            }
+
+            return used + (CargoSizes.TryGetValue(cargo, out var own) ? own : 1) <= capacity;
+        }
+    }
+}
