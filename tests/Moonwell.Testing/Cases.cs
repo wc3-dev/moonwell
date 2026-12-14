@@ -2943,6 +2943,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "research.set-inside-runs-in-order", Run = ResearchCases.SetInsideRunsInOrder });
             list.Add(new Case { Name = "research.lowered-inside-stops", Run = ResearchCases.LoweredInsideStops });
             list.Add(new Case { Name = "research.game-research", Run = ResearchCases.GameResearch });
+            list.Add(new Case { Name = "research.fake-controls", Run = ResearchCases.FakeControls });
             list.Add(new Case { Name = "research.plain-upgrade", Run = ResearchCases.PlainUpgrade });
         }
 

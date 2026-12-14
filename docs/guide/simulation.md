@@ -208,6 +208,14 @@ public class GuardTests
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
   effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own.
+- `sim.World.StartResearch(building, upgradeId)`, `CancelResearch` and `FinishResearch` run a building's research as the
+  game's events do, as `StartTraining`, `CancelTraining` and `FinishTraining` run its training (`StartConstruction` and
+  `StartUpgrade` are the same for them): `Unit.OnResearchStarted`, `OnResearchCancelled` and `OnResearchFinished`, those of
+  its components, and the game's. `FinishResearch` first takes the building's owner one level up (the game's finish
+  event reads the new level, seen 11-08), then runs `Upgrade.OnResearched` for that level once, then the building's
+  reactions. `sim.World.Research(player, upgradeId, level)` sets a level with no event, as `SetPlayerTechResearched`
+  does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's reaction. The three take
+  no cost and give no refusal: they tell only the events, and a finish is not held to the upgrade's top level.
 - With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
   or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
   unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or

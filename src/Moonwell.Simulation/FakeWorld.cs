@@ -523,6 +523,44 @@ namespace Moonwell
             }
         }
 
+        /// <summary>A building starts researching an upgrade, as the game's research start event: the level is unchanged, and the building's research reactions run when something listens for them (seen 11-08).</summary>
+        public void StartResearch(unit building, int upgradeId)
+        {
+            if (Listening.Contains(GameEvent.Research))
+            {
+                Researching.FromGame(building, OwnerOf(building), upgradeId, Researching.Started);
+            }
+        }
+
+        /// <summary>A building's research is cancelled, as the game's research cancel event: the level is unchanged (seen 11-08).</summary>
+        public void CancelResearch(unit building, int upgradeId)
+        {
+            if (Listening.Contains(GameEvent.Research))
+            {
+                Researching.FromGame(building, OwnerOf(building), upgradeId, Researching.Cancelled);
+            }
+        }
+
+        /// <summary>
+        /// A building finishes researching an upgrade, as the game's research finish event: the building's owner has one level more
+        /// of it already (seen 11-08), the upgrade's OnResearched runs for that level, then the building's research reactions
+        /// and its components'. The level goes up whether or not something listens, as the game's does; it is not held to the
+        /// upgrade's top level, which the game's order keeps it to.
+        /// </summary>
+        public void FinishResearch(unit building, int upgradeId)
+        {
+            var owner = OwnerOf(building);
+            if (owner != null)
+            {
+                SetUpgradeLevel(SlotOf(owner), upgradeId, UpgradeLevel(owner, upgradeId) + 1);
+            }
+
+            if (Listening.Contains(GameEvent.Research))
+            {
+                Researching.FromGame(building, owner!, upgradeId, Researching.Finished);
+            }
+        }
+
         /// <summary>Makes an item vanish the way the game does: its type id reads 0 and nothing is told.</summary>
         public void VanishItem(item i)
         {
