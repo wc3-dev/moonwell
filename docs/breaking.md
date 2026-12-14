@@ -53,14 +53,15 @@ the notes of each release and from the guide's "since" remarks.
 - **Pairs with an accented letter kern as the game's font has them, and a tab or any control character measures no
   width.** The game's font kerns `ÒT`, `ÅV` and `àv` and not `ÔW`, `ÝA`, `ôv` or `Tö`, pair by pair, and it keeps a
   pair's kerning across a character it has no glyph for (`A`, U+0085, `V` is as wide as `AV`). `Measure`,
-  `MeasureWidest`, `Overflow`, `LineCount` and `FitText` now take 507 pairs with a letter beyond ASCII from the font's
+  `MeasureWidest`, `Overflow`, `LineCount` and `FitText` now take 532 pairs with a letter beyond ASCII from the font's
   own kern table, checked against the game's widths of 35 texts with such a pair, a tab or U+0085 at 40 and 64 pixels,
   and skip a character with no glyph when they look for the letter a letter kerns with. A tab, which took 0.55 of the
   text's height before, and the other control characters 0 to 31 and 127, which took it too and were not measured
   (only the tab was; they are taken as the tab), now take no width. The values act alone at every size, as the game's
   per-size readings are not known for these pairs. A text with such pairs, a tab or a control character measures
   differently, a test that pins its width or its wrap can change, and `Smörgåsbord` at 40 pixels is 0.9 pixel
-  narrower.
+  narrower. The font's table now gives the ASCII kerning too, the same at every size from 6 to 100 pixels read or
+  checked here; at 1 to 5 pixels, which were never read, a few pairs (`11`, `ke`, `ko`) can measure a pixel differently.
 ## 0.50.0
 
 - **A perishable item whose last charge a use takes reads gone right after the use, not up to 0.25 s later.** On

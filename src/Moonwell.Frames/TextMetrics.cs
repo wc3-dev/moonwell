@@ -107,44 +107,33 @@ namespace Moonwell
         };
 
         /// <summary>
-        /// The pairs with a letter beyond ASCII that the game's font draws closer than their advances say, from the font's own kern table (FRIZQT__.TTF, which the game's font is: its 95 ASCII advances are GameUnits, and it has a glyph for each of the 157 characters of GameLatin1 and OtherCodes, the first 120 with the advances measured, and for none of the other 121 measured; seen 12-14, against p051v: of its 418 pairs of ASCII letters 349 are the pairs of GameKerning, 66 loosen a pair and the game draws none of them, and 3 are too small to show at any size,
-        /// so the pairs below zero are the ones kept here): 532 pairs, 25 of them with one of the 37 glyphs that were not measured. Seven characters each: the
-        /// two letters as their numbers in the order ASCII 32 to 126, GameLatin1, OtherCodes (0 to 251), each in two digits of 0 to 9, A to Z and a to z, and the kerning in thousandths of the em (the font's own units) in three. A pair's kerning in pixels is the font's value in sixty-fourths of a pixel at the size, cut toward zero, taken off the first letter's
-        /// advance in sixty-fourths before that is rounded up to a whole pixel: with it the font's own values give the kerning that GameKerning and its readings give (fitted to the game's, 12-13) for 348 of the 349 ASCII
-        /// pairs at all 59 sizes of 6 to 64 pixels, to the pixel, with no reading of its own for any size (all but the pair 11, whose 59 sizes the font's value does not explain). These have no per-size readings of the game's own: the value acts alone, at every size.
+        /// The pairs of letters the game's font draws closer than their advances say, from the font's own kern table (FRIZQT__.TTF, which the game's font is: its 95 ASCII advances are GameUnits, and it has a glyph for each of the 157
+        /// characters of GameLatin1 and OtherCodes, the first 120 with the advances measured, and for none of the other 121 measured; seen 12-14). The game's kerning of ASCII was read in 12-13 (probe p44-text-kern: every ordered pair of
+        /// ASCII 32 to 126 but "|", at 53 pixel sizes from 6 to 66 in 13 windows, and 12-14 at the other eight, 31, 41, 54, 55, 58, 59, 62 and 65 pixels, in 3 windows) and the font's table gives all of it: 352 of the font's 418 pairs of ASCII letters are
+        /// below zero, and 349 of those kern at some size from 6 to 64 pixels, to the pixel at each of the 59 sizes (all 9,025 pairs, 532,475 pair-sizes, but the pair 11); the other 3 (Up, qu, w;) are under a pixel at every size, and the
+        /// 66 that loosen a pair (positive in the font) the game draws none of. A pair's kerning in pixels is its value in thousandths of the em in sixty-fourths of a pixel at the size (thousandths times the size times 64 over 1000), cut toward zero, taken off the
+        /// first letter's advance in sixty-fourths (GameUnits' thousandths rounded to a sixty-fourth) before that is rounded up to a whole pixel; a size above 64 takes the 64-pixel kerning, scaled. 884 pairs, 352 of ASCII letters, 25 with one of the 37 glyphs that were not
+        /// measured and the rest with a measured character beyond ASCII (the 507 pairs of accented letters were checked against 70 lines of p051v). Seven characters each: the two letters as their numbers in the order ASCII 32 to 126, GameLatin1,
+        /// OtherCodes (0 to 251), each in two digits of 0 to 9, A to Z and a to z, and the kerning in thousandths of the em (the font's own units) in three. These have no per-size readings of the game's own for the pairs beyond ASCII: the value acts alone, at every size.
         /// </summary>
-        private const string OtherKerning = "0C3I0260C3K0260D240110D270110D280110D290390E3I0260E3K0260X1i0360X2A0490X2P0510X2S0540X2T0540X2U0540X2V0540X2g0290X3I0790X3K0780X3Q0360X3h0130Y240410Y250410Y260410Y270410Y280410Y290370Y2L0070Y2M0070Y2N0070Y2P0070Y2R0050Y380070Z2M0170Z2P0170a230530a240530a250530a260530a270530a280530c230690c240690c250690c260690c270690c280690c2P0200c2a0500c2d0330c2e0500c2f0520c2i0280c2s0280c2v0280c2x0280c390270c3h0070d230030d240030d250030d260030d270030d280030g270100g280100h2M0540h2P0540h2f0030h2s0340h2v0340h310250h380520h3h0510i2A0160i2L0180i2M0180i2N0180i2O0180i2P0180i2V0200i310080i3I1090i3K1090k240120k270120k280120k290010k2A0070k2M0070k2P0070k2a0130k2d0130k2e0130k2f0150k2i0080k2s0080k2v0080k2x0060k310080l240520l270520l280520l290660m240840m270840m280840m291140m2a0500m2d0480m2e0500m2f0560m2i0390m2s0410m2v0410m2x0410m390400m3h0330o2A0290o2M0310o2P0310o2V0310o2i0250o2s0220o2v0220o2z0100o310100o380290o390230o3h0390p240360p270360p280360p290280q1i0710q230470q240470q250470q260470q270470q280470q290360q2L0310q2M0310q2N0310q2O0310q2P0310q2R0320q2f0760q2x0660q380280q3Q0710q3h0460s1i0500s230750s240750s250750s260750s270750s280750s290900s2L0320s2M0320s2N0320s2O0320s2P0320s2R0270s2f0620s2x0500s3Q0500s3h0260t1i0350t230640t240640t250640t260640t270640t280640t290640t2L0200t2M0200t2N0200t2O0200t2P0200t2R0160t2f0460t2x0340t3Q0350t3h0110u2P0500u3h0470v1i0870v230710v240710v250710v260710v270710v280710v290600v2L0530v2M0530v2N0530v2O0530v2P0530v2R0500v2f0880v2x0780v3Q0870v3h067133I023173I010182a022182d016182e018182f028182i011182s013182v013182x0131839011192d023192e023192f027192i026192s027192v0271A3I0121D2a0071D2d0071D2e0071D2f0121D2i0301D2s0301D2v0301D310101D3h0411G3I0121H3I0161K2Z0231K2a0231K2b0231K2d0231K2e0231K2f0291K2g0131K2h0151K2i0121K2j0121K2r0141K2s0141K2t0141K2v0141K2x0141K390121K3h0331L3I0191M2i0081M2s0101M2v0101N3I0011O2Z0291O2a0291O2b0291O2c0291O2d0291O2e0291O2f0321O2h0241O2i0211O2j0211O2r0221O2s0221O2v0221O2x0191O3h0011P2Z0241P2a0241P2b0241P2c0241P2d0241P2e0241P2f0261P2h0191P2i0151P2j0151P2r0161P2s0161P2v0161P2x0141Q2i0261R2Z0261R2a0261R2b0261R2c0261R2d0261R2e0261R2f0291R2h0221R2i0181R2j0181R2r0191R2s0191R2v0191R2x0171y0X0371y0q0691y0s0531y0t0461y0v0891y240371y270371y280371y29062230Z049230d051230l051230n050230q047230r054230s079230t075230v075240D013240Z049240d051240l051240n050240q047240r054240s079240t075240v07524130082415030241602824170292419051241H029241J030241M035241N029241O056241P043241R059241i036243I079243Q036243h013250Z049250d051250l051250n050250q047250r054250s079250t075250v075260Z049260d051260l051260n050260q047260r054260s079260t075260v075270D013270Z049270d051270l051270n050270q047270r054270s079270t075270v0752713008271503027160282719051271H029271J030271M035271N029271O056271P043271R059271i036273I079273K078273Q036273h013280D013280Z049280d051280l051280n050280q047280r054280s079280t075280v07528130082815030281602828170292819051281H029281J030281M035281N029281O056281P043281R059281i036283I079283K078283Q036283h0132L0q0122L0s0362L0v0592M0X0522M0q0122M0s0362M0t0332M0v0592N0q0122N0s0362N0v0592O0q0122O0s0362O0v0592P0X0522P0q0122P0s0362P0t0332P0u0462P0v0592R0X0502T1F0032T1G0032T1I0012T1K0032V140012V1F0032V1G0032V1I0012V1K0032Z1O0382Z1P0252Z1R0402a1O0382a1P0252a1R0402d1O0382d1P0252d1R0402e1O0382e1P0252e1R0402f1O0322f1P0182f1R0332i1O0322i1P0212i1R0332j1O0322j1P0212j1R0332r1O0342r1P0202r1R0362s1O0342s1P0202s1R0362t1M0142v1M0142v1O0342v1P0202v1Q0262v1R0363H0X0783H240783H270783H280783H291593I0C0383I0E0383I0X0863I160293I1H0323I1K0133I1L0173I1M0113I1O0013I1R0013I240863I270863I280863I291663J0X0783J240783J270783J280783J291593K0X0863K240863K270863K280863K291663L0q0543L0s0733L0t0643L0v0813R0X0373R0q0693R0s0533R0t0473R0v0903R240373R270373R280373R290623h0X0113h0q0423h0s0253h0t0193h0v0663h240113h270113h280113h29039";
-        /// <summary>
-        /// The pairs of letters the game's font draws closer than their advances say (seen 12-13, probe p44-text-kern: every ordered pair of ASCII 32 to 126 but "|", at 53 pixel sizes from 6 to 66 in 13
-        /// windows, and 12-14 at the other eight, 31, 41, 54, 55, 58, 59, 62 and 65, in 3 windows; 349 pairs kern at some size, size 65 being the 64-pixel kerning times 65/64), by the first letter's advance: the game adds the kerning, in thousandths of the em, to the first letter's advance before it rounds, so the
-        /// kerning in pixels is the difference of the two rounded advances. The table has each pair's kerning in half thousandths (the value is the middle of the half thousandths that fit every size: 1.6 thousandths wide on average,
-        /// up to 16): 325 of the 349 pairs fit all 61 sizes with one value, 24 have readings that do not (GameKernExceptions). Six characters each, the two letters, a sign and three digits (twice the thousandths), as in "AV-146".
-        /// </summary>
-        private const string GameKerning = ",1-169-A-022-T-083-V-049-W-038-Y-131.1-16901-15504-00807-0911,-1441.-14410-15311-27012-17013-21814-18315-19016-18217-25618-15819-19521-20527-13331-20534-01537-13341-19047-13951-20254-01257-13361-20567-1537,-1957.-19571-18672-11573-11574-18375-10276-13977-09778-0917:-15581-15287-08391-14894-07097-083A--029AC-098AG-102AO-102AQ-099AT-094AU-108AV-157AW-151AY-151Aa-016Ac-059Ad-056Ae-056Ag-102Ao-056Aq-059At-070Au-056Av-112Aw-084Ay-118BA-081BO-012BV-076BW-069BY-106CH-020CK-020CO-034DA-105DJ-013DT-033DV-068DW-060DX-093DY-120F,-133F--012F.-133FA-137FO-038Fa-100Fe-054Fi-006Fj-003Fo-054Fr-072Fu-076GA-006GT-061GV-068GW-068GY-061JA-020K--101KC-101KG-110KO-110KT-018Ke-074Ko-065Ku-049Ky-158LC-029LG-038LO-035LT-150LU-040LV-160LW-141LY-202Lu-014Ly-111NA-022NC-010NG-015NO-014Na-027Ne-015No-015Nu-015OA-103OT-023OV-072OW-066OX-092OY-115P,-208P--064P.-208PA-161PJ-038Pa-100Pe-079Po-081R--077RC-058RG-062RO-062RT-030RU-062RV-097RW-101RY-101Re-049Ro-045Ru-020Ry-025SA-070ST-012SV-019SW-019SY-012St-030T,-109T--092T.-108T:-135T;-133TA-094TC-056TG-066TO-066TS-005Ta-145Tc-137Te-133Tg-174To-135Tr-126Ts-127Tu-132Tv-130Tw-127Ty-130Um-007Un-007Ur-007V,-136V--052V.-132V:-093V;-090VA-150VC-056VG-061VO-061VS-030Va-118Ve-106Vg-132Vi-012Vo-106Vr-052Vu-052Vy-004W,-093W--019W.-089W:-073W;-073WA-127WC-036WG-042WO-040WS-019Wa-086We-071Wg-111Wi-019Wo-073Wr-040Wu-038X--094XC-095XO-100XQ-100Xa-014Xe-100Xo-091Xu-070Xy-138Y,-154Y--135Y.-154Y:-160Y;-154YA-141YC-102YG-107YO-105YS-048Ya-170Ye-156Yg-197Yi-019Yo-160Yp-096Yu-105Yv-052Zv-104Zy-104aj-007av-080aw-050ay-080bv-062bw-035by-066et-034ev-062ew-042ex-004ey-064fa-044fe-022fo-025ga-046ge-052hy-068ij-002k--082ka-013ke-063kg-102ko-063ku-019mp-007mv-067mw-041my-071nT-130np-001nv-061nw-036ny-064oT-134ot-028ov-065ow-041ox-052oy-072pt-021py-064qc-010r,-082r--066r.-082ra-046rc-036rd-024re-024rg-024rh-005rk-005rl-005ro-024rq-036st-020te-016th-002to-020v,-102v--001v.-102v:-009v;-006va-057vc-046ve-042vg-054vo-043vs-022w,-083w.-083w:-008wa-047wc-036we-031wg-049wo-031ws-020xa-002xc-055xe-052xo-054xq-055y,-090y.-090y:-012y;-008ya-051yc-040ye-035yg-051yl-001yo-037ys-024";
+        private const string FontKerning = "0C0H0850C3I0260C3K0260D0X0110D0q0420D0s0250D0t0190D0v0660D240110D270110D280110D290390E0H0850E3I0260E3K0260G0H0780G0K0040G0N0460H0C0720H0E0720H0G0770H0H1620H0I0860H0J1090H0K0920H0L0960H0M0910H0N1280H0O0790H0P0980I0H1030I0N0670J0H1030J0K0080J0N0670K0H0960K0N0710L0H1010L0K0060L0N0670M0H1020M0N0770N0C0980N0E0980N0H0930N0I0570N0J0580N0K0920N0L0510N0M0690N0N0490N0O0460N0Q0780O0H0760O0N0410P0H0740P0K0350P0N0430X0D0130X0Z0490X0d0510X0l0510X0n0500X0q0470X0r0540X0s0790X0t0750X0v0750X130080X150300X160280X170290X190510X1H0290X1J0300X1M0350X1N0290X1O0560X1P0430X1R0590X1i0360X2A0490X2P0510X2S0540X2T0540X2U0540X2V0540X2g0290X3I0790X3K0780X3Q0360X3h0130Y0X0410Y0l0070Y0s0380Y0t0340Y0v0540Y240410Y250410Y260410Y270410Y280410Y290370Y2L0070Y2M0070Y2N0070Y2P0070Y2R0050Y380070Z0e0100Z0h0100Z0l0170Z2M0170Z2P0170a0X0530a0g0070a0q0160a0s0340a0t0300a0u0470a0v0600a230530a240530a250530a260530a270530a280530c0C0660c0D0070c0E0660c0X0690c0l0200c130500c170280c1B0030c1C0020c1H0280c1K0360c1N0380c230690c240690c250690c260690c270690c280690c2P0200c2a0500c2d0330c2e0500c2f0520c2i0280c2s0280c2v0280c2x0280c390270c3h0070d0X0030d0q0310d0s0340d0t0340d0v0310d230030d240030d250030d260030d270030d280030g0X0100g270100g280100h0D0510h0Z0510h0d0540h0l0540h0q0100h170370h1H0340h1N0250h1R0790h2M0540h2P0540h2f0030h2s0340h2v0340h310250h380520h3h0510i0Z0150i0d0190i0l0180i0q0750i0r0200i0s0800i0t0710i0v1020i1N0080i1R0560i2A0160i2L0180i2M0180i2N0180i2O0180i2P0180i2V0200i310080i3I1090i3K1090k0X0120k0Z0050k0d0080k0l0070k130130k170080k1H0080k1N0080k240120k270120k280120k290010k2A0070k2M0070k2P0070k2a0130k2d0130k2e0130k2f0150k2i0080k2s0080k2v0080k2x0060k310080l0X0520l0q0120l0s0360l0t0330l0u0460l0v0590l240520l270520l280520l290660m0C1040m0D0330m0E1040m0X0840m0g0190m130500m170390m1H0410m240840m270840m280840m291140m2a0500m2d0480m2e0500m2f0560m2i0390m2s0410m2v0410m2x0410m390400m3h0330o0D0390o0Z0290o0d0320o0l0310o0q0150o0r0310o0s0490o0t0500o0v0500o170250o1H0220o1N0100o1R0130o2A0290o2M0310o2P0310o2V0310o2i0250o2s0220o2v0220o2z0100o310100o380290o390230o3h0390p0X0360p0q0060p0s0090p0t0090p0v0060p1M0150p240360p270360p280360p290280q0C0550q0D0460q0E0540q0Q0680q0R0670q0X0470q0Z0280q0d0340q0l0310q0p0030q130730q150690q170670q190880q1H0680q1K0630q1L0640q1N0660q1O0650q1P0640q1R0650q1i0710q230470q240470q250470q260470q270470q280470q290360q2L0310q2M0310q2N0310q2O0310q2P0310q2R0320q2f0760q2x0660q380280q3Q0710q3h0460r1F0030r1G0030r1I0010r1K0030s0C0680s0D0260s0E0660s0Q0470s0R0450s0X0750s0Z0290s0d0320s0l0320s0p0150s130590s170520s190660s1B0060s1H0530s1K0260s1N0260s1R0020s1i0500s230750s240750s250750s260750s270750s280750s290900s2L0320s2M0320s2N0320s2O0320s2P0320s2R0270s2f0620s2x0500s3Q0500s3h0260t0C0470t0D0110t0E0450t0Q0370t0R0370t0X0640t0Z0180t0d0210t0l0200t0p0140t130430t170360t190560t1B0060t1H0370t1K0200t1N0190t1i0350t230640t240640t250640t260640t270640t280640t290640t2L0200t2M0200t2N0200t2O0200t2P0200t2R0160t2f0460t2x0340t3Q0350t3h0110u0D0470u0Z0480u0l0500u0n0500u130070u170500u1H0460u1N0350u1R0690u2P0500u3h0470v0C0780v0D0670v0E0770v0Q0800v0R0780v0X0710v0Z0510v0d0540v0l0530v0p0240v130850v170790v190990v1B0100v1H0800v1I0480v1N0530v1O0260v1i0870v230710v240710v250710v260710v270710v280710v290600v2L0530v2M0530v2N0530v2O0530v2P0530v2R0500v2f0880v2x0780v3Q0870v3h0670w1O0510w1R054131C004131O038131P025131R040133I023141O032141P018141R034171M017171O032171P021171Q003171R033173I01018130221817011181H013182a022182d016182e018182f028182i011182s013182v013182x013183901119130231917026192d023192e023192f027192i026192s027192v0271A1R0341A3I0121B1C0011D0D0411D130071D170301D190511D1H0301D1N0101D2a0071D2d0071D2e0071D2f0121D2i0301D2s0301D2v0301D310101D3h0411F1I0041F1O0341F1P0211F1R0361G0q0651G1I0011G1O0311G1P0181G1R0331G3I0121H0q0671H1M0141H1O0341H1P0201H1Q0261H1R0361H3I0161I1M0111I1R0321J150051J1N0011K0C0411K0D0331K0E0411K130231K150161K160111K170121K190111K1A0031K1D0031K1E0031K1H0141K1J0161K2Z0231K2a0231K2b0231K2d0231K2e0231K2f0291K2g0131K2h0151K2i0121K2j0121K2r0141K2s0141K2t0141K2v0141K2x0141K390121K3h0331L1M0101L3I0191M170081M1A0011M1H0101M2i0081M2s0101M2v0101N3I0011O0C0511O0D0011O0E0511O0Q0051O0R0031O130291O150231O170211O190271O1H0221O1L0121O2Z0291O2a0291O2b0291O2c0291O2d0291O2e0291O2f0321O2h0241O2i0211O2j0211O2r0221O2s0221O2v0221O2x0191O3h0011P0C0421P0E0421P0Q0041P0R0021P130241P150181P170151P190251P1H0161P1L0101P2Z0241P2a0241P2b0241P2c0241P2d0241P2e0241P2f0261P2h0191P2i0151P2j0151P2r0161P2s0161P2v0161P2x0141Q130021Q150281Q170261Q1H0271Q1J0281Q2i0261R0C0451R0E0451R0Q0061R0R0041R130261R150201R170181R190261R1E0011R1H0191R1L0121R2Z0261R2a0261R2b0261R2c0261R2d0261R2e0261R2f0291R2h0221R2i0181R2j0181R2r0191R2s0191R2v0191R2x0171y0X0371y0q0691y0s0531y0t0461y0v0891y240371y270371y280371y29062230Z049230d051230l051230n050230q047230r054230s079230t075230v075240D013240Z049240d051240l051240n050240q047240r054240s079240t075240v07524130082415030241602824170292419051241H029241J030241M035241N029241O056241P043241R059241i036243I079243Q036243h013250Z049250d051250l051250n050250q047250r054250s079250t075250v075260Z049260d051260l051260n050260q047260r054260s079260t075260v075270D013270Z049270d051270l051270n050270q047270r054270s079270t075270v0752713008271503027160282719051271H029271J030271M035271N029271O056271P043271R059271i036273I079273K078273Q036273h013280D013280Z049280d051280l051280n050280q047280r054280s079280t075280v07528130082815030281602828170292819051281H029281J030281M035281N029281O056281P043281R059281i036283I079283K078283Q036283h0132L0q0122L0s0362L0v0592M0X0522M0q0122M0s0362M0t0332M0v0592N0q0122N0s0362N0v0592O0q0122O0s0362O0v0592P0X0522P0q0122P0s0362P0t0332P0u0462P0v0592R0X0502T1F0032T1G0032T1I0012T1K0032V140012V1F0032V1G0032V1I0012V1K0032Z1O0382Z1P0252Z1R0402a1O0382a1P0252a1R0402d1O0382d1P0252d1R0402e1O0382e1P0252e1R0402f1O0322f1P0182f1R0332i1O0322i1P0212i1R0332j1O0322j1P0212j1R0332r1O0342r1P0202r1R0362s1O0342s1P0202s1R0362t1M0142v1M0142v1O0342v1P0202v1Q0262v1R0363H0X0783H240783H270783H280783H291593I0C0383I0E0383I0X0863I160293I1H0323I1K0133I1L0173I1M0113I1O0013I1R0013I240863I270863I280863I291663J0X0783J240783J270783J280783J291593K0X0863K240863K270863K280863K291663L0q0543L0s0733L0t0643L0v0813R0X0373R0q0693R0s0533R0t0473R0v0903R240373R270373R280373R290623h0X0113h0q0423h0s0253h0t0193h0v0663h240113h270113h280113h29039";
 
         /// <summary>
-        /// The readings the value above does not give (47 pair-size readings up to 64 pixels): the pair, the size in pixels (two digits), a sign and the kerning in whole pixels the game drew, six characters each, as in "1119-2". They stand for
-        /// that size only; a size between the measured ones takes the pair's thousandths. "11" is the one pair with many (18 of the 61 sizes: the digit 1 beside itself is not the same as beside other digits; no value, rounding or base advance made it one).
+        /// The kerning in pixels of the pair "11" at the sizes 6 to 64 pixels, one digit each (how much closer): the digit 1 beside itself kerns by a pixel or two less than the font's value says (seen 12-13 and 12-14, 59 sizes; no value, rounding or base advance made it one),
+        /// so its readings are kept. Below 6 pixels it takes the font's value.
         /// </summary>
-        private const string GameKernExceptions = "-Y55-40411+01107+01109+01111-11113-11115-11117-11119-21121-21146-71148-71150-71152-81154-81156-81158-91160-91162-91164-97212+07607+0Aw58-3BY38-3DY41-2FA20-2FA25-2FA30-3KT51-1LY40-5T,60-4TA55-2Tg40-4Wu59-1Ye59-5Zy20-2Zy25-2Zy40-3Zy55-3Zy60-4ex38-1ij51+0rh52-1rk52-1rl52-1xa40-1yl50-1";
+        private const string ElevenReadings = "00101111112122223333343444454555555656667777778788889899999";
 
-        /// <summary>The two pairs that are a pixel wider in every size from 6 to 66 pixels, kept in pixels (seen 12-13): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
+        /// <summary>The two pairs that are a pixel wider in every size from 6 to 66 pixels, which the font's table does not have (seen 12-13): "1l" and "l1", four characters each, the two letters, a sign and the pixels.</summary>
         private const string GamePixelKerning = "1l+1l1+1";
-
         /// <summary>How much more than its drawn width a line may hold before the game breaks it, in multiples of the em (seen 12-12 and 12-13): "aaaaa", drawn 2.825 high, fit a frame of 2.805 and one of 2.8, and "aaaaa aaaaa", drawn 5.983, did not fit one of 5.902, so the slack is between 0.025 and 0.081. 0.05 is the middle of that; where it lies within is not seen.</summary>
         private const float WrapSlack = 0.05f;
 
-        /// <summary>The kerning in thousandths of the em for each ordered pair of letters 32 to 126, by (first - 32) * 95 + (second - 32), read from GameKerning once.</summary>
-        private static readonly float[] kerning = Kerning(GameKerning, 6, 3);
+        /// <summary>The kerning in thousandths of the em, as how much closer the pair is drawn, of the pairs in FontKerning, by first code times 65536 plus second code.</summary>
+        private static readonly Dictionary<int, int> fontKerning = FontPairs(FontKerning);
 
-        /// <summary>The kerning in pixels of the pairs that have it as a pixel, by the same index.</summary>
-        private static readonly float[] kernPixels = Kerning(GamePixelKerning, 4, 1);
-
-        /// <summary>The kerning in pixels of the readings in GameKernExceptions, by pair index times 100 plus the size in pixels.</summary>
-        private static readonly Dictionary<int, float> exceptions = Exceptions(GameKernExceptions);
-
-        /// <summary>The kerning in thousandths of the em, as how much closer the pair is drawn, of the pairs in OtherKerning, by first code times 65536 plus second code.</summary>
-        private static readonly Dictionary<int, int> beyondAscii = OtherPairs(OtherKerning);
+        /// <summary>The kerning in pixels of the pairs that have it as a pixel, by the same key.</summary>
+        private static readonly Dictionary<int, int> kernPixels = PixelPairs(GamePixelKerning);
 
         private static int Base62(int c)
         {
@@ -157,7 +146,7 @@ namespace Moonwell
             return number < 95 ? 32 + number : number < 191 ? 0xA0 + number - 95 : OtherCodes[number - 191];
         }
 
-        private static Dictionary<int, int> OtherPairs(string source)
+        private static Dictionary<int, int> FontPairs(string source)
         {
             var table = new Dictionary<int, int>();
             for (var i = 0; i + 7 <= source.Length; i += 7)
@@ -170,19 +159,17 @@ namespace Moonwell
             return table;
         }
 
-        private static Dictionary<int, float> Exceptions(string source)
+        private static Dictionary<int, int> PixelPairs(string source)
         {
-            var table = new Dictionary<int, float>();
-            for (var i = 0; i + 6 <= source.Length; i += 6)
+            var table = new Dictionary<int, int>();
+            for (var i = 0; i + 4 <= source.Length; i += 4)
             {
-                var size = (((int)source[i + 2] - 48) * 10) + (int)source[i + 3] - 48;
-                var amount = (int)source[i + 5] - 48;
-                table[(((((int)source[i] - 32) * 95) + (int)source[i + 1] - 32) * 100) + size] = source[i + 4] == '-' ? -amount : amount;
+                var amount = (int)source[i + 3] - 48;
+                table[(((int)source[i]) * 65536) + (int)source[i + 1]] = source[i + 2] == '-' ? -amount : amount;
             }
 
             return table;
         }
-
         /// <summary>Forgets the fonts given with Register, as the frames package is installed: register them in a component's OnGameStart, not before.</summary>
         internal static void Reset()
         {
@@ -223,23 +210,6 @@ namespace Moonwell
             }
 
             return tables[key].ContainsKey(letter) ? tables[key][letter] : unlisted[key];
-        }
-
-        private static float[] Kerning(string source, int size, int digits)
-        {
-            var table = new float[95 * 95];
-            for (var i = 0; i + size <= source.Length; i += size)
-            {
-                var amount = 0;
-                for (var d = 0; d < digits; d++)
-                {
-                    amount = (amount * 10) + (int)source[i + 3 + d] - 48;
-                }
-
-                table[(((int)source[i] - 32) * 95) + (int)source[i + 1] - 32] = source[i + 2] == '-' ? -amount : amount;
-            }
-
-            return table;
         }
 
         /// <summary>The size in whole pixels the game draws a text height at on a window of a height: the height over a pixel, rounded; at least 1.</summary>
@@ -411,7 +381,7 @@ namespace Moonwell
             return 0;
         }
 
-        /// <summary>The kerning of a pair in the game's font at a size, in pixels: the difference of the first letter's advance with and without the pair's thousandths, and the pair's own pixels; 0 for most pairs, with no advance worked out for them.</summary>
+        /// <summary>The kerning of a pair in the game's font at a size, in pixels: how much closer the second letter is drawn than the first letter's advance puts it, 0 for most pairs, with no advance worked out for them (seen 12-13 and 12-14, see FontKerning).</summary>
         private static float KernPixels(Atom before, Atom now, int pixels)
         {
             var first = before.Code;
@@ -420,32 +390,23 @@ namespace Moonwell
                 return 0.0f;
             }
 
-            if (first > 126 || now.Code > 126)
+            if (first == 49 && now.Code == 49 && pixels >= 6 && pixels <= 64)
             {
-                int thousandths;
-                if (!beyondAscii.TryGetValue((first * 65536) + now.Code, out thousandths))
-                {
-                    return 0.0f;
-                }
+                return -((int)ElevenReadings[pixels - 6] - 48);
+            }
 
+            var key = (first * 65536) + now.Code;
+            int thousandths;
+            var closer = 0.0f;
+            if (fontKerning.TryGetValue(key, out thousandths))
+            {
                 var letter = UnitsOf(first);
                 var close = (float)Math.Floor((thousandths * pixels * 64.0f) / 1000.0f);
-                return (float)Math.Ceiling(((Drawn(letter, pixels) * 64.0f) - close) / 64.0f) - Advance(letter, pixels);
+                closer = (float)Math.Ceiling(((Drawn(letter, pixels) * 64.0f) - close) / 64.0f) - Advance(letter, pixels);
             }
 
-            var at = ((first - 32) * 95) + now.Code - 32;
-            if (exceptions.ContainsKey((at * 100) + pixels))
-            {
-                return exceptions[(at * 100) + pixels];
-            }
-
-            if (kerning[at] == 0.0f && kernPixels[at] == 0.0f)
-            {
-                return 0.0f;
-            }
-
-            var units = GameUnits[first - 32];
-            return Advance(units + (kerning[at] * 0.5f), pixels) - Advance(units, pixels) + kernPixels[at];
+            int wider;
+            return (first == 49 || first == 108) && kernPixels.TryGetValue(key, out wider) ? closer + wider : closer;
         }
 
         /// <summary>Works out every atom's advance, trail and kerning at every view: in the game's font its size in pixels at the window height (the text height over a pixel, rounded, the font taken at 64 pixels at most and its widths scaled from there), in a registered font its width times the height.</summary>
