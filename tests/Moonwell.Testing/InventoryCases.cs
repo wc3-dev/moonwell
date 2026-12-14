@@ -8,6 +8,7 @@ namespace Moonwell.Testing
         private static readonly int RingId = ObjectTypes.FourCC("ebtf");
         private static readonly int Paladin = ObjectTypes.FourCC("Hpal");
         private static readonly int EquipmentSlots = ObjectTypes.FourCC("AEqu");
+        private static readonly int ExpandedInventory = ObjectTypes.FourCC("AIni");
         private static readonly int Knight = ObjectTypes.FourCC("hkni");
         private static readonly int Peasant = ObjectTypes.FourCC("hpea");
 
@@ -152,19 +153,24 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>Equip asks for the equipment slots (AEqu), not for the bag (AIni): a unit with the slots and no bag equips, and one with a bag and no slots does not.</summary>
-        public static void EquipNeedsTheSlotsOnly(FakeWorld world)
+        /// <summary>A unit equips only with both the equipment slots (AEqu) and the bag (AIni), at its type or added in play: with one of them the game's UnitEquipItem answers false and the item stays on the ground (seen 12-14).</summary>
+        public static void EquipNeedsBothAbilities(FakeWorld world)
         {
             var (_, ring) = Setup(world);
             var slotsOnly = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
             world.SetAbilityLevel(slotsOnly.Handle, EquipmentSlots, 1);
-            Expect.True(slotsOnly.Equip(ring), "equipped by a unit with no bag");
-            Expect.Same(ring, slotsOnly.Equipped[0], "in Equipped");
+            Expect.True(!slotsOnly.Equip(ring), "a unit with the slots and no bag equips nothing");
+            Expect.Equal((int)ItemPlace.Ground, (int)ring.Place, "still on the ground");
+            Expect.Equal(0, slotsOnly.Equipped.Count, "nothing in its slots");
             var bagOnly = Unit.Of(world.NewUnit(Paladin, slot: 0))!;
             world.BagSizes[bagOnly.Handle] = 30;
-            var other = Item.Of(world.NewItem(RingId))!;
-            Expect.True(!bagOnly.Equip(other), "a unit with a bag and no slots equips nothing");
-            Expect.Equal((int)ItemPlace.Ground, (int)other.Place, "still on the ground");
+            Expect.True(!bagOnly.Equip(ring), "a unit with a bag and no slots equips nothing");
+            Expect.Equal((int)ItemPlace.Ground, (int)ring.Place, "still on the ground");
+            Expect.Equal(0, TestLog.Lines.Count, "no reaction");
+
+            Expect.True(world.AddAbility(slotsOnly.Handle, ExpandedInventory), "the bag added in play");
+            Expect.True(slotsOnly.Equip(ring), "the unit equips once it has both");
+            Expect.Same(ring, slotsOnly.Equipped[0], "in Equipped");
         }
 
         /// <summary>Replace carries the equipped and bag items to a new unit with the slots and the bag, and leaves them on the ground for one without.</summary>

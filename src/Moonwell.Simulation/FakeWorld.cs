@@ -2961,9 +2961,14 @@ namespace Moonwell
             return equipped.Contains(item);
         }
 
-        /// <summary>UnitEquipItem as the game does it: an item held in the six slots or the bag is dropped first, then picked up into the equipment slots (seen 11-08); the equipment type is not looked at.</summary>
+        /// <summary>UnitEquipItem as the game does it: an item held in the six slots or the bag is dropped first, then picked up into the equipment slots (seen 11-08); the equipment type is not looked at. A unit equips only with both the equipment slots (AEqu) and the bag (AIni), at its type or added in play; with one of them the call does nothing, the item stays where it was and no event fires (seen 12-14).</summary>
         public void EquipItem(unit unit, item item)
         {
+            if (AbilityLevel(unit, EquipmentSlotsAbility) <= 0 || BagSizeOf(unit) <= 0)
+            {
+                return;
+            }
+
             var slots = SlotsOf(unit);
             for (var i = 0; i < slots.Length; i++)
             {
@@ -3077,10 +3082,21 @@ namespace Moonwell
             return slot < list.Count ? list[slot] : null;
         }
 
-        /// <summary>A unit's bag size: BagSizes, else 0.</summary>
+        /// <summary>The ability that gives a unit the 3.0 equipment slots, Equipment Slots (Hero).</summary>
+        private static readonly int EquipmentSlotsAbility = ObjectTypes.FourCC("AEqu");
+
+        /// <summary>The ability that gives a unit the 3.0 bag, Expanded Inventory.</summary>
+        private static readonly int ExpandedInventoryAbility = ObjectTypes.FourCC("AIni");
+
+        /// <summary>A unit's bag size: BagSizes when one is set, else 30 for a unit with the bag ability (AIni, 30 seen 11-08, also when added in play, seen 12-14), else 0.</summary>
         public int BagSizeOf(unit unit)
         {
-            return BagSizes.TryGetValue(unit, out var size) ? size : 0;
+            if (BagSizes.TryGetValue(unit, out var size))
+            {
+                return size;
+            }
+
+            return AbilityLevel(unit, ExpandedInventoryAbility) > 0 ? 30 : 0;
         }
 
         /// <summary>Puts an item in a slot of a unit without the game telling anyone, as when the item was there before the runtime came.</summary>
