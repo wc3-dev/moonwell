@@ -82,13 +82,14 @@ namespace Moonwell.Build
                     continue;
                 }
 
+                var variations = CountOf(kind, standard.Value(id, "dvar", 0, Set));
                 foreach (var field in fields)
                 {
                     var table = field.Skin ? skin : main;
                     var entries = field.Skin ? skinEntries : mainEntries;
                     foreach (var level in LevelsOf(field, standard.Value(id, "glvl", 0, Set)))
                     {
-                        var text = Prefixed(standard.ClassicValue(id, field.Id, Set, level), Holds);
+                        var text = Prefixed(standard.ClassicValue(id, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                         if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, level) != null))
                         {
                             continue;
@@ -110,11 +111,12 @@ namespace Moonwell.Build
                 foreach (var entry in table.File.Custom)
                 {
                     var own = entry.Find("glvl", 0)?.Value is FieldValue.Int count ? count.Value.ToString(CultureInfo.InvariantCulture) : null;
+                    var variations = CountOf(kind, entry.Find("dvar", 0)?.Value is FieldValue.Int dvar ? dvar.Value.ToString(CultureInfo.InvariantCulture) : standard.Value(entry.BaseId, "dvar", 0, Set));
                     foreach (var field in fields.Where(field => (field.Skin ? skin : main) == table))
                     {
                         foreach (var level in LevelsOf(field, own ?? standard.Value(entry.BaseId, "glvl", 0, Set)))
                         {
-                            var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), Holds);
+                            var text = Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                             if (text != null && entry.Find(field.Id, level) == null)
                             {
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
@@ -126,6 +128,28 @@ namespace Moonwell.Build
             }
 
             return written;
+        }
+
+        // The number of variations of a doodad (dvar, at least 1); 1 for any other kind.
+        private static int CountOf(string kind, string? text)
+        {
+            return kind == "doodad" && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(count, 1) : 1;
+        }
+
+        // What a field's path must satisfy to be written. A doodad's model is also held when the Classic storage lacks the bare path
+        // but holds a file for each variation, the path with the number of the variation after it (Obelisk0, Obelisk1, ...): the game
+        // appends the number itself, so the bare path is written (seen 12-14). A count above the files the storage holds leaves it out.
+        private Func<string, bool>? HoldsFor(string kind, string field, int variations)
+        {
+            var holds = Holds;
+            if (holds == null || kind != "doodad" || field != "dfil")
+            {
+                return holds;
+            }
+
+            return path => holds(path)
+                || (!path.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase)
+                    && Enumerable.Range(0, variations).All(number => holds(path + number.ToString(CultureInfo.InvariantCulture))));
         }
 
         // The levels a field is written for: 0 alone for a field with one value, else 1 to the object's number of levels (glvl, 1 when it has none).

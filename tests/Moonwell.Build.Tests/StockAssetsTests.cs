@@ -164,6 +164,52 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void Classic_writes_the_bare_path_of_a_doodad_whose_classic_files_are_numbered_by_variation()
+        {
+            var id = "AOob";
+            Assert.Equal("3", built.Standard.Value(id, "dvar", 0, null));
+            var path = built.Standard.Value(id, "dfil", 0, null)!;
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path + "0", path + "1", path + "2") });
+
+            Assert.Equal("war3.w3mod:" + path, TextOf(Read(staged, Kind.Doodad, "war3map.w3d"), id, "dfil"));
+        }
+
+        [Fact]
+        public void Classic_leaves_out_a_doodad_with_more_variations_than_the_classic_files()
+        {
+            var id = "APms";
+            Assert.Equal("4", built.Standard.Value(id, "dvar", 0, null));
+            var path = built.Standard.Value(id, "dfil", 0, null)!;
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path + "0", path + "1") });
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+        }
+
+        [Fact]
+        public void Classic_leaves_out_a_doodad_with_no_classic_file()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding() });
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+        }
+
+        [Fact]
+        public void Classic_writes_a_doodad_whose_classic_storage_holds_the_bare_path_as_before()
+        {
+            var id = "AOob";
+            var path = built.Standard.Value(id, "dfil", 0, null)!;
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path) });
+
+            Assert.Equal("war3.w3mod:" + path, TextOf(Read(staged, Kind.Doodad, "war3map.w3d"), id, "dfil"));
+        }
+
+        // A fake Classic storage that holds exactly these paths (a bare path as the data writes it).
+        private static Func<string, bool> Holding(params string[] paths)
+        {
+            return path => paths.Contains(path, StringComparer.OrdinalIgnoreCase);
+        }
+
+        [Fact]
         public void Classic_keeps_an_icon_and_a_doodad_model_the_class_sets_and_prefixes_the_ones_it_inherits()
         {
             var unit = Declared("Objects.Footman", "hfoo", true, new SortedDictionary<string, object?> { ["uico"] = "ReplaceableTextures\\CommandButtons\\BTNMine.blp" });
@@ -208,12 +254,13 @@ namespace Moonwell.Build.Tests
 
             var report = string.Join("; ", everything.Keys.OrderBy(key => key, StringComparer.Ordinal).Select(key => $"{key}: {held.GetValueOrDefault(key)} written, {everything[key] - held.GetValueOrDefault(key)} left out"));
             // Before icons and doodads: the models alone, 4,045 paths (ability 761, buff 277, destructable 342, item 319, unit 2,346). The
-            // item models left out are the ones only the Definitive Edition's tier holds, and most of the doodads are ones the game loads
-            // by a number after the name (Obelisk0), which the path in the data lacks.
+            // item models left out are the ones only the Definitive Edition's tier holds. Of the doodads left out, 203 have no Classic file
+            // at all (Reforged only); the ones the game loads by a number after the name (Obelisk0) are written when the storage holds
+            // a file for each of their variations, and 5 of the 138 that hold one have more variations than files.
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 342 written, 75 left out; doodad models: 430 written, 341 left out; "
+                + "destructable models: 342 written, 75 left out; doodad models: 563 written, 208 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
                 + "upgrade icons: 140 written, 0 left out",
