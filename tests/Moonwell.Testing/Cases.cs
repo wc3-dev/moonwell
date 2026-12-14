@@ -429,6 +429,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.orders.second-try", Run = BrainOrderCases.SecondTry });
             list.Add(new Case { Name = "ai.orders.held-while-boarding", Run = BrainOrderCases.HeldWhileBoarding });
             list.Add(new Case { Name = "ai.build.unit-calls", Run = BuilderCases.UnitCalls });
+            list.Add(new Case { Name = "ai.build.cancel-call", Run = BuilderCases.CancelCall });
             list.Add(new Case { Name = "ai.build.brain-build", Run = BuilderCases.BrainBuild });
             list.Add(new Case { Name = "ai.build.refused-keeps-site", Run = BuilderCases.RefusedKeepsSite });
             list.Add(new Case { Name = "ai.build.sent-back", Run = BuilderCases.SentBack });

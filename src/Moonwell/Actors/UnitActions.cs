@@ -51,6 +51,23 @@ namespace Moonwell
             return Train(ObjectTypes.IdOf<T>());
         }
 
+        /// <summary>Has the unit, a building, cancel what it is doing, as the game's cancel button does (the order 851976, since 0.50.0), and returns the game's answer; the string "cancel" is no order of the game's, so <c>Order("cancel")</c> answers false. The game took it, with the building's <c>CurrentOrder</c> unchanged, for an upgrade of the building's own (75 % of the cost back), for the unit in training (all of it back; the first or last of a queue was not looked at) and for a construction under way (75 % back, the building gone), seen 12-14. What it cancels when a building does several of these, and what it answers for a building doing nothing and for a unit that is no building, was not seen. False, with no call to the game, once the unit is gone. The simulation takes the order and answers as it answers any order, and cancels nothing: the fake does not know what a building is doing, so cancel it as the game's events do with <c>CancelTraining</c>, <c>CancelUpgrade</c>, <c>CancelResearch</c> or <c>CancelConstruction</c>.</summary>
+        public bool Cancel()
+        {
+            if (IsGone)
+            {
+                return false;
+            }
+
+            Inbound.CodeOrders++;
+            var taken = Runtime.World.OrderById(Handle, CancelOrderId);
+            Inbound.CodeOrders--;
+            return taken;
+        }
+
+        /// <summary>The game's order id that cancels what a building is doing.</summary>
+        private const int CancelOrderId = 851976;
+
         /// <summary>Has the unit, a building, train a unit of a type, by its id; as <c>Train&lt;T&gt;</c>.</summary>
         public bool Train(int typeId)
         {

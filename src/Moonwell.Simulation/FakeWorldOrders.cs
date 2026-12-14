@@ -131,6 +131,14 @@ namespace Moonwell
             OrderUnits.Add(unit);
             if (id < FirstTypeId)
             {
+                // The cancel order (851976) leaves the building on the order it had, as the game's reads 0 on a hall whose upgrade it cancelled
+                // (seen 12-14). shortcut: nothing is cancelled, as the fake does not know what a building is doing; a case calls CancelTraining,
+                // CancelUpgrade, CancelResearch or CancelConstruction for the reaction. Revisit when the fake tracks a building's work.
+                if (id == 851976)
+                {
+                    return OrderAnswer && TrainOrdered(unit, id);
+                }
+
                 if (OrderAnswer)
                 {
                     DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
