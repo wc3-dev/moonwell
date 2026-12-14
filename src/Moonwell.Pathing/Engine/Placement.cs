@@ -114,7 +114,7 @@ namespace Moonwell.Engine
         {
             if (types == null || !types.TryGetValue(typeId, out var type))
             {
-                throw new ArgumentException("the map's object data has no building type " + typeId + ", or the build wrote no building types (it writes them for a map whose code calls Paths.CanBuild, BuildSpots or BuildPlace)", nameof(typeId));
+                throw new ArgumentException("the map's object data has no building type " + typeId + ", or the build wrote no building types (it writes them for a map whose code calls Paths.CanBuild, BuildSpots or BuildPlace). In a simulation the types are the ones the map's last moonwell build wrote (build/generated/SimulatedStart.g.cs): build the map, then compile the tests again", nameof(typeId));
             }
 
             return type;
