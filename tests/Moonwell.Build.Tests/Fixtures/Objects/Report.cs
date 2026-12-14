@@ -94,6 +94,16 @@ namespace Objects
             return mage.Default.AttackType.ToString() + " " + mage.Default.DefenseType + " " + $"{AttackType.Hero}";
         }
 
+        // A generic over a class the build leaves out of CSharp.lua (Mage only declares, so CSharp.lua gets an ignored stub of it): a list, an
+        // array and a dictionary of lists must be made once the class exists, not as the script loads.
+        public static string Squad()
+        {
+            var list = new System.Collections.Generic.List<Mage> { new Mage() };
+            var array = new Mage[2];
+            var groups = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Mage>> { ["a"] = list };
+            return list.Count + " " + array.Length + " " + groups["a"].Count;
+        }
+
         // The methods C# gives an enum, on a choice in game code: the enums are ignored, so the Lua has no type of theirs.
         // The analyzer rejects them (MW0010); the Lua tests show what they do without it.
 #pragma warning disable MW0010
