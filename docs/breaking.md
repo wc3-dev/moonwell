@@ -19,6 +19,19 @@ the notes of each release and from the guide's "since" remarks.
   in `OnItemUsed` to tell a last use from another now reads 0 and true; one that used `Item.Carrier`, `Owner` or
   `X` of the item there reads what a gone item reads. A simulation test sees the same: the item's type reads 0 in
   the use event, and the item gets no `OnDropped`.
+- **A played unit's use of an item on a target or at a place is a cast over time, and a played spell's effect waits
+  for the cast point.** On 0.49.0 `unit.UseItemOn` and `UseItemAt` kept the order and nothing came of it: no charge
+  was taken, no ability event fired, no use event came. A unit the simulation plays now walks into the item ability's
+  range (what `SetItemAbilityData` gave, else the object data's) and casts no sooner than 0.12 s after the order: the
+  ability's channel, effect and finish events, then `OnItemUsed` with the charge taken (a wand of 3 reads 3 in the
+  ability's events and 2 in the use event), a perishable item's last charge ending it there, and the order idle. A
+  test that asserted the charge or `OnItemUsed` right after the call now finds them a few steps on (`sim.Run(0.2f)`
+  reads 2), and one that cleared the kept order by hand sees it clear itself. With `PlaySpellEvents` set a unit's cast
+  now takes its effect the unit type's cast point after the channel event (an Archmage's 0.30 s, read from the object
+  data on .NET), spends the mana and starts the cooldown with the effect, and finishes a backswing after it, where all
+  of it came in one step: a test that read the mana at the channel event now reads the unspent mana, and one that
+  expects the effect in the cast's first step sets `SetCastPoint(unit, 0)` and `SetCastBackswing(unit, 0)`. Without
+  `PlaySpellEvents` nothing changed.
 - **An amphibious type reads `IsGround` false in a simulation.** On 0.49.0 a `Unit.Create<T>()` of a type with
   movement type Amphibious (an Ancient Hydra, a Dragon Turtle) read `IsGround` true, where the game reads it neither
   ground nor flying (seen 12-14). It now reads false, with `IsFlying` false as before. A test or map that read

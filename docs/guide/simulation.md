@@ -135,19 +135,28 @@ public class GuardTests
   build a cast made without them stops the next `sim.Run` with a message that says so; a release build returns false
   from the cast as before.
 - Using an item with `unit.UseItem(item)`, with no place and no target, leaves the unit with no order, as the game's
-  does (seen 11-30): `CurrentOrder` reads idle at once and `Nodes.UseItem` succeeds in its first pass. A use at a place
-  or on a target keeps the order (852008 plus the slot) until a test clears it, as the simulation walks no unit to cast an
-  item. `AddAbility` on a unit that carries an item giving the same ability answers false and keeps no copy, so the unit
-  has the ability only while it holds the item, as the game's `UnitAddAbility` does.
+  does (seen 11-30): `CurrentOrder` reads idle at once and `Nodes.UseItem` succeeds in its first pass. A use at a
+  place or on a target by a played unit is a cast over time (since 0.50.0): the order (852008 plus the slot) is kept
+  while the unit walks into the range of the item's ability (the range `SetItemAbilityData` gave, else on .NET the
+  ability's in the object data; with neither the unit walks up to its target and no spell event comes), and the cast
+  comes no sooner than 0.12 s after the order (6 steps, seen 12-14), the step after the unit stands in range if that
+  is later: the ability's channel, effect and finish events, then the use event, with the charge taken in the use
+  event (the events read the charge the item had, the use event one less), and the unit idle. Another order before the
+  cast drops the use with nothing taken. Not simulated: the ability's own cooldown and mana cost, which a use takes in
+  the game, its end-cast event (not seen), the turn and the cast point inside the 0.12 s, and the 0.12 s after a walk
+  (the game's 0.96 s for 900 was seen as a whole). A unit the simulation does not play keeps the order until a test
+  clears it and spends no charge. `AddAbility` on a unit that carries an item giving the same ability answers false
+  and keeps no copy, so the unit has the ability only while it holds the item, as the game's `UnitAddAbility` does.
 - An item made in a simulation (`Item.Create<T>`, a purchase, a placed item) starts with the charges its type
   declares, as the game's `CreateItem` does: `Default.Charges = 3` of a class reads 3, a Wand of Negation 3, a Potion
   of Healing 1 and Claws of Attack 0; a type with no object data reads 1 until set. A use with no place and no target
   takes one charge off before `OnItemUsed`, so a wand of 3 reads 2 in it (seen 12-09); a use at a place or on a target
-  takes none, where the game takes one when the cast happens (0.12 s after the order when near, 0.96 s after a walk of
-  900, seen 12-14). A perishable item whose last charge a use takes is removed inside the same call, its type reading
-  0 from the use event on, as the game does (seen 12-14): inside `OnItemUsed` and after the call its `IsGone` reads
-  true and its `Charges` 0, and its `OnLeave` runs after the use's reactions, in the same call (since 0.50.0). Whether
-  the game fires a drop for it is not seen; the simulation fires none that a reaction hears.
+  takes it when the cast happens, as the game does (0.12 s after the order when near, 0.96 s after a walk of 900, seen
+  12-14), by a played unit and none by one that is not played. A perishable item whose last charge a use takes is
+  removed inside the same call, its type reading 0 from the use event on, as the game does (seen 12-14): inside
+  `OnItemUsed` and after the call its `IsGone` reads true and its `Charges` 0, and its `OnLeave` runs after the use's
+  reactions, in the same call (since 0.50.0). Whether the game fires a drop for it is not seen; the simulation fires
+  none that a reaction hears.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -236,7 +245,8 @@ public class GuardTests
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
   effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own. An order to a
-  played unit does not reach them unless `sim.World.PlaySpellEvents` is set (see the cast's bullet below).
+  played unit does not reach them unless `sim.World.PlaySpellEvents` is set (see the cast's bullet below); a played
+  unit's use of an item on a target or at a place runs its ability's events itself.
 - `sim.World.StartResearch(building, upgradeId)`, `CancelResearch` and `FinishResearch` run a building's research as
   the game's events do, as `StartTraining`, `CancelTraining` and `FinishTraining` run its training
   (`StartConstruction` and `StartUpgrade` are the same for them): `Unit.OnResearchStarted`, `OnResearchCancelled` and
@@ -380,21 +390,30 @@ public class GuardTests
   another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
   The area (`AbilityAreas`), the cast time and follow through time and the durations are not read from the object
   data: they read what a test set, else 0.
-- A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time;
-  it fires no spell events, deals no damage and gives no buff. So `unit.Order<SomeSpell>(...)` then `sim.Run()` starts
-  the cooldown and spends the mana, but a `SpellTemplate`'s `OnCast`, an ability class's `OnCasting`, `OnCast` and
-  `OnFinished`, and the map's spell reactions do not run: an order does not reach `StartCasting` and `TakeEffect`. The
-  game gives the channel event inside the order's call, the effect event the caster's cast point later (0.30 s for an
-  Archmage, 0.40 for a Mountain King) and the finish and end-cast events together a backswing after that, or the
-  spell's casting time in its place (seen 11-19); the play carries none of these numbers, so the events are not played
-  by default, and a spell with an effect given with `sim.World.Dummies.Spell(...)` has its effect and events inside
-  the order's call instead. Set `sim.World.PlaySpellEvents = true` to have a played unit's cast fire them when it goes
-  off: the channel event first (a `cast.Refuse` in `OnCasting` stops the cast with nothing spent), then the mana spent
-  and the cooldown started, then the effect, the finish and the end-cast event, with the order's target and place (a
-  unit target's own place, a point order's point, 0 and 0 for a spell with no target). They all come in the step the
-  cast goes off, where the game's effect comes a cast point after the order and its finish a backswing later; a
-  channel's finish comes there too and not at the end of the channel. Call `StartCasting` and `TakeEffect` yourself
-  when a test depends on that timing.
+- A cast goes off where the unit stands, whatever its range, at the end of its hold: by default it fires no spell
+  events, deals no damage and gives no buff. So `unit.Order<SomeSpell>(...)` then `sim.Run()` starts the cooldown and
+  spends the mana, but a `SpellTemplate`'s `OnCast`, an ability class's `OnCasting`, `OnCast` and `OnFinished`, and
+  the map's spell reactions do not run: an order does not reach `StartCasting` and `TakeEffect`. The game gives the
+  channel event inside the order's call, the effect event the caster's cast point later (0.30 s for an Archmage, 0.40
+  for a Mountain King) and the finish and end-cast events together a backswing after that, or the spell's casting time
+  in its place (seen 11-19), and spends the mana and starts the cooldown with the effect: a new order before the
+  effect spends nothing. Set `sim.World.PlaySpellEvents = true` to have a played unit's cast play these (since
+  0.50.0): at the end of the hold the channel event (a `cast.Refuse` in `OnCasting` stops the cast with nothing
+  spent), then the unit stands on the spell's order for its cast point, `sim.World.CastPointOf(unit)`: the unit type's
+  own, which a simulation reads from the object data's Animation - Cast Point on .NET and `SetCastPoint` and the Stats
+  package's `CastSpeed` change, as they changed the game's (seen 11-21). Then the mana is spent and the cooldown
+  started, the effect event comes, and the finish and the end-cast event come the ability's casting time later when it
+  has one (`SetAbilityCastTime`, not read from the object data), else the unit's backswing (`CastBackswingOf`); the
+  order reads idle from the finish on. The events have the order's target and place (a unit target's own place, a
+  point order's point, 0 and 0 for a spell with no target). A new order inside the cast point ends the cast with its
+  end-cast event, no effect and nothing spent; one inside the backswing with its end-cast event and no finish. A cast
+  point of 0 puts the effect in the step of the channel event, and a backswing of 0 the finish in the effect's:
+  `SetCastPoint(unit, 0)` and `SetCastBackswing(unit, 0)` give the earlier all-in-one-step play, and so does a unit
+  type with numbers a test gave. The cast still starts at the end of the order's 8-step hold wherever the unit stands,
+  where the game walks it into the cast range first and gives the channel event in the order's call when it is in
+  range; a stun in the cast point does not interrupt the cast (the unit waits and goes on); a channel's finish comes a
+  backswing after the effect, not at the end of the channel. Call `StartCasting` and `TakeEffect` yourself when a test
+  depends on other timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the

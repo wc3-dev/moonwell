@@ -37,6 +37,12 @@ namespace Moonwell
         /// <summary>The steps from a stun's end to the earliest next swing: 0.1 s, as the game's first swing after a stun came (seen 12-13, 3.0.1.24371).</summary>
         private const int StunRecoverySteps = 5;
 
+        /// <summary>The steps from an order to use an item on a target or at a place to the cast, when the unit is already in range: 6, 0.12 s, as the game's item-use event came (seen 12-14, a wand used on a unit 300 away; the unit's own cast point and the hold of an ordinary order are not in it).</summary>
+        private const int ItemCastSteps = 6;
+
+        /// <summary>How many slots a unit's item use orders run through, 852008 for the first.</summary>
+        private const int ItemSlots = 6;
+
         /// <summary>The least 1 + attack speed bonus a swing is played at, so a swing still comes: five times slower at most. The game's own slow limit is not measured.</summary>
         private const float LeastAttackSpeedFactor = 0.2f;
 
@@ -164,6 +170,9 @@ namespace Moonwell
                     unitPlay.HasPoint = false;
                     unitPlay.Holding = false;
                     unitPlay.Stunned = false;
+                    unitPlay.CastStage = 0;
+                    unitPlay.CastAbility = 0;
+                    unitPlay.UseItem = null;
                 }
 
                 if (PausedUnits.Contains(made))
@@ -267,6 +276,16 @@ namespace Moonwell
                 MakeAmphibious(made);
             }
 
+            if (numbers.CastPoint > 0.0f)
+            {
+                castPoints[made] = numbers.CastPoint;
+            }
+
+            if (numbers.CastBackswing > 0.0f)
+            {
+                castBackswings[made] = numbers.CastBackswing;
+            }
+
             moveSpeeds[made] = numbers.MoveSpeed;
             armors[made] = numbers.Armor;
             defenseTypes[made] = TypeCodes.DefenseCode(numbers.DefenseType);
@@ -334,6 +353,8 @@ namespace Moonwell
 
             // Any order, a stop or a move or the same attack again, drops a swing that has not reached its damage point; the cooldown it began is not spent (seen 12-13).
             DropSwing(unitPlay, true);
+            EndPlayedCast(ordered, unitPlay);
+            unitPlay.UseItem = null;
             unitPlay.Orders++;
             unitPlay.ReadyStep = nextPlay + 8;
             unitPlay.Walking = false;
@@ -360,6 +381,13 @@ namespace Moonwell
             if (unitPlay.Swinging)
             {
                 // A unit stands through its swing until the damage point.
+                return;
+            }
+
+            if (unitPlay.CastStage != 0)
+            {
+                // A unit stands through its cast point and its backswing (or the casting time); another order ends the cast.
+                Casting(made, unitPlay, k);
                 return;
             }
 
@@ -420,15 +448,24 @@ namespace Moonwell
                 return;
             }
 
+            if (unitPlay.UseItem != null && id == 852008 + unitPlay.UseSlot)
+            {
+                UseItemStep(made, unitPlay, k);
+                return;
+            }
+
             if (id != 851990 && id != 851972)
             {
                 if (unitPlay.Cast != 0)
                 {
-                    GoOff(made, unitPlay.Cast, unitPlay);
+                    GoOff(made, unitPlay.Cast, unitPlay, k);
                     unitPlay.Cast = 0;
                 }
 
-                currentOrders[made] = 0;
+                if (unitPlay.CastStage == 0)
+                {
+                    currentOrders[made] = 0;
+                }
             }
         }
 
@@ -456,29 +493,33 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// Makes a played unit's cast fire the spell events when it goes off (false until set): the channel event, the effect event,
-        /// then the finish and the end-cast event, in the order the game gives them (seen 11-19), so an ordered ability class's
-        /// OnCasting, OnCast and OnFinished run, and so do the caster's and the map's spell reactions. They come in the step the
-        /// cast goes off: the channel event first, a refusal in it stopping the cast with nothing spent, then the mana spent and
-        /// the cooldown started, so the effect event finds them spent (seen 11-18).
-        /// The game's effect comes the caster's cast point after the order and its finish a backswing (or the spell's casting
-        /// time) after the effect (seen 11-19), which the play does not carry (see GoOff). A spell with an effect given through
+        /// Makes a played unit's cast fire the spell events (false until set): the channel event when the cast starts, the effect
+        /// event the caster's cast point later, then the finish and the end-cast event, in the order the game gives them (seen
+        /// 11-19), so an ordered ability class's OnCasting, OnCast and OnFinished run, and so do the caster's and the map's spell
+        /// reactions. The channel event comes first, a refusal in it stopping the cast with nothing spent; the mana is spent and
+        /// the cooldown started with the effect (a stop before it spends nothing, seen 11-19), so the effect event finds them
+        /// spent (seen 11-18). The cast point is the unit's (<see cref="CastPointOf"/>: its type's, on .NET its object data's
+        /// Animation - Cast Point, the field the game's effect followed, seen 11-21) and the finish comes the ability's casting
+        /// time after the effect, else the unit's cast backswing; a cast point of 0 gives the effect in the step of the channel
+        /// event and a backswing of 0 the finish in the effect's. A spell with an effect given through
         /// <see cref="FakeDummies.Spell"/> has its events in the order's call already and fires none here. Off by default: the
         /// cases of an ordered spell that count the cooldown and the mana see no spell event.
         /// </summary>
         public bool PlaySpellEvents;
 
         /// <summary>
-        /// A cast goes off: its ability's cooldown starts and its mana cost is spent, both at the ability's level now, the mana going
-        /// no lower than 0. What the spell does is left to the game unless <see cref="PlaySpellEvents"/> is set: then its events
-        /// follow, with the order's target and its place (a unit's own place for a unit target, the point for a point order, 0 and
-        /// 0 for a spell with no target, as the game reads it, seen 10-15). The cast goes off at the unit's first ready step, not at
-        /// its cast point, and the finish and end-cast come in the same step, not a backswing later: those two numbers are in the
-        /// game's data and were seen, but the play does not read them (shortcut; revisit when a map's spell depends on when its
-        /// effect comes). A channel spell's finish comes here too, not at the end of its channel. An ability taken away in the
+        /// A cast goes off at the unit's first ready step: with <see cref="PlaySpellEvents"/> set its channel event comes, and its
+        /// effect, finish and end-cast follow at the caster's cast point and backswing (see <see cref="PlaySpellEvents"/>); until
+        /// then the unit stands on the spell's order. Without it the ability's cooldown starts and its mana cost is spent at once,
+        /// both at the ability's level now, the mana going no lower than 0, and the game is left to do the rest. The events have
+        /// the order's target and its place (a unit's own place for a unit target, the point for a point order, 0 and 0 for a
+        /// spell with no target, as the game reads it, seen 10-15). shortcut: the cast starts at the end of the order's hold, wherever
+        /// the unit stands, where the game walks a unit out of range into it first and gives the channel event in the order's call
+        /// when it is in range; the unit is not interrupted by a stun in the cast point; a channel spell's finish comes a backswing
+        /// after the effect, not at the end of its channel. Revisit when a map's spell depends on them. An ability taken away in the
         /// hold does nothing.
         /// </summary>
-        private void GoOff(unit caster, int ability, PlayedUnit unitPlay)
+        private void GoOff(unit caster, int ability, PlayedUnit unitPlay, int k)
         {
             var level = AbilityLevel(caster, ability);
             if (level <= 0)
@@ -487,26 +528,134 @@ namespace Moonwell
             }
 
             var events = PlaySpellEvents && !Dummies.Defines(caster, ability);
-            if (events)
+            if (!events)
             {
-                // The channel event comes before anything is spent, and a refusal in it stops the cast with nothing spent.
-                var target = unitPlay.Target;
-                var x = target != null ? UnitX(target) : (unitPlay.HasPoint ? unitPlay.PointX : 0.0f);
-                var y = target != null ? UnitY(target) : (unitPlay.HasPoint ? unitPlay.PointY : 0.0f);
-                StartCasting(caster, ability, target, x, y);
-                if (!casting.ContainsKey(caster))
-                {
-                    return;
-                }
+                SpendCast(caster, ability, level);
+                return;
             }
 
+            // The channel event comes before anything is spent, and a refusal in it stops the cast with nothing spent.
+            var target = unitPlay.Target;
+            var x = target != null ? UnitX(target) : (unitPlay.HasPoint ? unitPlay.PointX : 0.0f);
+            var y = target != null ? UnitY(target) : (unitPlay.HasPoint ? unitPlay.PointY : 0.0f);
+            StartCasting(caster, ability, target, x, y);
+            if (!casting.ContainsKey(caster))
+            {
+                return;
+            }
+
+            var wait = Simulation.StepsOf(CastPointOf(caster));
+            if (wait > 0)
+            {
+                unitPlay.CastAbility = ability;
+                unitPlay.CastStage = 1;
+                unitPlay.CastStep = k + wait;
+                return;
+            }
+
+            TakeCastEffect(caster, ability, unitPlay, k);
+        }
+
+        /// <summary>A cast's cooldown starts and its mana cost is spent, the mana going no lower than 0.</summary>
+        private void SpendCast(unit caster, int ability, int level)
+        {
             StartAbilityCooldown(caster, ability, AbilityCooldown(caster, ability, level - 1));
             var mana = (manas.TryGetValue(caster, out var kept) ? kept : 0.0f) - AbilityManaCost(caster, ability, level - 1);
             manas[caster] = mana > 0.0f ? mana : 0.0f;
-            if (events && TakeEffect(caster, ability) && Listening.Contains(GameEvent.Spell))
+        }
+
+        /// <summary>A played cast reaches its cast point: the mana is spent and the cooldown started, the effect event comes, and the finish and end-cast event come now or, after the ability's casting time (else the caster's cast backswing), in the step that is over.</summary>
+        private void TakeCastEffect(unit caster, int ability, PlayedUnit unitPlay, int k)
+        {
+            unitPlay.CastStage = 0;
+            unitPlay.CastAbility = 0;
+            var level = AbilityLevel(caster, ability);
+            if (level <= 0)
+            {
+                // The ability was taken away in the cast point: the cast ends with no effect and nothing spent.
+                casting.Remove(caster);
+                castAims.Remove(caster);
+                currentOrders[caster] = 0;
+                if (Listening.Contains(GameEvent.Spell))
+                {
+                    Inbound.SpellEnded(caster, ability);
+                }
+
+                return;
+            }
+
+            SpendCast(caster, ability, level);
+            if (!TakeEffect(caster, ability))
+            {
+                currentOrders[caster] = 0;
+                return;
+            }
+
+            var castTime = AbilityCastTime(caster, ability, level - 1);
+            var wait = Simulation.StepsOf(castTime > 0.0f ? castTime : CastBackswingOf(caster));
+            if (wait > 0)
+            {
+                unitPlay.CastAbility = ability;
+                unitPlay.CastStage = 2;
+                unitPlay.CastStep = k + wait;
+                return;
+            }
+
+            currentOrders[caster] = 0;
+            FinishCast(caster, ability);
+        }
+
+        /// <summary>A cast runs to its end: the finish event and the end-cast event.</summary>
+        private void FinishCast(unit caster, int ability)
+        {
+            if (Listening.Contains(GameEvent.Spell))
             {
                 Inbound.SpellFinished(caster, ability);
                 Inbound.SpellEnded(caster, ability);
+            }
+        }
+
+        /// <summary>A step of a unit in its cast: the effect once the cast point is over, the finish once the backswing is.</summary>
+        private void Casting(unit made, PlayedUnit unitPlay, int k)
+        {
+            if (k < unitPlay.CastStep)
+            {
+                return;
+            }
+
+            var ability = unitPlay.CastAbility;
+            if (unitPlay.CastStage == 1)
+            {
+                TakeCastEffect(made, ability, unitPlay, k);
+                return;
+            }
+
+            unitPlay.CastStage = 0;
+            unitPlay.CastAbility = 0;
+            currentOrders[made] = 0;
+            FinishCast(made, ability);
+        }
+
+        /// <summary>A new order ends the cast a played unit is in, as the game's does (seen 11-19): before the effect with its end-cast event and nothing spent, in the backswing with the end-cast event and no finish.</summary>
+        private void EndPlayedCast(unit ordered, PlayedUnit unitPlay)
+        {
+            if (unitPlay.CastStage == 0)
+            {
+                return;
+            }
+
+            var ability = unitPlay.CastAbility;
+            if (unitPlay.CastStage == 1)
+            {
+                casting.Remove(ordered);
+                castAims.Remove(ordered);
+            }
+
+            unitPlay.CastStage = 0;
+            unitPlay.CastAbility = 0;
+            if (Listening.Contains(GameEvent.Spell))
+            {
+                Inbound.SpellEnded(ordered, ability);
             }
         }
 
@@ -778,13 +927,23 @@ namespace Moonwell
                 return;
             }
 
+            Approach(made, unitPlay, targetX, targetY, range);
+        }
+
+        /// <summary>One step of a chase: the unit moves speed / 50 toward a place, and stops at the range from it; a unit with no speed stands.</summary>
+        private void Approach(unit made, PlayedUnit unitPlay, float targetX, float targetY, float range)
+        {
             var speed = SpeedOf(made);
             if (!(speed > 0.0f))
             {
                 return;
             }
 
-            var distance = Maths.Sqrt(squared);
+            var x = XOf(made);
+            var y = YOf(made);
+            var dx = targetX - x;
+            var dy = targetY - y;
+            var distance = Maths.Sqrt(dx * dx + dy * dy);
             var step = speed / 50.0f;
             var towardX = dx / distance;
             var towardY = dy / distance;
@@ -1179,6 +1338,30 @@ namespace Moonwell
 
         /// <summary>The ability its last order casts, which goes off at its first ready step; 0 for none.</summary>
         public int Cast;
+
+        /// <summary>The ability whose cast the unit is in, from its channel event to its finish; 0 for none.</summary>
+        public int CastAbility;
+
+        /// <summary>Where the cast stands: 0 not casting, 1 before the effect (the cast point), 2 after it (the backswing or casting time).</summary>
+        public int CastStage;
+
+        /// <summary>The step the cast's stage ends at.</summary>
+        public int CastStep;
+
+        /// <summary>The item the unit's order uses on a target or at a place; null for none.</summary>
+        public item? UseItem;
+
+        /// <summary>The slot of that item.</summary>
+        public int UseSlot;
+
+        /// <summary>The ability the use casts, 0 for none known.</summary>
+        public int UseAbility;
+
+        /// <summary>The cast range of that ability.</summary>
+        public float UseRange;
+
+        /// <summary>The first step the use may cast at.</summary>
+        public int UseStep;
 
         /// <summary>The x the walk started from.</summary>
         public float FromX;
