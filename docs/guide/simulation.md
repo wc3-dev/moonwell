@@ -207,7 +207,8 @@ public class GuardTests
 - `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
-  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own.
+  effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own. An order to a
+  played unit does not reach them unless `sim.World.PlaySpellEvents` is set (see the cast's bullet below).
 - `sim.World.StartResearch(building, upgradeId)`, `CancelResearch` and `FinishResearch` run a building's research as the
   game's events do, as `StartTraining`, `CancelTraining` and `FinishTraining` run its training (`StartConstruction` and
   `StartUpgrade` are the same for them): `Unit.OnResearchStarted`, `OnResearchCancelled` and `OnResearchFinished`, those of
@@ -322,8 +323,21 @@ public class GuardTests
   another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
   The area (`AbilityAreas`), the cast time and follow through time and the durations are not read from the object
   data: they read what a test set, else 0.
-- A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time; it
-  fires no spell events, deals no damage and gives no buff.
+- A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time;
+  it fires no spell events, deals no damage and gives no buff. So `unit.Order<SomeSpell>(...)` then `sim.Run()` starts
+  the cooldown and spends the mana, but a `SpellTemplate`'s `OnCast`, an ability class's `OnCasting`, `OnCast` and
+  `OnFinished`, and the map's spell reactions do not run: an order does not reach `StartCasting` and `TakeEffect`. The
+  game gives the channel event inside the order's call, the effect event the caster's cast point later (0.30 s for an
+  Archmage, 0.40 for a Mountain King) and the finish and end-cast events together a backswing after that, or the
+  spell's casting time in its place (seen 11-19); the play carries none of these numbers, so the events are not played
+  by default, and a spell with an effect given with `sim.World.Dummies.Spell(...)` has its effect and events inside
+  the order's call instead. Set `sim.World.PlaySpellEvents = true` to have a played unit's cast fire them when it goes
+  off: the channel event first (a `cast.Refuse` in `OnCasting` stops the cast with nothing spent), then the mana spent
+  and the cooldown started, then the effect, the finish and the end-cast event, with the order's target and place (a
+  unit target's own place, a point order's point, 0 and 0 for a spell with no target). They all come in the step the
+  cast goes off, where the game's effect comes a cast point after the order and its finish a backswing later; a
+  channel's finish comes there too and not at the end of the channel. Call `StartCasting` and `TakeEffect` yourself
+  when a test depends on that timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the

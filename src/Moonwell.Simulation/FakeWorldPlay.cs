@@ -413,7 +413,7 @@ namespace Moonwell
             {
                 if (unitPlay.Cast != 0)
                 {
-                    GoOff(made, unitPlay.Cast);
+                    GoOff(made, unitPlay.Cast, unitPlay);
                     unitPlay.Cast = 0;
                 }
 
@@ -444,8 +444,30 @@ namespace Moonwell
             return IsAbilityDisabled(unit, ability) || AbilityCooldownLeft(unit, ability) > 0.0f || mana < AbilityManaCost(unit, ability, AbilityLevel(unit, ability) - 1) ? -1 : id;
         }
 
-        /// <summary>A cast goes off: its ability's cooldown starts and its mana cost is spent, both at the ability's level now, the mana going no lower than 0. What the spell does is left to the game. An ability taken away in the hold does nothing.</summary>
-        private void GoOff(unit caster, int ability)
+        /// <summary>
+        /// Makes a played unit's cast fire the spell events when it goes off (false until set): the channel event, the effect event,
+        /// then the finish and the end-cast event, in the order the game gives them (seen 11-19), so an ordered ability class's
+        /// OnCasting, OnCast and OnFinished run, and so do the caster's and the map's spell reactions. They come in the step the
+        /// cast goes off: the channel event first, a refusal in it stopping the cast with nothing spent, then the mana spent and
+        /// the cooldown started, so the effect event finds them spent (seen 11-18).
+        /// The game's effect comes the caster's cast point after the order and its finish a backswing (or the spell's casting
+        /// time) after the effect (seen 11-19), which the play does not carry (see GoOff). A spell with an effect given through
+        /// <see cref="FakeDummies.Spell"/> has its events in the order's call already and fires none here. Off by default: the
+        /// cases of an ordered spell that count the cooldown and the mana see no spell event.
+        /// </summary>
+        public bool PlaySpellEvents;
+
+        /// <summary>
+        /// A cast goes off: its ability's cooldown starts and its mana cost is spent, both at the ability's level now, the mana going
+        /// no lower than 0. What the spell does is left to the game unless <see cref="PlaySpellEvents"/> is set: then its events
+        /// follow, with the order's target and its place (a unit's own place for a unit target, the point for a point order, 0 and
+        /// 0 for a spell with no target, as the game reads it, seen 10-15). The cast goes off at the unit's first ready step, not at
+        /// its cast point, and the finish and end-cast come in the same step, not a backswing later: those two numbers are in the
+        /// game's data and were seen, but the play does not read them (shortcut; revisit when a map's spell depends on when its
+        /// effect comes). A channel spell's finish comes here too, not at the end of its channel. An ability taken away in the
+        /// hold does nothing.
+        /// </summary>
+        private void GoOff(unit caster, int ability, PlayedUnit unitPlay)
         {
             var level = AbilityLevel(caster, ability);
             if (level <= 0)
@@ -453,9 +475,28 @@ namespace Moonwell
                 return;
             }
 
+            var events = PlaySpellEvents && !Dummies.Defines(caster, ability);
+            if (events)
+            {
+                // The channel event comes before anything is spent, and a refusal in it stops the cast with nothing spent.
+                var target = unitPlay.Target;
+                var x = target != null ? UnitX(target) : (unitPlay.HasPoint ? unitPlay.PointX : 0.0f);
+                var y = target != null ? UnitY(target) : (unitPlay.HasPoint ? unitPlay.PointY : 0.0f);
+                StartCasting(caster, ability, target, x, y);
+                if (!casting.ContainsKey(caster))
+                {
+                    return;
+                }
+            }
+
             StartAbilityCooldown(caster, ability, AbilityCooldown(caster, ability, level - 1));
             var mana = (manas.TryGetValue(caster, out var kept) ? kept : 0.0f) - AbilityManaCost(caster, ability, level - 1);
             manas[caster] = mana > 0.0f ? mana : 0.0f;
+            if (events && TakeEffect(caster, ability) && Listening.Contains(GameEvent.Spell))
+            {
+                Inbound.SpellFinished(caster, ability);
+                Inbound.SpellEnded(caster, ability);
+            }
         }
 
         /// <summary>The ability of a unit's that a spell's order casts: one it has whose order string has the order's id; 0 for none.</summary>

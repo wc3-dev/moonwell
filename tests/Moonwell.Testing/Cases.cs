@@ -334,6 +334,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.order-names", Run = SimulationCases.OrderNames });
             list.Add(new Case { Name = "simulation.cast", Run = SimulationCases.Cast });
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
+            list.Add(new Case { Name = "simulation.cast-events", Run = SimulationCases.CastEvents });
+            list.Add(new Case { Name = "simulation.cast-events-refused-and-off", Run = SimulationCases.CastEventsRefusedAndOff });
             list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
             list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
             list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });
