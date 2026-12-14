@@ -781,7 +781,7 @@ namespace Moonwell
                 return;
             }
 
-            var found = Nearest(made, unitPlay.AcquisitionRange, 0.0f, true);
+            var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true);
             if (found == null)
             {
                 return;
@@ -802,13 +802,19 @@ namespace Moonwell
             unitPlay.Walking = false;
         }
 
+        /// <summary>How far an acquirer looks, edge to edge: its acquisition range, and for a structure, which cannot walk up to what it acquires, no more than its attack range (seen 12-14: a Guard Tower of 700 and 700 acquired a footman at centre distance 803 and not 806, with its acquisition range set to 500 at 603 and not 606, and set to 1000 still at 803).</summary>
+        private float AcquiringRange(unit made, PlayedUnit unitPlay)
+        {
+            return structures.Contains(made) ? Math.Min(unitPlay.AcquisitionRange, unitPlay.AttackRange) : unitPlay.AcquisitionRange;
+        }
+
         /// <summary>An attack to a point: the nearest enemy within acquisition range is fought, else the unit walks on to the point.</summary>
         private void AttackMove(unit made, PlayedUnit unitPlay, int k)
         {
             unit? found = null;
             if (CanAcquire(unitPlay) && !HiddenOrLoaded(made))
             {
-                found = Nearest(made, unitPlay.AcquisitionRange, 0.0f, true);
+                found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true);
             }
 
             if (found != null)

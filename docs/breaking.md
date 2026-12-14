@@ -18,6 +18,11 @@ the notes of each release and from the guide's "since" remarks.
   152, where 90 reached before), as the game's did in a run of 12-14, and still never moves. A test that put an
   enemy just outside a held unit's bare range, or counted the hits it took, now sees the swing begin that much
   farther away: move the units, or give them `sim.World.CollisionSizes[unit.Handle] = 0f`.
+- **A structure acquires by the less of its two ranges.** A structure that attacks (a tower) now acquires an enemy
+  whose centre is at most the less of its acquisition range and its attack range, plus both collision sizes, away,
+  as the game's did in a run of 12-14, where it took its acquisition range alone and so, with that above its attack
+  range, took a target it could not hit. A test that gave a tower an acquisition range above its attack range
+  (`AcquireRange`) and expected it to acquire farther now sees it acquire at the attack range.
 
 ## 0.51.0
 
