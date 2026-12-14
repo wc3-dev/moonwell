@@ -136,7 +136,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether the unit could cast an ability now: it has it, the map has not disabled it (Ability.Disable), the ability's cooldown is over, and its mana is at least the ability's mana cost at its level, all read from the game. It does not ask whether the unit is stunned, silenced or paused, nor whether a target is in range. False once the game has removed the unit.</summary>
+        /// <summary>Whether the unit could cast an ability now: it has it, the map has not disabled it (Ability.Disable), the ability's cooldown is over, and its mana is at least the ability's mana cost at its level, all read from the game. It does not ask whether the unit is stunned, silenced or paused, nor whether a target is in range, nor whether a channel of its own has locked its other abilities: a PulseChannel keeps Disable Other Abilities on for its Follow Through Time, and the game refuses the order then while this answers true (seen on 0.46.0: refused at 1.0 s and 1.8 s into a 1.6 s follow through, taken at 2.6 s). False once the game has removed the unit.</summary>
         [LocalSafe]
         public bool CanCast(int abilityId)
         {

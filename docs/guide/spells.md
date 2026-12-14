@@ -66,7 +66,8 @@ hero.AbilityOf<Execute>().ResetCooldown();
   and its allies' but not the caster, and notself every owner but the caster. A list that names neither alive nor dead
   takes the living, and neither vulnerable nor invulnerable the vulnerable; an empty list takes ground, air and
   structures. A spell-immune unit is always refused. It does not ask `CanCast` (mana, cooldown), the range, sight, or a
-  spell's own rule beyond its list, such as Holy Light harming only the undead:
+  spell's own rule beyond its list, such as Holy Light harming only the undead (nor does `CanCast` know that a
+  `PulseChannel` locks its caster's other abilities, [Spell templates](simulation.md#spell-templates)):
   `if (unit.AbilityOf<HolyLight>().CanTarget(ally) && unit.CanCast<HolyLight>()) { unit.OrderOn("holybolt", ally); }`. The natives
   read no ability's list, so the build writes them into a map whose code calls `CanTarget`, for the abilities its code
   names, those of its object files and every standard ability, so one a unit has only through `LiveAbilities` answers
