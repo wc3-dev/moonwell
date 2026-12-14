@@ -363,8 +363,8 @@ public class GuardTests
   until the centres are as far apart as its attack range and both collision sizes, and swings at each cooldown, until
   the target is dead or gone. `smart` attacks an enemy and walks to
   anything else. An attack to a point fights the nearest enemy it acquires (below) on the way, then walks on. Hold
-  position never moves and swings at an enemy within its attack range, centre to centre, its `CurrentOrder` reading ""
-  as in the game.
+  position never moves and starts a swing at an enemy whose centre is within its attack range plus both collision
+  sizes (since 0.52.0, as an attack's swing starts), its `CurrentOrder` reading "" as in the game.
   `stop` leaves
   the unit idle, patrol stands, and any other order that is no cast (`attackground`, `harvest`) ends after its hold.
 - The fake knows the game's id of every order string in its ability data and of its base orders, in any case of the
@@ -436,8 +436,13 @@ public class GuardTests
   550.01, a footman up to 562.01 and a tauren up to 579.01, a tauren (48) 564, 579 and 596, a rifleman (32) 648, 663
   and 680, a dragonhawk rider (8) 624, 639 and 656, with no exception in 216 cases; a footman of attack range 90 began
   its swing at 137, 152, 169 and 193 against a peasant, a footman, a tauren and a farm, a rifleman of 400 at 448, 463,
-  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Not measured: a building as the acquirer, hold
-  position's range (it stays centre to centre, with no size and no sight), and the exact edge at night. A unit under
+  480 and 504, a dragonhawk rider of 300 at 324, 339, 356 and 380. Seen 12-14 too (since 0.52.0): a held unit
+  started a swing at a target that stood still iff the centres were at most its attack range plus both sizes apart,
+  in all 12 pairs (a footman against a footman 152 and not 155, a rifleman against a footman 463 and not 466, a
+  dragonhawk rider against a tauren 356 and not 359, a footman against a farm 193 and not 196), for its first swing
+  and for each later one, and never moved. The range buffer plays no part in starting a swing, and a held melee unit
+  neither swung at nor walked toward a target beyond that though inside its acquisition range. Not measured: a
+  building as the acquirer, and the exact edge at night. A unit under
   a brain's full control is put on hold position at that moment instead, as in the game.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
@@ -531,10 +536,9 @@ public class GuardTests
   where magic, the default, never did.
 - Where a simulation still differs from the game in a fight, since 0.51.0: no day or night and no sight range, so a
   unit acquires every enemy within its acquisition range whose owner is not told to miss it (the game's night and fog
-  take away those it cannot see); hold position swings by the attack range centre to centre, which was not measured; a
-  building as the acquirer was not measured; an enemy at the edge is chosen by the nearest centre, as the game's
-  choice among several was not measured; an item's use walks to the item's range from the aim's centre, with no
-  collision sizes.
+  take away those it cannot see); a building as the acquirer was not measured; an enemy at the edge is chosen by the
+  nearest centre, as the game's choice among several was not measured; an item's use walks to the item's range from
+  the aim's centre, with no collision sizes.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does

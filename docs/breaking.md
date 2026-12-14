@@ -13,6 +13,11 @@ the notes of each release and from the guide's "since" remarks.
 
 - **`StockAssets.Classic` also writes the Classic models of doodads with variations.** A map that sets it gets 133
   more doodad models in its object files, those whose Classic files are numbered by variation (`Obelisk0.mdx`).
+- **A held unit starts its swings from as far as an attacking one does.** Hold position now starts a swing at an
+  enemy whose centre is at most the attack range plus both collision sizes away (a held footman against a footman at
+  152, where 90 reached before), as the game's did in a run of 12-14, and still never moves. A test that put an
+  enemy just outside a held unit's bare range, or counted the hits it took, now sees the swing begin that much
+  farther away: move the units, or give them `sim.World.CollisionSizes[unit.Handle] = 0f`.
 
 ## 0.51.0
 
