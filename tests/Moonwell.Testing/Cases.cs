@@ -2557,6 +2557,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.game-button-corners", Run = GameButtonCases.HotkeyAndSelected });
             list.Add(new Case { Name = "kit.game-button-hides-game-hotkey", Run = GameButtonCases.CommandButtonHidesTheGameHotkey });
             list.Add(new Case { Name = "kit.game-button-hides-game-sweep", Run = GameButtonCases.CommandButtonHidesTheGameSweepOnRequest });
+            list.Add(new Case { Name = "kit.game-button-finds-children-made-later", Run = GameButtonCases.ChildrenMadeLaterAreFoundInEitherOrder });
+            list.Add(new Case { Name = "kit.game-button-keeps-a-shops-countdown", Run = GameButtonCases.AShopsCountdownStays });
+            list.Add(new Case { Name = "kit.game-button-keeps-game-labels", Run = GameButtonCases.KeepGameLabelsLeavesTheLabels });
+            list.Add(new Case { Name = "kit.game-button-item-right-at-first-read", Run = GameButtonCases.ItemButtonIsRightAtItsFirstRead });
             list.Add(new Case { Name = "kit.game-button-hides-game-charges", Run = GameButtonCases.ItemButtonHidesTheGameChargesAndHotkey });
             list.Add(new Case { Name = "kit.game-button-gives-game-children-back", Run = GameButtonCases.EndingGivesTheGameChildrenBack });
             list.Add(new Case { Name = "kit.game-button-hides-on-own-machine", Run = GameButtonCases.OnlyThePlayersMachineHidesTheGameChildren });

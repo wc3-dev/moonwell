@@ -22,7 +22,9 @@ the notes of each release and from the guide's "since" remarks.
   numbers). On the player's machine the game's hotkey letter is now hidden while `Hotkey` is set, and an item
   button's charges while Kit's count shows, and they are hidden again each time the game shows them (0.3 s after the
   unit is selected again). A map that wants the game's own beside Kit's sets `KeepGameLabels = true`. The game's
-  cooldown sweep is hidden only with the new `HideGameSweep = true`, and the cooldown's number cannot be hidden.
+  cooldown sweep is hidden only with the new `HideGameSweep = true`, which hides the button's children that have no size
+  at every read, and the cooldown's number cannot be hidden. The children are found by their size and looked up again
+  when their number changes, as the game makes a command button's children one by one in no fixed order.
 - **A simulated fight starts where the game's does: edge to edge.** A unit now acquires an enemy whose centre is at
   most its acquisition range plus its own collision size plus the enemy's away, begins its swing (and ends its chase)
   at its attack range plus both sizes, melee and ranged alike, and acquires only an enemy its owner sees
