@@ -63,6 +63,22 @@ namespace Moonwell.Testing
             Expect.Equal(561, TextMetrics.UnitsOf(0xFF), "y-diaeresis, the last of the 96, as y");
         }
 
+        /// <summary>The glyphs the font file has that none of the 241 characters was measured at have its advances (U+0192 f with hook 584, U+03C0 pi 549, U+2030 per mille 1086 thousandths of the em), as all 215 that were measured have; not seen in the game.</summary>
+        public static void FontFileGlyphs(FakeWorld world)
+        {
+            Window();
+            var heights = new[] { Px40, Px64 };
+            var sizes = new[] { 40, 64 };
+            for (var h = 0; h < 2; h++)
+            {
+                Expect.Near(Alone(584, sizes[h]), Pixels("\u0192", heights[h]), "f with hook at " + sizes[h] + " pixels");
+                Expect.Near(Alone(549, sizes[h]), Pixels("\u03C0", heights[h]), "pi at " + sizes[h] + " pixels");
+                Expect.Near(Alone(1086, sizes[h]), Pixels("\u2030", heights[h]), "per mille at " + sizes[h] + " pixels");
+            }
+
+            Expect.Equal(584, TextMetrics.UnitsOf(0x192), "f with hook, from the font file");
+            Expect.Equal(580, TextMetrics.UnitsOf(0xF002), "the last private-use glyph");
+        }
         /// <summary>A character with no glyph in the game's font has no width and no advance: Cyrillic, CJK, the euro sign and the Latin Extended-A letters the font lacks; one the font was never measured at is 0 too.</summary>
         public static void NoGlyphNoWidth(FakeWorld world)
         {
