@@ -184,6 +184,9 @@ namespace Moonwell
             }
 
             var slot = user.Owner.Slot;
+
+            // The game removes a perishable item as its last charge is used: its type id reads 0 here already.
+            var usedUp = used.NoteUsedUp();
             if (user is Hero rising && Events.Wants2(Hook2.OnRevive) && IsReincarnation(used))
             {
                 WatchReincarnation(rising);
@@ -226,6 +229,11 @@ namespace Moonwell
             if (player != null)
             {
                 MapItemUsed(player, user, used);
+            }
+
+            if (usedUp)
+            {
+                used.End();
             }
         }
 

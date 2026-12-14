@@ -72,7 +72,10 @@ public sealed class KillCounter : UnitComponent
   `OnAttacking(Unit target)` when it starts an attack, and `OnAttacked(Unit attacker)` when another unit starts one on
   it, both from the game's attacked event, which comes at the start of the attack, before the damage; the map's
   `OnUnitAttacked(attacker, target)` runs after both. `OnItemUsed(Item item)` when it uses an item, and the map's
-  `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. `OnCasting(Cast cast)` when it starts
+  `OnItemUsed(unit, item)`; a powerup used up on pick-up is a pick-up, not a use. A perishable item whose last charge
+  the use takes is already removed by the game inside the use event (seen 12-14), so in `OnItemUsed` its `IsGone` reads
+  true and its `Charges` 0 (since 0.50.0), and its `OnLeave` runs once the use's reactions have run, in the same
+  call, not up to 0.25 s later with the sweep. `OnCasting(Cast cast)` when it starts
   to cast, for every ability with or without a class, after the ability's own `OnCasting`; a cast that `OnCasting`
   refuses runs none, nor does a dummy's. The map's is `OnUnitCasting(cast)`. `OnCastEnded(Cast cast)` when a cast ends
   (the game's end-of-cast event: stopped, finished, or cut short by a stun or a death), for every ability with or

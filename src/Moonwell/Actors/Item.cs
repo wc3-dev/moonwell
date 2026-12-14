@@ -189,6 +189,20 @@ namespace Moonwell
             return Runtime.World.ItemTypeId(Handle) == 0;
         }
 
+        /// <summary>Called as the game's use event arrives: when the game has already removed the item (a perishable one whose last charge the use took reads type 0 inside the use event, seen 12-14), marks it gone at once with 0 charges, the one the use took, instead of the sweep's later find, and returns true; the caller ends it once the use's reactions have run. False for an item still in the game, or already gone.</summary>
+        internal bool NoteUsedUp()
+        {
+            if (IsGone || !RemovedByGame())
+            {
+                return false;
+            }
+
+            lastCharges = 0;
+            Keep(Kept.Charges);
+            IsGone = true;
+            return true;
+        }
+
         /// <summary>Whether the item is still in the game for a setter or an action: neither gone nor removed by the game, before the sweep finds it.</summary>
         internal bool InGame()
         {
