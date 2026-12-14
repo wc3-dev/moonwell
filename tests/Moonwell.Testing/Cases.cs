@@ -603,6 +603,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "animation.calls", Run = SelectionCases.AnimationCalls });
             list.Add(new Case { Name = "animation.gone", Run = SelectionCases.AnimationGone });
+            list.Add(new Case { Name = "animation.slam-tag", Run = SelectionCases.AnimationSlamTag });
             list.Add(new Case { Name = "selection.reactions-order", Run = SelectionCases.ReactionsOrder });
             list.Add(new Case { Name = "selection.follows-events", Run = SelectionCases.FollowsEvents });
             list.Add(new Case { Name = "selection.silent-drops", Run = SelectionCases.SilentDrops });

@@ -333,7 +333,7 @@ members here read only fields every unit, hero and building has.
 | `PlayAnimation(name)`, `QueueAnimation(name)` | as an effect's ([below](spells.md#special-effects)); it plays once, then an idle unit stands; a walking unit keeps walking and only stutters; a name the model lacks plays its stand, and a name picks no variant (`"attack 2"` is any attack) |
 | `PlayAnimation(index)` | by the animation's index in the model, from 0: the one way to pick a variant; indices differ between models |
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
-| `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
+| `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Slam` (since 0.48.0), `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
 | `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`). In the game, `OrderAt("smart", ...)` / `OrderAt(Orders.Smart, ...)` can return false even though the unit takes the order, while a simulation returns true |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
 | `Order<T>()`, `OrderAt<T>(x, y)`, `OrderOn<T>(target)` | orders the unit to cast its own ability class `T` by the order registered for it ([Ordering a spell from code](spells.md#spells)); false when the unit lacks the ability or no order is known |
@@ -345,6 +345,11 @@ members here read only fields every unit, hero and building has.
 | `InventorySize`, `ItemIn(slot)`, `Give(item)`, `Give(item, slot)`, `Drop(item)` | the inventory, slots from 0; `Give` and `Drop` run the pick-up and drop reactions inside the call; `Give` answers false, with no reaction, for a full inventory; giving an item the unit holds runs a drop and then a pick-up, but giving it into a slot only moves it, swapping with the item there |
 | `AddAbility<T>()`, `RemoveAbility<T>()`, `HasAbility<T>()` | give an ability at level 1, kept through a morph (`AddAbility<T>(permanent: false)` leaves it unkept, and a morph takes it away), and return its object; take one, its type's own too; whether the unit has it, a carried item's included. Each takes an id too |
 | `CastOn<T>(target, scope)`, `CastAt<T>(x, y, scope)` | cast a real spell for the unit through a hidden dummy ([below](spells.md#casting-real-spells)) |
+
+A tag stays until it is removed, so one that picks an attack variant is armed before the swing and taken off after it:
+on a hero whose model has `Attack Slam` animations, `unit.AddAnimationTag(AnimationTag.Slam)` in the reaction to a
+landed hit makes the next attack play the slam (seen 0.46.0), and `unit.RemoveAnimationTag(AnimationTag.Slam)` in the
+reaction to the next hit, and on death, puts the normal attack back.
 
 `unit.AddAbility<Smite>().Level = 3` gives an ability and sets its level. A level the ability doesn't have is kept
 between 1 and its last, as the game does, and a level set on an ability the unit lacks does nothing; a development
