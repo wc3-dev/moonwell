@@ -529,6 +529,24 @@ namespace Moonwell
             return 0;
         }
 
+        /// <summary>An ability type's cast range at a level index from its object data: the one SetAbilityData gave, else the play's on .NET; 0 otherwise.</summary>
+        private float DeclaredRange(int abilityId, int levelIndex)
+        {
+            if (dataRanges.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            if (numbers != null)
+            {
+                return numbers.Ranges[SpellNumbers.Index(numbers.Ranges.Length, levelIndex)];
+            }
+#endif
+            return 0.0f;
+        }
+
 #if !MOONWELL_LUA
         /// <summary>An ability type's numbers from its object data, looked up once; null for none.</summary>
         private SpellNumbers? SpellOf(int abilityId)

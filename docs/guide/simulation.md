@@ -309,6 +309,11 @@ public class GuardTests
   unit's own (`LiveCooldown`, `LiveManaCost`), from the object data unless code changed them. While the cooldown runs, or
   with less mana than the cost, the order is refused as the game refuses it: false, no order event, and the unit's
   attack goes on. A spell's order of an ability the unit lacks is taken as a name the fake does not know.
+- An ability's `LiveRange` reads the cast range its object data declares at the ability's level (`Default.Range` of a
+  class, a stock ability's), on .NET, as `LiveCooldown` and `LiveManaCost` do, unless code or `SetAbilityData` gave
+  another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
+  The area (`AbilityAreas`), the cast time and follow through time and the durations are not read from the object
+  data: they read what a test set, else 0.
 - A cast goes off where the unit stands, whatever its range, at once after its hold, with no cast or backswing time; it
   fires no spell events, deals no damage and gives no buff.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
