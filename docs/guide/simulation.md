@@ -246,6 +246,11 @@ public class GuardTests
   `SetPlayerTechResearched` does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's
   reaction. The three take no cost and give no refusal: they tell only the events, and a finish is not held to the
   upgrade's top level.
+- `unit.Cancel()` (since 0.50.0) reaches the simulation as the order 851976 and cancels nothing: the fake does not
+  know what a building is training, upgrading, researching or building, so it answers as it answers any order
+  (`OrderAnswer`), runs the order reactions, and leaves the building on the order it had, as the game's reads 0 there.
+  A test that wants the cancel's reactions calls `CancelTraining`, `CancelUpgrade`, `CancelResearch` or
+  `CancelConstruction`; nothing is given back to the player either.
 - With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
   or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
   unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
