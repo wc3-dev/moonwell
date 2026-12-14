@@ -97,10 +97,10 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Puts an item into the unit's 3.0 equipment slots (UnitEquipItem), from the ground, its six slots or its bag, and answers whether it is equipped. The game fires a pick-up, after a drop when the item was held, so OnPickedUp and then OnEquipped run inside this call (seen 11-08). An item whose slots are full (a third ring) goes to the bag: false. False, and no call, for a unit without the equipment slots (AEqu; the bag, AIni, is not asked), and once the unit or the item is gone.</summary>
+        /// <summary>Puts an item into the unit's 3.0 equipment slots (UnitEquipItem), from the ground, its six slots or its bag, and answers whether it is equipped. The game fires a pick-up, after a drop when the item was held, so OnPickedUp and then OnEquipped run inside this call (seen 11-08). An item whose slots are full (a third ring) goes to the bag: false. False, and no call, for a unit without both the equipment slots (AEqu) and the bag (AIni), as the game answers false for one with only one of them (seen 12-14), and once the unit or the item is gone.</summary>
         public bool Equip(Item item)
         {
-            if (IsGone || item.IsGone || !HasEquipmentSlots())
+            if (IsGone || item.IsGone || !CanEquip())
             {
                 return false;
             }
@@ -164,6 +164,12 @@ namespace Moonwell
         internal bool HasEquipmentSlots()
         {
             return !IsGone && Runtime.World.AbilityLevel(Handle, ObjectTypes.FourCC("AEqu")) > 0;
+        }
+
+        /// <summary>Whether the unit can wear items: it has both the equipment slots (AEqu) and the bag (AIni), at its type or added in play; the game's UnitEquipItem answers false with one of them (seen 12-14).</summary>
+        internal bool CanEquip()
+        {
+            return HasEquipmentSlots() && BagSizeOrZero() > 0;
         }
 
         /// <summary>Removes every item in the unit's 3.0 equipment slots and bag from the game, as the unit's pool keeps it.</summary>

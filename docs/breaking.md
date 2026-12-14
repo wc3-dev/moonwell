@@ -32,13 +32,11 @@ the notes of each release and from the guide's "since" remarks.
 - **A cast through the dummy in a simulation with no dummy type or order registered stops the next `sim.Run` in a
   development build,** with a message that names `ObjectTypes.DummyType` and `ObjectTypes.CastOrder`; before it, the
   cast returned false and said nothing a test saw. See the [simulation chapter](guide/simulation.md).
-- **`Unit.Equip` asks for the equipment slots (`AEqu`), not the bag.** A unit with `AEqu` and no `AIni` now equips
-  (`true`), where it answered false; a unit with the bag and no `AEqu` answers false now, as the documentation said.
 - **A kept `[Pooled]` unit has its 3.0 equipment and bag items removed**, as its six slots already were. A map that
   relied on a pooled unit coming back wearing its last life's items gives them again. Abilities added to the unit and
   weapon edits are still not reset; the guide says so.
 - **`Unit.Replace` carries a unit's 3.0 equipped and bag items to the new unit** (to the ground when the new type has
-  no equipment slots), where they were destroyed with the old one. A map that moved them out before and equipped them
+  no equipment slots or no bag), where they were destroyed with the old one. A map that moved them out before and equipped them
   after can drop that, and an item's `OnEquipped` and `OnUnequipped` now run for the move.
 - **A `Moonwell.Physics` call in a simulation runs, where it threw an `InvalidOperationException`.** Missiles, `Push`,
   `Knockback`, walls and `Body` move on the fake's own units, a step at a time. A test that expected the exception

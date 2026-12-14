@@ -2912,7 +2912,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "inventory.equip-from-slots", Run = InventoryCases.EquipFromSlots });
             list.Add(new Case { Name = "inventory.by-hand", Run = InventoryCases.ByHand });
             list.Add(new Case { Name = "inventory.no-slots", Run = InventoryCases.NoSlots });
-            list.Add(new Case { Name = "inventory.equip-needs-the-slots-only", Run = InventoryCases.EquipNeedsTheSlotsOnly });
+            list.Add(new Case { Name = "inventory.equip-needs-both-abilities", Run = InventoryCases.EquipNeedsBothAbilities });
             list.Add(new Case { Name = "inventory.replace-carries-gear", Run = InventoryCases.ReplaceCarriesGear });
             list.Add(new Case { Name = "inventory.death-drop", Run = InventoryCases.DeathDrop });
         }
