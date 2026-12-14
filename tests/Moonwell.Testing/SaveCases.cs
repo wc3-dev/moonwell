@@ -795,6 +795,16 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A map in this assembly, beside the save classes, whose key is the cases' key: a simulation of it registers them.</summary>
+    public sealed class SaveMap : Map
+    {
+        /// <summary>Gives the map the cases' SaveKey.</summary>
+        public SaveMap()
+        {
+            SaveKey = "the case key";
+        }
+    }
+
     /// <summary>A save of every field type.</summary>
     public sealed class CaseSave : SaveGame
     {
