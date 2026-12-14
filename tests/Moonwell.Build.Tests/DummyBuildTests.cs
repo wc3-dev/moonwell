@@ -85,7 +85,9 @@ namespace Moonwell.Build.Tests
 
             // The registry and the Lua keep what they were, and the file adds nothing to the Lua.
             Assert.Contains("global::Moonwell.ObjectTypes.DummyType(", registry);
-            Assert.DoesNotContain("SimulatedStart", lua);
+            // The class is not compiled into the script (a runtime message may name the file): neither its Lua definition nor its methods.
+            Assert.DoesNotContain("Moonwell.Generated.SimulatedStart", lua);
+            Assert.DoesNotContain("InstallConstants", lua);
             Build(project);
             Assert.Equal(lua, File.ReadAllText(Path.Combine(project, "build", "Sample", "war3map.lua")));
             Assert.Equal(start, File.ReadAllText(Path.Combine(generated, "SimulatedStart.g.cs")));
