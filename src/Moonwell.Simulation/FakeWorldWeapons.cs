@@ -177,5 +177,11 @@ namespace Moonwell
         {
             return weapon != 0 ? SecondOf(unit)?.Range ?? 0.0f : AttackRangeOf(unit);
         }
+
+        /// <summary>The missile speed a case set for the spell; 0 until set.</summary>
+        public int ProjectileSpeedOf(unit unit, int abilityId)
+        {
+            return Dummies.SpeedOf(abilityId);
+        }
     }
 }

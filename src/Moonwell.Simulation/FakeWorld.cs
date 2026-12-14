@@ -772,12 +772,6 @@ namespace Moonwell
         /// <summary>The area of each ability, for every level, by its id; 0 when not set.</summary>
         public Dictionary<int, float> AbilityAreas = new Dictionary<int, float>();
 
-        /// <summary>The missile speed a case set for the spell; 0 until set.</summary>
-        public int ProjectileSpeedOf(unit unit, int abilityId)
-        {
-            return Dummies.SpeedOf(abilityId);
-        }
-
         /// <summary>The Locust ability's id, 'Aloc'.</summary>
         private const int LocustAbility = 0x416C6F63;
         /// <summary>The game seconds since the world was made; in a development build, Moonwell's time on its clock (Runtime.Clock), as NativeWorld's.</summary>
