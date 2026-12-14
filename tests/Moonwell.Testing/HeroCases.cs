@@ -294,7 +294,7 @@ namespace Moonwell.Testing
             Expect.Equal(22, standing.Strength, "the default's strength is the type's, not a bonus");
         }
 
-        /// <summary>A new hero has 1 skill point (a new Paladin has, seen 10-21) and each level it gains gives one (a Paladin read 5 at level 5 and 10 at level 10, seen 11-02): by SetLevel, by experience, and on points set by hand; a unit that is not a hero has none, and a hero that has gained levels can learn a skill.</summary>
+        /// <summary>A new hero has 1 skill point (a new Paladin has, seen 10-21) and each level it gains gives one (a Paladin read 5 at level 5 and 10 at level 10, seen 11-02): by SetLevel, by experience, and on points set by hand; a unit that is not a hero has none, and a hero that has gained levels can learn a skill. A hero of a plain FakeWorld has no object data, so its points are not capped by its spells' levels (SimulationTests covers the cap).</summary>
         public static void SkillPointsFromLevels(FakeWorld world)
         {
             var hero = NewHero(world, out var handle);

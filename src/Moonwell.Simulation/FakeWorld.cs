@@ -210,6 +210,9 @@ namespace Moonwell
         /// <summary>The units whose type flies (UNIT_TYPE_FLYING).</summary>
         private readonly HashSet<unit> flyers = new HashSet<unit>();
 
+        /// <summary>The hero spells of each unit made from a type whose object data gave them, as { ability id, levels, required hero level, level skip } in the order the data lists them; a unit with no entry has no cap on its skill points (FakeWorldHeroes).</summary>
+        private readonly Dictionary<unit, int[][]> heroSpells = new Dictionary<unit, int[][]>();
+
         /// <summary>The units made amphibious (MakeAmphibious).</summary>
         private readonly HashSet<unit> amphibians = new HashSet<unit>();
 

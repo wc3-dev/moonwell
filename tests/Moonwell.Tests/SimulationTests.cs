@@ -622,6 +622,49 @@ namespace Moonwell.Tests
             Expect.True(footman.IsFlying && !footman.IsGround, "MakeFlying still makes one fly");
         }
 
+        /// <summary>A hero's skill points stop at the levels its spells have in all, and a strip unlearns, as the game's readings of 12-14 say: a Paladin (10 levels in four spells) reads 10 at every level from 10 to 15; five spent (Holy Light 3, Divine Shield 2) at level 5 and stripped by 2 leaves level 3, Holy Light 1, Divine Shield 2, no points; stripped by 4 leaves Holy Light 0, Divine Shield 1. Without it every level gave a point and a strip left the spells as they were.</summary>
+        [Fact]
+        public void HeroSkillPointsStopAtWhatTheSpellsHold()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            var holyLight = ObjectTypes.FourCC("AHhb");
+            var divineShield = ObjectTypes.FourCC("AHds");
+            var paladin = (Hero)Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(1, paladin.SkillPoints, "a new Paladin has one point");
+            foreach (var level in new[] { 10, 11, 12, 15 })
+            {
+                paladin.SetLevel(level);
+                Expect.Equal(10, paladin.SkillPoints, "level " + level + " reads the 10 its spells hold");
+            }
+
+            for (var spend = 0; spend < 2; spend++)
+            {
+                var hero = (Hero)Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+                hero.SetLevel(5);
+                for (var i = 0; i < 3; i++)
+                {
+                    Expect.True(sim.World.LearnSkill(hero.Handle, holyLight), "Holy Light learned");
+                }
+
+                for (var i = 0; i < 2; i++)
+                {
+                    Expect.True(sim.World.LearnSkill(hero.Handle, divineShield), "Divine Shield learned");
+                }
+
+                Expect.Equal(0, hero.SkillPoints, "all five spent");
+                hero.SetLevel(spend == 0 ? 3 : 1);
+                Expect.Equal(spend == 0 ? 3 : 1, hero.Level, "the level after the strip");
+                Expect.Equal(spend == 0 ? 1 : 0, sim.World.AbilityLevel(hero.Handle, holyLight), "Holy Light after the strip");
+                Expect.Equal(spend == 0 ? 2 : 1, sim.World.AbilityLevel(hero.Handle, divineShield), "Divine Shield after the strip");
+                Expect.Equal(0, hero.SkillPoints, "no points left");
+            }
+
+            var third = (Hero)Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+            third.SetLevel(5);
+            third.SetLevel(3);
+            Expect.Equal(3, third.SkillPoints, "none spent: the new level's points");
+        }
+
         /// <summary>An amphibious type (a Dragon Turtle, an Ancient Hydra) reads neither ground nor flying, as the game's IsUnitType does (seen 12-14), yet a Footman's ground-only attack and Entangling Roots (ground only) still reach it; a Footman reads ground as before. Without it the turtle read IsGround true.</summary>
         [Fact]
         public void AnAmphibiousTypeReadsNeitherGroundNorFlying()

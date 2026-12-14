@@ -279,11 +279,18 @@ public class GuardTests
   gains by `SetLevel` or experience gives one more, before the level event, which reads the final points. A Paladin
   read 5 points at level 5 and 10 at level 10 with none spent (seen 11-02 and in the talents probe), so
   `hero.SetLevel(12)` then `hero.Learn<Spell>()` learns, as it does in the game. Experience gives them the same way (a
-  hero at level 5 by `AddExperience` alone read 5, seen 12-14). Taking levels away takes one point per level lost, not
-  below 0: 5 became 3 for 2 levels with all points unspent (seen 12-14); with points spent it is not seen. Past level
-  10 the rule is not known: the game gave a level-12 Paladin 10 points where the simulation gives 12 (seen 12-14), and
-  it may cap at level 10 or at what the hero can still learn. Points set by a test (`SetSkillPoints`, or assigning
-  `hero.SkillPoints`) are what they are then, and the levels it raises afterwards add to them.
+  hero at level 5 by `AddExperience` alone read 5, seen 12-14). The points a hero is granted stop at the levels its
+  spells have in all (since 0.50.0, seen 12-14): a Paladin, with four spells of 3, 3, 3 and 1 levels, reads 10 at
+  level 10 and at every level to 15, a hero with five spells of 13 levels 13 from level 13, and one with no hero
+  spells 0. Taking levels away (`SetLevel` to a lower level) unlearns first, as the game does from ten readings: each
+  learned spell is cut to the level the new hero level allows (its required level, plus its level skip for each level
+  after the first), then, while the learned levels exceed the new hero level, a level is taken from the first-listed
+  spell that has one; the points read the new level (capped as above) less the learned levels, not below 0. The cap
+  and the unlearning need the hero's spells and their levels, which only the object data gives, on .NET while a
+  `Simulation` plays a hero of a type with data: a hero in a plain `FakeWorld`, or of a type with no data, is not
+  capped (a point for each level), and a strip takes one point per level lost and leaves its learned levels as they
+  are. Points set by a test (`SetSkillPoints`, or assigning `hero.SkillPoints`) are what they are then, and the levels
+  it raises afterwards add to them.
 - `Alive(player)` counts the player's units alive and not removed, Moonwell's dummies left out. `OrdersOf(unit)` counts
   the orders the unit was given, repeats included, and `StoodOf(unit)` the seconds it stood at their holds. `Time` is
   the game's seconds so far.

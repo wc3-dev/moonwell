@@ -25,6 +25,16 @@ the notes of each release and from the guide's "since" remarks.
   `IsGround` to tell such a unit from a flying one now sees it in neither group. Attacks and spells that take ground
   units still take it (a Footman's attack and Entangling Roots landed on both in the game, seen 12-14), and it still
   walks as a ground unit.
+- **A simulated hero's skill points stop at what its spells can be learned to, and a lower level unlearns.** On 0.49.0
+  every level gave a point with no end (a level-12 Paladin read 12) and a lower level took one point per level, with
+  the learned spells left as they were. A hero made from a type's object data (a standard hero, or a map's class) is
+  now granted `min(level, the levels its hero spells have in all)`: a Paladin reads 10 from level 10 to 15, a hero
+  with no hero spells 0 (a new one too), and the points held are that less the levels learned. `SetLevel` to a lower
+  level cuts each learned spell to what the new level allows, then takes levels from the first spell, so
+  `AbilityLevel` of a spell drops, and the points read the new level less the learned levels, not below 0 (ten
+  readings in the game, seen 12-14). A test that raised a hero past its spells and learned from the extra points now
+  finds none; one that set the points by hand and then stripped levels now reads the rule's points, not the hand-set
+  ones less a point a level. A hero in a plain `FakeWorld` or of a type with no data is as before.
 
 ## 0.49.0
 
@@ -77,8 +87,8 @@ the notes of each release and from the guide's "since" remarks.
   `SetLevel` or experience gave none, so `hero.Learn<Spell>()` answered false after `hero.SetLevel(12)`, where the
   game learns it. A test that expected a new hero to refuse `Learn`, or that set `SkillPoints` and then raised the
   hero's level and expected the points to stay, sets the points to what it wants after the level change. A level taken
-  away takes one point per level, not below 0 (seen 12-14). Past level 10 the game's rule is not known: it gave a
-  level-12 Paladin 10 points, where the simulation gives 12.
+  away takes one point per level, not below 0 (seen 12-14). Past level 10 the game's rule was not known on 0.49.0
+  (see 0.50.0).
 - **A simulated ability reads the cast range its object data declares.** `Ability.LiveRange` read 0 in a simulation
   until a test set it (`world.SetAbilityRange`, `SetAbilityData`), though the cooldown and mana cost read the declared
   numbers; it now reads `Default.Range` of the class, or the stock ability's, at the ability's level, and

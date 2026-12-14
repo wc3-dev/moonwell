@@ -78,17 +78,17 @@ namespace Moonwell
         /// Raises a hero to a level and fires one level event inside the call, as the game does for a jump of several levels (seen 11-02),
         /// when the runtime listens for it. Each level gained gives one skill point, before the event, which reads the final points
         /// (seen 11-02): a Paladin that read 1 at level 1 read 5 at level 5, and 10 at level 10 with its points unspent (game-facts, the
-        /// hero levels and the talents probes). The count per level rests on those two readings of SetHeroLevel and on the game's
-        /// rule that a level gives a point; experience gained in play gives them the same way (a hero at level 5 by AddHeroXP alone read 5, seen 12-14, and
-        /// AddHeroXP and SetHeroXP take this path). Past level 10 the rule is not known: the game gave a level-12 Paladin 10 points
-        /// (seen 12-14), where this gives 12; it may cap at level 10 or at what the hero can still learn.
+        /// hero levels and the talents probes). Experience gained in play gives them the same way (a hero at level 5 by AddHeroXP alone read 5, seen 12-14, and
+        /// AddHeroXP and SetHeroXP take this path). The points granted stop at the levels the hero's spells can still be learned to
+        /// (Granted; a Paladin read 10 at every level from 10 to 15, seen 12-14): for a hero whose spells the object data gave, on .NET while a
+        /// Simulation plays. A hero with no such data, in a plain FakeWorld, is not capped: one point for every level.
         /// </summary>
         private void RaiseLevel(unit hero, int level)
         {
             var was = levels.TryGetValue(hero, out var kept) ? kept : 1;
             if (level > was)
             {
-                skillPoints[hero] = PointsOf(hero) + (level - was);
+                skillPoints[hero] = PointsOf(hero) + Granted(hero, level) - Granted(hero, was);
             }
 
             levels[hero] = level;
@@ -96,6 +96,75 @@ namespace Moonwell
             {
                 LevelEvents++;
                 Inbound.HeroLevel(hero);
+            }
+        }
+
+        /// <summary>The skill points a hero has been granted by reaching a level: the level, but never more than the levels its hero spells have in all (seen 12-14: a Paladin's 10, a hero with five spells 13, a hero with none 0). A hero whose spells are not known is granted one for each level.</summary>
+        private int Granted(unit hero, int level)
+        {
+            if (!heroSpells.TryGetValue(hero, out var spells))
+            {
+                return level;
+            }
+
+            var total = 0;
+            foreach (var spell in spells)
+            {
+                total += spell[1];
+            }
+
+            return level < total ? level : total;
+        }
+
+        /// <summary>The levels a hero has learned of the spells its data lists.</summary>
+        private int LearnedOf(unit hero, int[][] spells)
+        {
+            var total = 0;
+            foreach (var spell in spells)
+            {
+                total += OwnAbilityLevel(hero, spell[0]);
+            }
+
+            return total;
+        }
+
+        /// <summary>
+        /// Unlearns what a lower hero level takes, as UnitStripHeroLevel does (the rule is read from ten readings, seen 12-14): each learned
+        /// spell is cut to the level the new hero level allows (its required level plus its level skip for each level after the first), then, while
+        /// the learned levels exceed the new hero level, a level is taken from the first-listed spell that has one.
+        /// </summary>
+        private void Unlearn(unit hero, int[][] spells, int level)
+        {
+            var learned = new int[spells.Length];
+            var total = 0;
+            for (var i = 0; i < spells.Length; i++)
+            {
+                var allowed = 0;
+                while (allowed < spells[i][1] && spells[i][2] + allowed * spells[i][3] <= level)
+                {
+                    allowed++;
+                }
+
+                var have = OwnAbilityLevel(hero, spells[i][0]);
+                learned[i] = have < allowed ? have : allowed;
+                total += learned[i];
+            }
+
+            for (var i = 0; i < spells.Length; i++)
+            {
+                while (total > level && learned[i] > 0)
+                {
+                    learned[i]--;
+                    total--;
+                }
+            }
+
+            for (var i = 0; i < spells.Length; i++)
+            {
+                if (OwnAbilityLevel(hero, spells[i][0]) != learned[i])
+                {
+                    SetAbilityLevel(hero, spells[i][0], learned[i]);
+                }
             }
         }
 
@@ -118,7 +187,7 @@ namespace Moonwell
             return true;
         }
 
-        /// <summary>Takes levels from a hero, down to 1, and records a "strip": UnitStripHeroLevel lowers the level and sets the experience to the lower level's (seen 11-02). Each level lost takes one skill point, down to 0: from level 5 with all five unspent, taking 2 left 3 (seen 12-14). With points already spent the game's count is not seen: the simulation takes the same one per level and stops at 0.</summary>
+        /// <summary>Takes levels from a hero, down to 1, and records a "strip": UnitStripHeroLevel lowers the level and sets the experience to the lower level's (seen 11-02). For a hero whose spells the object data gave (on .NET while a Simulation plays) it unlearns first (Unlearn) and the points read the new level, up to what its spells can be learned to (Granted), less the levels still learned, never under 0 (seen 12-14, ten readings). For any other hero the learned levels are not known and nothing is unlearned: each level lost takes one point, down to 0 (from level 5 with all five unspent, taking 2 left 3, seen 12-14).</summary>
         public void StripLevels(unit hero, int count)
         {
             NoteGone(hero);
@@ -126,7 +195,13 @@ namespace Moonwell
             var now = LevelOf(hero) - count;
             var level = now < 1 ? 1 : now;
             var lost = LevelOf(hero) - level;
-            if (lost > 0)
+            if (heroSpells.TryGetValue(hero, out var spells))
+            {
+                Unlearn(hero, spells, level);
+                var left = Granted(hero, level) - LearnedOf(hero, spells);
+                skillPoints[hero] = left < 0 ? 0 : left;
+            }
+            else if (lost > 0)
             {
                 var left = PointsOf(hero) - lost;
                 skillPoints[hero] = left < 0 ? 0 : left;
@@ -220,7 +295,7 @@ namespace Moonwell
                 return points;
             }
 
-            return heroes.TryGetValue(hero, out var isHero) && isHero ? 1 : 0;
+            return heroes.TryGetValue(hero, out var isHero) && isHero ? Granted(hero, 1) : 0;
         }
 
         /// <summary>Adds skill points to a hero and records "skill-points"; true unless the points would go below 0, which leaves them as they were.</summary>
