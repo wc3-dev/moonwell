@@ -15,6 +15,12 @@ the notes of each release and from the guide's "since" remarks.
   `Expire`) that ended went back to the pool, and the next `Unit.Create<T>()` gave it out still reading `IsSummoned`
   with its old timed life, which killed it. A map that relied on a summon being reused sees it made new instead; nothing
   else changes.
+- **A kept unit of a `[Pooled]` class comes out with its type's maximum life, maximum mana and scale.** On 0.47.0 a
+  `MaxLife`, `MaxMana` or `Scale` set on a unit stayed on it when it went back to the pool, so the next
+  `Unit.Create<T>()` had the old maximum (with its life cut to it) or the old size. They are put back with the life and
+  mana. A map that set one of these on a pooled unit to carry it into the next one must set it again after
+  `Unit.Create`; one that undid it in `OnLeave` is unchanged. Abilities, weapon numbers, stats and colour are still
+  not reset.
 
 ## 0.47.0
 
