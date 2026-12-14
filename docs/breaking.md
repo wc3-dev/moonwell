@@ -25,6 +25,11 @@ the notes of each release and from the guide's "since" remarks.
   unit acquire or swing, and a chase stops that much farther away: give the units
   `sim.World.CollisionSizes[unit.Handle] = 0f` to count centre to centre again, or move the positions. Hold position
   is unchanged.
+- **Kerned text is a pixel narrower or wider at some sizes.** The game's kerning was read at the eight text sizes
+  (31, 41, 54, 55, 58, 59, 62 and 65 pixels) it had been fitted for without a reading: 45 pairs change by a
+  thousandth or so and 10 readings of their own were added. At those sizes a text with such a pair (`11`, `Ta`, `Po`,
+  `y.` and others) measures a pixel more or less per pair than on 0.50.0; at every other size nothing changes. A test
+  that pins a `Measure` width to the pixel at those sizes can change.
 
 ## 0.50.0
 
