@@ -492,11 +492,12 @@ namespace Moonwell.Build.Tests
                 File.Copy(Path.Combine(fixture, name), Path.Combine(copy, "map", name), true);
             }
 
-            // A registry or stubs an earlier build left would not compile without Moonwell.Objects.
+            // A registry or stubs an earlier build left would not compile without Moonwell.Objects; the simulated start, which names only Moonwell's core, does, and goes with the build.
             Directory.CreateDirectory(Path.Combine(copy, "build", "generated"));
             File.WriteAllText(Path.Combine(copy, "build", "generated", "ObjectRegistry.g.cs"), "namespace Left { public class Over : DoesNotExist { } }\n");
             File.WriteAllText(Path.Combine(copy, "build", "generated", "ObjectStubs.g.cs"), "namespace Left { public class Stub : DoesNotExist { } }\n");
             File.WriteAllText(Path.Combine(copy, "build", "generated", "HeroBonus.g.cs"), "[assembly: System.Reflection.AssemblyMetadata(\"Moonwell.LifePerStrength\", \"25\")]\n");
+            File.WriteAllText(Path.Combine(copy, "build", "generated", "SimulatedStart.g.cs"), "#if !MOONWELL_LUA\nnamespace Moonwell.Generated { public static class SimulatedStart { public static void Register() { global::Moonwell.ObjectTypes.DummyType(1); } } }\n#endif\n");
 
             var log = new StringWriter();
             var archive = MapBuild.Run(copy, new BuildOptions(), log);
@@ -506,6 +507,7 @@ namespace Moonwell.Build.Tests
             Assert.False(File.Exists(Path.Combine(copy, "build", "generated", "ObjectRegistry.g.cs")));
             Assert.False(File.Exists(Path.Combine(copy, "build", "generated", "ObjectStubs.g.cs")));
             Assert.False(File.Exists(Path.Combine(copy, "build", "generated", "HeroBonus.g.cs")));
+            Assert.False(File.Exists(Path.Combine(copy, "build", "generated", "SimulatedStart.g.cs")));
             foreach (var name in new[] { "war3map.w3u", "war3mapSkin.w3u" })
             {
                 Assert.Equal(File.ReadAllBytes(Path.Combine(fixture, name)), File.ReadAllBytes(Path.Combine(copy, "build", "Sample", name)));

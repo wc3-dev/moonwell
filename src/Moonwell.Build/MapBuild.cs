@@ -265,6 +265,7 @@ namespace Moonwell.Build
             }
 
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
+            SimulatedStartWriter.Write(project, installs, watch);
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log, settings.OrderedDictionaries);
             options.Step?.Invoke("Pack the map");
@@ -361,6 +362,7 @@ namespace Moonwell.Build
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
+            SimulatedStartWriter.Write(project, installs, Array.Empty<string>());
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, log, settings.OrderedDictionaries);
             options.Step?.Invoke("Pack the map");
