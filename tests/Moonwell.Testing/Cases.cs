@@ -2292,6 +2292,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.text.kerning-across-colour-code", Run = TextFitCases.KerningAcrossColourCode });
             list.Add(new Case { Name = "frames.text.latin1-widths", Run = TextBeyondAsciiCases.Latin1Widths });
             list.Add(new Case { Name = "frames.text.no-glyph-no-width", Run = TextBeyondAsciiCases.NoGlyphNoWidth });
+        list.Add(new Case { Name = "frames.text.font-file-glyphs", Run = TextBeyondAsciiCases.FontFileGlyphs });
             list.Add(new Case { Name = "frames.text.latin1-kerning", Run = TextBeyondAsciiCases.Latin1Kerning });
         list.Add(new Case { Name = "frames.text.smorgasbord", Run = TextBeyondAsciiCases.Smorgasbord });
         list.Add(new Case { Name = "frames.text.tab-has-no-width", Run = TextBeyondAsciiCases.TabHasNoWidth });
