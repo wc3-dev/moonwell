@@ -365,9 +365,11 @@ StartHidden = true;                                            // black screen a
   appends the number itself. The build writes the bare path for a doodad whose Classic storage lacks it but holds a
   file for each variation, `0` to the count less one; one with more variations than files (5 doodads, among them
   `ImpaledBody`) is left out. A destructable with variations takes the same rule on its variation
-  count: 50 destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice
-  rock, shrooms and the rest) are written, seen right at variation 0 for all 50 and at every variation for three
-  kinds; 25 have no Classic file and stay out. Trees are the exception: a tree takes its bark and leaves from the
+  count: 21 destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice
+  rock, the Dalaran Building, the egg sack and a shroom kind) are written, seen right at variation 0 for all 21 and
+  at every variation for two kinds (a wall and crates); 25 have no Classic file and stay out. The other 29 of the
+  50 destructables with numbered files are tree-textured (the 28 trees and the underground mushroom tree), seen
+  garbled with the model alone. Trees are the exception: a tree takes its bark and leaves from the
   destructable's replaceable texture, and a Classic model with the Reforged texture draws garbled. The game ignores
   a changed texture on a standard destructable's entry (seen 12-14: the field in either file, with a changed id,
   with flags and with every form of the string were tried), so the 37 standard destructables whose Classic texture
@@ -382,12 +384,12 @@ StartHidden = true;                                            // black screen a
   from classic graphics (a rock bridge is rock-textured where classic graphics shows dirt).
   Taken alike and not seen: a buff's and an upgrade's icon, an
   ability's turn-off and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which
-  the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not
-  paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with
-  a storage in front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written
-  by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension
-  (the units' own), or before each path of a list, and whether a new object keeps its base's value as a map's own is
-  not checked in the game. The prefix is the form a map has used by hand
+  the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids,
+  not paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a
+  value with a storage in front of it, keeps exactly the path it was given, so a path of your own wants
+  `war3.w3mod:` written by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model
+  path without an extension (the units' own), or before each path of a list, and whether a new object keeps its
+  base's value as a map's own is not checked in the game. The prefix is the form a map has used by hand
   (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
