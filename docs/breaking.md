@@ -40,6 +40,13 @@ the notes of each release and from the guide's "since" remarks.
 - **`Unit.Replace` carries a unit's 3.0 equipped and bag items to the new unit** (to the ground when the new type has
   no equipment slots), where they were destroyed with the old one. A map that moved them out before and equipped them
   after can drop that, and an item's `OnEquipped` and `OnUnequipped` now run for the move.
+- **A `Moonwell.Physics` call in a simulation runs, where it threw an `InvalidOperationException`.** Missiles, `Push`,
+  `Knockback`, walls and `Body` move on the fake's own units, a step at a time. A test that expected the exception
+  (`Assert.Throws<InvalidOperationException>` around a `Fire` or a push) now sees the call run: it drops that
+  expectation, and calls `sim.InstallPathing()` first, as the package reads the ground through the terrain package
+  (without it the call throws the terrain package's "not installed" error). Limits: the ground is flat at 0, placed
+  bridges are not read so no deck is ground, and shadow images and looping sounds are drawn and heard nowhere. A call
+  with no simulation behind it still throws, naming the package. See the [simulation chapter](guide/simulation.md).
 
 ## 0.45.0
 
