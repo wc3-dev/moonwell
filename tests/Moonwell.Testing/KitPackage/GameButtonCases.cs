@@ -204,6 +204,160 @@ namespace Moonwell.Testing
             Expect.Equal(true, frames.FrameOf(button.Sweep.Handle!).Shown, "the sweep");
         }
 
+        /// <summary>The game's command button has four children and its item button two; the fake gives them, as the game does (seen 12-14).</summary>
+        private static FakeFramesWorld WithGameChildren()
+        {
+            var frames = FrameCases.Installed();
+            for (var i = 0; i < 12; i++)
+            {
+                frames.GameChildCounts["origin 1 " + i] = 4;
+            }
+
+            for (var i = 0; i < 6; i++)
+            {
+                frames.GameChildCounts["origin 7 " + i] = 2;
+            }
+
+            return frames;
+        }
+
+        private static FakeFrame Child(FakeFramesWorld frames, int kind, int button, int index)
+        {
+            return frames.FrameOf(frames.ChildAt(frames.OriginFrame(kind, button)!, index));
+        }
+
+        /// <summary>The game shows the button's children again, as it does 0.3 s after the unit is selected again.</summary>
+        private static void GameShowsChildren(FakeFramesWorld frames, int kind, int button, int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                Child(frames, kind, button, i).Shown = true;
+            }
+        }
+
+        /// <summary>A command button with Kit's hotkey hides the game's hotkey letter (child 0) and leaves the sweep (child 1) and the rest; the game showing it again is undone at the next read.</summary>
+        public static void CommandButtonHidesTheGameHotkey(FakeWorld world)
+        {
+            var frames = WithGameChildren();
+            var unit = Footman(world);
+            unit.AddAbility(BoltId);
+            Ability.SetButtonPosition(BoltId, 0, 0);
+            var button = Screen.Add(new GameButton { Hotkey = "Q" }, Game.Instance);
+            button.Follow(Player.One, 0);
+            world.PlayerSelects(unit.Handle, 0);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 0).Shown, "the game's hotkey letter is hidden");
+            Expect.Equal(true, Child(frames, 1, 0, 1).Shown, "the sweep stays unless asked");
+            Expect.Equal(true, Child(frames, 1, 0, 2).Shown, "child 2 stays");
+            Expect.Equal(true, Child(frames, 1, 0, 3).Shown, "the shop's countdown stays");
+            GameShowsChildren(frames, 1, 0, 4);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 0).Shown, "hidden again after the game showed it");
+            Expect.Equal(true, Child(frames, 1, 0, 1).Shown, "the sweep still stays");
+            button.KeepGameLabels = true;
+            world.Advance(0.06f);
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "KeepGameLabels gives the game's letter back");
+            var plain = Screen.Add(new GameButton(), Game.Instance);
+            plain.Follow(Player.One, 1);
+            world.Advance(0.06f);
+            Expect.Equal(true, Child(frames, 1, 1, 0).Shown, "no hotkey of Kit's: the game's letter stays");
+        }
+
+        /// <summary>HideGameSweep hides child 1 of a command button, again at every read while the ability's cooldown runs (it reads hidden while it draws) and not after it is up.</summary>
+        public static void CommandButtonHidesTheGameSweepOnRequest(FakeWorld world)
+        {
+            var frames = WithGameChildren();
+            var unit = Footman(world);
+            unit.AddAbility(BoltId);
+            Ability.SetButtonPosition(BoltId, 0, 0);
+            var button = Screen.Add(new GameButton { HideGameSweep = true }, Game.Instance);
+            button.Follow(Player.One, 0);
+            world.PlayerSelects(unit.Handle, 0);
+            world.StartAbilityCooldown(unit.Handle, BoltId, 2f);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 1).Shown, "the game's sweep is hidden");
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "the letter stays with no hotkey of Kit's");
+            Child(frames, 1, 0, 1).Shown = true;
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 1).Shown, "set again while the cooldown runs, read hidden or not");
+            world.Advance(3f);
+            Child(frames, 1, 0, 1).Shown = true;
+            world.Advance(0.1f);
+            Expect.Equal(true, Child(frames, 1, 0, 1).Shown, "not touched once the cooldown is up");
+            world.StartAbilityCooldown(unit.Handle, BoltId, 2f);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 1).Shown, "hidden again with the next cooldown");
+            button.HideGameSweep = false;
+            world.Advance(0.06f);
+            Expect.Equal(true, Child(frames, 1, 0, 1).Shown, "shown again when no longer asked");
+        }
+
+        /// <summary>An item button with charges hides the game's charges number (child 0), and its hotkey letter (child 1) when Kit has a hotkey.</summary>
+        public static void ItemButtonHidesTheGameChargesAndHotkey(FakeWorld world)
+        {
+            var frames = WithGameChildren();
+            var unit = Footman(world);
+            var potion = Item.Create(ObjectTypes.FourCC("phea"), 0.0f, 0.0f, Game.Instance);
+            potion.Charges = 3;
+            Expect.True(unit.Give(potion), "given");
+            var counted = Screen.Add(new GameButton(), Game.Instance);
+            var keyed = Screen.Add(new GameButton { Hotkey = "1" }, Game.Instance);
+            counted.FollowItem(Player.One, 0);
+            keyed.FollowItem(Player.One, 1);
+            var other = Item.Create(ObjectTypes.FourCC("phea"), 0.0f, 0.0f, Game.Instance);
+            other.Charges = 2;
+            Expect.True(unit.Give(other), "given");
+            world.PlayerSelects(unit.Handle, 0);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 7, 0, 0).Shown, "the game's charges are hidden while Kit shows them");
+            Expect.Equal(true, Child(frames, 7, 0, 1).Shown, "no hotkey of Kit's: the game's letter stays");
+            Expect.Equal(false, Child(frames, 7, 1, 0).Shown, "charges hidden on the second button too");
+            Expect.Equal(false, Child(frames, 7, 1, 1).Shown, "the game's hotkey letter is hidden under Kit's");
+            GameShowsChildren(frames, 7, 0, 2);
+            GameShowsChildren(frames, 7, 1, 2);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 7, 0, 0).Shown, "charges hidden again after the game showed them");
+            Expect.Equal(false, Child(frames, 7, 1, 1).Shown, "letter hidden again");
+            keyed.KeepGameLabels = true;
+            world.Advance(0.06f);
+            Expect.Equal(true, Child(frames, 7, 1, 0).Shown, "KeepGameLabels keeps the game's charges");
+            Expect.Equal(true, Child(frames, 7, 1, 1).Shown, "and its letter");
+        }
+
+        /// <summary>Ending the button, or hiding it, shows the game's children again; another player's machine hides nothing.</summary>
+        public static void EndingGivesTheGameChildrenBack(FakeWorld world)
+        {
+            var frames = WithGameChildren();
+            var button = Screen.Add(new GameButton { Hotkey = "Q", HideGameSweep = true }, Game.Instance);
+            button.Follow(Player.One, 0);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 0).Shown, "the letter is hidden");
+            Expect.Equal(false, Child(frames, 1, 0, 1).Shown, "the sweep is hidden");
+            button.Visible = false;
+            world.Advance(0.06f);
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "hidden button: the letter is back");
+            Expect.Equal(true, Child(frames, 1, 0, 1).Shown, "and the sweep");
+            button.Visible = true;
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 0).Shown, "shown again: hidden again");
+            button.End();
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "ended: the letter is back");
+            Expect.Equal(true, Child(frames, 1, 0, 1).Shown, "ended: the sweep is back");
+            world.Advance(0.2f);
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "and stays");
+        }
+
+        /// <summary>The game's children are hidden on the following player's machine only.</summary>
+        public static void OnlyThePlayersMachineHidesTheGameChildren(FakeWorld world)
+        {
+            world.LocalSlot = 1;
+            var frames = WithGameChildren();
+            var button = Screen.Add(new GameButton { Hotkey = "Q" }, Game.Instance);
+            button.Follow(Player.One, 0);
+            world.Advance(0.06f);
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "player one's button on player two's machine: nothing hidden");
+        }
+
         /// <summary>An ability put in the place of another starts its own sweep: the cooldown the first one was a share of is not carried over.</summary>
         public static void SweepRestartsForANewAbility(FakeWorld world)
         {

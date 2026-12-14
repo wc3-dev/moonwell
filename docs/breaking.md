@@ -9,6 +9,15 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.51.0
+
+- **A `GameButton` hides the game's own hotkey letter and charges number while Kit shows its own.** On 0.50.0 the
+  game's letter and charges drew beside Kit's `Hotkey` and count (the game's "Z" next to Kit's "Q", two charge
+  numbers). On the player's machine the game's hotkey letter is now hidden while `Hotkey` is set, and an item
+  button's charges while Kit's count shows, and they are hidden again each time the game shows them (0.3 s after the
+  unit is selected again). A map that wants the game's own beside Kit's sets `KeepGameLabels = true`. The game's
+  cooldown sweep is hidden only with the new `HideGameSweep = true`, and the cooldown's number cannot be hidden.
+
 ## 0.50.0
 
 - **A perishable item whose last charge a use takes reads gone right after the use, not up to 0.25 s later.** On

@@ -10,9 +10,11 @@ namespace Moonwell
     /// the selection frame of an ActionButton. Of a command button it follows the first selected unit's ability that sits
     /// on that place of the card (its ButtonColumn and ButtonRow) for the sweep; of an item button, the item in that slot of
     /// the unit for the count (its charges). 0.04 square unless sized.
-    /// What the game still draws on its own button is not hidden: its cooldown sweep, its hotkey and its charges show
-    /// under Kit's. Whether Kit's frames draw over the game's button, and whether the game's sweep or text can be taken off,
-    /// is not checked in the game (probe p37-commandbtn reads the button's children); nothing here depends on it.
+    /// What the game draws on its own button by itself is hidden on the player's machine, as Kit draws its own: its hotkey
+    /// letter while Hotkey shows (a command button's child 0, an item button's child 1), its charges number while Kit's count
+    /// shows (an item button's child 0) unless KeepGameLabels, and its cooldown sweep (a command button's child 1) when
+    /// HideGameSweep. The game shows them again when it shows the button, so they are hidden again at each read (since 0.51.0).
+    /// A cooldown's number is no child frame and stays. They are shown again when the button ends or is hidden.
     /// </summary>
     public class GameButton : Panel
     {
@@ -53,6 +55,18 @@ namespace Moonwell
         internal bool partsShown = true;
 
         internal bool ticking;
+
+        internal bool keepGameLabels;
+
+        internal bool hideGameSweep;
+
+        /// <summary>Which children of the game's button this hid on this machine, by index: bit 0 and bit 1.</summary>
+        internal int gameHidden;
+
+        /// <summary>The game button whose children are kept in gameKids, to ask again when the game gives another.</summary>
+        internal framehandle? gameKidsOf;
+
+        internal framehandle[]? gameKids;
 
         internal bool selected;
 
@@ -141,6 +155,28 @@ namespace Moonwell
                 countValue = value;
                 countLabel.Text = value == null ? "" : value.Value.ToString();
             }
+        }
+
+        /// <summary>
+        /// Whether the game's own hotkey letter and charges number stay on its button beside Kit's (since 0.51.0); false, the default,
+        /// hides them while Kit shows its own, Hotkey for the letter and the count for the charges. Set on every machine.
+        /// </summary>
+        [LocalSafe]
+        public bool KeepGameLabels
+        {
+            get { return keepGameLabels; }
+            set { keepGameLabels = value; }
+        }
+
+        /// <summary>
+        /// Whether the game's own cooldown sweep on a command button is hidden under Kit's (since 0.51.0); false, the default, as the
+        /// map may draw no sweep of its own. The cooldown's number cannot be hidden, as it is no child frame (seen 12-14). An item button has none. Set on every machine.
+        /// </summary>
+        [LocalSafe]
+        public bool HideGameSweep
+        {
+            get { return hideGameSweep; }
+            set { hideGameSweep = value; }
         }
 
         /// <summary>Whether the button shows as selected, a frame of Theme.Selected round its edge; false unless set. It is only a look.</summary>
@@ -317,6 +353,7 @@ namespace Moonwell
                     SetCountText(countValue == null ? "" : countValue.Value.ToString());
                 }
 
+                HideGameParts(false);
                 return;
             }
 
@@ -352,6 +389,96 @@ namespace Moonwell
                 step = now;
                 sweep.Texture = ActionButton.SweepTexture(now);
             }
+
+            HideGameParts(left > 0.0f);
+        }
+
+        /// <summary>Hides the children of the game's button that draw what Kit draws, on the player's machine, and shows again those no longer wanted hidden.</summary>
+        /// <remarks>
+        /// The children are looked up on every machine, once for each game button the place gives, as a lookup gives a handle id that all machines must
+        /// agree on (as GameFrame's). Only the player's machine then reads and sets them. Each read it asks the game once for each hidden child that is not
+        /// the sweep, and sets it only when it reads shown again; the sweep reads hidden while it draws (seen 12-14), so it is set at every read while
+        /// the ability's cooldown runs (sweepDraws) and once otherwise.
+        /// </remarks>
+        private void HideGameParts(bool sweepDraws)
+        {
+            if (followed == null)
+            {
+                return;
+            }
+
+            var world = FramesSystem.World;
+            var ui = followed.GameUi();
+            var button = (forItem ? ui.ItemButtons[at] : ui.CommandButtons[at]).Handle;
+            if (button != null && gameKidsOf != button)
+            {
+                gameKidsOf = button;
+                gameKids = null;
+                if (world.ChildCount(button) >= 2)
+                {
+                    gameKids = new[] { world.ChildAt(button, 0), world.ChildAt(button, 1) };
+                }
+            }
+
+            ChangeGameParts(sweepDraws);
+        }
+
+        [InStep("only this machine's player's machine reads and sets the game's own frames, drawing and nothing a map reads; GameShows is the same")]
+        private void ChangeGameParts(bool sweepDraws)
+        {
+            if (gameKids == null || (gameHidden == 0 && keepGameLabels && !hideGameSweep) || !Runtime.World.IsLocal(followed!.Handle))
+            {
+                return;
+            }
+
+            var wanted = 0;
+            if (!ending && !HasEnded && partsShown && ShowsHere())
+            {
+                if (!keepGameLabels)
+                {
+                    if (forItem)
+                    {
+                        wanted |= countLabel.Text.Length > 0 ? 1 : 0;
+                        wanted |= hotkeyLabel.Text.Length > 0 ? 2 : 0;
+                    }
+                    else
+                    {
+                        wanted |= hotkeyLabel.Text.Length > 0 ? 1 : 0;
+                    }
+                }
+
+                if (hideGameSweep && !forItem)
+                {
+                    wanted |= 2;
+                }
+            }
+
+            var world = FramesSystem.World;
+            for (var i = 0; i < 2; i++)
+            {
+                var bit = 1 << i;
+                if ((wanted & bit) != 0)
+                {
+                    var isSweep = !forItem && i == 1;
+                    if (isSweep ? (sweepDraws || (gameHidden & bit) == 0) : world.FrameShown(gameKids[i]))
+                    {
+                        world.ShowFrame(gameKids[i], false);
+                        gameHidden |= bit;
+                    }
+                }
+                else if ((gameHidden & bit) != 0)
+                {
+                    world.ShowFrame(gameKids[i], true);
+                    gameHidden &= ~bit;
+                }
+            }
+        }
+
+        /// <summary>The game's own hotkey, charges and sweep show again on its button once this ends.</summary>
+        protected override void OnEnd()
+        {
+            HideGameParts(false);
+            base.OnEnd();
         }
 
         /// <summary>Whether the game shows its own command button on this place: a place the card fills with an order that is no ability (Move, Stop, Attack) has its button shown, and the unit's abilities alone would call it empty. Not checked in the game for a place the card leaves empty.</summary>
