@@ -68,7 +68,7 @@ namespace Moonwell
         /// <summary>When set, a unit the runtime removes keeps reading its type id, as the game's does for a unit removed and then killed in the same callback (game facts, 11-06): for a case where the game never shows a removal.</summary>
         public bool RemovedUnitsStay;
 
-        /// <summary>The spell-immune units: a hit of a magic damage type, or of attack type magic, fires no damage event and takes no life, though the game answers true (seen 10-31).</summary>
+        /// <summary>The spell-immune units, besides those that have Spell Immunity (Amim), which a unit of a type that carries it is from the start: a hit of a magic damage type, or of attack type magic, fires no damage event and takes no life, though the game answers true (seen 10-31).</summary>
         public HashSet<unit> SpellImmune = new HashSet<unit>();
 
         /// <summary>The events the runtime asked to hear, once each.</summary>

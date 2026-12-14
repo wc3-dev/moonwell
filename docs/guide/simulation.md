@@ -232,6 +232,11 @@ public class GuardTests
   `AttacksGround` hold when an enabled attack's targets allow air or ground (a Gryphon Rider is air only). A test gives
   them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
   unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
+- A unit whose type has Spell Immunity (`Amim`, `NightElf.Abilities.SpellImmunity`: a Dryad, or a map's class that
+  lists it) starts spell immune (since 0.49.0): `IsSpellImmune` reads true and a magic hit does nothing to it, as the
+  game's did (seen 0.46.0). The simulation reads the ability each time it is asked, so `AddAbility` makes a unit
+  immune and `RemoveAbility` ends it; that the game does the same for an ability added or taken away in play is not
+  seen. A unit in `sim.World.SpellImmune` stays immune whatever abilities it has.
 - A hero's life counts its strength as the build counts it: `Start(map)` reads the hero bonus (life a point of strength,
   mana a point of intelligence) that the map's last `moonwell build` wrote, so a hero class's constructor reads `Default.MaxLife`
   as the total there too (700 for the Mountain King). Build the map before its tests; a map never built, and `Start()`

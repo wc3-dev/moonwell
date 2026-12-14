@@ -9,6 +9,13 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.49.0
+
+- **A unit whose type has Spell Immunity is spell immune in a simulation.** On 0.48.0 a `Unit.Create<T>()` of a type
+  with `Amim` in its abilities was not in `sim.World.SpellImmune`, so `IsSpellImmune` read false and a magic hit
+  landed, where the game blocks it. A simulation test that expected such a hit to land now sees it do nothing; one
+  that added the unit to `SpellImmune` by hand is unchanged.
+
 ## 0.48.0
 
 - **A summoned unit of a `[Pooled]` class is removed when it ends, not kept.** On 0.47.0 a `Summon<T>` (or a unit given
