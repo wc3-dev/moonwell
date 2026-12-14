@@ -155,7 +155,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   table of the widths the game draws its own font at is built in; `TextMetrics.Register(font, letters, widths)` gives a font of the
   map's own its widths) and returns the text's width and height as a `Vector2`: the widest line, and a line's height
   (`TextMetrics.LineSpacing`, 1, times the text's height) for each line. A newline or `|n` ends a line, colour codes take no
-  room, and `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
+  room and keep a pair's kerning across them (since 0.51.0, seen 12-14: `A|cffff0000V|r` is as wide as `AV`), and `Measure(text, maxWidth)` wraps as the game does (since 0.42.0, seen 12-12): letters and spaces are laid on a
   line, and when one passes `maxWidth` the line breaks at the last space on it, so a word only fits with the space after
   it, and the spaces after that break are left off the next line (no new line when nothing is left). A line with no space
   to break at breaks before the letter that passes the width, a space too: `"aaaaa "` in the width of `"aaaaa"` is two
@@ -205,7 +205,7 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   rest follow its thousandths), `1l` and `l1` (a pixel wider at every size: the only two pairs that no thousandths explain), `@` (888.98
   thousandths, taken as 889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a half),
   other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no rounding and one
-  reading for every window), characters outside ASCII 32 to 126, a kerning across a colour code, and `Scale` other than 1. The wrap
+  reading for every window), characters outside ASCII 32 to 126, and `Scale` other than 1. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.
