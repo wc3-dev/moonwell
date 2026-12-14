@@ -212,15 +212,16 @@ each unit of the class.
   what hiding, moving and showing one does (0.4 ms against 0.04), which shows when a wave of units comes at once. A
   kept unit has its items removed (the six slots, and since 0.47.0 the 3.0 equipment slots and bag) and its buffs
   taken off, and comes out with its maximum life, maximum mana, life and mana as made, and its scale as an unset
-  `Scale` reads when code set `Scale` on it (since 0.48.0: on 0.47.0 only life and mana were put back, so a changed
-  `MaxLife` or `Scale` came out with the next unit); anything else code changed on the unit itself stays: abilities
-  added to it (`AddAbility`, natives), its weapons' numbers (`Weapon(0).BaseDamage` and the rest), its stats, its
-  colour and a scale changed by a native. A pool records only the type's life, mana, maximum life and maximum mana, so
-  it resets nothing else; undo such a change in `OnLeave`, or do not pool a unit that gets them. A dead unit, a hero,
-  an illusion, a summoned unit (one made by `Summon`, or given a timed life with `Expire`; the game gives no way to
-  take "summoned" or the timed life off a unit, so a kept one would come out as a summon that dies at the old time), a
-  unit inside a transport and a transport carrying units are never kept, and `[Pooled]` on a hero class fails the
-  build.
+  `Scale` reads when code set `Scale` on it (the game drew it as an untouched one in Reforged graphics, seen 12-14,
+  and about 4 % smaller in classic graphics, which draws an untouched unit slightly larger than its data's scale;
+  since 0.48.0: on 0.47.0 only life and mana were put back, so a changed `MaxLife` or `Scale` came out with the next
+  unit); anything else code changed on the unit itself stays: abilities added to it (`AddAbility`, natives), its
+  weapons' numbers (`Weapon(0).BaseDamage` and the rest), its stats, its colour and a scale changed by a native. A
+  pool records only the type's life, mana, maximum life and maximum mana, so it resets nothing else; undo such a
+  change in `OnLeave`, or do not pool a unit that gets them. A dead unit, a hero, an illusion, a summoned unit (one
+  made by `Summon`, or given a timed life with `Expire`; the game gives no way to take "summoned" or the timed life
+  off a unit, so a kept one would come out as a summon that dies at the old time), a unit inside a transport and a
+  transport carrying units are never kept, and `[Pooled]` on a hero class fails the build.
 - A unit keeps the class it came in as, also when the game changes its type. A morph (Bear Form, Metamorphosis) and a
   building's upgrade change the type of the same unit: a morph when its morph time is up, an upgrade when it finishes.
   `TypeId` reads the type the unit has now, so `hall.TypeId == ObjectTypes.IdOf<Keep>()` tells that a `Hall` has

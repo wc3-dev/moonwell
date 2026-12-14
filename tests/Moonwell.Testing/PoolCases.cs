@@ -34,7 +34,7 @@ namespace Moonwell.Testing
             Expect.Equal(false, third.Handle == handle, "none kept: a new unit made");
         }
 
-        /// <summary>A kept unit comes out with its type's maximum life and maximum mana, and its life and mana as made, also when the last life lowered the maximums below them; a scale code set is put back to what an unset one reads, and a unit whose scale was only read gets no scale call.</summary>
+        /// <summary>A kept unit comes out with its type's maximum life and maximum mana, and its life and mana as made, also when the last life lowered the maximums below them; a scale code set is put back to what an unset one reads.</summary>
         public static void LimitsAndScaleReset(FakeWorld world)
         {
             ObjectTypes.Pooled(Footman);
@@ -58,11 +58,21 @@ namespace Moonwell.Testing
             Expect.Near(life, second.Life, "life as made, not cut by the old maximum");
             Expect.Near(mana, second.Mana, "mana as made, not cut by the old maximum");
             Expect.Near(second.Scale, world.ScaleOf(handle), "scale as an unset one reads");
+        }
 
-            second.Remove();
-            var third = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
-            Expect.Same(handle, third.Handle, "the kept unit given out again");
-            Expect.Equal(calls + 1, world.ScaleCalls, "a unit whose scale was only read gets no scale call");
+        /// <summary>A kept unit whose scale code only read, never set, is given out with no scale call: the game's own scale is left as the unit had it. (The fake makes a unit with no data, so a unit given out reads life 0 and is dead there; one reuse is all a case can check.)</summary>
+        public static void UntouchedScaleNotCalled(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance);
+            var handle = first.Handle;
+            Expect.Equal(true, first.Scale > 0.0f, "the scale read");
+            first.Remove();
+
+            var calls = world.ScaleCalls;
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(calls, world.ScaleCalls, "no scale call for a unit whose scale was only read");
         }
 
         /// <summary>A kept unit has its 3.0 equipped and bag items removed, and none is on the unit given out again.</summary>
