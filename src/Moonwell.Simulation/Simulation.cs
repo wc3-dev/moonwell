@@ -106,6 +106,8 @@ namespace Moonwell
 #if MOONWELL_LUA
             Runtime.Begin(() => Runtime.Install(map, () => { }, components));
 #else
+            // What the built map's register step does with SaveData.Register; here before the step, which reports a throw and goes on, so that a member's type the build refuses stops the start.
+            SaveCodecs.Register(map);
             Runtime.Begin(() => Runtime.Install(map, () =>
             {
                 Registry.Register(map);
