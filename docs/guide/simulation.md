@@ -894,8 +894,8 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground: open, dry and walkable
   everywhere the test does not block, and `LocalHeight` is 0, so a unit's height is flat where `Terrain.Height` reads
   the hills. The file's own pathing, a tile's variation and deformations are not applied.
-- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of 64 by
-  64 and holds about 2 MB more; a large map's own file text was not measured.
+- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of
+  64 by 64 and holds about 2 MB more; a large map's own file text was not measured.
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
