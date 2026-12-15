@@ -590,11 +590,22 @@ public class GuardTests
   back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
   goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); a worker that
   stopped and is hit again moves another 285. A hit by a missile answers when it lands, as a melee hit does.
-  - The chase that answers a hit ends 9.0 s after the hit (since 0.53.0, seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over
-    four cases), even in melee with the attacker: the unit gives up and walks back to where it stood (its order reads
-    move, then idle). It has no leash by distance (one walked 2,329 toward an attacker that was moved away), and a
-    neutral hostile creep does the same. A fight a unit acquired itself has no such limit (16 s were seen). Not
-    measured: whether a new hit during the chase restarts the 9 s; the simulation does not restart it.
+  - The chase that answers a hit ends a time after the hit that depends on the unit's move speed (seen 12-15 for
+    0.54.0, a footman with its speed set, hit once from 1,100, three runs each: 11.0 s at 150; 9.0 s at 180, 210, 240,
+    270 and 300; 7.0 s at 350, 400 and 500; 0.53.0 played 9.0 s for every speed). The simulation plays below 180 as
+    11.0 s, from 180 and below 350 as 9.0 s, and 350 and above as 7.0 s; the edges between 150 and 180 and between 300
+    and 350 are not measured. The unit gives up even in melee with the attacker and walks back to where it stood (its
+    order reads move, then idle). It has no leash by distance (one walked 2,329 toward an attacker that was moved
+    away), and a neutral hostile creep does the same. A fight a unit acquired itself has no such limit (16 s seen).
+  - A later hit by the attacker being chased does not restart the window, it pushes the end to at least 5.0 s after
+    that hit: the end is the later of the first hit plus the window and the latest hit plus 5.0 s (hits at 0.98 and
+    4.20 s with an 11.0 s window left the end at 12.0). With a hit at least every 5 s the unit never gives up (24 s
+    seen). A hit during the walk home is ignored; the first hit after the unit stands idle again starts a new chase
+    with a new window. An attacker 700 or nearer at the first hit has no limit (500, 650 and 700, 24 s, 9 of 9 runs;
+    the window held at 800); the edge between is not measured, and the simulation takes 750, the middle. An attacker
+    removed from the game at the hit moves the unit not at all (18 of 18). Not settled, and not built: a hit by a
+    second attacker during the chase turned the unit to it when the first attacker was quiet and did not when the
+    first kept hitting; the simulation ignores such a hit.
   - Hold position is left standing (measured 12-15, a footman and a peasant hit from outside their range: no move, no
     turn, no event; the simulation did so already).
   - An attacker the unit may not attack (since 0.53.0, seen 12-15): an idle footman hit by a gryphon rider from 459

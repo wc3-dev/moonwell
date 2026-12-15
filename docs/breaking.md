@@ -11,6 +11,9 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.54.0
 
+- **The chase that answers a hit ends by the unit's speed, and later hits push it out.** A simulated idle unit hit
+  from afar gives up after 11 s below speed 180, 9 s up to 349 and 7 s from 350 (0.53.0's 9.0 s was right for 180 to
+  300 only), a later hit by its attacker moves the end to 5 s after it, and an attacker within 750 has no limit.
 - **A simulated unit on hold position picks a fighter over a nearer worker or building.** It ranks the enemies in
   range by the tiers an idle unit uses, then the nearest, where it took the nearest; it still never moves.
 - **A Classic canopy tree draws its three variations in Reforged graphics.** A map that sets `StockAssets.Classic`
