@@ -1297,7 +1297,13 @@ namespace Moonwell
                 return;
             }
 
-            if (byCode)
+            if (byCode && PausedUnits.Contains(victim))
+            {
+                // A paused unit stays as it is and takes no order from a hit by code (seen 12-15: idle, not moved).
+                return;
+            }
+
+            if (byCode && !(kinds.TryGetValue(victim, out var heldKinds) && heldKinds.Contains(UnitKind.Worker)))
             {
                 if (unitPlay.Damage + unitPlay.DamageDice > 0 && SpeedOf(victim) > 0.0f && (!MayAttack(victim, attacker) || AbilityLevel(attacker, LocustAbility) > 0 || IsHelperUnit(attacker)))
                 {

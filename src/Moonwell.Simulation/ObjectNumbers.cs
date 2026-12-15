@@ -446,7 +446,8 @@ namespace Moonwell
             var targets = Value(declared, "TargetsAllowed");
             var followThrough = Value(declared, "FollowThroughTime");
             var locks = Value(declared, "DisableOtherAbilities");
-            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], HeroAbility = Value(declared, "HeroAbility") is true, Targets = new int[targets == null ? 0 : levels], FollowThroughs = new float[followThrough == null ? 0 : levels], Locks = new bool[locks == null ? 0 : levels] };
+            var shapes = Value(declared, "TargetType");
+            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], HeroAbility = Value(declared, "HeroAbility") is true, Targets = new int[targets == null ? 0 : levels], FollowThroughs = new float[followThrough == null ? 0 : levels], Locks = new bool[locks == null ? 0 : levels], Shapes = new int[shapes == null ? 0 : levels] };
             for (var level = 1; level <= levels; level++)
             {
                 numbers.Cooldowns[level - 1] = Convert.ToSingle(At(cooldown, level));
@@ -465,6 +466,11 @@ namespace Moonwell
                 if (locks != null)
                 {
                     numbers.Locks[level - 1] = At(locks, level) is true;
+                }
+
+                if (shapes != null)
+                {
+                    numbers.Shapes[level - 1] = Convert.ToInt32(At(shapes, level));
                 }
             }
 
@@ -612,6 +618,9 @@ namespace Moonwell
 
         /// <summary>Whether Disable Other Abilities is on at each level, from level 1; none for an ability with no such field.</summary>
         internal bool[] Locks = Array.Empty<bool>();
+
+        /// <summary>What a Channel ability takes as its target at each level, from level 1 (Target Type: 0 none, 1 a unit, 2 a point, 3 a unit or a point); none for an ability with no such field.</summary>
+        internal int[] Shapes = Array.Empty<int>();
 
         /// <summary>The index a level index reads, kept within the levels: the last past them.</summary>
         internal static int Index(int count, int levelIndex)

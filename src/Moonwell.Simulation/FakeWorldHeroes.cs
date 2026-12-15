@@ -63,11 +63,11 @@ namespace Moonwell
         /// <summary>
         /// Whether a kill gives experience, as the game does (false until set; a Simulation turns it on): the base of the dying unit's level
         /// (the gameplay constants' <c>GrantNormalXP</c> and its formula, <c>GrantHeroXP</c> for a hero) is split equally among the living
-        /// heroes of the killer's player and its allies within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
+        /// heroes of the killer's player within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
         /// <c>HeroFactorXP</c> for the hero's level (see KillGain for a share that takes the hero over a level) and rounded, and given with the levels that come with it, before the death event
         /// (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none,
-        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). Not measured: a summoned unit's (<c>SummonedKillFactor</c>), allies' heroes, a hero killed whose Stats - Level is not the standard one, a hero whose
-        /// experience is suspended (SuspendHeroXP is not played), and a kill with no killer (it gives none here). A hero's kill by its hero level, a building's none and the
+        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). A hero of an ally in range got none and took no share (seen 12-15), a kill by Kill() gave none, and a summoned unit's (a timed life or a summon) kill gave half, the base cut to a whole number first (<c>SummonedKillFactor</c>: 85 gave 42, 40 gave 20). Not measured: a hero killed whose Stats - Level is not the standard one, and a hero whose
+        /// experience is suspended (SuspendHeroXP is not played). A hero's kill by its hero level, a building's none and the
         /// formula's unit levels 1 to 7 and 9 to 11 were read from one hero's run.
         /// </summary>
         public bool KillsGiveExperience;
@@ -94,9 +94,10 @@ namespace Moonwell
             }
 
             var experience = dyingHero ? KillTable.OfHero(LevelOf(dying)) : KillTable.OfUnit(KillLevelOf(dying));
-            if (kinds.TryGetValue(dying, out var held) && held.Contains(UnitKind.Summoned))
+            if ((kinds.TryGetValue(dying, out var held) && held.Contains(UnitKind.Summoned)) || Summoned.Contains(dying) || TimedLives.ContainsKey(dying))
             {
-                experience *= KillTable.SummonedFactor;
+                // A summon's base is half and whole (seen 12-15: 85 gave 42, and a footman's 40 with a timed life gave 20).
+                experience = (int)(experience * KillTable.SummonedFactor);
             }
 
             var range = KillTable.Range;
@@ -112,7 +113,7 @@ namespace Moonwell
                 var slot = UnitSlot(other);
                 var dx = XOf(other) - XOf(dying);
                 var dy = YOf(other) - YOf(dying);
-                if ((slot == killerSlot || (slot < NeutralAggressive && IsAllyOf(owner, PlayerAt(slot)))) && dx * dx + dy * dy <= range * range)
+                if (slot == killerSlot && dx * dx + dy * dy <= range * range)
                 {
                     receivers.Add(other);
                 }

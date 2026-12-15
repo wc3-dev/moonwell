@@ -24,6 +24,26 @@ namespace Moonwell
             return true;
         }
 
+        /// <summary>Whether the game refuses an order of a Channel class by the kind of its target (seen 12-15): an order at a place for a class that takes no target or a unit only, and an order on a unit for one that takes no target. An order with none for a class that takes a target is taken, and casts nothing, so it is not refused here. A class whose kind is not known is not refused.</summary>
+        private bool RefusesKind(unit unit, int orderId, bool atPlace)
+        {
+            var ability = AbilityFor(unit, orderId);
+            if (ability == 0)
+            {
+                return false;
+            }
+
+            var shape = ObjectTypes.ShapeOf(ability);
+#if !MOONWELL_LUA
+            var numbers = SpellOf(ability);
+            if (numbers != null && numbers.Shapes.Length > 0)
+            {
+                shape = numbers.Shapes[0];
+            }
+#endif
+            return atPlace ? shape == 0 || shape == 1 : shape == 0;
+        }
+
         /// <summary>Whether an order string is one the game has no order for: "cancel" reads 0 there, so an order by that name is refused and never issued (seen 12-14); the cancel button's order is by its id, 851976.</summary>
         private static bool IsNoOrder(string order) => order.ToLowerInvariant() == "cancel";
 
@@ -87,7 +107,7 @@ namespace Moonwell
                 return false;
             }
 
-            if (HeldByChannel(unit))
+            if (HeldByChannel(unit) || RefusesKind(unit, OrderIdOf(order), true))
             {
                 return false;
             }
@@ -122,7 +142,7 @@ namespace Moonwell
                 return false;
             }
 
-            if (HeldByChannel(unit))
+            if (HeldByChannel(unit) || RefusesKind(unit, OrderIdOf(order), false))
             {
                 return false;
             }
@@ -228,7 +248,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (RefusesImmediate(unit) || HeldByChannel(unit))
+            if (RefusesImmediate(unit) || HeldByChannel(unit) || RefusesKind(unit, id, true))
             {
                 return false;
             }
@@ -249,7 +269,7 @@ namespace Moonwell
             Orders.Add("target " + IdOrderText(id));
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
-            if (RefusesImmediate(unit) || HeldByChannel(unit))
+            if (RefusesImmediate(unit) || HeldByChannel(unit) || RefusesKind(unit, id, false))
             {
                 return false;
             }

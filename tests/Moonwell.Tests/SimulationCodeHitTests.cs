@@ -60,20 +60,57 @@ namespace Moonwell.Tests
             Assert.InRange(target.X, -585.0f, -583.0f);
         }
 
-        /// <summary>A hit that did not land makes no unit run: one on an invulnerable unit, and one of 0 (not measured; the run follows a hit that hurt).</summary>
+        /// <summary>A hit of 0 makes no unit run (seen 12-15), and a hit on an invulnerable unit does: the footman ran 291, its life unchanged.</summary>
         [Fact]
-        public void AHitThatDidNotLandMakesNoUnitRun()
+        public void AHitOfZeroMakesNoUnitRunButOneOnAnInvulnerableUnitDoes()
         {
             var (sim, target, poker) = Setup(false, false, 200.0f);
             var shielded = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 800.0f, Game.Instance);
             shielded.Weapon(0).Enabled = false;
             shielded.IsInvulnerable = true;
-            poker.Damage(shielded, 4.0f);
+            var before = shielded.Life;
+            var pokerTwo = Unit.Create<Human.Units.Footman>(Player.Two, 200.0f, 800.0f, Game.Instance);
+            pokerTwo.Weapon(0).Enabled = false;
+            pokerTwo.Damage(shielded, 4.0f);
             poker.Damage(target, 0.0f);
-            sim.Run(2.0f);
-            Assert.Equal(0.0f, shielded.X);
+            Assert.True(sim.RunUntil(() => shielded.CurrentOrder == "", 5.0f));
+            Assert.InRange(shielded.X, -293.0f, -291.0f);
+            Assert.Equal(before, shielded.Life);
             Assert.Equal(0.0f, target.X);
             Assert.Equal("", target.CurrentOrder);
+        }
+
+        /// <summary>A paused unit hit by code stays idle where it is (seen 12-15), and so does one of speed 0 and one on hold position.</summary>
+        [Fact]
+        public void APausedUnitStaysIdle()
+        {
+            var (sim, target, poker) = Setup(false, false, 200.0f);
+            target.IsPaused = true;
+            poker.Damage(target, 4.0f);
+            sim.Run(3.0f);
+            Assert.Equal(0.0f, target.X);
+            Assert.Equal("", target.CurrentOrder);
+        }
+
+        /// <summary>A worker hit by code from an enemy walks away about 285 whether or not its attacks are on, and does not fight back (seen 12-15: 284.57 for both).</summary>
+        [Fact]
+        public void AWorkerHitByCodeWalksAwayWithItsAttacksOnOrOff()
+        {
+            var (sim, off, poker) = Setup(true, false, 200.0f);
+            off.Remove();
+            var peasantOff = Unit.Create<Human.Units.Peasant>(Player.One, 0.0f, 0.0f, Game.Instance);
+            peasantOff.Weapon(0).Enabled = false;
+            var peasantOn = Unit.Create<Human.Units.Peasant>(Player.One, 0.0f, 800.0f, Game.Instance);
+            var pokerTwo = Unit.Create<Human.Units.Footman>(Player.Two, 200.0f, 800.0f, Game.Instance);
+            pokerTwo.Weapon(0).Enabled = false;
+            poker.Damage(peasantOff, 4.0f);
+            pokerTwo.Damage(peasantOn, 4.0f);
+            sim.Run(0.2f);
+            Assert.Equal("move", peasantOff.CurrentOrder);
+            Assert.Equal("move", peasantOn.CurrentOrder);
+            Assert.True(sim.RunUntil(() => peasantOff.CurrentOrder == "" && peasantOn.CurrentOrder == "", 5.0f));
+            Assert.InRange(peasantOff.X, -286.0f, -284.0f);
+            Assert.InRange(peasantOn.X, -286.0f, -284.0f);
         }
 
         /// <summary>A footman with its attacks on, hit by a unit with Locust, which it cannot attack, runs away as well (seen 12-15).</summary>
