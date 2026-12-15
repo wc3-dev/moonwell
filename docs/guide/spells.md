@@ -98,8 +98,9 @@ hero.AbilityOf<Execute>().ResetCooldown();
 `unit.Order<T>()`, `unit.OrderAt<T>(x, y)` and `unit.OrderOn<T>(target)` give the unit the order of its own ability
 `T`, and answer as `Order`, `OrderAt` and `OrderOn` do; they are false, with no order given, when the unit lacks the
 ability or no order is known for it (a development build says which). A map needs no order string for its own spells:
-a class built on a stock ability (`Heal`) is ordered by the Order String it sets, else its base's; a toggle with
-no such string (Mana Shield) by its Activate string.
+a class built on a stock ability (`Heal`) is ordered by its base's order, as the game ignores an Order String the
+class sets; a toggle with no such string (Mana Shield) by its Activate string. Of two abilities with the same order on
+one unit the one added last casts, so build one of them on Channel with a Base Order ID of its own.
 
 ```csharp
 hero.OrderAt<Shockwave>(target.X, target.Y);

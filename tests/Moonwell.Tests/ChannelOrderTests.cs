@@ -57,7 +57,7 @@ namespace Moonwell.Tests
             }
         }
 
-        /// <summary>A class built on a stock ability that sets its own.</summary>
+        /// <summary>A class built on a stock ability that sets an order string, which the game ignores.</summary>
         [ObjectId("A0Q5")]
         private sealed class OwnMend : Human.Abilities.Heal
         {
@@ -94,13 +94,13 @@ namespace Moonwell.Tests
             Assert.NotEqual("blizzard", second);
         }
 
-        /// <summary>A declared class on a stock ability is ordered by its base's order string, or the one it sets, as a stock class is.</summary>
+        /// <summary>A declared class on a stock ability is ordered by its base's order string, never the one it sets.</summary>
         [Fact]
         public void ADeclaredClassOnAStockAbilityHasTheOrderItHas()
         {
             Simulation.Start(new EmptyMap());
             Assert.Equal("heal", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q4")));
-            Assert.Equal("mend", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q5")));
+            Assert.Equal("heal", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q5")));
             Assert.Equal("manashieldon", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q6")));
         }
     }

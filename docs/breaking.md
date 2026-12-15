@@ -49,8 +49,10 @@ the notes of each release and from the guide's "since" remarks.
   is false, as a map that restores levels from a save should.
 - **`Order<T>`, `OrderAt<T>` and `OrderOn<T>` of a class built on a stock ability give the order.** A declared class
   on `Human.Abilities.Heal` and the like answered false, in the game and in a simulation, with "no order is known"; it
-  is now ordered by the Order String it sets, else its base's. A map that worked round it (an order string by hand, a
-  wait for the autocast) may drop that, and a test that expected false changes.
+  is now ordered by its base's order, as the game ignores an Order String the class sets. Of two abilities with the
+  same order on one unit the one added last casts, so build one of them on Channel with a Base Order ID of its own. A
+  map that worked round it (an order string by hand, a wait for the autocast) may drop that, and a test that expected
+  false changes.
 - **An error in the map class's constructor starts the game with no map and a red line.** The error (also one in its
   static constructor, a field's initializer or a component it makes) went unseen and the game went on in silence; now
   it is written to the log with its C# lines and shown on the screen. A release build's screen line names only

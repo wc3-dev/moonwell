@@ -179,10 +179,10 @@ namespace Moonwell.Build
 
             if (orders)
             {
-                // A declared class on another base than Channel has the order string it sets, else its base's.
+                // A declared class on another base than Channel has its base's order: the game ignores the Order String a class sets.
                 foreach (var one in declared.Where(one => one.Kind == "ability" && one.StandardRoot != Channel))
                 {
-                    if (ids.TryGetValue(one.ClassName, out var id) && UseOrder(standard, set, one, one.StandardRoot) is { Length: > 0 } order)
+                    if (ids.TryGetValue(one.ClassName, out var id) && UseOrder(standard, set, one.StandardRoot) is { Length: > 0 } order)
                     {
                         lines.TryAdd(id, order);
                     }
@@ -190,7 +190,7 @@ namespace Moonwell.Build
 
                 foreach (var one in mapAbilities.Where(one => one.StandardRoot != Channel))
                 {
-                    if (UseOrder(standard, set, one, one.StandardRoot) is { Length: > 0 } order)
+                    if (UseOrder(standard, set, one.StandardRoot) is { Length: > 0 } order)
                     {
                         lines.TryAdd(one.PinnedId ?? one.StandardRoot, order);
                     }
@@ -198,7 +198,7 @@ namespace Moonwell.Build
 
                 foreach (var one in used.Where(one => one.Kind == "ability" && one.StandardId != null && one.StandardId != Channel))
                 {
-                    if (UseOrder(standard, set, null, one.StandardId!) is { Length: > 0 } order)
+                    if (UseOrder(standard, set, one.StandardId!) is { Length: > 0 } order)
                     {
                         lines.TryAdd(one.StandardId!, order);
                     }
@@ -208,11 +208,11 @@ namespace Moonwell.Build
             return lines.Select(line => $"{Types}.AbilityOrder({FourCC(line.Key)}, {ObjectLua.Quote(line.Value)});").ToList();
         }
 
-        // The order a unit is given to use an ability by its class: the Order String - Use/Turn On the object puts, else its root's; a
-        // toggle that has none (Mana Shield) takes its Activate string. Empty for an ability with no order, as a passive.
-        private static string UseOrder(StandardData standard, string? set, DeclaredObject? mine, string root)
+        // The order a unit is given to use an ability by its class: its base's Order String - Use/Turn On, never one the class sets, as the
+        // game ignores it; a toggle that has none (Mana Shield) takes its Activate string. Empty for an ability with no order, as a passive.
+        private static string UseOrder(StandardData standard, string? set, string root)
         {
-            string Field(string field) => mine != null && mine.Changed.TryGetValue(field, out var put) ? Convert.ToString(put, CultureInfo.InvariantCulture) ?? string.Empty : standard.Value(root, field, 0, set) ?? string.Empty;
+            string Field(string field) => standard.Value(root, field, 0, set) ?? string.Empty;
             var order = Field("aord");
             return order.Length > 0 ? order : Field("aoro");
         }

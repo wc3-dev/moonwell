@@ -130,12 +130,12 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_declared_class_that_sets_an_order_string_is_ordered_by_it()
+        public void a_declared_class_that_sets_an_order_string_is_ordered_by_its_bases_order()
         {
             var declared = new[] { Ability("Map.MendingEcho", "Ahea", new Dictionary<string, object?> { ["aord"] = "mend" }) };
             var lines = DummyType.OrderLines(true, Array.Empty<UsedClass>(), declared, new Dictionary<string, string> { ["Map.MendingEcho"] = "A0M1" }, built.Standard, null, Array.Empty<DeclaredObject>());
 
-            Assert.Equal(new[] { AbilityOrder("A0M1", "mend") }, lines);
+            Assert.Equal(new[] { AbilityOrder("A0M1", "heal") }, lines);
         }
 
         [Fact]
