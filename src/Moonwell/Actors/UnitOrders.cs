@@ -121,8 +121,9 @@ namespace Moonwell
         /// <summary>
         /// Gives the unit the order of its own ability <typeparamref name="T"/>, with no place and no target, and returns the game's answer: the
         /// order registered for the class (a Channel class of the map has a Base Order ID of its own, given by the build when it sets none), a
-        /// class on a stock ability has the order string it sets, else its base's, and a stock ability has its own. False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build
-        /// says which). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
+        /// class on a stock ability has its base's order, as the game ignores an Order String the class sets, and a stock ability has its own;
+        /// of two abilities with the same order on one unit the one added last casts, so build one on Channel with a Base Order ID of its own.
+        /// False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build says which). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
         /// </summary>
         public bool Order<T>()
             where T : Ability
@@ -163,7 +164,7 @@ namespace Moonwell
             var order = ObjectTypes.OrderFor(id);
             if (order == null)
             {
-                Dev.Report(label, "no order is known for " + ObjectTypes.NameOfId(id) + ": the ability has no order string (Order String - Use/Turn On), or it is a standard ability the map's code never names as a class (Human.Abilities.StormBolt)");
+                Dev.Report(label, "no order is known for " + ObjectTypes.NameOfId(id) + ": the ability's base has no order string (Order String - Use/Turn On), or it is a standard ability the map's code never names as a class (Human.Abilities.StormBolt)");
             }
 
             return order;
