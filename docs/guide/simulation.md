@@ -1108,11 +1108,38 @@ public sealed class Firebolt : Bolt
 | `Summon<T>` | summons units of class `T` in front of the caster ([Summons](spells.md#summons)) | `Count`, `Lifetime`, `Limit`, `DiesWithSummoner` |
 
 - Every template but `Summon<T>` deals `Damage` (by the cast's level, magic unless `DamageKind` says otherwise) to
-  each unit it hits, from the caster, with the ability as the hit's tag, then runs `OnHit`. `CanHit(cast, target)`
-  chooses whom it hits: living units of enemies of the caster's player unless overridden, as the game's own spells
-  with targets "enemy" take them. It leaves out an invulnerable unit and one with Locust (since 0.56.0), and Neutral
-  Passive's units, as that player is no enemy. A bolt flies on past such a unit and an area does not count it. A bolt
-  ordered at one (the game takes the order for a Neutral Passive footman) flies to it and hits nothing.
+  each unit it hits, from the caster, with the ability as the hit's tag, then gives it `Heal` (since 0.59.0), then
+  runs `OnHit`. With the `Moonwell.Damage` package started the heal is `caster.Heal(unit, amount, tag: ability)`,
+  through that package's stages; without it the life is added, never past the most. A hit with neither number is
+  `OnHit` alone.
+- `Affects` (since 0.59.0) says whose units the default `CanHit` takes: `Affected.Enemies` unless set, `Allies` (the
+  caster's player's units, the caster among them, and those of players allied to it, not Neutral Passive's) or
+  `Everyone`. `Heal = 40f; Affects = Affected.Allies;` is a heal. `CanHit(cast, target)` otherwise takes living units
+  that are not invulnerable and have no Locust (since 0.56.0), and the unit the cast is ordered at (since 0.59.0):
+  Neutral Passive's units are no enemy and no ally, so an area and a jump leave them out, as the game's Chain
+  Lightning does, and a bolt or a chain ordered at one hits it, as the game's Storm Bolt does. A bolt flies on past a
+  unit it cannot hit.
+- A template cast at a unit (`Bolt`, `Chain`) writes `Affects` to the ability's Targets Allowed (since 0.59.0):
+  ground, air and structures that are not invulnerable, of that side, Neutral Passive's units on the enemy side. The
+  game then refuses an order at a unit of the other side, or an invulnerable one, when it is given, before the spell
+  costs any mana (seen for Storm Bolt on an invulnerable unit); the list is a build's, so it follows `Affects`, not
+  `CanHit`. A `CanHit` of the map's own that refuses the unit the cast is ordered at does not refuse the order: the
+  game took it, the mana goes at the cast, and nothing is hit. A stop at the start of a cast was seen to cost nothing
+  for Storm Bolt, and not seen for a Channel ability, so the package does not try one. A point-cast bolt (the map sets
+  `TargetType`) takes the list too, which was not seen in the game.
+- A template's numbers (`Radius`, `Distance`, `Speed`, `Count`, `Jumps`, `Falloff` and the rest of the table) are
+  `PerLevel` like `Damage` (since 0.59.0): `Radius = new PerLevel(200f, 300f, 400f)`, or one number for every level as
+  before. A whole number is one too (`Count = 3`) and is read as `(int)Count.At(level)`. The tooltip takes them as it
+  takes a field, `Default.Describe("Mend", tip => $"Heals {tip[Heal]} within {tip[Radius]}.")`, so a number is written
+  once. A map that read one (`Radius * 2f`) reads `Radius.At(cast.Level)`.
+- A template class has Channel's 3 levels. One whose levels hold one value (`Default.Cooldown = Levels(7f)`) fails the
+  build, as another count does (the object has 3 levels): it sets `Default.LevelCount = 1` first in its constructor.
+  The template's own numbers need nothing: a level past the last number's takes the last.
+- A class that derives from a template and does its own work in `OnCast` reaches the template's hit with
+  `Hit(cast, target)` (since 0.59.0): the damage and heal at the cast's level, then `OnHit`. It takes a `scale`, a share
+  of both (1 by default), and `area: true` for a hit of a spread, which reactions read as an area's. In a `Chain`'s
+  `OnHit`, `JumpNumber` is 0 for the unit the cast is ordered at, 1 for the first jump and so on, so the falloff is not
+  worked out again by hand.
 - The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
   circle, and, if the unit has two Channel abilities, nothing for their orders: the build gives each a Base Order ID of its own unless the class sets one (`unit.OrderAt<T>(x, y)` orders it). A channel's length is its Follow
   Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at
@@ -1134,7 +1161,7 @@ public sealed class Firebolt : Bolt
   whether the lock matters for them was not seen.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
-- A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,
+- A template's numbers are read inside `Local.For` (`Speed.At(level)`, `Damage.At(level)`); setting one changes every cast after,
   and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
 
 ## Areas

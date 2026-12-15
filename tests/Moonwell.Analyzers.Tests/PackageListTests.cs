@@ -12,7 +12,7 @@ public class PackageListTests
             public static void Spells(Player p, Moonwell.Spells.Bolt bolt, Cast cast)
             {
                 Local.For(p, () => bolt.OnCast(cast));
-                Local.For(p, () => { var speed = bolt.Speed + bolt.Damage.At(cast.Level); });
+                Local.For(p, () => { var speed = bolt.Speed.At(cast.Level) + bolt.Damage.At(cast.Level); });
             }
 
             public static void Procgen(Player p, Moonwell.Procgen.TerrainGenerator generator, Bounds area)

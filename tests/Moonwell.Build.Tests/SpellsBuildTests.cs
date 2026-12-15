@@ -130,6 +130,39 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("blizzard", given);
         }
 
+        [Fact]
+        public void a_template_cast_at_a_unit_writes_its_side_as_targets_allowed_and_a_template_at_a_place_writes_none()
+        {
+            var folder = fixtures.Of("Spells").Folder;
+            // The enemy side, Neutral Passive's units too: the list the game's Storm Bolt has, as the template's default.
+            var enemies = Assert.IsType<string>(Value(AbilityIn(folder, "A0B1"), "atar"));
+            Assert.Contains("enemies", enemies);
+            Assert.Contains("neutral", enemies);
+            Assert.DoesNotContain("allies", enemies);
+            Assert.DoesNotContain("invulnerable", enemies);
+            var allies = Assert.IsType<string>(Value(AbilityIn(folder, "A0BA"), "atar"));
+            Assert.Contains("allies", allies);
+            Assert.Contains("self", allies);
+            Assert.DoesNotContain("enemies", allies);
+            Assert.Null(Value(AbilityIn(folder, "A0B2"), "atar"));
+        }
+
+        [Fact]
+        public void the_tooltip_of_a_template_shows_its_numbers_for_each_level()
+        {
+            var mend = AbilityIn(fixtures.Of("Spells").Folder, "A0B9", "war3mapSkin.w3a");
+            string TextAt(string field, int level) => (string)mend.Modifications.First(one => one.Id == Rawcodes.IdOf(field) && one.Level == level).Value;
+            Assert.Equal("Heals |cffffcc0060|r within |cffffcc00300|r.", TextAt("aub1", 2));
+            Assert.Equal("Heals 30/60/90 within 200/300/400.", TextAt("arut", 0));
+        }
+
+        [Fact]
+        public void a_template_of_one_level_with_a_cooldown_of_one_value_builds()
+        {
+            var smite = AbilityIn(fixtures.Of("Spells").Folder, "A0BA");
+            Assert.Equal(7.0, Convert.ToDouble(smite.Modifications.Single(one => one.Id == Rawcodes.IdOf("acdn")).Value));
+        }
+
         private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a", string map = "Spells")
         {
             using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", map, file)), Encoding.UTF8);

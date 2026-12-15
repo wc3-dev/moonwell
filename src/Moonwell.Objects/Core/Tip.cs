@@ -41,7 +41,13 @@ namespace Moonwell.Objects
             get { return Show(at => values[at], 1.0); }
         }
 
-        /// <summary>A number that is the same at every level, in gold in a level's text.</summary>
+        /// <summary>A number with a value for each level that is not a field, as a spell template's: this level's in gold, or every level's in the learn tooltip.</summary>
+        public string this[ILevelNumber values]
+        {
+            get { return Show(at => values.At(at), 1.0); }
+        }
+
+                /// <summary>A number that is the same at every level, in gold in a level's text.</summary>
         public string Number(float value)
         {
             return Show(at => value, 1.0);
@@ -51,6 +57,12 @@ namespace Moonwell.Objects
         public string Percent(Levels<float> values)
         {
             return Show(at => values[at], 100.0) + "%";
+        }
+
+        /// <summary>A fraction with a value for each level that is not a field, as a spell template's, as a percent: this level's in gold, or every level's in the learn tooltip.</summary>
+        public string Percent(ILevelNumber values)
+        {
+            return Show(at => values.At(at), 100.0) + "%";
         }
 
         /// <summary>A fraction that is the same at every level as a percent, 0.25 as 25%, in gold in a level's text.</summary>
