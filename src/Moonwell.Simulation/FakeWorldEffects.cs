@@ -119,10 +119,19 @@ namespace Moonwell
 
         private readonly Dictionary<image, FakeImage> images = new Dictionary<image, FakeImage>();
 
-        /// <summary>The world's bounds: -4096 to 4096 both ways.</summary>
+        /// <summary>The world's bounds as set, -4096 to 4096 both ways until then.</summary>
+        private float[] worldBounds = new float[] { -4096f, -4096f, 4096f, 4096f };
+
+        /// <summary>The world's bounds: the left, bottom, right and top edge, -4096 to 4096 both ways unless a start gave the map's own (a simulation of a map takes them from the map's last build, or from StartOptions).</summary>
         public float[] WorldBounds()
         {
-            return new float[] { -4096f, -4096f, 4096f, 4096f };
+            return new float[] { worldBounds[0], worldBounds[1], worldBounds[2], worldBounds[3] };
+        }
+
+        /// <summary>Sets the world's bounds, which the input world, the interactions, the physics and the ground read when they are installed: set it before the start of what reads them.</summary>
+        public void SetWorldBounds(float minX, float minY, float maxX, float maxY)
+        {
+            worldBounds = new float[] { minX, minY, maxX, maxY };
         }
 
         /// <summary>A weather effect over a rect, off.</summary>
