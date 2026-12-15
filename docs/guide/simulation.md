@@ -244,8 +244,11 @@ public class GuardTests
   game shows the person's own name.
 - With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
   `Controller.None`, and slots 24 to 27 `Playing` as `Controller.Creep`; a listed slot has the controller its `Slot`
-  gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
-  lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
+  gives (a `Controller.None` one is `Empty`). A game started on its own seats the first person of the map's slots only
+  (since 0.57.0, seen in the game): a second person's slot and a `Controller.Neutral` slot read `Empty` with
+  `Controller.None` and are not in `Player.Playing`, while computers play. `StartOptions.People` or `Slots` seat the
+  people and the neutral slots the test names. So a wait for every `Player.Users` slot counts one person unless the
+  test seats more. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
   over this. A game started with no map seats nothing.
 - A test chooses who plays on the map class it tests, without reflection (since 0.57.0):
   `Simulation.Start<Settings>(options: new StartOptions { People = 3 })` seats the first three persons the map lists,
@@ -901,8 +904,10 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   0 to half above. Both are given, and 1 or more, or `Start` throws `ArgumentException`. A query of the ground outside
   it prints one line with the edges.
 - `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground: blight in squares of 64,
-  tiles painted corner by corner from the map's file. `Terrain.Playable` is the map's playable area (the ground less
-  the margins of its info) as the game's start reads it.
+  tiles painted corner by corner from the map's file. A round `Blight` of a radius from 16 to 160 is the 2 by 2 tiles
+  of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0, seen in the game); a larger
+  radius is the squares of 64 whose centres lie in the circle (not measured). `Terrain.Playable` is the map's playable
+  area (the ground less the margins of its info) as the game's start reads it.
 - `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,
   `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground: open, dry and walkable
   everywhere the test does not block, and `LocalHeight` is 0, so a unit's height is flat where `Terrain.Height` reads

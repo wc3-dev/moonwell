@@ -313,5 +313,44 @@ namespace Moonwell.Testing
 
             Expect.Equal(1, lines, "a query outside is said once");
         }
+
+        /// <summary>A round blight of a radius from 16 to 160 is the 2 by 2 tiles of 128 round the nearest tile corner, 256 square, and one of a larger radius is the 64 cells whose centres lie in the circle.</summary>
+        public static void RoundBlightIsASquareOfTiles(FakeWorld world)
+        {
+            var sim = Simulation.Start(new PlayersBareMap(), 1, null, 0, null, new StartOptions { TilesAcross = 40, TilesUp = 40 });
+            sim.InstallPathing();
+            var at = 0.0f;
+            foreach (var radius in new[] { 16.0f, 100.0f, 160.0f })
+            {
+                // One place for each radius, 1024 apart: the nearest tile corner to (at + 100, 40) is (at + 128, 0).
+                var x = at + 100.0f;
+                var corner = at + 128.0f;
+                Terrain.Blight(x, 40.0f, radius, Game.Instance);
+                Expect.True(Terrain.IsBlighted(corner - 127.0f, -127.0f) && Terrain.IsBlighted(corner + 127.0f, 127.0f), "the square round the nearest corner at radius " + radius);
+                Expect.True(Terrain.IsBlighted(x, 40.0f), "holds the place at radius " + radius);
+                Expect.True(!Terrain.IsBlighted(corner - 129.0f, 0.0f) && !Terrain.IsBlighted(corner + 129.0f, 0.0f), "not beyond its sides at radius " + radius);
+                Expect.True(!Terrain.IsBlighted(corner, -129.0f) && !Terrain.IsBlighted(corner, 129.0f), "nor above or below at radius " + radius);
+                at += 1024.0f;
+            }
+        }
+
+        /// <summary>A game started on its own seats the first person of the map's slots only: another person's slot and a neutral player's read Empty and are not in Playing; People or Slots seat them.</summary>
+        public static void ExtraPeopleAndNeutralsAreEmpty(FakeWorld world)
+        {
+            var alone = Simulation.Start(new PlayersCoopMap(), 1, null, 0, null, null);
+            Expect.True(Player.Get(0).SlotState == SlotState.Playing, "the first person plays");
+            Expect.True(Player.Get(1).SlotState == SlotState.Empty, "a second person's slot reads Empty");
+            Expect.True(Player.Get(1).Controller == Controller.None, "with no controller");
+            Expect.True(Player.Get(3).SlotState == SlotState.Empty, "and a third's");
+            Expect.True(Player.Get(2).SlotState == SlotState.Playing, "a computer plays");
+            Expect.Equal(1, Player.Users.Count, "one person");
+            Expect.Equal(2, Player.Playing.Count, "and a computer play");
+            var both = Simulation.Start(new PlayersCoopMap(), 1, null, 0, null, new StartOptions { People = 3 });
+            Expect.Equal(3, Player.Users.Count, "People seats them");
+            var own = new List<Slot> { new Slot(0, new Team("A"), Controller.User), new Slot(1, new Team("B"), Controller.User), new Slot(5, new Team("C"), Controller.Neutral) };
+            Simulation.Start(new PlayersBareMap(), 1, null, 0, null, new StartOptions { Slots = own });
+            Expect.Equal(2, Player.Users.Count, "and so do Slots, a neutral player's included");
+            Expect.True(Player.Get(5).SlotState == SlotState.Playing, "which plays");
+        }
     }
 }
