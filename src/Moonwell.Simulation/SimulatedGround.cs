@@ -585,7 +585,7 @@ namespace Moonwell
             }
             catch (ArgumentException)
             {
-                throw new InvalidOperationException("the unit type " + Moonwell.Names.IdText(typeId) + " has no pathing row (a built map has a row for each of its unit types, so this is a type the map's files do not hold): give one with ground.UnitType(\"" + Moonwell.Names.IdText(typeId) + "\", size) after sim.InstallPathing()");
+                throw new InvalidOperationException("the unit type " + Moonwell.Names.IdText(typeId) + " has no pathing row: build the map and compile the tests again (a built map has a row for each of its unit types, written by the build since 0.57.0), or give one with ground.UnitType(\"" + Moonwell.Names.IdText(typeId) + "\", size) after sim.InstallPathing()");
             }
 #endif
             return world.CollisionSizeOf(handle);
