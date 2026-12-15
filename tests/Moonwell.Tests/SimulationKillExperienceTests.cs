@@ -147,16 +147,49 @@ namespace Moonwell.Tests
             Assert.Equal(16, KillBy(hero, footman));
         }
 
-        /// <summary>A hero of an ally in range got none and took no share (seen 12-15: the killer got 40 whole at HeroFactorXP 100 and the ally 0).</summary>
+        /// <summary>A hero of an ally shares a kill when the killer's player gives the ally Shared Experience, as a team does (seen 12-16 at 80 percent: the killer's hero 16 and the ally's 16 where the hero alone got 32); when only the ally gives it, or neither does, the ally's hero gets none and takes no share (32 and 0), and nor does a dead one.</summary>
         [Fact]
-        public void AnAlliesHeroGetsNoneAndTakesNoShare()
+        public void AnAlliesHeroSharesOnlyWhenTheKillersPlayerGivesSharedExperience()
         {
             Simulation.Start(new AlliedMap());
-            Assert.True(Player.One.IsAlly(Player.Three));
+            Assert.True((Player.One.AllianceWith(Player.Three) & Alliance.SharedXp) != 0);
             var hero = MakeHero(0f, 1);
             var friend = (Hero)MakeHeroOf(Player.Three, 100f, 1);
+            Assert.Equal(16, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(16, friend.Experience);
+            friend.MoveTo(3000.0f, 0.0f);
+            Assert.Equal(16, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(32, friend.Experience);
+            friend.MoveTo(100.0f, 0.0f);
+            friend.Experience = 16;
+
+            var off = Alliance.Allied & ~Alliance.SharedXp;
+            Player.One.SetAlliance(Player.Three, off);
             Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
-            Assert.Equal(0, friend.Experience);
+            Assert.Equal(16, friend.Experience);
+
+            Player.One.SetAlliance(Player.Three, off);
+            Player.Three.SetAlliance(Player.One, Alliance.Allied);
+            Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(16, friend.Experience);
+
+            Player.One.SetAlliance(Player.Three, Alliance.Allied);
+            friend.Kill();
+            Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+        }
+
+        /// <summary>A footman's kill goes to the ally's hero alone when its player gives Shared Experience: 32 of the troll's 40 at 80 percent, and none without it (seen 12-16).</summary>
+        [Fact]
+        public void AFootmansKillGoesToTheAlliesHero()
+        {
+            Simulation.Start(new AlliedMap());
+            var friend = (Hero)MakeHeroOf(Player.Three, -300f, 1);
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 0f, 0f, Game.Instance);
+            footman.Damage(Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance), 99999f);
+            Assert.Equal(32, friend.Experience);
+            Player.One.SetAlliance(Player.Three, Alliance.Allied & ~Alliance.SharedXp);
+            footman.Damage(Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance), 99999f);
+            Assert.Equal(32, friend.Experience);
         }
 
         /// <summary>The switch turns it off, for a map whose tests give the experience by hand.</summary>
