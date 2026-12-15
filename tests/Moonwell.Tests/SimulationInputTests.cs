@@ -60,7 +60,7 @@ namespace Moonwell.Tests
         public void A_camera_call_in_OnGameStart_works()
         {
             var start = new CameraAtStart();
-            var sim = Simulation.Start(new StartMap(start));
+            var sim = Simulation.Start(new StartMap(start), 1, null, 0, null, new StartOptions { People = 2 });
             Assert.False(ErrorShown(sim), string.Join("; ", sim.World.Printed));
             Assert.True(start.KeyboardRead);
             Assert.Equal(3000f, sim.CameraOf(Player.One).Distance);
@@ -73,7 +73,7 @@ namespace Moonwell.Tests
         public void A_cinematic_that_moves_the_camera_plays()
         {
             var start = new CinematicAtStart();
-            var sim = Simulation.Start(new StartMap(start));
+            var sim = Simulation.Start(new StartMap(start), 1, null, 0, null, new StartOptions { People = 2 });
             sim.Run(1f);
             Assert.False(start.Ended);
             Assert.InRange(sim.CameraOf(Player.One).TargetX, 1f, 899f);
@@ -88,7 +88,7 @@ namespace Moonwell.Tests
         [Fact]
         public void The_keyboard_and_the_mouse_are_installed_for_the_code_that_names_them()
         {
-            var sim = Simulation.Start(new StartMap(new CameraAtStart()));
+            var sim = Simulation.Start(new StartMap(new CameraAtStart()), 1, null, 0, null, new StartOptions { People = 2 });
             sim.Press(Player.One, Key.W);
             sim.ClickGround(Player.One, 10f, 20f);
             sim.MoveMouse(Player.One, 30f, 40f);
