@@ -410,9 +410,10 @@ and in the log; a release build has neither.
   missed. In the game the report names the tables that hold them, found by a walk from the globals
   (`held by Map.Pages 300`). What hangs from a counted object, as the components a unit's field holds, is named
   under the table that holds the object (`Roster.units 24 with 78 held through them`). A reference the walk cannot
-  see, a local or a closure's captured variable, is said to be one that `may be held`
-  (`7 may be held where the walk cannot see`):
-  the game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a
+  see, a local, a closure's captured variable or a `private static` field (the compiler makes it a Lua local), is
+  said to be one that `may be held` (`7 may be held where the walk cannot see`); making that field `internal` for
+  a run puts it in its class, where the walk names it.
+  The game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a
   timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
 
 Moonwell holds nothing of an ended unit itself: a unit made with an owner (`Unit.Create(..., this, ...)`) is taken out
