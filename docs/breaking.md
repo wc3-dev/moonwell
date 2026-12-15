@@ -36,9 +36,11 @@ the notes of each release and from the guide's "since" remarks.
   destructable too, and a dropped item; not a removed one, nor a made item a unit carries), so `Moonwell.Interactions`
   tracks a destructable or item made before its first `Find` or missile contact, as it does in the game. A test that
   counted only the placed ones from the world's lists, or that never found a thing made early, changes.
-- **A float of -0.0 formats as it does on .NET, and `Maths.Wrap` gives 0 for it.** `$"{x:F1}"`, `N2` and `P1` of a
-  negative zero stopped the map with a nil `frac` before; they print `-0.0` now, as .NET does. `Maths.Wrap` and
-  `Angles.Normalize` gave `-0.0` for a value of `-0.0` in Lua and now give `0`, so such an angle prints `0.0`.
+- **A float of -0.0 formats as it does on .NET, and an angle of 0 is `0`.** `$"{x:F1}"` and `N2` of a negative zero
+  stopped the map with a nil `frac` before; they print `-0.0` now, as .NET does (`P` and the other formats printed).
+  `Maths.Wrap`, `Angles.Normalize` and `Maths.AngleToPoint` gave `-0.0` in Lua for a plain 0 too (a point due east),
+  so `$"{angle:F1}"` of an angle of exactly 0 stopped the map; they give `0` now and print `0.0`. A map that wrote
+  `+ 0f` around such angles may drop it.
 
 ## 0.54.0
 
