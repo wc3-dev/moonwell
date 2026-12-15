@@ -229,16 +229,8 @@ namespace Moonwell
             DayConstants.Install(dawn, dusk, hours);
         }
 
-        /// <summary>Starts the runtime on the game with a map: the map's Main calls it once, and the map's components are added before the game's start.</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public static void Start(Map map)
-        {
-            Start(map, () => { });
-        }
-
-        /// <summary>Starts the runtime on the game with a map and a register step: the register step runs first, before the map's components are added.</summary>
-        [EditorBrowsable(EditorBrowsableState.Never)]
-        public static void Start(Map map, Action register)
+        /// <summary>Starts the runtime on the game with a map and a register step: the register step runs first, before the map's components are added; <see cref="Start(Func{Map}, Action)"/> calls it with the map it made.</summary>
+        internal static void Start(Map map, Action register)
         {
             Start(() => Install(map, register), map.StartHidden);
             ((NativeWorld)World).OpenLog(map.Name);
