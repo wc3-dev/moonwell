@@ -914,7 +914,10 @@ public sealed class Firebolt : Bolt
 
 - Every template but `Summon<T>` deals `Damage` (by the cast's level, magic unless `DamageKind` says otherwise) to
   each unit it hits, from the caster, with the ability as the hit's tag, then runs `OnHit`. `CanHit(cast, target)`
-  chooses whom it hits: living enemies of the caster's player unless overridden.
+  chooses whom it hits: living units of enemies of the caster's player unless overridden, as the game's own spells
+  with targets "enemy" take them. It leaves out an invulnerable unit and one with Locust (since 0.56.0), and Neutral
+  Passive's units, as that player is no enemy. A bolt flies on past such a unit and an area does not count it. A bolt
+  ordered at one (the game takes the order for a Neutral Passive footman) flies to it and hits nothing.
 - The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
   circle, and, if the unit has two Channel abilities, nothing for their orders: the build gives each a Base Order ID of its own unless the class sets one (`unit.OrderAt<T>(x, y)` orders it). A channel's length is its Follow
   Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at

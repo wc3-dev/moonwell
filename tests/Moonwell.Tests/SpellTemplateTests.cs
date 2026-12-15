@@ -153,6 +153,57 @@ namespace Moonwell.Tests
             Expect.True(world.Dealt[0].StartsWith("100 ", System.StringComparison.Ordinal), "level 2's damage: " + world.Dealt[0]);
         }
 
+        /// <summary>By default a blast hits the units of the neutral players that are enemies, and leaves out Neutral Passive's, an invulnerable unit and one with Locust.</summary>
+        [Fact]
+        public void BlastLeavesOutWhatTheGameLeavesOut()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBlast(false));
+            var caster = At(world, 0, 0.0f, 0.0f);
+            At(world, 1, 1001.0f, 0.0f);
+            At(world, world.NeutralPassiveSlot(), 1002.0f, 0.0f);
+            At(world, world.NeutralVictimSlot(), 1003.0f, 0.0f);
+            At(world, world.NeutralExtraSlot(), 1004.0f, 0.0f);
+            At(world, world.NeutralAggressiveSlot(), 1005.0f, 0.0f);
+            At(world, 1, 1006.0f, 0.0f).IsInvulnerable = true;
+            world.AddAbility(At(world, 1, 1007.0f, 0.0f).Handle, ObjectTypes.FourCC("Aloc"));
+            At(world, 0, 1008.0f, 0.0f);
+            Cast(world, caster, null, 1000.0f, 0.0f);
+            Expect.Equal("hit 1001,hit 1003,hit 1004,hit 1005", string.Join(",", TestLog.Lines), "the units hit");
+        }
+
+        /// <summary>A bolt at a place flies on past an invulnerable unit and one of Neutral Passive's and hits the enemy behind them.</summary>
+        [Fact]
+        public void BoltFliesPastWhatItCannotHit()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBolt());
+            var caster = At(world, 0, 100.0f, 500.0f);
+            At(world, 1, 250.0f, 500.0f).IsInvulnerable = true;
+            At(world, world.NeutralPassiveSlot(), 300.0f, 500.0f);
+            At(world, 1, 600.0f, 500.0f);
+            Cast(world, caster, null, 800.0f, 500.0f);
+            Steps(world, 64);
+            Expect.Equal("bolt 600", string.Join(",", TestLog.Lines), "the enemy behind hit once");
+        }
+
+        /// <summary>A bolt cast at a unit the template cannot hit, as the game's order takes Neutral Passive's footman for Storm Bolt, flies to it and hits nothing.</summary>
+        [Fact]
+        public void BoltAtAUnitItCannotHitHitsNothing()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBolt());
+            var caster = At(world, 0, 100.0f, 500.0f);
+            var target = At(world, world.NeutralPassiveSlot(), 400.0f, 500.0f);
+            Cast(world, caster, target, 400.0f, 500.0f);
+            Steps(world, 64);
+            Expect.Equal(string.Empty, string.Join(",", TestLog.Lines), "no hit");
+            Expect.Equal(0, world.Dealt.Count, "no damage");
+        }
+
         /// <summary>A blast around the caster hits near the caster, wherever the cast's place reads.</summary>
         [Fact]
         public void BlastAroundCaster()

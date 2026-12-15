@@ -185,6 +185,10 @@ the alliance as it is. `a.ShareControlWith(b)` lets `b` control `a`'s units and 
 advanced control), `a.StopSharingControlWith(b)` ends both and `a.SharesControlWith(b)` reads whether both are given;
 they go one way and leave the alliance as it is. For anything finer, `a.SetAlliance(b, Alliance.Allied | Alliance.SharedControl)` sets what `a`
 gives `b`, one way as the game keeps it, and `a.AllianceWith(b)`, `a.IsAlly(b)` and `a.IsEnemy(b)` read it.
+The neutral players start as the game has them, in a simulation too (since 0.56.0): Neutral Passive and every player
+are allies both ways, so `player.IsEnemy(Player.NeutralPassive)` is false; Neutral Victim is an ally of each
+player but is given no alliance by them, so a player is its enemy; Neutral Victim and Neutral Hostile are allies;
+Neutral Hostile and Neutral Extra are enemies of the players, and Neutral Extra of Neutral Hostile.
 
 `OnAllianceChanged(Player givingPlayer, Player receivingPlayer, Alliance before)` runs on the game's components, then
 the giving player's, then the receiving player's, inside the change, once for each pair whose alliance changed, made by
