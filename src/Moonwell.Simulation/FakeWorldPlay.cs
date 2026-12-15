@@ -1177,6 +1177,13 @@ namespace Moonwell
                 return;
             }
 
+            if (unitPlay.AnswerEnds > 0 && unitPlay.Acquired && unitPlay.Target == attacker && CurrentOrderOf(victim) == 851983)
+            {
+                // A later hit by the attacker being chased does not restart the window, it pushes the end to at least 5.0 s after it (seen 12-15). A hit by another attacker, or during the walk home, changes nothing.
+                unitPlay.AnswerEnds = Math.Max(unitPlay.AnswerEnds, playStep + LaterHitSteps);
+                return;
+            }
+
             if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
             {
                 return;
@@ -1229,13 +1236,21 @@ namespace Moonwell
             unitPlay.Acquired = true;
             unitPlay.HasPoint = false;
             unitPlay.Walking = false;
-            unitPlay.AnswerEnds = playStep + AnswerSteps;
+            var hitX = XOf(attacker) - XOf(victim);
+            var hitY = YOf(attacker) - YOf(victim);
+            var speed = SpeedOf(victim);
+            // The chase lasts by the victim's move speed (seen 12-15, a footman with its speed set, hit once from 1100: 150, 11.0 s; 180 to 300, 9.0 s; 350 to 500, 7.0 s); the edges between 150 and 180 and between 300 and 350 are not measured. The unit then walks back to where it stood.
+            var steps = speed < 180.0f ? 550 : (speed < 350.0f ? 450 : 350);
+            unitPlay.AnswerEnds = hitX * hitX + hitY * hitY <= NoLimitDistance * NoLimitDistance ? 0 : playStep + steps;
             unitPlay.HomeX = XOf(victim);
             unitPlay.HomeY = YOf(victim);
         }
 
-        /// <summary>The steps a chase that answers a hit lasts: 9.0 s (seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over four cases, in melee too); the unit then walks back to where it stood.</summary>
-        private const int AnswerSteps = 450;
+        /// <summary>Steps a later hit by the chased attacker holds the chase for: its end is at least 5.0 s after it (seen 12-15).</summary>
+        private const int LaterHitSteps = 250;
+
+        /// <summary>An attacker this near at the first hit, centre to centre, is chased with no limit (seen 12-15: none at 500, 650 and 700, the window held at 800; the edge between is not measured, 750 is its middle).</summary>
+        private const float NoLimitDistance = 750.0f;
 
         /// <summary>How far a unit that may not attack its attacker runs from it when hit while idle (seen 12-15: about 292, one run for each hit).</summary>
         private const float HitRunDistance = 292.0f;
