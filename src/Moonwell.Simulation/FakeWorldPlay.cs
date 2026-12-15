@@ -371,7 +371,7 @@ namespace Moonwell
             unitPlay.ReadyStep = nextPlay + 8;
             unitPlay.Walking = false;
             unitPlay.Holding = id == 851993;
-            unitPlay.Cast = IsSpell(id) ? AbilityFor(ordered, id) : 0;
+            unitPlay.Cast = IsSpell(id) ? AbilityFor(ordered, id, kind) : 0;
             unitPlay.Target = target;
             unitPlay.TargetIsEnemy = false;
             unitPlay.Acquired = false;
@@ -517,14 +517,14 @@ namespace Moonwell
         /// ability's cooldown runs or the unit's mana is below its cost (seen 11-14); with no such ability it is 0, as an order
         /// the fake does not know. Any other order, and every order of a unit not played, keeps its id.
         /// </summary>
-        private int PlayId(unit unit, int id)
+        private int PlayId(unit unit, int id, OrderKind kind = OrderKind.None)
         {
             if (!IsSpell(id) || !played.ContainsKey(unit))
             {
                 return id;
             }
 
-            var ability = AbilityFor(unit, id);
+            var ability = AbilityFor(unit, id, kind);
             if (ability == 0)
             {
                 return 0;
@@ -712,14 +712,14 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The ability of a unit's that a spell's order casts: the one added last whose order string has the order's id, as the game takes it (seen 12-15); 0 for none.</summary>
-        private int AbilityFor(unit unit, int id)
+        /// <summary>The ability of a unit's that a spell's order casts: the one added last whose order string has the order's id and whose kind of target takes the kind of order, as the game takes it (seen 12-13, 12-15: two Channel classes of different kinds on one order each took their own kind); 0 for none.</summary>
+        private int AbilityFor(unit unit, int id, OrderKind kind = OrderKind.None)
         {
             if (abilityLevels.TryGetValue(unit, out var levels) && givenOrders.TryGetValue(unit, out var added))
             {
                 for (var i = added.Count - 1; i >= 0; i--)
                 {
-                    if (levels.TryGetValue(added[i], out var level) && level > 0 && OrderIdOf(AbilityOrderOf(added[i])) == id)
+                    if (levels.TryGetValue(added[i], out var level) && level > 0 && OrderIdOf(AbilityOrderOf(added[i])) == id && !RefusesKindOf(added[i], kind))
                     {
                         return added[i];
                     }
@@ -727,6 +727,25 @@ namespace Moonwell
             }
 
             return 0;
+        }
+
+        /// <summary>Whether an ability class refuses an order of a kind by what it takes as its target: an order at a place when it takes no target or a unit only, an order on a unit when it takes no target. A class whose kind is not known refuses none, and an order with none is never refused.</summary>
+        private bool RefusesKindOf(int ability, OrderKind kind)
+        {
+            if (kind == OrderKind.None)
+            {
+                return false;
+            }
+
+            var shape = ObjectTypes.ShapeOf(ability);
+#if !MOONWELL_LUA
+            var numbers = SpellOf(ability);
+            if (numbers != null && numbers.Shapes.Length > 0)
+            {
+                shape = numbers.Shapes[0];
+            }
+#endif
+            return kind == OrderKind.Place ? shape == 0 || shape == 1 : shape == 0;
         }
 
         /// <summary>The order string an ability type is cast with: SetAbilityOrder's, else on .NET its object data's; "" for none.</summary>
