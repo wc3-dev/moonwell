@@ -556,6 +556,7 @@ namespace Moonwell.Build.Tests
             foreach (var id in new[] { "BTtc", "NTtc" })
             {
                 Assert.Equal(@"moonwell\classic\AshenCanopyTree", TextOf(Destructable(staged, id), "bfil"));
+                Assert.Equal(3, ((FieldValue.Int)Destructable(staged, id).Find("bvar", 0)!.Value).Value);
             }
 
             Assert.Equal("war3.w3mod:" + built.Standard.Value("BTtw", "bfil", 0, null), TextOf(Destructable(staged, "BTtw"), "bfil"));
@@ -580,6 +581,7 @@ namespace Moonwell.Build.Tests
             var staged = Write(Array.Empty<DeclaredObject>(), stock);
 
             Assert.Equal("war3.w3mod:" + Canopy, TextOf(Destructable(staged, "ATtc"), "bfil"));
+            Assert.Null(Destructable(staged, "ATtc").Find("bvar", 0));
             Assert.False(Directory.Exists(Path.Combine(staged, "moonwell")));
         }
 
@@ -606,6 +608,18 @@ namespace Moonwell.Build.Tests
             var staged = Write(new[] { tree }, stock, new Dictionary<string, string> { ["Objects.Canopy"] = "B000" });
 
             Assert.Equal(@"moonwell\classic\AshenCanopyTree", TextOf(CustomDestructable(staged, "B000"), "bfil"));
+            Assert.Equal(3, ((FieldValue.Int)CustomDestructable(staged, "B000").Find("bvar", 0)!.Value).Value);
+        }
+
+        [Fact]
+        public void Classic_keeps_the_variation_count_a_class_based_on_a_canopy_tree_sets_itself()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("BTtw")), Reads = Reading(Barrens + ".dds", Canopy + "0.mdx", Canopy + "1.mdx", Canopy + "2.mdx"), ReforgedHolds = _ => false };
+            var tree = new DeclaredObject("Objects.Canopy", "destructable", "BTtc", false, null, null, new SortedDictionary<string, object?> { ["bvar"] = 2 }, Array.Empty<string>());
+
+            var staged = Write(new[] { tree }, stock, new Dictionary<string, string> { ["Objects.Canopy"] = "B000" });
+
+            Assert.Equal(2, ((FieldValue.Int)CustomDestructable(staged, "B000").Find("bvar", 0)!.Value).Value);
         }
 
         [Fact]
