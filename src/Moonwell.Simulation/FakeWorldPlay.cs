@@ -1145,7 +1145,7 @@ namespace Moonwell
                 flights.RemoveAt(i);
                 i--;
                 var removed = vanishedUnits.Contains(flight.Source) || pendingRemovals.Contains(flight.Source);
-                Hurt(removed ? null : flight.Source, flight.Target, IsInvulnerable(flight.Target) ? 0.0f : flight.Amount, true, SwingAttackType, NormalDamageType, 0);
+                Hurt(removed ? null : flight.Source, flight.Target, flight.Amount, true, SwingAttackType, NormalDamageType, 0);
                 if (!removed)
                 {
                     AnswerHit(flight.Source, flight.Target);

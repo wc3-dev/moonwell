@@ -20,8 +20,10 @@ the notes of each release and from the guide's "since" remarks.
   sees the refused order and counts the member as stuck.
 - **A hit on an invulnerable unit loses no life in a simulation.** `attacker.Damage(unit, 50f, ...)`, an area hit and
   a missile on a unit with `IsInvulnerable` set took the life before; they leave it whole now, with the damaged event
-  reading 0 and the call answering a hit of 0 (the game's `UnitDamageTarget` answers true and DAMAGED reads 0). A test
-  that expected the loss, or a kill by damage, of an invulnerable unit changes; `Kill()` and a set `Life` still apply.
+  reading 0 and the call answering a hit of 0 (the game's `UnitDamageTarget` answers true and DAMAGED reads 0).
+  The damaging event of an arrow in the air at a target made invulnerable reads the arrow's roll, as the game's does,
+  where it read 0. A test that expected the loss, or a kill by damage, of an invulnerable unit changes; `Kill()` and
+  a set `Life` still apply.
 - **A declared hero ability's levels and reactions come from its object data in a simulation, on .NET.** An ability
   with `Default.HeroAbility = true` and `Default.LevelCount = 3` reads `LiveLevelCount` 3 with no `SetLevelCount`,
   is a hero skill with no `MarkHeroAbility`, runs `OnLearned` at each level that `AddAbility` and `Level = 3` give,

@@ -55,6 +55,42 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A unit component that notes the amount each hit reads in the damaging event (before armor) and in the damaged event (after armor), and can set another amount in either.</summary>
+    public sealed class TakeLog : UnitComponent, IDamageTarget
+    {
+        /// <summary>The amount each hit read before armor.</summary>
+        public List<float> Taking = new List<float>();
+
+        /// <summary>The amount each hit read after armor.</summary>
+        public List<float> Taken = new List<float>();
+
+        /// <summary>An amount to set in the damaging event; 0 for none.</summary>
+        public float SetTaking;
+
+        /// <summary>An amount to set in the damaged event; 0 for none.</summary>
+        public float SetTaken;
+
+        /// <summary>Notes the amount before armor.</summary>
+        public void OnTaking(Hit hit)
+        {
+            Taking.Add(hit.Amount);
+            if (SetTaking > 0.0f)
+            {
+                hit.Amount = SetTaking;
+            }
+        }
+
+        /// <summary>Notes the amount after armor.</summary>
+        public void OnTaken(Hit hit)
+        {
+            Taken.Add(hit.Amount);
+            if (SetTaken > 0.0f)
+            {
+                hit.Amount = SetTaken;
+            }
+        }
+    }
+
     /// <summary>
     /// Cases for the simulation's attacks as the game played them in the runs p43-fight-c and p43-fight-d of 12-13: a melee hit
     /// lands a damage point after the swing starts, a ranged unit's missile leaves then and lands after its flight, and a swing or
@@ -307,6 +343,38 @@ namespace Moonwell.Testing
             Expect.Equal(1, rig.Hits.Steps.Count, "the arrow landed as an event");
             Expect.Near(0.0f, rig.Hits.Amounts[0], "for nothing");
             Expect.Near(50000.0f, rig.X.Life, "and the life is whole");
+        }
+
+        /// <summary>An arrow in the air at a target made invulnerable reads its full roll in the damaging event and 0 in the damaged one, and the life is whole (seen 12-15, four runs: 16 to 18 for an archer).</summary>
+        public static void InvulnerableInFlightTheDamagingEventReadsTheRoll(FakeWorld world)
+        {
+            var rig = Start(Archer, 400.0f);
+            var log = rig.X.Add(new TakeLog());
+            rig.Run(43);
+            rig.X.IsInvulnerable = true;
+            rig.Run(60);
+            Expect.Equal(1, log.Taking.Count, "the arrow landed as an event");
+            Expect.Near(9.0f, log.Taking[0], "the damaging event reads the roll");
+            Expect.Near(0.0f, log.Taken[0], "the damaged event reads 0");
+            Expect.Near(50000.0f, rig.X.Life, "and the life is whole");
+        }
+
+        /// <summary>A hit from code on an invulnerable unit reads the amount asked in the damaging event and 0 in the damaged one, and an amount a reaction sets in either event takes no life (seen 12-15).</summary>
+        public static void InvulnerableCodeHitTakesNothingWhateverTheReactionsSet(FakeWorld world)
+        {
+            var rig = Start(Archer, 400.0f);
+            var log = rig.X.Add(new TakeLog());
+            rig.X.IsInvulnerable = true;
+            rig.A.Damage(rig.X, 50.0f, DamageKind.Universal);
+            Expect.Near(50.0f, log.Taking[0], "the damaging event reads the amount asked");
+            Expect.Near(0.0f, log.Taken[0], "the damaged event reads 0");
+            log.SetTaking = 80.0f;
+            rig.A.Damage(rig.X, 50.0f, DamageKind.Universal);
+            log.SetTaking = 0.0f;
+            log.SetTaken = 80.0f;
+            rig.A.Damage(rig.X, 50.0f, DamageKind.Universal);
+            Expect.Equal(3, log.Taking.Count, "three hits");
+            Expect.Near(50000.0f, rig.X.Life, "an amount set in either event takes no life");
         }
 
         /// <summary>A target hidden before the damage point or with the arrow in the air takes no hit (seen 12-12, p42-hide-mid-fight, and 12-13: a swing or arrow in the air does not land).</summary>
