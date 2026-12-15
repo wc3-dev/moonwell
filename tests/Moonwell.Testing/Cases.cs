@@ -1726,6 +1726,7 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "input.mouse.moved", Run = MouseCases.Moved });
             list.Add(new Case { Name = "input.mouse.track-moves", Run = MouseCases.TrackMoves });
+            list.Add(new Case { Name = "input.mouse.track-moves-ended-in-the-move", Run = MouseCases.TrackMovesEndedInTheMove });
             list.Add(new Case { Name = "input.mouse.not-a-place", Run = MouseCases.NotAPlace });
             list.Add(new Case { Name = "input.mouse.corner-of-the-world", Run = MouseCases.CornerOfTheWorld });
             list.Add(new Case { Name = "input.mouse.first-not-a-place", Run = MouseCases.FirstNotAPlace });

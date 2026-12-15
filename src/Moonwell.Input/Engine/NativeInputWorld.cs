@@ -50,14 +50,39 @@ namespace Moonwell.Engine
             moveTriggers[p] = move;
         }
 
-        /// <summary>Destroys the move trigger ListenMoves made for a player.</summary>
+        /// <summary>The move triggers StopMoves disabled, to be destroyed in the next instant.</summary>
+        private readonly System.Collections.Generic.List<trigger> retired = new System.Collections.Generic.List<trigger>();
+
+        /// <summary>Whether the timer that destroys the retired triggers is started.</summary>
+        private bool retiring;
+
+        /// <summary>Stops the move trigger ListenMoves made for a player at once (it is disabled, so no move reaches it), and destroys it in the next instant: a tracker may end inside the move's own action, which the game's trigger must not be destroyed under.</summary>
         public void StopMoves(player p)
         {
             if (moveTriggers.TryGetValue(p, out var move))
             {
                 moveTriggers.Remove(p);
-                Natives.DestroyTrigger(move);
+                Natives.DisableTrigger(move);
+                retired.Add(move);
+                if (!retiring)
+                {
+                    retiring = true;
+                    Natives.TimerStart(Natives.CreateTimer(), 0f, false, DestroyRetired);
+                }
             }
+        }
+
+        /// <summary>Destroys the triggers StopMoves retired, and the timer that came for them.</summary>
+        private void DestroyRetired()
+        {
+            Natives.DestroyTimer(Natives.GetExpiredTimer());
+            retiring = false;
+            for (var i = 0; i < retired.Count; i++)
+            {
+                Natives.DestroyTrigger(retired[i]);
+            }
+
+            retired.Clear();
         }
 
         /// <summary>The player of the event being delivered.</summary>
