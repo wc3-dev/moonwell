@@ -63,19 +63,27 @@ namespace Moonwell
 
     /// <summary>
     /// The ground the terrain and pathing packages run on in a Simulation, once <see cref="Simulation.InstallPathing"/> has
-    /// installed them: open ground the whole of the fake world (the map's own size from its last build, else -4096 to 4096), flat at height 0, where units walk and fly
-    /// everywhere, anything can be built, and nothing floats. A test shapes it with <see cref="Block"/> and <see cref="Water"/>.
+    /// installed them: the whole of the fake world (the map's own size from its last build, else -4096 to 4096), flat at height 0, with the
+    /// map's own pathing from its last build (<c>war3map.wpm</c> after the build's own changes, a cell of 32 by 32 each: walkable, flyable, buildable
+    /// or water as the file says, and a point past the edge reads the edge cell) or, for a map with none, open ground where units walk and fly
+    /// everywhere, anything can be built, and nothing floats. A test shapes it with <see cref="Block"/>, <see cref="Water"/> and <see cref="Clear"/>.
     /// Units stand in the way as they do in the game: a living, shown unit on the ground (a building too) takes the square of
     /// cells its collision size gives (below 16 one cell, 16 to 31 two, 32 to 47 three, 48 and up four), and a unit's own square
     /// does not count against it. Paths see what the packages see in the game: the ground and what is set on it, destructables
     /// and buildings, not units. What is left out: a unit's movement is Ground unless it flies (a ship or an amphibious unit
     /// reads as a walker), deformations are not kept (tiles and blight are, and the map's file gives the first tiles), and a building's death does not refresh the paths
-    /// found before it (Moonwell's own destructable and unit calls do). The game's own pathing from the map's files is not read.
+    /// found before it (Moonwell's own destructable and unit calls do). What the pathing file does not hold is the test's own to add: trees, buildings, and the starting blight (its blight flag is not read).
     /// </summary>
     public sealed class SimulatedGround : ITerrainWorld, IPathingWorld
     {
-        /// <summary>The cells' cannot-flags, by column and row of the 32 by 32 cell; a cell not in it can be walked, flown and built on, and not floated.</summary>
+        /// <summary>The cells' cannot-flags the test set, by column and row of the 32 by 32 cell; a cell not in it has the map's pathing (<see cref="fromFile"/>), else can be walked, flown and built on, and not floated.</summary>
         private readonly Dictionary<long, int> cells = new Dictionary<long, int>();
+
+        /// <summary>Whether a cell the test has not set reads the map's pathing file (<c>map.Pathing</c>), not open ground.</summary>
+        private bool fromFile;
+
+        /// <summary>The column and row of the 32 by 32 cell that holds the map's first corner, where the file's cells start.</summary>
+        private int firstColumn, firstRow;
 
         private readonly FakeWorld world;
 
@@ -107,7 +115,7 @@ namespace Moonwell
         }
 
         /// <summary>Installs the terrain and pathing packages on a fake world, on open ground.</summary>
-        internal static SimulatedGround Install(FakeWorld world, MapGround? map = null)
+        internal static SimulatedGround Install(FakeWorld world, MapGround? map = null, bool openGround = false)
         {
             var ground = new SimulatedGround(world);
             var bounds = world.WorldBounds();
@@ -118,6 +126,13 @@ namespace Moonwell
             if (map != null)
             {
                 ground.map = map;
+                if (!openGround && map.Pathing != null)
+                {
+                    ground.fromFile = true;
+                    ground.firstColumn = CellOf(map.Left);
+                    ground.firstRow = CellOf(map.Bottom);
+                }
+
                 Terrain.Install(ground, map.Columns, map.Rows, map.Left, map.Bottom, map.Corners);
                 Terrain.InstallTiles(map.Tiles);
                 Paths.Install(ground);
@@ -160,10 +175,20 @@ namespace Moonwell
             Tell(minX, minY, maxX, maxY);
         }
 
-        /// <summary>Lets every cell a rect touches be walked, flown and built on again, and not floated, as at the start.</summary>
+        /// <summary>Lets every cell a rect touches be walked, flown and built on, and not floated: open ground, as the whole ground is with no pathing from a build (the map's own pathing too, so this opens a wall of the map that a test needs to stand in).</summary>
         public void Clear(float minX, float minY, float maxX, float maxY)
         {
-            Each(minX, minY, maxX, maxY, (col, row) => cells.Remove(Key(col, row)));
+            Each(minX, minY, maxX, maxY, (col, row) =>
+            {
+                if (fromFile)
+                {
+                    cells[Key(col, row)] = (int)GroundKinds.Float;
+                }
+                else
+                {
+                    cells.Remove(Key(col, row));
+                }
+            });
             Tell(minX, minY, maxX, maxY);
         }
 
@@ -313,7 +338,23 @@ namespace Moonwell
 
         private static long Key(int col, int row) => ((long)col << 32) ^ (uint)row;
 
-        private int Flags(int col, int row) => cells.TryGetValue(Key(col, row), out var flags) ? flags : (int)GroundKinds.Float;
+        private int Flags(int col, int row) => cells.TryGetValue(Key(col, row), out var flags) ? flags : FileFlags(col, row);
+
+        // What the map's pathing file says of a cell; a cell past the file's edge reads the edge's. Open ground (not floatable) when there is no file.
+        private int FileFlags(int col, int row)
+        {
+            if (!fromFile)
+            {
+                return (int)GroundKinds.Float;
+            }
+
+            var file = map!;
+            var across = col - firstColumn;
+            var up = row - firstRow;
+            across = across < 0 ? 0 : across >= file.PathingColumns ? file.PathingColumns - 1 : across;
+            up = up < 0 ? 0 : up >= file.PathingRows ? file.PathingRows - 1 : up;
+            return file.Pathing![up * file.PathingColumns + across];
+        }
 
         private bool Allows(float x, float y, GroundKinds kind)
         {

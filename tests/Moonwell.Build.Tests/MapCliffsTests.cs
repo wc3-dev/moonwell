@@ -208,6 +208,93 @@ namespace Moonwell.Build.Tests
             Assert.Contains("public static string StartingPathing() => \"//\";", with);
         }
 
+        [Fact]
+        public void the_simulated_pathing_keeps_what_each_cell_cannot_do()
+        {
+            var pathing = new MapPathingMap(MapPathingMapFormatVersion.v0) { Width = 7, Height = 1 };
+            // The file's bits are "cannot" ones, and its water bit is "not water"; its blight and unknown bits are not kept.
+            pathing.Cells.AddRange(new[] { (PathingType)0, PathingType.Walk, PathingType.Fly, PathingType.Build, PathingType.Water, PathingType.Walk | PathingType.Build | PathingType.Water | PathingType.Blight, (PathingType)0x4E });
+
+            var cells = SimulatedPathingCodec.Decode(TerrainWriter.EncodeSimulatedPathing(pathing), 7);
+
+            Assert.Equal(new byte[] { 0, 1, 2, 4, 8, 13, 15 }, cells);
+        }
+
+        [Fact]
+        public void the_simulated_pathing_text_is_small_and_reads_back_only_at_its_own_size()
+        {
+            var cells = new byte[1024 * 1024];
+            Array.Fill(cells, (byte)8);
+            for (var row = 0; row < 1024; row++)
+            {
+                for (var column = 0; column < 1024; column++)
+                {
+                    if (column < 28 || column >= 996 || row < 28 || row >= 996 || ((column / 40) + (row / 56)) % 13 == 0)
+                    {
+                        cells[(row * 1024) + column] = (byte)(15 - ((column / 40) % 3));
+                    }
+                }
+            }
+
+            var text = SimulatedPathingCodec.Encode(cells);
+
+            Assert.True(text.Length < 30000, text.Length.ToString());
+            Assert.Equal(cells, SimulatedPathingCodec.Decode(text, cells.Length));
+            Assert.Null(SimulatedPathingCodec.Decode(text, cells.Length - 1));
+            Assert.Null(SimulatedPathingCodec.Decode(text, cells.Length + 1));
+        }
+
+        [Fact]
+        public void the_data_file_carries_the_pathing_for_a_simulation_alone_when_it_is_the_ground_size()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var ground = new MapEnvironment(MapEnvironmentFormatVersion.v11) { Width = 1, Height = 1 };
+            for (var corner = 0; corner < 4; corner++)
+            {
+                ground.TerrainTiles.Add(new TerrainTile { Height = 0, CliffLevel = 2 });
+            }
+
+            var pathing = new MapPathingMap(MapPathingMapFormatVersion.v0) { Width = 4, Height = 4 };
+            pathing.Cells.AddRange(Enumerable.Repeat(PathingType.Walk, 16));
+            var wrong = new MapPathingMap(MapPathingMapFormatVersion.v0) { Width = 3, Height = 1 };
+            wrong.Cells.AddRange(new PathingType[] { 0, 0, 0 });
+
+            var with = File.ReadAllText(TerrainWriter.Write(project, ground, null, null, pathing));
+            var without = File.ReadAllText(TerrainWriter.Write(project, ground));
+            var mismatch = File.ReadAllText(TerrainWriter.Write(project, ground, null, null, wrong));
+
+            Assert.Contains("#if !MOONWELL_LUA\n        public const int SimulatedPathingColumns = 4;\n        public const int SimulatedPathingRows = 4;\n        public static string SimulatedPathing() => \"", with);
+            Assert.Matches(@"SimulatedPathing\(\) => ""[A-Za-z0-9+/=]+"";\n#endif", with);
+            Assert.DoesNotContain("SimulatedPathing", without);
+            Assert.DoesNotContain("SimulatedPathing", mismatch);
+        }
+
+        [Fact]
+        public void the_pathing_for_a_simulation_is_the_cliffs_cells_else_the_file_and_none_when_it_is_missing_or_the_wrong_size()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            var file = Path.Combine(project.MapFolder, MapPathingMap.FileName);
+            File.Delete(file);
+            var map = MakeMap(2, 2, open: false);
+            var log = new StringWriter();
+
+            Assert.Null(TerrainWriter.PathingForSimulation(project, map, log));
+
+            WritePathing(8, 8, project.MapFolder);
+            Assert.Equal(64, TerrainWriter.PathingForSimulation(project, map, log)!.Cells.Count);
+            Assert.Equal(string.Empty, log.ToString());
+
+            var changed = new MapPathingMap(MapPathingMapFormatVersion.v0) { Width = 8, Height = 8 };
+            changed.Cells.AddRange(Enumerable.Repeat(PathingType.Fly, 64));
+            map.PathingMap = changed;
+            Assert.Same(changed, TerrainWriter.PathingForSimulation(project, map, log));
+
+            map.PathingMap = null;
+            WritePathing(12, 8, project.MapFolder);
+            Assert.Null(TerrainWriter.PathingForSimulation(project, map, log));
+            Assert.Contains("12 by 8 cells, which is not the size of the ground (8 by 8)", log.ToString());
+        }
+
         // A map of tiles across and up, from (-128 x tiles across / 2) in both ways, with every corner on level 2; its pathing file in the folder.
         private War3Net.Build.Map MakeMap(int tilesAcross, int tilesUp, bool open, bool raised = false)
         {

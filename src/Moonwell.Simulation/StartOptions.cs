@@ -47,6 +47,14 @@ namespace Moonwell
         /// <summary>The map's size in tiles up, as <see cref="TilesAcross"/>.</summary>
         public int TilesUp { get; set; }
 
+        /// <summary>
+        /// Whether <c>sim.InstallPathing()</c> keeps the ground open (walkable, flyable and buildable everywhere, with no water) where
+        /// the map's own pathing, from its last <c>moonwell build</c>, would shape it. Off by default: the ground is the map's, so a unit
+        /// placed in what the real map calls unwalkable ground cannot walk, and a building is refused where the map cannot be built on.
+        /// <c>ground.Clear</c> opens one rect only. Has no effect on a map with no pathing from a build, whose ground is open either way.
+        /// </summary>
+        public bool OpenGround { get; set; }
+
         /// <summary>Whether a test fails as soon as the map reports an error or refuses a call: the start, <c>Run</c> or <c>RunUntil</c> that the report came in throws <see cref="ExpectationFailed"/> with the lines, once for each report. Off by default, as a map's tests may pass over errors they never looked at; <c>sim.Errors</c> keeps them either way.</summary>
         public bool FailOnError { get; set; }
     }

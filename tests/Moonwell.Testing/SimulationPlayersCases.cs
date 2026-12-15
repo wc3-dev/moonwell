@@ -334,6 +334,21 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>The ground of the option's size, kept open with OpenGround (the same ground a map with no pathing from a build has), takes a block, water and a clear: Clear leaves the cells walkable, buildable, flyable and dry again.</summary>
+        public static void GroundClearAndOpenGround(FakeWorld world)
+        {
+            var sim = Simulation.Start(new PlayersBareMap(), 1, null, 0, null, new StartOptions { TilesAcross = 4, TilesUp = 3, OpenGround = true });
+            var ground = sim.InstallPathing();
+            Expect.True(Terrain.IsWalkable(-250.0f, 0.0f) && Terrain.IsBuildable(-250.0f, 0.0f) && Terrain.IsFlyable(-250.0f, 0.0f) && !Terrain.IsWater(-250.0f, 0.0f), "open to begin with");
+            ground.Block(-256.0f, -64.0f, -200.0f, 64.0f);
+            Expect.True(!Terrain.IsWalkable(-250.0f, 0.0f) && !Terrain.IsBuildable(-250.0f, 0.0f) && Terrain.IsFlyable(-250.0f, 0.0f), "blocked for walking and building");
+            ground.Water(100.0f, 100.0f, 130.0f, 130.0f);
+            Expect.True(Terrain.IsWater(110.0f, 110.0f) && !Terrain.IsWalkable(110.0f, 110.0f), "water");
+            ground.Clear(-256.0f, -192.0f, 256.0f, 192.0f);
+            Expect.True(Terrain.IsWalkable(-250.0f, 0.0f) && Terrain.IsBuildable(-250.0f, 0.0f) && Terrain.IsFlyable(-250.0f, 0.0f) && !Terrain.IsWater(-250.0f, 0.0f), "cleared");
+            Expect.True(Terrain.IsWalkable(110.0f, 110.0f) && !Terrain.IsWater(110.0f, 110.0f), "the water cleared");
+        }
+
         /// <summary>A neutral player's slot reads Neutral and Empty, in no list of the playing, also when the test lists it; a person People leaves out keeps the controller User and reads Empty; every listed person plays with no option (seen 12-15).</summary>
         public static void EmptySlotsKeepTheirController(FakeWorld world)
         {
