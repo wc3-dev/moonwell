@@ -11,9 +11,11 @@ namespace Moonwell
     internal static class FileMemory
     {
         /// <summary>The paths Preloader has been asked to read in this game, by <see cref="Key"/>.</summary>
+        [InStep("only the machine of the player a file is on reads or writes it (Write, WriteAs and WriteTexts run for that player's machine alone, and Read, ReadPieces and ReadAs, and the reader of ReadFile, run inside Local.For on it); the set decides only whether this machine keeps a write for its own later read, and a read of a path it has marked goes to this machine's Preloader, so no handle, message or branch of the other machines depends on it, and what one machine shares goes through the sync message ReadFile makes; Reset empties it on every machine")]
         private static HashSet<string> read = new HashSet<string>();
 
         /// <summary>The pieces last written to a path read before, by <see cref="Key"/>, with the ability whose tooltips they set.</summary>
+        [InStep("only the machine of the player a file is on writes it, and only that machine's Read, ReadPieces, ReadAs or the reader of ReadFile gives it back, inside Local.For; the other machines hold none and never read it, and what the reader shares goes through the sync message ReadFile makes; Reset empties it on every machine")]
         private static Dictionary<string, Written> written = new Dictionary<string, Written>();
 
         /// <summary>A write the memory holds: the ability whose tooltips its pieces set, and the pieces.</summary>
