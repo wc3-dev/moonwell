@@ -294,9 +294,10 @@ logs many lines a second sets `Game.LogAtOnce = false`, and a release build hunt
 An error that stops the map class from being made (its constructor, its static constructor, a field's initializer, or
 a component's constructor run there) is caught in the map's generated `Main`: the runtime starts, the error goes to
 the log at once as `Moonwell: Moonwell.Map failed: ...` with its C# lines, and to the screen at the game's first
-moment, and no map starts. A game run (`Moonwell.GameRun`) that finds no run file names such an error from the
-log. What leaves no trace: a Lua error in the script's top level (a Lua library of the map's own) or in what `Main`
-does before the start, such as registering keys, and a crash to the desktop.
+moment (a release build's line has the file and line but not the error's text, as for every error), and no map
+starts. A game run (`Moonwell.GameRun`) that finds no run file names such an error from the log. What leaves no
+trace: a Lua error in the script's top level (a Lua library of the map's own) or in what `Main` does before the
+start, such as registering keys, and a crash to the desktop.
 
 A loop that never ends freezes the game for every player, and nothing in the game stops it. A development build counts
 the turns of your loops (`while`, `do`, `for`, `foreach`) and stops one with an error at its line, as any other error

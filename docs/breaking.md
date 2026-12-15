@@ -13,17 +13,20 @@ the notes of each release and from the guide's "since" remarks.
 
 - **A level set on an ability the unit has not learned is reported in every build.** `hero.AbilityOf<T>().Level = 2`
   on a hero without the ability did nothing and said nothing in a release build, and a map's tests on the release
-  package saw nothing; it still does nothing, as the game's `SetUnitAbilityLevel` adds nothing, and now shows the red
-  line "the unit does not have the ability" in a release build and in a simulation too. Call `AddAbility<T>()` first
-  when `HasAbility<T>()` is false, as a map that restores levels from a save should.
+  package saw nothing; it still does nothing, as the game's `SetUnitAbilityLevel` adds nothing, and now shows a red
+  line on the screen in a release build and in a simulation too. A release build's line names only the call
+  ("Moonwell: Ability.Level failed") and its file and line; the reason, "the unit does not have the ability", is in
+  `log.txt` (a development build shows it on the screen as well). Call `AddAbility<T>()` first when `HasAbility<T>()`
+  is false, as a map that restores levels from a save should.
 - **`Order<T>`, `OrderAt<T>` and `OrderOn<T>` of a class built on a stock ability give the order.** A declared class
   on `Human.Abilities.Heal` and the like answered false, in the game and in a simulation, with "no order is known"; it
   is now ordered by the Order String it sets, else its base's. A map that worked round it (an order string by hand, a
   wait for the autocast) may drop that, and a test that expected false changes.
 - **An error in the map class's constructor starts the game with no map and a red line.** The error (also one in its
   static constructor, a field's initializer or a component it makes) went unseen and the game went on in silence; now
-  it is written to the log and shown on the screen. Read the first line of `log.txt` when a built map does nothing,
-  and fix the constructor.
+  it is written to the log with its C# lines and shown on the screen. A release build's screen line names only
+  "Moonwell: Moonwell.Map failed" and the file and line; the error's text is in `log.txt` (a development build shows
+  it on the screen as well). Read `log.txt` when a built map does nothing, and fix the constructor.
 
 ## 0.55.0
 
