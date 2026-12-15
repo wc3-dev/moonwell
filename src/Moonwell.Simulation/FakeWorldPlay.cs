@@ -936,6 +936,12 @@ namespace Moonwell
                 return;
             }
 
+            // An idle worker takes no enemy as its attack (seen 12-16: a peasant hit by code and left idle 485 from its attacker never attacked it).
+            if (kinds.TryGetValue(made, out var workerKinds) && workerKinds.Contains(UnitKind.Worker))
+            {
+                return;
+            }
+
             var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true, true);
             if (found == null)
             {

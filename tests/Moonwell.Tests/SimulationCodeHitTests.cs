@@ -111,6 +111,9 @@ namespace Moonwell.Tests
             Assert.True(sim.RunUntil(() => peasantOff.CurrentOrder == "" && peasantOn.CurrentOrder == "", 5.0f));
             Assert.InRange(peasantOff.X, -286.0f, -284.0f);
             Assert.InRange(peasantOn.X, -286.0f, -284.0f);
+            sim.Run(3.0f);
+            Assert.InRange(peasantOn.X, -286.0f, -284.0f);
+            Assert.Equal("", peasantOn.CurrentOrder);
         }
 
         /// <summary>A footman with its attacks on, hit by a unit with Locust, which it cannot attack, runs away as well (seen 12-15).</summary>
