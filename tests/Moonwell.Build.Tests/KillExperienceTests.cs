@@ -24,7 +24,7 @@ namespace Moonwell.Build.Tests
             var note = KillExperience.Standard.NoteFor(20, 10, KillExperience.Standard);
 
             Assert.Equal(
-                "note: the map's war3mapMisc.txt raises MaxHeroLevel to 20 and leaves HeroFactorXP at 80,70,60,50,0, so a hero of level 5 and up gets no experience from the kill of a Neutral Aggressive unit; set HeroFactorXP in the file to change it",
+                "note: the map's war3mapMisc.txt raises MaxHeroLevel to 20 and leaves HeroFactorXP at 80,70,60,50,0, so a hero of level 5 and up gets no experience from kills; set HeroFactorXP in the file to change it",
                 note);
         }
 
