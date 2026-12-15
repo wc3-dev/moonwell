@@ -22,6 +22,11 @@ the notes of each release and from the guide's "since" remarks.
   a pair fight now sees the pair stand, and attack-move pass: give the unit a weapon that allows the kind
   (`sim.World.SetWeapon`), or use a pair that may fight. A unit with numbers from `SetNumbers` takes every kind, as
   before.
+- **An order to attack what a unit may not attack walks up and ends idle.** In a simulation an attack order on an
+  enemy that no enabled weapon of the unit allows (a footman on a gryphon rider) is taken by a unit that can walk,
+  which walks to it and ends idle with no swing, where it fought; a unit that cannot walk (a tower) gets `false`. A
+  smart order on such an enemy gets `false` and gives no order. A test that ordered such an attack and waited for
+  damage must use a pair that may fight.
 - **An idle unit of a player no longer acquires a hostile creep.** A unit of Neutral Aggressive is skipped by an idle
   unit of a player, as the game's was, awake or asleep; the creep still acquires the player's unit, and an attack-move
   or a held unit still takes it. A test that waited for an idle unit to start a fight with a creep must order the

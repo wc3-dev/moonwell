@@ -79,7 +79,7 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
-            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
@@ -176,12 +176,28 @@ namespace Moonwell
             Orders.Add("target " + IdOrderText(id));
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
-            if (OrderAnswer)
+            var answer = OrderAnswer && !RefusesAttackOn(unit, id, target as unit);
+            if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
             }
 
-            return OrderAnswer;
+            return answer;
+        }
+
+        /// <summary>
+        /// Whether a played unit's attack or smart order on a unit is refused because no enabled weapon of it may attack the target (seen
+        /// 12-15): a smart order on such an enemy answers false and gives no order, and an attack order does too for a unit that cannot
+        /// walk (a Cannon Tower on a gryphon rider); one that can walk takes it, and walks up and ends idle (see Fight).
+        /// </summary>
+        private bool RefusesAttackOn(unit unit, int id, unit? target)
+        {
+            if (target == null || (id != 851971 && id != 851983) || !played.ContainsKey(unit) || MayAttack(unit, target))
+            {
+                return false;
+            }
+
+            return id == 851983 ? !(SpeedOf(unit) > 0.0f) : IsEnemyOf(PlayerAt(UnitSlot(unit)), PlayerAt(UnitSlot(target)));
         }
 
         /// <summary>Records an item use as "useitem" and gives the answer set in OrderAnswer; see UsedItem.</summary>
