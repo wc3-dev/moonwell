@@ -61,7 +61,7 @@ namespace Moonwell.Testing
         private static Simulation Start(List<string> log, bool moves = true)
         {
             modifiers = new List<string>();
-            var sim = Simulation.Start(new InputMap(log, modifiers), 1, null, 0, null, new StartOptions { People = 2 });
+            var sim = Simulation.Start(new InputMap(log, modifiers));
             sim.InstallInput(true, true, moves);
             return sim;
         }
@@ -174,7 +174,7 @@ namespace Moonwell.Testing
             Expect.True(!Player.Two.Keyboard().IsDown(Key.W), "the person who left holds no key");
             Expect.Throws<ExpectationFailed>(() => sim.Press(Player.Two, Key.W), "a person who left");
             Expect.Equal(2, log.Count, "nothing came of the refused presses");
-            var quiet = Simulation.Start(new InputMap(new List<string>(), new List<string>()), 1, null, 0, null, new StartOptions { People = 2 });
+            var quiet = Simulation.Start(new InputMap(new List<string>(), new List<string>()));
             quiet.InstallInput(false, true, true);
             Expect.Throws<ExpectationFailed>(() => quiet.Press(Player.One, Key.W), "no keyboard installed");
         }

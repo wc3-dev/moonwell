@@ -467,7 +467,7 @@ namespace Moonwell
         {
             if (radius >= 16f && radius <= 160f)
             {
-                // A round blight of those radii (seen 12-15) is the 2 by 2 tiles of 128 round the nearest tile corner, whatever the radius: 256 square.
+                // A round blight of those radii is the 2 by 2 tiles of 128 round the nearest tile corner, whatever the radius: 256 square (seen with radius 100, assumed for 16 to 160).
                 var cornerX = MathF.Floor(x / 128f + 0.5f) * 128f;
                 var cornerY = MathF.Floor(y / 128f + 0.5f) * 128f;
                 SetBlight(cornerX - 128f, cornerY - 128f, cornerX + 127f, cornerY + 127f, 0f, 0f, -1f, on);

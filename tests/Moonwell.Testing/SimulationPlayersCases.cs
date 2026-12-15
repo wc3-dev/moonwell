@@ -334,23 +334,21 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>A game started on its own seats the first person of the map's slots only: another person's slot and a neutral player's read Empty and are not in Playing; People or Slots seat them.</summary>
-        public static void ExtraPeopleAndNeutralsAreEmpty(FakeWorld world)
+        /// <summary>A neutral player's slot reads Neutral and Empty, in no list of the playing, also when the test lists it; a person People leaves out keeps the controller User and reads Empty; every listed person plays with no option (seen 12-15).</summary>
+        public static void EmptySlotsKeepTheirController(FakeWorld world)
         {
-            var alone = Simulation.Start(new PlayersCoopMap(), 1, null, 0, null, null);
-            Expect.True(Player.Get(0).SlotState == SlotState.Playing, "the first person plays");
-            Expect.True(Player.Get(1).SlotState == SlotState.Empty, "a second person's slot reads Empty");
-            Expect.True(Player.Get(1).Controller == Controller.None, "with no controller");
-            Expect.True(Player.Get(3).SlotState == SlotState.Empty, "and a third's");
-            Expect.True(Player.Get(2).SlotState == SlotState.Playing, "a computer plays");
-            Expect.Equal(1, Player.Users.Count, "one person");
-            Expect.Equal(2, Player.Playing.Count, "and a computer play");
-            var both = Simulation.Start(new PlayersCoopMap(), 1, null, 0, null, new StartOptions { People = 3 });
-            Expect.Equal(3, Player.Users.Count, "People seats them");
+            Simulation.Start(new PlayersCoopMap(), 1, null, 0, null, null);
+            Expect.Equal(3, Player.Users.Count, "every listed person plays with no option");
             var own = new List<Slot> { new Slot(0, new Team("A"), Controller.User), new Slot(1, new Team("B"), Controller.User), new Slot(5, new Team("C"), Controller.Neutral) };
             Simulation.Start(new PlayersBareMap(), 1, null, 0, null, new StartOptions { Slots = own });
-            Expect.Equal(2, Player.Users.Count, "and so do Slots, a neutral player's included");
-            Expect.True(Player.Get(5).SlotState == SlotState.Playing, "which plays");
+            Expect.Equal(2, Player.Users.Count, "two persons");
+            Expect.True(Player.Get(5).Controller == Controller.Neutral && Player.Get(5).SlotState == SlotState.Empty, "the neutral slot reads Neutral and Empty");
+            Expect.True(Player.Playing.Count == 2, "and is not playing");
+            Simulation.Start(new PlayersCoopMap(), 1, null, 0, null, new StartOptions { People = 1 });
+            Expect.Equal(1, Player.Users.Count, "People = 1 seats one person");
+            Expect.True(Player.Get(1).Controller == Controller.User && Player.Get(1).SlotState == SlotState.Empty, "a person left out reads User and Empty");
+            Expect.True(Player.Get(3).Controller == Controller.User && Player.Get(3).SlotState == SlotState.Empty, "the last too");
+            Expect.True(Player.Get(2).SlotState == SlotState.Playing, "a computer plays");
         }
     }
 }

@@ -376,8 +376,6 @@ namespace Moonwell.Build
             StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
         }
 
-        // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for
-        // each person playing (0.1 s each), so the loading screen hides them. InstallKeyboard takes them over in the register step.
         // The camera bounds the map's script sets (the info's, as the script's main takes them), as the text the simulation reads; null for a map with no info.
         private static string? CameraBoundsText(War3Net.Build.Map map)
         {
@@ -390,6 +388,8 @@ namespace Moonwell.Build
             return string.Join(",", new[] { bounds.BottomLeft.X, bounds.BottomLeft.Y, bounds.TopRight.X, bounds.TopRight.Y }.Select(value => value.ToString("R", CultureInfo.InvariantCulture)));
         }
 
+        // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for
+        // each person playing (0.1 s each), so the loading screen hides them. InstallKeyboard takes them over in the register step.
         private static List<string> Loading(string targetPath)
         {
             var loading = new List<string>();

@@ -175,11 +175,14 @@ public class GuardTests
   abilities the test gave by `SetItemAbilityData`, and a unit with no life numbers.
 - A smart order on a tree by a unit with none of the harvest abilities (a hero) answers false with no order event, and
   an attack order on it is an order to the tree's place with no target (since 0.57.0, seen with a Paladin; other units
-  that cannot harvest are assumed to be treated alike). A Peasant's smart order, and a smart order on a gate, are
-  target orders, `Order.Target` the destructable. This holds for the types in `sim.World.TreeTypes`. Where the game
-  gives a plain `Destructable` in `Order.Target`, a simulation gives the class the map registered for the type or
-  Moonwell's standard one, so `order.Target is SummerTreeWall` is true there and false in the game, where a
-  destructable made with `Destructable.Create(typeId, ...)` has no class of its own.
+  that cannot harvest are assumed to be treated alike). A unit counts as harvesting when one of its abilities derives
+  from a standard harvest ability (Harvest, Harvest Ahr3, Harvest Ahar or Gather), so a worker of the map's own built
+  on one is not refused. A unit whose abilities the simulation does not know (a type with no object data, and every
+  unit in Lua) takes the order as before. A Peasant's smart order, and a smart order on a gate, are target orders,
+  `Order.Target` the destructable. This holds for the types in `sim.World.TreeTypes`. Where the game gives a plain
+  `Destructable` in `Order.Target`, a simulation gives the class the map registered for the type or Moonwell's
+  standard one, so `order.Target is SummerTreeWall` is true there and false in the game, where a destructable made
+  with `Destructable.Create(typeId, ...)` has no class of its own.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -244,12 +247,11 @@ public class GuardTests
   game shows the person's own name.
 - With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
   `Controller.None`, and slots 24 to 27 `Playing` as `Controller.Creep`; a listed slot has the controller its `Slot`
-  gives (a `Controller.None` one is `Empty`). A game started on its own seats the first person of the map's slots only
-  (since 0.57.0, seen in the game): a second person's slot and a `Controller.Neutral` slot read `Empty` with
-  `Controller.None` and are not in `Player.Playing`, while computers play. `StartOptions.People` or `Slots` seat the
-  people and the neutral slots the test names. So a wait for every `Player.Users` slot counts one person unless the
-  test seats more. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
-  over this. A game started with no map seats nothing.
+  gives (a `Controller.None` one is `Empty`). Every person the map lists plays unless `People` cuts them. A
+  `Controller.Neutral` slot reads `Neutral` and `Empty` (since 0.57.0, seen in the game), also when `Slots` lists it,
+  and a person `People` leaves out reads `User` and `Empty`: neither is in `Player.Playing` or `Player.Users`. A test
+  that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins over this. A game started
+  with no map seats nothing.
 - A test chooses who plays on the map class it tests, without reflection (since 0.57.0):
   `Simulation.Start<Settings>(options: new StartOptions { People = 3 })` seats the first three persons the map lists,
   keeps its computers and leaves its other person slots empty; asking for more than the map lists throws
@@ -905,9 +907,12 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   it prints one line with the edges.
 - `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground: blight in squares of 64,
   tiles painted corner by corner from the map's file. A round `Blight` of a radius from 16 to 160 is the 2 by 2 tiles
-  of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0, seen in the game); a larger
-  radius is the squares of 64 whose centres lie in the circle (not measured). `Terrain.Playable` is the map's playable
-  area (the ground less the margins of its info) as the game's start reads it.
+  of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0; seen with radius 100 and
+  assumed for the rest of that range, where a radius of 150 was seen to reach 112 to 128 along one line, which fits).
+  A larger radius is the squares of 64 whose centres lie in the circle, which is not what the game gives: a radius of
+  192 at (0, 0) was seen as a disc of squares of 64 reaching from x -320 to 256, wider than that rule.
+  `Terrain.Playable` is the map's playable area (the ground less the margins of its info) as the game's start reads
+  it.
 - `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,
   `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground: open, dry and walkable
   everywhere the test does not block, and `LocalHeight` is 0, so a unit's height is flat where `Terrain.Height` reads

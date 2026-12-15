@@ -121,7 +121,7 @@ namespace Moonwell
 #endif
             var slots = SlotsFor(map, options, out var listed);
             simulation.TakeInSize(map, options);
-            Seat(simulation.World, slots);
+            Seat(simulation.World, slots, listed);
             if (names != null)
             {
                 foreach (var pair in names)
@@ -426,7 +426,7 @@ namespace Moonwell
         }
 
         /// <summary>Sets up the map's slots as the game does from its war3map.w3i: each playing, with its controller and race, on its team, numbered in the order the slots first name them, and allied to the others on it as the built map's config makes them: each gives each other what its team gives (Allied, plus shared vision and shared control when the team has them).</summary>
-        private static void Seat(FakeWorld world, List<Slot> slots)
+        private static void Seat(FakeWorld world, List<Slot> slots, List<Slot> listed)
         {
             // The slots the map does not list, as the game has them: 0 to 23 empty with no controller, 24 to 27 playing as the creeps (game-facts, probe `players`).
             for (var unlisted = 0; unlisted < Player.MaxSlots; unlisted++)
@@ -451,7 +451,8 @@ namespace Moonwell
             for (var i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
-                world.SetSlot(slot.Number, slot.Controller == Controller.None ? SlotState.Empty : SlotState.Playing, slot.Controller);
+                // A neutral player's slot reads Empty with its controller, as a game started on its own has it (seen 12-15); a test sets its state itself.
+                world.SetSlot(slot.Number, slot.Controller == Controller.None || slot.Controller == Controller.Neutral ? SlotState.Empty : SlotState.Playing, slot.Controller);
                 if (slot.Start.HasValue)
                 {
                     world.SetStart(slot.Number, slot.Start.Value.X, slot.Start.Value.Y);
@@ -482,6 +483,15 @@ namespace Moonwell
                         world.SetAllianceOf(world.PlayerAt(slot.Number), world.PlayerAt(other.Number), (int)slot.Team.Gives);
                         world.SetAllianceOf(world.PlayerAt(other.Number), world.PlayerAt(slot.Number), (int)slot.Team.Gives);
                     }
+                }
+            }
+
+            // A person the test left out (People) keeps the slot's controller and reads Empty, in neither Playing nor Users (seen 12-15).
+            for (var i = 0; i < listed.Count; i++)
+            {
+                if (!slots.Contains(listed[i]))
+                {
+                    world.SetSlot(listed[i].Number, SlotState.Empty, listed[i].Controller);
                 }
             }
         }

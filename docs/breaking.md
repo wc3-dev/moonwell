@@ -57,12 +57,13 @@ the notes of each release and from the guide's "since" remarks.
   `sim.World.TreeTypes`, `hero.OrderOn(Orders.Smart, tree)` answers false with no order event, and an attack order on
   the tree is an order to its place (`Order.Kind` Place, no `Target`), as the game gives them; a Peasant's smart order
   is a target order as before. A test that ordered a hero to a tree and expected a target order changes.
-- **A simulation seats the first person only, and a round blight is a square of tiles.** With no `People` or `Slots`
-  in the `StartOptions`, a map's second person slot and its neutral slots read `Empty` with `Controller.None` and are
-  not in `Player.Playing`, as in a game started on its own; computers play. A test that needs more people gives
-  `new StartOptions { People = 2 }` (or `Slots`); `Player.Users.Count` was the map's number before. `Terrain.Blight`
-  of a radius from 16 to 160 blights the 2 by 2 tiles of 128 round the nearest tile corner (256 square), not the
-  squares of 64 whose centres lie in the circle: `IsBlighted` reads true over more ground than before.
+- **A round blight is a square of tiles in a simulation.** `Terrain.Blight` of a radius from 16 to 160 blights the
+  2 by 2 tiles of 128 round the nearest tile corner (256 square), not the squares of 64 whose centres lie in the
+  circle: `IsBlighted` reads true over more ground than before.
+- **Empty slots keep their controller in a simulation.** A `Controller.Neutral` slot the map lists reads `Neutral` and
+  `Empty` (it read `Neutral` and `Playing`), and a person `People` leaves out reads `User` and `Empty` (it read
+  `None`). Neither is in `Player.Playing` or `Player.Users`; a test that waited on or counted a neutral slot as
+  playing changes, and one that seats it itself with `sim.World.SetSlot` is as before.
 - **`unit.FindPath`, `CanStand` and `NearestSpot` throw in a simulation for a unit whose type has no pathing row.**
   They read a size of 0 before and gave a one point route that `Reaches` nothing; they throw
   `InvalidOperationException` naming `ground.UnitType(...)` now, as `Paths.CollisionOf(typeId)` and the building calls

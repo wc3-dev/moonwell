@@ -70,6 +70,9 @@ namespace Moonwell
 
         /// <summary>The units made while the play ran whose type the simulation knows nothing of: no numbers were given, no class of the map declares the id and Moonwell.Objects has no standard object for it.</summary>
         private readonly HashSet<unit> dataless = new HashSet<unit>();
+
+        /// <summary>The units made while the play ran whose type the simulation has numbers for, so that their abilities are known.</summary>
+        private readonly HashSet<unit> abilitiesKnown = new HashSet<unit>();
 #endif
 
         /// <summary>What the play keeps of each unit it plays.</summary>
@@ -245,6 +248,9 @@ namespace Moonwell
                 return;
             }
 
+#if !MOONWELL_LUA
+            abilitiesKnown.Add(made);
+#endif
             maxLives[made] = numbers.Life;
             lives[made] = numbers.Life;
             maxManas[made] = numbers.MaxMana;
