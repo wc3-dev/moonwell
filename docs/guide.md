@@ -26,6 +26,7 @@ a member its package does not have (CS0103, CS1061).
   - <a id="components-and-reactions"></a>[Components and reactions](guide/components.md#components-and-reactions)
   - <a id="units-heroes-and-items"></a>[Units, heroes and items](guide/components.md#units-heroes-and-items)
     - <a id="weapons"></a>[Weapons](guide/components.md#weapons)
+    - <a id="a-unit-that-walks-away-when-it-is-hurt"></a>[A unit that walks away when it is hurt](guide/components.md#a-unit-that-walks-away-when-it-is-hurt)
     - <a id="transports"></a>[Transports](guide/components.md#transports)
   - <a id="placed-things"></a>[Placed things](guide/components.md#placed-things)
 - [Stats, formulas and scores](guide/stats.md)

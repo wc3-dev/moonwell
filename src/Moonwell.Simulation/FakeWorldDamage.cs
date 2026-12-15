@@ -219,7 +219,14 @@ namespace Moonwell
                 return true;
             }
 
-            return Hurt(source, target, amount, false, attackType, damageType, weaponType);
+            var hurt = Hurt(source, target, amount, false, attackType, damageType, weaponType);
+            if (playing && source != null)
+            {
+                // A played unit that cannot fight the source back runs from it (seen 12-15).
+                AnswerHit(source, target, true);
+            }
+
+            return hurt;
         }
 
         /// <summary>Whether spell immunity stops a damage type with any attack type: fire, cold, lightning, divine, magic, sonic, force, death, mind, plant, defensive, spirit link and shadow strike (seen 10-31).</summary>

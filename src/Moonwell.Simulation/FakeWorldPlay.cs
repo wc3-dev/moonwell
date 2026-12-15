@@ -1274,9 +1274,11 @@ namespace Moonwell
         /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
         /// and attack takes the attacker as its target, as an acquired attack, or runs 292 straight away from an attacker it may not
         /// attack (see MayAttack; seen 12-15). Only a unit with no order answers, so a unit already fighting, walking or casting goes
-        /// on, and one on hold position stands (seen 12-15); a structure never answers, and spell damage is not an attack (not measured).
+        /// on, and one on hold position stands (seen 12-15); a structure never answers. A hit by code (byCode, from DealDamage) answers
+        /// only by the run, and only from an attacker the unit does not fight back against: one it may not attack, or one with Locust or
+        /// a helper unit (seen 12-15: 290 for each hit, a hit during the run changing nothing, a farm and a lowered life standing).
         /// </summary>
-        private void AnswerHit(unit attacker, unit victim)
+        private void AnswerHit(unit attacker, unit victim, bool byCode = false)
         {
             if (!played.TryGetValue(victim, out var unitPlay) || structures.Contains(victim) || Gone(victim) || Gone(attacker) || HiddenOrLoaded(victim) || HiddenOrLoaded(attacker))
             {
@@ -1292,6 +1294,16 @@ namespace Moonwell
 
             if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
             {
+                return;
+            }
+
+            if (byCode)
+            {
+                if (unitPlay.Damage + unitPlay.DamageDice > 0 && SpeedOf(victim) > 0.0f && (!MayAttack(victim, attacker) || AbilityLevel(attacker, LocustAbility) > 0 || IsHelperUnit(attacker)))
+                {
+                    RunAway(victim, attacker, unitPlay);
+                }
+
                 return;
             }
 
@@ -1321,18 +1333,7 @@ namespace Moonwell
             if (!MayAttack(victim, attacker))
             {
                 // An attacker it may not attack is not taken as a target: the unit runs straight away from it and stops, once for each hit (seen 12-15), its order reading attack.
-                var awayDx = XOf(victim) - XOf(attacker);
-                var awayDy = YOf(victim) - YOf(attacker);
-                var away = Maths.Sqrt(awayDx * awayDx + awayDy * awayDy);
-                currentOrders[victim] = 851983;
-                unitPlay.Target = null;
-                unitPlay.TargetIsEnemy = false;
-                unitPlay.Acquired = false;
-                unitPlay.HasPoint = true;
-                unitPlay.Runs = true;
-                unitPlay.PointX = XOf(victim) + (away > 0.0f ? awayDx / away : 1.0f) * HitRunDistance;
-                unitPlay.PointY = YOf(victim) + (away > 0.0f ? awayDy / away : 0.0f) * HitRunDistance;
-                unitPlay.Walking = false;
+                RunAway(victim, attacker, unitPlay);
                 return;
             }
 
@@ -1350,6 +1351,23 @@ namespace Moonwell
             unitPlay.AnswerEnds = hitX * hitX + hitY * hitY <= NoLimitDistance * NoLimitDistance ? 0 : playStep + steps;
             unitPlay.HomeX = XOf(victim);
             unitPlay.HomeY = YOf(victim);
+        }
+
+        /// <summary>Has an idle played unit run HitRunDistance straight away from the unit that hit it and stop there, its order reading attack during the run.</summary>
+        private void RunAway(unit victim, unit attacker, PlayedUnit unitPlay)
+        {
+            var awayDx = XOf(victim) - XOf(attacker);
+            var awayDy = YOf(victim) - YOf(attacker);
+            var away = Maths.Sqrt(awayDx * awayDx + awayDy * awayDy);
+            currentOrders[victim] = 851983;
+            unitPlay.Target = null;
+            unitPlay.TargetIsEnemy = false;
+            unitPlay.Acquired = false;
+            unitPlay.HasPoint = true;
+            unitPlay.Runs = true;
+            unitPlay.PointX = XOf(victim) + (away > 0.0f ? awayDx / away : 1.0f) * HitRunDistance;
+            unitPlay.PointY = YOf(victim) + (away > 0.0f ? awayDy / away : 0.0f) * HitRunDistance;
+            unitPlay.Walking = false;
         }
 
         /// <summary>Steps a later hit by the chased attacker holds the chase for: its end is at least 5.0 s after it (seen 12-15).</summary>

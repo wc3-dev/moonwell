@@ -72,6 +72,12 @@ the notes of each release and from the guide's "since" remarks.
   which the build now says once when the file raises `MaxHeroLevel` and leaves it
   ([Heroes](guide/components.md#units-heroes-and-items)). The simulation takes the constants from the map's last
   build, as it does the experience table.
+- **A unit that cannot fight back walks away when code hurts it, in a simulation.** An idle unit with its attacks off,
+  or any idle unit hit by a source with Locust (a Moonwell dummy counts), runs about 292 straight away from the source
+  for each hit that lands on it with `Damage(...)`, as the game's did, where it stood still. A test that damages such
+  a unit and then checks its place or its order sees the move: a target dummy that must stay is a building, or has
+  its `Life` lowered instead of damaged
+  ([Units](guide/components.md#a-unit-that-walks-away-when-it-is-hurt)).
 
 ## 0.57.0
 
