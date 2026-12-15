@@ -545,6 +545,12 @@ namespace Moonwell.Testing
             Expect.True(got == null, "under another name");
 
             world.LocalSlot = 1;
+            // The file as player two's machine has it: a copy of player one's, which was sealed for player one.
+            if (world.FilesOf(0).TryGetValue("Map\\unlocks.txt", out var sealedPieces))
+            {
+                world.Files["Map\\unlocks.txt"] = new List<string>(sealedPieces);
+            }
+
             got = "not read";
             Local.For(Player.Two, () => { got = PlayerFile.Read("unlocks.txt", encrypted: true); });
             Expect.True(got == null, "as another player");

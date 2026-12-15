@@ -21,6 +21,14 @@ the notes of each release and from the guide's "since" remarks.
   `sim.Press`, as a click does from `sim.ClickGround`, and says why. `Moonwell.Simulation` now depends on
   `Moonwell.Input`, so a test project gets it with the package. See
   [Input and cameras](guide/simulation.md#input-and-cameras).
+- **In a simulation, `sim.World.Files` and `RawFiles` are the local player's machine, and the other people have their
+  own.** A test that put files in `sim.World.Files` and then set `sim.World.LocalSlot` to another slot to read them as
+  that person (the twin run does it with `FakeWorld.MachineShift`) sees none there: put them in
+  `sim.World.FilesOf(slot)`, or in `StartOptions.Files`. `Load` and `ReadFile` for a person other than the local one
+  now answer from that person's files, a step later, where they never answered before, so a map that waited for every
+  person's save no longer waits for ever. `sim.World.SetSlot(slot, SlotState.Left, ...)` still fires no leave event:
+  `sim.Leave(player)` does the slot, the input world and `OnLeave`. See
+  [Fast simulation](guide/simulation.md#fast-simulation).
 
 ## 0.56.0
 
