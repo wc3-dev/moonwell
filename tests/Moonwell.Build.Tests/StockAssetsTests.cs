@@ -211,6 +211,45 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void Classic_writes_the_classic_texture_id_and_file_of_a_gate_whose_definitive_edition_values_hold_none()
+        {
+            Assert.Null(built.Standard.Value("YTc1", "btxi", 0, null));
+            var model = built.Standard.ClassicValue("YTc1", "bfil", null)!;
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(model) }), "YTc1");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+            Assert.Equal(11, ((FieldValue.Int)entry.Find("btxi", 0)!.Value).Value);
+            Assert.Equal(@"ReplaceableTextures\Cliff\Cliff1.blp", TextOf(entry, "btxf"));
+        }
+
+        [Fact]
+        public void Classic_writes_only_the_model_of_a_gate_whose_definitive_edition_values_hold_a_texture()
+        {
+            var model = built.Standard.ClassicValue("YTce", "bfil", null)!;
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(model) }), "YTce");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+            Assert.Null(entry.Find("btxi", 0));
+            Assert.Null(entry.Find("btxf", 0));
+        }
+
+        [Fact]
+        public void Classic_gives_a_class_based_on_a_texture_less_gate_its_classic_texture_unless_it_sets_one()
+        {
+            var model = built.Standard.ClassicValue("YTc1", "bfil", null)!;
+            var plain = new DeclaredObject("Objects.Gate", "destructable", "YTc1", false, null, null, new SortedDictionary<string, object?>(), Array.Empty<string>());
+            var own = new DeclaredObject("Objects.OwnGate", "destructable", "YTc1", false, null, null, new SortedDictionary<string, object?> { ["btxf"] = @"ReplaceableTextures\Cliff\Cliff0.blp" }, Array.Empty<string>());
+
+            var staged = Write(new[] { plain, own }, new StockAssets(null) { Holds = Holding(model) }, new Dictionary<string, string> { ["Objects.Gate"] = "B000", ["Objects.OwnGate"] = "B001" });
+
+            Assert.Equal(11, ((FieldValue.Int)CustomDestructable(staged, "B000").Find("btxi", 0)!.Value).Value);
+            Assert.Equal(@"ReplaceableTextures\Cliff\Cliff1.blp", TextOf(CustomDestructable(staged, "B000"), "btxf"));
+            Assert.Equal(@"ReplaceableTextures\Cliff\Cliff0.blp", TextOf(CustomDestructable(staged, "B001"), "btxf"));
+        }
+
+        [Fact]
         public void Classic_leaves_out_a_doodad_with_no_classic_file()
         {
             var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding() });
@@ -413,6 +452,10 @@ namespace Moonwell.Build.Tests
                 "kinds written: 38; kinds left: 0; files: 44 (18 blight twins); bytes: 3265664; groups left: ",
                 report);
             Assert.Equal(38, trees.KindsWritten + trees.KindsLeft);
+
+            // The kinds whose Definitive Edition values hold no texture id and file get the Classic ones with the model: the city gates only
+            // (YT66 and YTcn have the same gap, but read one model in every mode).
+            Assert.Equal("YTc1 YTc2 YTc4", string.Join(" ", StagedDestructables(staged).Where(entry => entry.Find("btxi", 0) != null).Select(entry => entry.BaseId).OrderBy(id => id, StringComparer.Ordinal)));
             Assert.All(files.Where(file => file.Extension == ".dds"), file => Assert.True(file.Length is 87536 or 22000, file.Name));
             Assert.Equal(26368, files.Where(file => file.Extension == ".mdx").Sum(file => file.Length));
             Assert.Contains("note: StockAssets.Classic made 38 standard tree kinds Classic and added 44 files (3,265,664 bytes: 22 textures, 18 blight twins, 4 model files) to the map\n", log.ToString());
@@ -438,7 +481,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 354 written, 25 left out; doodad models: 560 written, 211 left out; "
+                + "destructable models: 354 written, 25 left out; destructable textures: 0 written, 0 left out; doodad models: 560 written, 211 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
                 + "upgrade icons: 140 written, 0 left out; destructable textures: 0 written; standard destructables left as Reforged: 37",
@@ -524,6 +567,8 @@ namespace Moonwell.Build.Tests
                 Assert.Equal("war3.w3mod:" + built.Standard.Value(id, "bfil", 0, null), TextOf(Destructable(staged, id), "bfil"));
             }
 
+            Assert.Null(Destructable(staged, "LTlt").Find("btxi", 0));
+            Assert.Null(Destructable(staged, "LTlt").Find("btxf", 0));
             Assert.Equal(Dds(Summer + ".dds"), File.ReadAllBytes(Path.Combine(staged, Summer + "_Diffuse.dds")));
             Assert.Equal(Dds(Summer + "Blight.dds"), File.ReadAllBytes(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
             // Silvermoon's tree (Yts1) has the Classic model of the Lordaeron tree and the same Classic texture, so it and its own
@@ -705,6 +750,7 @@ namespace Moonwell.Build.Tests
             var staged = Write(Array.Empty<DeclaredObject>(), null);
 
             Assert.False(Directory.Exists(Path.Combine(staged, "ReplaceableTextures")));
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.Find("btxi", 0) != null);
             Assert.DoesNotContain("tree kinds", log.ToString());
         }
 
