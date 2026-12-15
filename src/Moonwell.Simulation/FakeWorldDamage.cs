@@ -74,12 +74,22 @@ namespace Moonwell
                     current.Amount *= ArmorFactor(ArmorAt(target));
                 }
 
+                // An invulnerable unit takes nothing: the damaged event reads 0 and the life is unchanged (seen 10-31).
+                var invulnerable = IsInvulnerable(target);
+                if (invulnerable)
+                {
+                    current.Amount = 0.0f;
+                }
+
                 if (damageListening)
                 {
                     damaged();
                 }
 
-                LoseLife(source, target, current.Amount);
+                if (!invulnerable)
+                {
+                    LoseLife(source, target, current.Amount);
+                }
             }
             finally
             {
@@ -194,7 +204,7 @@ namespace Moonwell
             public bool IsAttack;
         }
 
-        /// <summary>Records the damage; unless refused, delivers it to Inbound as the game does, inside the call, when the runtime listens for damage. The game's event says no attack even for one dealt as an attack. Then the life drops by what the reactions left, before the call returns, and 0.405 or less kills with the source as the killer; a unit whose life was never set keeps its 0. A dead unit gets no event and takes nothing, though the game answers true (seen 10-31).</summary>
+        /// <summary>Records the damage; unless refused, delivers it to Inbound as the game does, inside the call, when the runtime listens for damage. The game's event says no attack even for one dealt as an attack. Then the life drops by what the reactions left, before the call returns, and 0.405 or less kills with the source as the killer; a unit whose life was never set keeps its 0. A dead unit gets no event and takes nothing, though the game answers true (seen 10-31); so does an invulnerable one, but its damaged event is delivered, reading 0.</summary>
         public bool DealDamage(unit source, unit target, float amount, bool attack, bool ranged, int attackType, int damageType, int weaponType)
         {
             Dealt.Add((int)amount + " attack:" + attack + " ranged:" + ranged + " " + attackType + " " + damageType + " " + weaponType);

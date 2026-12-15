@@ -866,13 +866,18 @@ namespace Moonwell
                 return true;
             }
 
-            var left = amount;
+            // An invulnerable unit takes nothing: the damaged event reads 0 and the life is unchanged (seen 10-31).
+            var invulnerable = IsInvulnerable(target);
+            var left = invulnerable ? 0.0f : amount;
             if (Listening.Contains(GameEvent.Damage))
             {
-                left = Inbound.Damaged(target, source, amount, isAttack);
+                left = Inbound.Damaged(target, source, left, isAttack);
             }
 
-            LoseLife(source, target, left);
+            if (!invulnerable)
+            {
+                LoseLife(source, target, left);
+            }
             return true;
         }
 

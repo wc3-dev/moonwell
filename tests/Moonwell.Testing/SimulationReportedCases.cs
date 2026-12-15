@@ -44,6 +44,33 @@ namespace Moonwell.Testing
             return sim;
         }
 
+        /// <summary>A hit from code on an invulnerable unit loses no life, as the game's does not (seen by a map on 0.48.0; DAMAGED reads 0, seen 10-31): the call still answers a hit, its amount 0, whatever the kind or the area, a vulnerable unit takes it again, and a kill by code or a set life still works.</summary>
+        public static void InvulnerableTakesNoDamageFromCode(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var source = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var target = Unit.Create(Footman, Player.Two, 100.0f, 0.0f, Game.Instance);
+            target.IsInvulnerable = true;
+            var hit = source.Damage(target, 50.0f, DamageKind.Universal);
+            Expect.Near(420.0f, target.Life, "a universal hit loses nothing");
+            Expect.True(hit != null, "the call answers a hit");
+            Expect.Near(0.0f, hit!.Amount, "of nothing");
+            source.Damage(target, 50.0f, DamageKind.Normal);
+            source.Damage(target, 50.0f, area: true);
+            Expect.Near(420.0f, target.Life, "nor does a normal hit or an area one");
+            Expect.True(target.IsAlive, "and it lives");
+
+            target.IsInvulnerable = false;
+            source.Damage(target, 50.0f, DamageKind.Universal);
+            Expect.Near(370.0f, target.Life, "vulnerable again it takes the hit");
+
+            target.IsInvulnerable = true;
+            target.Life = 100.0f;
+            Expect.Near(100.0f, target.Life, "a set life stands");
+            target.Kill();
+            Expect.True(!target.IsAlive, "a kill by code kills");
+        }
+
         /// <summary>A hidden unit neither acquires nor is acquired: two idle enemy footmen 50 apart, one hidden, do nothing for 5 s (seen 12-12).</summary>
         public static void HiddenUnitsDoNotFight(FakeWorld world)
         {
