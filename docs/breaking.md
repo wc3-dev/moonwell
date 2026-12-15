@@ -32,6 +32,10 @@ the notes of each release and from the guide's "since" remarks.
   at a Neutral Passive unit flew to it and hit nothing, and hits it now, as the game's Storm Bolt does; an area, a
   jump and a bolt that passes a unit on its way to another still leave Neutral Passive's units out. A class that
   overrides `CanHit` and refuses the ordered unit still hits nothing, with the mana taken.
+- **A scope has a `Run` method, so a class of the map that derives from one and declares its own `Run` hides it.** A
+  game, player, map, unit or other component class with a member `Run` gets the compiler's CS0108 (a warning, an error
+  where the project turns warnings into errors) and calls the map's own as before: add `new` to it, or rename it
+  ([Components and reactions](guide/components.md#components-and-reactions)).
 
 ## 0.58.0
 
