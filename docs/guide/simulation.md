@@ -344,6 +344,11 @@ public class GuardTests
   hidden and Locust units and corpses). A unit loaded in a transport is listed too, as the simulation lists it (seen
   12-14). A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
   needed.
+- A hit on an invulnerable unit loses no life (since 0.55.0): `source.Damage(target, 50f, DamageKind.Universal)`
+  answers a hit of 0 after its before-armor stage, the damaged events read 0, and the life stays, for hits from code,
+  an area, a missile and a swing alike, as the game's did (seen by a map on 0.48.0; the damaged event reads 0 and the
+  call answers true, seen 10-31). A kill by code and a set life still apply. Whether the damaging event reads the
+  amount asked is not known for a hit from code: it reads it here, and 0 for an arrow in the air.
 - A unit whose type flies (movement type Fly, a Gryphon Rider) starts flying at its object data's fly height (since
   0.49.0): `IsFlying` reads true, `IsGround` false, `FlyHeight` and `DefaultFlyHeight` the data's 240, and it takes
   the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,

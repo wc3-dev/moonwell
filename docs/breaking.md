@@ -16,6 +16,10 @@ the notes of each release and from the guide's "since" remarks.
   game answers. A test that paused a unit and then ordered it, and read true or an order event, now reads false;
   unpause it first. A squad test that paused a member to make it a non-walker should give it `MoveSpeed = 0` instead,
   as the squad now sees the refused order and counts the member as stuck.
+- **A hit on an invulnerable unit loses no life in a simulation.** `attacker.Damage(unit, 50f, ...)`, an area hit and
+  a missile on a unit with `IsInvulnerable` set took the life before; they leave it whole now, with the damaged event
+  reading 0 and the call answering a hit of 0 (the game's `UnitDamageTarget` answers true and DAMAGED reads 0). A test
+  that expected the loss, or a kill by damage, of an invulnerable unit changes; `Kill()` and a set `Life` still apply.
 
 ## 0.54.0
 
