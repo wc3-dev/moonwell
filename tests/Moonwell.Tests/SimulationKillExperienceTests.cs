@@ -75,7 +75,42 @@ namespace Moonwell.Tests
             Assert.Equal(before + 10, four.Experience);
         }
 
-        /// <summary>The kill's level-ups come with the experience, inside the kill.</summary>
+        /// <summary>A Paladin from level 1 killing units of the levels 1, 2, 1, 2, 3, 4, 5, 6, 7, 9, 10 and 11 one after another, then heroes of level 2, 2, 3 and 4, got 20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203, 200 and 60, 60, 80, 94 (seen 12-15). A share that takes the hero over a level is cut by the old level's percent up to that level's experience, and the rest of the base by the new level's, rounded once at the end.</summary>
+        [Fact]
+        public void AShareThatTakesAHeroOverALevelIsCutByBothLevelsPercent()
+        {
+            var sim = Simulation.Start();
+            var hero = MakeHero(0f, 1);
+            var gains = new System.Collections.Generic.List<int>();
+            foreach (var level in new[] { 1, 2, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 })
+            {
+                var victim = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.Two, 150f, 0f, Game.Instance);
+                sim.World.SetLevel(victim.Handle, level);
+                gains.Add(KillBy(hero, victim));
+            }
+
+            Assert.Equal(new[] { 20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203, 200 }, gains);
+
+            gains.Clear();
+            foreach (var level in new[] { 2, 2, 3, 4 })
+            {
+                var victim = MakeHeroOf(Player.Two, 150f, level);
+                gains.Add(KillBy(hero, victim));
+            }
+
+            Assert.Equal(new[] { 60, 60, 80, 94 }, gains);
+            Assert.Equal(5, hero.Level);
+            Assert.Equal(1400, hero.Experience);
+        }
+
+        private static Unit MakeHeroOf(Player owner, float x, int level)
+        {
+            var hero = (Hero)Unit.Create<Moonwell.Objects.Human.Units.Paladin>(owner, x, 0f, Game.Instance);
+            hero.SetLevel(level);
+            return hero;
+        }
+
+        /// <summary>The kill's level-ups come with the experience, inside the kill: from 190, 10 of the base at 80 percent reach level 2, and the other 30 count at its 70 percent (8 and 21).</summary>
         [Fact]
         public void TheLevelsThatComeWithTheExperienceAreGivenInTheKill()
         {
@@ -83,7 +118,7 @@ namespace Moonwell.Tests
             var hero = MakeHero(0f, 1);
             hero.Experience = 190;
 
-            Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(29, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
             Assert.Equal(2, hero.Level);
         }
 

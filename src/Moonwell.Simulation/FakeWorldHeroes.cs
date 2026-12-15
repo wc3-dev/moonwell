@@ -64,11 +64,12 @@ namespace Moonwell
         /// Whether a kill gives experience, as the game does (false until set; a Simulation turns it on): the base of the dying unit's level
         /// (the gameplay constants' <c>GrantNormalXP</c> and its formula, <c>GrantHeroXP</c> for a hero) is split equally among the living
         /// heroes of the killer's player and its allies within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
-        /// <c>HeroFactorXP</c> for the hero's level and rounded, and given with the levels that come with it, before the death event
+        /// <c>HeroFactorXP</c> for the hero's level (see KillGain for a share that takes the hero over a level) and rounded, and given with the levels that come with it, before the death event
         /// (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none,
         /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). Not measured: a kill of
-        /// another player's unit, a hero's, a summoned unit's (<c>SummonedKillFactor</c>) or a building's (<c>BuildingKillsGiveExp</c>), a kill
-        /// with no killer (it gives none here), allies' heroes, a hero out of range, and the rounding of a fraction.
+        /// another player's unit, a summoned unit's (<c>SummonedKillFactor</c>), allies' heroes, a hero killed whose Stats - Level is not the standard one, a hero whose
+        /// experience is suspended (SuspendHeroXP is not played), and a kill with no killer (it gives none here). A hero's kill by its hero level, a building's none and the
+        /// formula's unit levels 1 to 7 and 9 to 11 were read from one hero's run.
         /// </summary>
         public bool KillsGiveExperience;
 
@@ -120,12 +121,54 @@ namespace Moonwell
 
             foreach (var hero in receivers)
             {
-                var gain = (int)(experience / receivers.Count * KillTable.FactorOf(LevelOf(hero)) / 100.0f + 0.5f);
-                if (gain > 0 && LevelOf(hero) < HeroTable.Experience.Length)
+                var gain = KillGain(hero, experience / receivers.Count);
+                if (gain > 0)
                 {
                     GiveExperience(hero, ExperienceOf(hero) + gain);
                 }
             }
+        }
+
+        /// <summary>
+        /// What a hero's share of a kill's base comes to: the share at the percent of the hero's level, and a share that takes the hero over
+        /// a level is cut by the old level's percent up to that level's experience and what is left of the base by the new level's, again
+        /// at each level it reaches; a level whose percent is 0 takes the rest, and the top level takes all of it. Rounded once, at the end
+        /// (seen 12-15: a hero of level 1 got 66 where 85 at 80 percent is 68, taking it over level 2 at 200 from 152, and the rest at
+        /// 70 percent; 65.5 read 66, 80.5 read 81, and a hero of level 4 got 94 from 220 and stopped at level 5's 1400).
+        /// </summary>
+        private int KillGain(unit hero, float share)
+        {
+            var table = HeroTable.Experience;
+            var level = LevelOf(hero);
+            var have = (float)ExperienceOf(hero);
+            var total = 0.0f;
+            while (share > 0.0f && level < table.Length)
+            {
+                var percent = KillTable.FactorOf(level);
+                if (percent <= 0.0f)
+                {
+                    break;
+                }
+
+                var gain = share * percent / 100.0f;
+                var room = table[level] - (have + total);
+                if (room < 0.0f)
+                {
+                    room = 0.0f;
+                }
+
+                if (gain < room)
+                {
+                    total += gain;
+                    break;
+                }
+
+                total += room;
+                share -= room * 100.0f / percent;
+                level++;
+            }
+
+            return (int)(total + 0.5f);
         }
 
         /// <summary>The level the experience of a kill of a unit goes by: the level set for it, else on .NET its type's object data's, else 1.</summary>

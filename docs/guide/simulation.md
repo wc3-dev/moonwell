@@ -106,23 +106,23 @@ public class GuardTests
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
   the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
-- A kill gives the heroes in range its experience, since 0.58.0 (seen 12-15, 3.0.1.24371, a Neutral Aggressive Forest
-  Troll and Ogre Warrior killed by heroes of each level), where a simulation gave none before. The base is the dead
-  unit's level in the map's gameplay constants (`GrantNormalXP` and its formula: 25 for level 1, 40 for level 2, 60
-  for level 3, 85 for level 4), split equally among the living heroes of the killer's player within `HeroExpRange`
-  (1200) of the dead unit, then each share is cut to the percent of `HeroFactorXP` for the hero's level (80, 70, 60,
-  50 and 0) and rounded, and given with the levels that come with it inside the kill, before the death reactions
-  run. The game
-  gave a Forest Troll's 40 as 32, 28, 24 and 20 to heroes of level 1 to 4 and none from level 5, an Ogre Warrior's 60
-  as 48, 42, 36 and 30 and none; two heroes of level 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16, and a higher
-  `MaxHeroLevel` changed none of it. The constants are the map's own (`war3mapMisc.txt` in the map or its assets,
-  else the data set's), written by the last build like the hero table, so a test sees a changed `HeroFactorXP` after
-  a build and a compile. Measured only for those two creeps and the factors. Not measured: the base of a unit of
-  level 4 and up (the formula's here, and part of a reading of such kills did not fit it), the rounding of a
-  fraction, the kill of another player's unit, a killed hero's experience (which goes here by its hero level, where
-  the game's also depends on its Stats - Level), a summoned unit's (half, as `SummonedKillFactor` says), a
-  building's (none, as `BuildingKillsGiveExp` says), the heroes of an ally of the killer, the share when no hero is
-  in range (none), a dead hero and a kill with no killer (none). `sim.World.KillsGiveExperience = false` turns it
+- A kill gives the heroes in range its experience, since 0.58.0, where a simulation gave none before. The base is
+  the dead unit's level in the map's gameplay constants (`GrantNormalXP` and its formula: 25, 40, 60, 85, 115, 150,
+  190 for levels 1 to 7; `GrantHeroXP` by the hero level for a killed hero: 100, 120, 160, 220, 300), split equally
+  among the living heroes of the killer's player within `HeroExpRange` (1200) of the dead unit, then each share is
+  cut to the percent of `HeroFactorXP` for the hero's level (80, 70, 60, 50 and 0). A share that takes a hero over a
+  level is cut by the old level's percent up to that level's experience and the rest of the base by the new level's,
+  and the sum is rounded once, at the end, inside the kill, before the death reactions run. Seen on 3.0.1.24371:
+  units of level 2 and 3 by hero level (Neutral Aggressive, 32 to 20 and 48 to 30, none from level 5), two heroes
+  splitting (levels 5 and 4 got 0 and 10), `MaxHeroLevel` 20 changing nothing, and one hero killing units of level 1
+  to 7 and 9 to 11 and then heroes of level 2, 3 and 4 from level 1 (20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203,
+  200, then 60, 60, 80, 94); a barracks gave nothing, as `BuildingKillsGiveExp` says. The constants are the map's
+  own (`war3mapMisc.txt` in the map or its assets, else the data set's), written by the last build like the hero
+  table, so a test sees a changed `HeroFactorXP` after a build and a compile. Not measured: a killed hero whose
+  Stats - Level is not the standard one (the game gave 80, 40 and 27 for 5, 1 and 9, where this plays them all as a
+  hero of its hero level), a summoned unit (half, as `SummonedKillFactor` says), the heroes of an ally of the
+  killer, units of level 8, the kill of a unit that is the killer's own or has no killer (none here), and a hero
+  whose experience is suspended (`SuspendHeroXP` is not played). `sim.World.KillsGiveExperience = false` turns it
   off for a map whose tests give the experience of a kill by hand; the map's own code that does so now sees the
   game's experience on top of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
