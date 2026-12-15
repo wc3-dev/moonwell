@@ -129,6 +129,13 @@ namespace Moonwell.Build
             for (var level = 1; level <= count; level++)
             {
                 var name = changed.TryGetValue(field + ":" + level.ToString(CultureInfo.InvariantCulture), out var put) ? put as string : null;
+                if (name?.Length == 0)
+                {
+                    // A level cleared to none (ObjectRef.Clear) is no object, whatever the standard object has there.
+                    ids.Add("0");
+                    continue;
+                }
+
                 if (name == null)
                 {
                     var text = standard.Value(root, field, level, set);
@@ -152,7 +159,8 @@ namespace Moonwell.Build
             }
             else if (value is string one)
             {
-                names = new[] { one };
+                // A reference cleared to none (ObjectRef.Clear) is the empty text, as the object file holds it.
+                names = one.Length == 0 ? Array.Empty<string>() : new[] { one };
             }
             else
             {
