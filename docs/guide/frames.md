@@ -9,8 +9,10 @@ camera.
 A map that never names `Mouse` or `IMouseWatch` listens to no mouse event. One that never reads a mouse's `X`, `Y`,
 `Position` or `HasPosition` and writes no `OnMouseMoved` listens to presses and releases only, not to the moves, which
 are synced events, 120 to 240 a second for each player moving the mouse. A map that calls `mouse.TrackMoves(scope)`
-listens to none from the start (whatever else it reads of the mouse): the moves of that player are listened for while
-the tracker is held, and `X`, `Y`, `Position` and `OnMouseMoved` follow the cursor for that time only.
+listens to none from the start for what it reads itself: the moves of that player are listened for while the
+tracker is held, and `X`, `Y`, `Position` and `OnMouseMoved` follow the cursor for that time only. It is decided for
+each assembly (the map and each library of its own): one that reads the position and never calls `TrackMoves` has the
+moves from the start, whatever another assembly does.
 
 ```csharp
 public sealed class Aim : PlayerComponent, IMouseWatch // write only the reactions needed
