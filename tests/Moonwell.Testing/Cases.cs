@@ -1154,7 +1154,6 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.session.repeat-at-debug-speed", Run = InputReviewCases.RepeatAtDebugSpeed });
             list.Add(new Case { Name = "debug.session.debug-input-is-its-own", Run = InputReviewCases.DebugInputIsItsOwn });
             list.Add(new Case { Name = "debug.abilities.level-out-of-range-reported", Run = UnitAbilityCases.LevelOutOfRangeReported });
-            list.Add(new Case { Name = "debug.abilities.level-of-missing-reported", Run = UnitAbilityCases.LevelOfMissingReported });
             list.Add(new Case { Name = "debug.spells.refuse-late-reported", Run = SpellCases.RefuseLateReported });
             list.Add(new Case { Name = "debug.spells.cooldown-of-missing-reported", Run = SpellCases.CooldownOfMissingReported });
             list.Add(new Case { Name = "debug.hold.ended-holder-reported", Run = HoldCases.EndedHolderReported });
@@ -2114,6 +2113,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "players.make-allies", Run = PlayerCases.PlayersMakeAllies });
             list.Add(new Case { Name = "players.make-allies-shared-vision", Run = PlayerCases.PlayersMakeAlliesSharedVision });
             list.Add(new Case { Name = "players.make-enemies", Run = PlayerCases.PlayersMakeEnemies });
+            list.Add(new Case { Name = "players.neutral-alliances", Run = PlayerCases.PlayersNeutralAlliances });
             list.Add(new Case { Name = "players.alliance-with-self", Run = PlayerCases.PlayersAllianceWithSelf });
             list.Add(new Case { Name = "players.show-vision", Run = PlayerCases.PlayersShowVision });
             list.Add(new Case { Name = "players.share-control", Run = PlayerCases.PlayersShareControl });
@@ -2495,6 +2495,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.animated-image-cleared-frames-stop", Run = AnimatedImageCases.ClearedFramesStop });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
+            list.Add(new Case { Name = "frames.tween-frame-ended-as-faded", Run = TweenCases.FrameEndedAsFaded });
             list.Add(new Case { Name = "frames.tween-new-stops-old", Run = TweenCases.NewStopsOld });
             list.Add(new Case { Name = "frames.tween-stop", Run = TweenCases.Stop });
             list.Add(new Case { Name = "frames.tween-ends-with-frame", Run = TweenCases.EndsWithFrame });
@@ -3089,6 +3090,7 @@ namespace Moonwell.Testing
         private static void AddUnitAbilities(List<Case> list)
         {
             list.Add(new Case { Name = "abilities.add-gives-level-one", Run = UnitAbilityCases.AddGivesLevelOne });
+            list.Add(new Case { Name = "abilities.level-of-missing-reported", Run = UnitAbilityCases.LevelOfMissingReported });
             list.Add(new Case { Name = "abilities.add-has-remove-generic", Run = UnitAbilityCases.Generic });
             list.Add(new Case { Name = "abilities.add-when-had-keeps-level", Run = UnitAbilityCases.AddWhenHadKeepsLevel });
             list.Add(new Case { Name = "abilities.add-kept-through-morph", Run = UnitAbilityCases.AddKeptThroughMorph });
@@ -3631,6 +3633,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.library.bad-string-comparison", Run = LibraryCases.BadStringComparison });
             list.Add(new Case { Name = "compiler.library.latin-white-space", Run = LibraryCases.LatinWhiteSpace });
             list.Add(new Case { Name = "compiler.library.span-forms", Run = LibraryCases.SpanForms });
+            list.Add(new Case { Name = "compiler.struct-equals-null", Run = CompilerEvaluationCases.StructEqualsNull });
+            list.Add(new Case { Name = "compiler.compound-target-once", Run = CompilerEvaluationCases.CompoundTargetOnce });
+            list.Add(new Case { Name = "compiler.string-starting-text-set-to-null", Run = CompilerEvaluationCases.StringStartingTextSetToNull });
+            list.Add(new Case { Name = "compiler.get-only-override-set-in-constructor", Run = CompilerEvaluationCases.GetOnlyOverrideSetInConstructor });
+            list.Add(new Case { Name = "compiler.partial-call-dropped", Run = CompilerEvaluationCases.PartialCallDropped });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });

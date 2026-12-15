@@ -58,7 +58,7 @@ public class EncapsulationTests
     [Fact]
     public void WhatTheBuildNeverWroteIsNotPublic()
     {
-        Assert.Equal(2, typeof(Runtime).GetMethods(BindingFlags.Public | BindingFlags.Static).Count(method => method.Name == "Start"));
+        Assert.Equal(1, typeof(Runtime).GetMethods(BindingFlags.Public | BindingFlags.Static).Count(method => method.Name == "Start"));
         Assert.Single(typeof(InputSystem).GetMethods(BindingFlags.Public | BindingFlags.Static), method => method.Name == "Install");
     }
 

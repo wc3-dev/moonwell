@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text.RegularExpressions;
 using War3Net.Build.Environment;
 using War3Net.Build.Extensions;
 using Moonwell.Tool;
@@ -93,6 +94,77 @@ namespace Moonwell.Build.Tests
         public void a_number_that_is_no_tile_is_an_error()
         {
             AssertFails(WithTiles("Tiles.Add(1234);"), "TerrainFixture.TerrainMap.Tiles: 1234 is no ground tile; use the Tile constants");
+        }
+
+        [Fact]
+        public void a_declared_tile_that_needs_reforged_graphics_stops_a_map_that_supports_classic()
+        {
+            var project = WithTiles("SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged; Tiles.Add(Tile.LordaeronWinterSnow, Tile.LordaeronCapitalBlueMarble, Tile.UndercityDirt);");
+
+            AssertFails(project, "TerrainFixture.TerrainMap.Tiles: the map's tile list holds tiles that need Reforged graphics (Tile.LordaeronCapitalBlueMarble, Tile.UndercityDirt in TerrainFixture.TerrainMap.Tiles), and the map supports classic graphics: ");
+            AssertFails(project, "set SupportedGraphics = GraphicsModes.Reforged in the map class");
+        }
+
+        [Fact]
+        public void a_map_that_supports_only_reforged_graphics_keeps_the_tile()
+        {
+            var project = WithTiles("SupportedGraphics = GraphicsModes.Reforged | GraphicsModes.DefinitiveEdition; Tiles.Add(Tile.LordaeronCapitalBlueMarble);");
+
+            var (_, built) = Build(project);
+
+            Assert.Equal(FixtureTiles.Append("eCt4"), Ids(built));
+        }
+
+        [Fact]
+        public void a_tile_that_needs_reforged_graphics_in_the_w3e_is_named_by_its_id()
+        {
+            var project = WithTiles("SupportedGraphics = GraphicsModes.Classic;");
+            var w3e = Path.Combine(project, "map", "war3map.w3e");
+            MapEnvironment ground;
+            using (var reader = new BinaryReader(File.OpenRead(w3e)))
+            {
+                ground = reader.ReadMapEnvironment();
+            }
+
+            ground.TerrainTypes.Add(Enum.GetValues<TerrainType>().Single(type => Moonwell.MapFiles.Rawcodes.TextOf((int)type) == "eCt4"));
+            using (var writer = new BinaryWriter(File.Create(w3e)))
+            {
+                writer.Write(ground);
+            }
+
+            AssertFails(project, @"(eCt4 (Tile.LordaeronCapitalBlueMarble) in map\war3map.w3e), and the map supports classic graphics");
+        }
+
+        [Fact]
+        public void tiles_of_the_other_versions_and_the_alpha_tile_need_no_reforged_graphics()
+        {
+            var project = WithTiles("SupportedGraphics = GraphicsModes.Classic; Tiles.Add(Tile.LordaeronWinterSnow, Tile.IcecrownSnow, Tile.MiscAlphaTile);");
+
+            var (_, built) = Build(project);
+
+            Assert.Equal(FixtureTiles.Concat(new[] { "Wsnw", "Isnw", "Maph" }), Ids(built));
+        }
+
+        [Fact]
+        public void the_tiles_that_need_reforged_graphics_are_the_ones_whose_summary_says_so()
+        {
+            var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Moonwell.Terrain", "Generated", "Tile.g.cs"));
+            var text = File.ReadAllText(path);
+            var summaries = Regex.Matches(text, @"\(<c>(\w{4})</c>\)\.( Needs Reforged graphics: [^<]*)?</summary>\s+public const int (\w+) = ");
+            var needing = summaries.Where(tile => tile.Groups[2].Success).ToList();
+
+            Assert.Equal(224, summaries.Count);
+            Assert.Equal(46, needing.Count);
+            foreach (var tile in needing)
+            {
+                Assert.True(ReforgedTiles.TryNameOf(tile.Groups[1].Value, out var name), tile.Groups[1].Value);
+                Assert.Equal(tile.Groups[3].Value, name);
+            }
+
+            foreach (var tile in summaries.Except(needing))
+            {
+                Assert.False(ReforgedTiles.TryNameOf(tile.Groups[1].Value, out _), tile.Groups[1].Value);
+            }
         }
 
         private static void AssertFails(string project, string message)

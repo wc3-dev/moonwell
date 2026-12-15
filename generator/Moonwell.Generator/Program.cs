@@ -58,6 +58,7 @@ if (command == "tiles")
     var target = Path.Combine(root, "src", "Moonwell.Terrain", "Generated", "Tile.g.cs");
     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
     File.WriteAllText(target, TilesWriter.Write(terrain, files.Build.Version));
+    File.WriteAllText(Path.Combine(root, "src", "Moonwell.Build", "Data", "ReforgedTiles.txt"), TilesWriter.WriteReforgedOnly(terrain, files.Build.Version));
     Console.WriteLine($"{terrain.Count} tiles");
     return 0;
 }

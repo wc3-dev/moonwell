@@ -376,6 +376,7 @@ namespace Moonwell.Build
 
             var references = new SortedSet<string>(StringComparer.Ordinal);
             var changed = comparer.Compute(name, kind, root, put, references);
+            comparer.CheckStored(type, name, kind, changed);
 
             return new DeclaredObject(
                 name,

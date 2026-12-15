@@ -16,18 +16,17 @@ public static class TilesWriter
         foreach (var row in rows)
         {
             var id = row.Id;
-            var dir = row.Columns["dir"];
-            var tileset = dir.Substring(dir.LastIndexOf('\\') + 1);
+            var tileset = Tileset(row);
             var comment = row.Columns["comment"];
-            // An id starting with c is the ground drawn on a cliff's side, a second tile under the same name.
-            var name = tileset + Pascal(comment) + (id[0] == 'c' ? "Cliff" : "");
+            var name = NameOf(row);
             if (!used.Add(name))
             {
                 throw new InvalidOperationException($"Two tiles are named {name}; the second is {id}");
             }
 
             var number = (id[0] << 24) | (id[1] << 16) | (id[2] << 8) | id[3];
-            text.Append($"        /// <summary>{Spaced(tileset)}: {comment.Replace("  ", " ")} (<c>{id}</c>).</summary>\n");
+            var needs = NeedsReforged(row) ? " Needs Reforged graphics: a map that lists it does not start in classic graphics." : "";
+            text.Append($"        /// <summary>{Spaced(tileset)}: {comment.Replace("  ", " ")} (<c>{id}</c>).{needs}</summary>\n");
             text.Append($"        public const int {name} = {number};\n\n");
         }
 
@@ -35,6 +34,31 @@ public static class TilesWriter
         text.Append("    }\n}\n");
         return text.ToString();
     }
+
+    // An id starting with c is the ground drawn on a cliff's side, a second tile under the same name.
+    private static string NameOf(MetaRow row) => Tileset(row) + Pascal(row.Columns["comment"]) + (row.Id[0] == 'c' ? "Cliff" : "");
+
+    private static string Tileset(MetaRow row)
+    {
+        var dir = row.Columns["dir"];
+        return dir.Substring(dir.LastIndexOf('\\') + 1);
+    }
+
+    /// <summary>The ids and names of the tiles that need Reforged graphics, in the table's order, one to a line, as the build reads them.</summary>
+    public static string WriteReforgedOnly(IReadOnlyList<MetaRow> rows, string gameVersion)
+    {
+        var lines = new List<string>
+        {
+            $"# Written by Moonwell.Generator tiles from the game's TerrainArt/Terrain.slk, game {gameVersion}. Do not edit.",
+            "# id<space>Tile constant: the ground tiles of version 2 but Maph, which keep a map from starting in classic graphics (Moonwell.Build.ReforgedTiles).",
+        };
+        lines.AddRange(rows.Where(NeedsReforged).Select(row => row.Id + " " + NameOf(row)));
+        return string.Join("\n", lines) + "\n";
+    }
+
+    // Version 2 is the cause, but for one tile: a map with the Misc Alpha Tile (Maph) starts in classic graphics, the other 46 do not (seen in
+    // the game, 12-15).
+    private static bool NeedsReforged(MetaRow row) => row.Columns["version"] == "2" && row.Id != "Maph";
 
     private static string Pascal(string words)
     {

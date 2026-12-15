@@ -126,7 +126,11 @@ each unit of the class.
   Not checked in the game.
 - A reference to one object (`Mil1`, a unit type) takes `Set<T>()`, `Set("tec1")` for an object no class names, and
   `Clear()` for none (`Set("tec1")`, `Clear()`, `Is<T>()`, `Is("tec1")` and `IsNone()` are since 0.36.0), where the standard object has one and the map's has not (a summoning ability that summons nothing
-  at a level, an item with no cooldown group); `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
+  at a level, an item with no cooldown group). The object file holds it as the empty text, as World Editor writes it,
+  which overrides the standard object's, and the script reads it as no object. `Is<T>()`, `Is("tec1")` and
+  `IsNone()` read it. An item whose `CooldownGroup` is cleared shares no cooldown with one that keeps its base's
+  group, either way round; two cleared items share one with each other. Seen in the game for `CooldownGroup` and a
+  unit's `DefaultActiveAbility` (3.0.1.24371); the other fields are not checked there. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
   `Default.SummonedUnitType[2].Set<Boss>()` or `Default.SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
   Levels count from 1. Read it with `Default.SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
@@ -151,6 +155,8 @@ each unit of the class.
   first comma, quoted or not, so a comma in it fails the build, and placeholders, which hold one, cannot go in it. A new
   buff that keeps a standard text with a comma (Flame Strike's) fails too: set `TooltipExtended`. Write `‚` (U+201A)
   for a comma there: the game draws it as one and does not cut the text at it.
+  The build reports a value an object file cannot hold (this comma, a NUL character or half a surrogate pair in a
+  text, a number that is none) in its first step, naming the class and the property: `Frost.TooltipExtended`.
 - `Default.Describe` writes an ability's, an item's or an upgrade's tooltips from one text, so they show its own numbers:
   `Default.Describe("Smite", tip => $"Deals {tip[Default.Damage]} damage.", TipLines.Cooldown)`. In a level's text `tip[Default.Damage]` is
   that level's value in the game's tooltip gold; in the learn tooltip, which tells of every level, it is `75/150/225`,

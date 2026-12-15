@@ -56,7 +56,7 @@ namespace Moonwell.Spells
             caster.Knockback(AngleTo(caster, cast.X, cast.Y), distance, seconds);
             caster.Push(0.0f, 0.0f, rise);
             var damage = Damage.At(cast.Level);
-            After(seconds, () =>
+            OwnAfter(seconds, () =>
             {
                 if (caster.IsGone)
                 {

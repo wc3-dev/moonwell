@@ -117,6 +117,54 @@ namespace Moonwell.Build.Tests
             Assert.Contains(Order("A001", "frostnova", false), MapLines(MapAbility("A001", "ANcl", new Dictionary<string, object?> { ["Ncl6:1"] = "frostnova" })));
         }
 
+        private static string AbilityOrder(string id, string order) =>
+            $"global::Moonwell.ObjectTypes.AbilityOrder(global::Moonwell.ObjectTypes.FourCC(\"{id}\"), \"{order}\");";
+
+        [Fact]
+        public void a_declared_class_on_a_stock_ability_is_ordered_by_its_bases_order()
+        {
+            var declared = new[] { Ability("Map.MendingEcho", "Ahea") };
+            var lines = DummyType.OrderLines(true, Array.Empty<UsedClass>(), declared, new Dictionary<string, string> { ["Map.MendingEcho"] = "A0M1" }, built.Standard, null, Array.Empty<DeclaredObject>());
+
+            Assert.Equal(new[] { AbilityOrder("A0M1", "heal") }, lines);
+        }
+
+        [Fact]
+        public void a_declared_class_that_sets_an_order_string_is_ordered_by_its_bases_order()
+        {
+            var declared = new[] { Ability("Map.MendingEcho", "Ahea", new Dictionary<string, object?> { ["aord"] = "mend" }) };
+            var lines = DummyType.OrderLines(true, Array.Empty<UsedClass>(), declared, new Dictionary<string, string> { ["Map.MendingEcho"] = "A0M1" }, built.Standard, null, Array.Empty<DeclaredObject>());
+
+            Assert.Equal(new[] { AbilityOrder("A0M1", "heal") }, lines);
+        }
+
+        [Fact]
+        public void a_declared_toggle_with_no_use_order_is_ordered_by_its_activate_string()
+        {
+            var declared = new[] { Ability("Map.Ward", "ANms") };
+            var lines = DummyType.OrderLines(true, Array.Empty<UsedClass>(), declared, new Dictionary<string, string> { ["Map.Ward"] = "A0M2" }, built.Standard, null, Array.Empty<DeclaredObject>());
+
+            Assert.Equal(new[] { AbilityOrder("A0M2", "manashieldon") }, lines);
+        }
+
+        [Fact]
+        public void a_declared_class_with_no_order_string_at_all_has_no_order()
+        {
+            var declared = new[] { Ability("Map.Aura", "AHad") };
+            var lines = DummyType.OrderLines(true, Array.Empty<UsedClass>(), declared, new Dictionary<string, string> { ["Map.Aura"] = "A0M3" }, built.Standard, null, Array.Empty<DeclaredObject>());
+
+            Assert.Empty(lines);
+        }
+
+        [Fact]
+        public void a_declared_class_is_not_ordered_when_the_code_orders_by_no_class()
+        {
+            var declared = new[] { Ability("Map.MendingEcho", "Ahea") };
+            var lines = DummyType.OrderLines(false, Array.Empty<UsedClass>(), declared, new Dictionary<string, string> { ["Map.MendingEcho"] = "A0M1" }, built.Standard, null, Array.Empty<DeclaredObject>());
+
+            Assert.Empty(lines);
+        }
+
         [Fact]
         public void the_maps_channels_are_registered_whether_or_not_it_casts()
         {

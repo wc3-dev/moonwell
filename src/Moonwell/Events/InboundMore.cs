@@ -435,7 +435,7 @@ namespace Moonwell
             hero.StopReincarnation();
             var sawDead = !hero.IsAlive;
             var looks = 0;
-            hero.reincarnation = hero.Every(ReincarnationStep, () =>
+            hero.reincarnation = hero.OwnEvery(ReincarnationStep, () =>
             {
                 looks++;
                 if (hero.HasEnded || hero.ending || looks > ReincarnationLooks)

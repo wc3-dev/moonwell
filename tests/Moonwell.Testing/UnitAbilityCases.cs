@@ -320,17 +320,24 @@ namespace Moonwell.Testing
             Expect.Equal(3, given.Level, "the level set");
         }
 
-        /// <summary>A development build reports a level set on an ability the unit lacks.</summary>
+#endif
+
+        /// <summary>A level set on an ability the unit lacks learns nothing and is reported in every build, with what to do instead.</summary>
         public static void LevelOfMissingReported(FakeWorld world)
         {
-            var slow = NewFootman(world).AbilityOf(ObjectTypes.FourCC("Aslo"));
+            var footman = NewFootman(world);
+            var slow = footman.AbilityOf(ObjectTypes.FourCC("Aslo"));
             var before = world.Printed.Count;
 
             slow.Level = 2;
 
+            Expect.Equal(0, slow.Level, "the ability is not learned by the level");
+            Expect.True(!footman.HasAbility(ObjectTypes.FourCC("Aslo")), "the unit still lacks it");
             Expect.Equal(before + 1, world.Printed.Count, "the lines printed");
-            Expect.True(world.Printed[before].Contains("does not have"), "the report says why: " + world.Printed[before]);
+            Expect.True(world.Printed[before].Contains("Level failed"), "the screen line names the call: " + world.Printed[before]);
+
+            // A release build's screen line leaves the reason off, as every error's; the log has it in every build.
+            Expect.True(world.Logged.Exists(line => line.Contains("does not have the ability") && line.Contains("AddAbility")), "the log says why and what to do: " + string.Join(" | ", world.Logged));
         }
-#endif
     }
 }

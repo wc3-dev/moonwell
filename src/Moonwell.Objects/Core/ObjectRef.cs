@@ -46,7 +46,8 @@ namespace Moonwell.Objects
 
         /// <summary>
         /// Points the field to no object, where the game's data has none and the standard object has one: a summoning ability that
-        /// summons nothing at a level, an item with no cooldown group.
+        /// summons nothing at a level, an item with no cooldown group (it shares no cooldown with an item that keeps its base's group, but
+        /// two cleared items share one with each other).
         /// </summary>
         public void Clear()
         {

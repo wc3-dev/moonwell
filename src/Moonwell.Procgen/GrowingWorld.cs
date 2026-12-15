@@ -78,7 +78,7 @@ namespace Moonwell.Procgen
             camped = new bool[across * up];
             scope.Adopt(this);
             camps = new GroundScope(this);
-            Every(LookEvery, Look);
+            OwnEvery(LookEvery, Look);
         }
 
         /// <summary>How near a hero comes to a chunk for it to be made, in the game's units from the chunk's edge.</summary>
@@ -165,7 +165,7 @@ namespace Moonwell.Procgen
 
             if (stepper == null && HasWork())
             {
-                stepper = Every(StepEvery, Step);
+                stepper = OwnEvery(StepEvery, Step);
             }
         }
 

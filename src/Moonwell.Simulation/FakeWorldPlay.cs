@@ -378,7 +378,7 @@ namespace Moonwell
                 unitPlay.HasPoint = true;
                 unitPlay.PointX = XOf(target);
                 unitPlay.PointY = YOf(target);
-                unitPlay.TargetIsEnemy = IsEnemyOf(PlayerAt(UnitSlot(ordered)), PlayerAt(UnitSlot(target)));
+                unitPlay.TargetIsEnemy = IsAttackable(ordered, target);
             }
         }
 
@@ -1355,7 +1355,13 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The best living enemy of the unit within a range (the best tier, TierOf, then the nearest, for an acquiring unit and a held unit's swing alike), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        /// <summary>Whether an ordered unit takes a target as one to attack: an enemy of its owner, or a unit of Neutral Passive, which the game lets a right click attack though that player is no enemy.</summary>
+        private bool IsAttackable(unit ordered, unit target)
+        {
+            return UnitSlot(target) == NeutralPassive || IsEnemyOf(PlayerAt(UnitSlot(ordered)), PlayerAt(UnitSlot(target)));
+        }
+
+        /// <summary>The best living enemy of the unit within a range (the best tier, TierOf, then the nearest, for an acquiring unit and a held unit's swing alike), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive's (no enemy of anyone), Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float range, float margin, bool acquiring, bool idle = false)
         {
             var x = XOf(made);
@@ -1374,7 +1380,7 @@ namespace Moonwell
                 }
 
                 var slot = UnitSlot(other);
-                if (slot == NeutralPassive || !IsEnemyOf(owner, PlayerAt(slot)))
+                if (!IsEnemyOf(owner, PlayerAt(slot)))
                 {
                     continue;
                 }

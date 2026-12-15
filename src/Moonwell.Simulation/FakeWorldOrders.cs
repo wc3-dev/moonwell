@@ -251,7 +251,7 @@ namespace Moonwell
                 return false;
             }
 
-            return id == 851983 ? !(SpeedOf(unit) > 0.0f) : IsEnemyOf(PlayerAt(UnitSlot(unit)), PlayerAt(UnitSlot(target)));
+            return id == 851983 ? !(SpeedOf(unit) > 0.0f) : IsAttackable(unit, target);
         }
 
         /// <summary>Records an item use as "useitem" and gives the answer set in OrderAnswer; see UsedItem.</summary>

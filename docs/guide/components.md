@@ -215,6 +215,8 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
   on its way out, as `After` in a missile's `OnImpact` does when a `Stop` ends the missile. Two game events in one frame
   can trip it when the line was right: a buff whose `OnApply` makes a timer, applied by a hit that kills, or a channel
   stopped in the frame it began. A halt or a step of the debug mode in between does not.
+  Only the map's own timers count: those Moonwell makes for its work (a tween's, the kit's, a frame's, a spell
+  template's) are left out, as a buff's tick is.
 
 **Ticks** (since 0.40.0). `Ticks` runs many small systems on one timer of the game's, in a fixed order, so a map with
 dozens of per-frame jobs pays for one timer and plays the same every time. `Ticks.Create(scope, perSecond: 30)` makes it
@@ -356,10 +358,14 @@ landed hit makes the next attack play the slam (seen 0.46.0), and `unit.RemoveAn
 reaction to the next hit, and on death, puts the normal attack back.
 
 `unit.AddAbility<Smite>().Level = 3` gives an ability and sets its level. A level the ability doesn't have is kept
-between 1 and its last, as the game does, and a level set on an ability the unit lacks does nothing; a development
-build reports both. `ability.LiveLevelCount` is how many levels the ability has on the unit, read from the game (0 when
-the unit lacks it), so `ability.Level = ability.LiveLevelCount` is the last level; a declared ability's `LevelCount` is
-its type's. Removing an ability ends a cast of it that is running, and adding it back clears its cooldown.
+between 1 and its last, as the game does, and a development build reports that. A level set on an ability the unit
+lacks does nothing, as the game's `SetUnitAbilityLevel` adds nothing, and every build reports it (a release build's
+screen line names the call and leaves the reason to `log.txt`): `AbilityOf<T>()` is the object of an ability the
+unit may not have learned, and `AddAbility<T>()` gives it, so a map that restores levels from a save calls
+`AddAbility` first when `HasAbility<T>()` is false. `ability.LiveLevelCount` is how many levels the ability has on
+the unit, read from the game (0 when the unit lacks it), so `ability.Level = ability.LiveLevelCount` is the last
+level; a declared ability's `LevelCount` is its type's. Removing an ability ends a cast of it that is
+running, and adding it back clears its cooldown.
 `ability.Disable()` greys the ability's button and stops it being cast until `Enable()` (`BlzUnitDisableAbility`);
 `Disable(hideButton: true)` hides the button too, and `ability.Disabled` reads what was last set, as the game has no
 getter. `Ability.SetButtonPosition(abilityId, column, row)` (or `SetButtonPosition<T>(column, row)`) moves the ability's button

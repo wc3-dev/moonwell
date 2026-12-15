@@ -16,6 +16,8 @@
     <EmbeddedResource Include="Data/Decks.txt" LogicalName="Moonwell.Build.Data.Decks.txt" />
     <EmbeddedResource Include="Data/DecksClassic.txt" LogicalName="Moonwell.Build.Data.DecksClassic.txt" />
     <EmbeddedResource Include="Data/Destructables.txt" LogicalName="Moonwell.Build.Data.Destructables.txt" />
+    <!-- The ground tiles that need Reforged graphics, written by Moonwell.Generator tiles from the game's Terrain.slk. -->
+    <EmbeddedResource Include="Data/ReforgedTiles.txt" LogicalName="Moonwell.Build.Data.ReforgedTiles.txt" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,7 +30,7 @@
     <PackageReference Include="Moonwell.War3Net.Build" Version="6.1.2-moonwell.6" />
     <!-- Moonwell.War3Net.Build brings War3Net.CSharpLua (through War3Net.CodeAnalysis.Transpilers); the fork's package has the same CSharp.lua assembly, so it takes the place. -->
     <PackageReference Include="War3Net.CSharpLua" Version="2.0.4" ExcludeAssets="all" />
-    <PackageReference Include="Moonwell.CSharpLua" Version="2.0.4-moonwell.47" />
+    <PackageReference Include="Moonwell.CSharpLua" Version="2.0.4-moonwell.48" />
     <PackageReference Include="Moonwell.CSharpLua.CoreSystem" Version="2.0.3-moonwell.22" />
     <PackageReference Include="KeraLua" Version="1.4.9" />
     <PackageReference Include="War3Net.Drawing.Blp" Version="6.0.2" />

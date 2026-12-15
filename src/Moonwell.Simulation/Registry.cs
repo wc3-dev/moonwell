@@ -146,20 +146,16 @@ namespace Moonwell
                     continue;
                 }
 
-                if (!IsDeclared(type))
+                // A stock ability, and a declared class on another base than Channel, has its base's order: the game ignores the one a class sets.
+                if (!IsDeclared(type) || !RootIsChannel(type))
                 {
-                    var stock = ObjectNumbers.OrderOf(made);
+                    var stock = ObjectNumbers.OrderOf(IsDeclared(type) && StockBaseOf(type) is { } baseType ? Activator.CreateInstance(baseType, true)! : made);
                     if (stock.Length > 0)
                     {
                         taken.Add(stock);
                         ObjectTypes.AbilityOrder(ids[i], stock);
                     }
 
-                    continue;
-                }
-
-                if (!RootIsChannel(type))
-                {
                     continue;
                 }
 
@@ -195,6 +191,20 @@ namespace Moonwell
             {
                 ObjectTypes.AbilityOrder(entry.Key, entry.Value);
             }
+        }
+
+        /// <summary>The standard class a declared class is built on, the nearest base with a [Standard] id; null for none.</summary>
+        private static Type? StockBaseOf(Type type)
+        {
+            for (var parent = type.BaseType; parent != null; parent = parent.BaseType)
+            {
+                if (Argument(parent, StandardAttribute) != null)
+                {
+                    return parent;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Whether a declared class's base chain reaches the standard Channel (ANcl).</summary>

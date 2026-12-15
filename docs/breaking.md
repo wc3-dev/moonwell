@@ -9,6 +9,56 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.56.0
+
+- **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens
+  such a map in classic graphics and runs none of its script, with no message, so the map never worked there. The
+  build now fails in its first step and names the tile (`Tile.LordaeronCapitalBlueMarble`, or its id when it comes
+  from `war3map.w3e`). The 46 are the ones whose summary says so. Set `SupportedGraphics = GraphicsModes.Reforged`
+  in the map class (World Editor: turn off SD in Supported Modes), or use another tile.
+- **A simulation starts the neutral players' alliances as the game has them, and a spell template leaves out more.**
+  `Player.One.IsEnemy(Player.NeutralPassive)` is false in a simulation, as in the game: Neutral Passive and each
+  player give each other the passive alliance. Neutral Victim is an ally of the players but is given none by them. A
+  test that counted Neutral Passive's units as enemies (a fighter that met them, a unit that acquired them or answered
+  their hit) sees none of that now. The default `CanHit` of a spell template (`Bolt`, `Blast`, `Chain`, `Dash`,
+  `Wave`, the others) no longer counts an invulnerable unit or one with Locust, in the game and in a simulation, and
+  in a simulation no longer one of Neutral Passive's (the game left them out already), so an area leaves them out
+  and a bolt flies on past them. A `CanHit` a map wrote only to leave these out can go.
+- **An index or an object in a compound assignment runs once.** `counts[NextKey()]++`, `Get().N += 2` and
+  `a[i++] += 1` ran the call or the `i++` twice in the game, once to read and once to write, so a key was drawn and
+  another was written; they run once now, as in .NET. A map that put the index in a local first may drop that, and
+  a test that counted the extra call in the game changes.
+- **A `string` member with a starting text can be null.** `public string? Label = "none";` (a field, or an
+  auto-property with `= "none"`) set to null left the starting text in the game, so `x.Label == null` was false there
+  and true in .NET; it is true now. The text is set on each object when the member can be set to null, which costs
+  one table write for each such member and object; a static, a constant, and a private member that is readonly or that
+  nothing writes keep the text on the class and cost nothing. A map that used a word for "none" (`""`, `"-"`) because
+  null did not hold may drop it.
+- **Three forms that stopped the game or did nothing now work as in .NET.** `vec == null` and `vec != null` call a
+  struct's own `==(Vec a, string b)` with the null where they gave false before; a get-only auto-property that
+  overrides an abstract one is set in its constructor (`public override string Name { get; }`, `Name = name;`) where
+  the game stopped with a nil method; and a call to a `partial void` method that nobody implements is dropped with its
+  arguments, where the game stopped. A map may drop its empty bodies for partial methods and a private field behind
+  a getter that overrides an abstract property.
+- **A level set on an ability the unit has not learned is reported in every build.** `hero.AbilityOf<T>().Level = 2`
+  on a hero without the ability did nothing and said nothing in a release build, and a map's tests on the release
+  package saw nothing; it still does nothing, as the game's `SetUnitAbilityLevel` adds nothing, and now shows a red
+  line on the screen in a release build and in a simulation too. A release build's line names only the call
+  ("Moonwell: Ability.Level failed") and its file and line; the reason, "the unit does not have the ability", is in
+  `log.txt` (a development build shows it on the screen as well). Call `AddAbility<T>()` first when `HasAbility<T>()`
+  is false, as a map that restores levels from a save should.
+- **`Order<T>`, `OrderAt<T>` and `OrderOn<T>` of a class built on a stock ability give the order.** A declared class
+  on `Human.Abilities.Heal` and the like answered false, in the game and in a simulation, with "no order is known"; it
+  is now ordered by its base's order, as the game ignores an Order String the class sets. Of two abilities with the
+  same order on one unit the one added last casts, so build one of them on Channel with a Base Order ID of its own. A
+  map that worked round it (an order string by hand, a wait for the autocast) may drop that, and a test that expected
+  false changes.
+- **An error in the map class's constructor starts the game with no map and a red line.** The error (also one in its
+  static constructor, a field's initializer or a component it makes) went unseen and the game went on in silence; now
+  it is written to the log with its C# lines and shown on the screen. A release build's screen line names only
+  "Moonwell: Moonwell.Map failed" and the file and line; the error's text is in `log.txt` (a development build shows
+  it on the screen as well). Read `log.txt` when a built map does nothing, and fix the constructor.
+
 ## 0.55.0
 
 - **A paused or dead unit refuses an immediate order in a simulation.** `unit.Order`, `OrderAt`, `OrderOn` (by string

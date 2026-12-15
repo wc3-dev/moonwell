@@ -47,7 +47,7 @@ namespace Moonwell.Spells
             var hit = new List<Unit>();
             var damage = Damage.At(cast.Level);
             Timer? along = null;
-            along = Every(0.03125f, () =>
+            along = OwnEvery(0.03125f, () =>
             {
                 var found = Find.InRange<Unit>(caster.X, caster.Y, Radius, unit => !hit.Contains(unit) && CanHit(cast, unit));
                 for (var i = 0; i < found.Count; i++)

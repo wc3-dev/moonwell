@@ -30,7 +30,7 @@ namespace Moonwell
             this.seconds = seconds;
             this.ease = ease ?? Ease.Linear;
             this.step = step;
-            timer = frame.Every(StepEvery, Step);
+            timer = frame.OwnEvery(StepEvery, Step);
         }
 
         /// <summary>Whether it is still moving: false once it has finished, been stopped, or its frame has ended.</summary>

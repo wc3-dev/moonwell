@@ -23,7 +23,7 @@ namespace Moonwell.Procgen
         {
             this.work = work;
             this.budget = budget;
-            timer = scope.Every(Interval, Next);
+            timer = scope.OwnEvery(Interval, Next);
         }
 
         /// <summary>The share made, from 0 to 1: it never goes back, and is 1 only once the ground is made.</summary>

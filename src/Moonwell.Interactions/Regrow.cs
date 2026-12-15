@@ -24,7 +24,7 @@ namespace Moonwell
         public override void OnDeath()
         {
             waiting?.End();
-            waiting = After(Seconds, () => Destructable.Restore(ShowBirth));
+            waiting = OwnAfter(Seconds, () => Destructable.Restore(ShowBirth));
         }
 
         /// <summary>Stops the wait, as something else brought the destructable back.</summary>

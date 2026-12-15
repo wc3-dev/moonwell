@@ -290,7 +290,7 @@ namespace Moonwell
                     timer?.End();
                 }
             };
-            timer = scope.Every(GrowStep, grow);
+            timer = scope.OwnEvery(GrowStep, grow);
             grow();
         }
 
@@ -326,10 +326,10 @@ namespace Moonwell
                 lastY = y;
                 var piece = new Piece();
                 scope.Adopt(piece);
-                piece.After(seconds, piece.End);
+                piece.OwnAfter(seconds, piece.End);
                 make(x, y, piece);
             };
-            scope.Every(GrowStep, look);
+            scope.OwnEvery(GrowStep, look);
             look();
         }
 

@@ -8,8 +8,7 @@ public class BuildOnlyTests
     {
         Assert.Equal(new[]
         {
-            "MW0045: Runtime.Start(map)",
-            "MW0045: Runtime.Start(map, () => { })",
+            "MW0045: Runtime.Start(() => map, () => { })",
             "MW0045: ObjectTypes.Id<Guard>(1)",
             "MW0045: ObjectTypes.BuffDisplay<Burn>(1, 2)",
             "MW0045: ObjectTypes.Unit<Guard>(1, () => null!)",
@@ -37,8 +36,7 @@ public class BuildOnlyTests
                 {
                     public static void Run(Settings map, string[] names, float[] numbers)
                     {
-                        Runtime.Start(map);
-                        Runtime.Start(map, () => { });
+                        Runtime.Start(() => map, () => { });
                         ObjectTypes.Id<Guard>(1);
                         ObjectTypes.BuffDisplay<Burn>(1, 2);
                         ObjectTypes.Unit<Guard>(1, () => null!);
@@ -67,7 +65,7 @@ public class BuildOnlyTests
             {
                 public static class Code
                 {
-                    public static Action<Map> Run()
+                    public static Action<Func<Map>, Action> Run()
                     {
                         return Runtime.Start;
                     }
@@ -138,7 +136,7 @@ public class BuildOnlyTests
                 {
                     public static void Main()
                     {
-                        global::Moonwell.Runtime.Start(new global::MyMap.Settings(), () => { global::Moonwell.DamageSystem.Install(); global::Moonwell.Generated.ObjectRegistry.Register(); });
+                        global::Moonwell.Runtime.Start(() => new global::MyMap.Settings(), () => { global::Moonwell.DamageSystem.Install(); global::Moonwell.Generated.ObjectRegistry.Register(); });
                     }
                 }
             }

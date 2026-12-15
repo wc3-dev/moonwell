@@ -47,6 +47,32 @@ namespace Moonwell.Tests
             }
         }
 
+        /// <summary>A class built on a stock ability that sets no order string.</summary>
+        [ObjectId("A0Q4")]
+        private sealed class MendingEcho : Human.Abilities.Heal
+        {
+            public MendingEcho()
+            {
+                Default.Name = "Mending Echo";
+            }
+        }
+
+        /// <summary>A class built on a stock ability that sets an order string, which the game ignores.</summary>
+        [ObjectId("A0Q5")]
+        private sealed class OwnMend : Human.Abilities.Heal
+        {
+            public OwnMend()
+            {
+                Default.Order = "mend";
+            }
+        }
+
+        /// <summary>A class built on a toggle that has no Use order string.</summary>
+        [ObjectId("A0Q6")]
+        private sealed class OwnShield : Creeps.Abilities.ManaShield
+        {
+        }
+
         private static readonly int First = ObjectTypes.FourCC("A0Q1");
         private static readonly int Second = ObjectTypes.FourCC("A0Q2");
         private static readonly int Kept = ObjectTypes.FourCC("A0Q3");
@@ -66,6 +92,16 @@ namespace Moonwell.Tests
             Assert.Equal("blizzard", ObjectTypes.OrderFor(Kept));
             Assert.NotEqual("blizzard", first);
             Assert.NotEqual("blizzard", second);
+        }
+
+        /// <summary>A declared class on a stock ability is ordered by its base's order string, never the one it sets.</summary>
+        [Fact]
+        public void ADeclaredClassOnAStockAbilityHasTheOrderItHas()
+        {
+            Simulation.Start(new EmptyMap());
+            Assert.Equal("heal", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q4")));
+            Assert.Equal("heal", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q5")));
+            Assert.Equal("manashieldon", ObjectTypes.OrderFor(ObjectTypes.FourCC("A0Q6")));
         }
     }
 }
