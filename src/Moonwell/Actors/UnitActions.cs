@@ -135,7 +135,7 @@ namespace Moonwell
         }
 
         /// <summary>The game's handle of a unit, an item or a destructable; null for any other widget.</summary>
-        private static widget? WidgetHandle(Widget target)
+        internal static widget? WidgetHandle(Widget target)
         {
             var unit = target as Unit;
             if (unit != null)

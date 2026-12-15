@@ -4,14 +4,24 @@
 
 -- Ended objects, kept weakly with the time each ended, and canaries, so that only an object that outlived a full
 -- collection counts: the collector runs on what is made, not on time (game facts, 11-10).
-local heldObjects, heldCanaries, canaryTimes, collectedAt, heldSummary, heldCounted
+--
+-- One canary collected is not enough. Lua 5.3's collector is incremental: an object that ends after the collection has
+-- marked it as live survives that collection, while a canary made after the object ended is never marked and goes in
+-- it. So a canary is made only after an earlier one was seen collected, and carries that one's time as its base: the
+-- collection that took the earlier one was over or in its sweep when the later one was made (an object made in a sweep
+-- is of the colour the sweep leaves alone), so the later one goes in the next collection, which began after every
+-- object that ended before the earlier one was made. An object counts once a canary has been collected whose base is
+-- later than its end, and a minute has passed.
+local heldObjects, heldCanaries, canaryTimes, canaryBases, seenAt, confirmedAt, heldSummary, heldCounted
 
 function MoonwellHeldReset()
   heldObjects = setmetatable({}, { __mode = "k" })
   heldCounted = setmetatable({}, { __mode = "k" })
   heldCanaries = setmetatable({}, { __mode = "k" })
   canaryTimes = {}
-  collectedAt = -math.huge
+  canaryBases = {}
+  seenAt = -math.huge
+  confirmedAt = -math.huge
   heldSummary = ""
 end
 MoonwellHeldReset()
@@ -23,10 +33,12 @@ end
 function MoonwellHeldCanary(now)
   heldCanaries[{}] = now
   canaryTimes[#canaryTimes + 1] = now
+  canaryBases[#canaryBases + 1] = seenAt
 end
 
--- "Footman 120, Rage 30": the most first, then by name, at most five, as Leaks.Kinds writes them.
-local function kinds(counts)
+-- "Footman 120, Rage 30": the most first, then by name, at most five, as Leaks.Kinds writes them. more holds, for a name,
+-- how many objects hang from those counted ("Footman 24 with 78 held through them").
+local function kinds(counts, more)
   local names = {}
   for name in pairs(counts) do names[#names + 1] = name end
   table.sort(names, function (a, b)
@@ -34,7 +46,11 @@ local function kinds(counts)
     return a < b
   end)
   local parts = {}
-  for i = 1, math.min(5, #names) do parts[i] = names[i] .. " " .. counts[names[i]] end
+  for i = 1, math.min(5, #names) do
+    parts[i] = names[i] .. " " .. counts[names[i]]
+    local hanging = more and more[names[i]]
+    if hanging then parts[i] = parts[i] .. " with " .. hanging .. " held through them" end
+  end
   local text = table.concat(parts, ", ")
   if #names > 5 then text = text .. " and " .. (#names - 5) .. " other kinds" end
   return text
@@ -43,16 +59,22 @@ end
 function MoonwellHeldCount(now, age)
   local present = {}
   for _, at in pairs(heldCanaries) do present[at] = true end
-  local kept = {}
+  local keptTimes, keptBases = {}, {}
   for i = 1, #canaryTimes do
     local at = canaryTimes[i]
-    if present[at] then kept[#kept + 1] = at elseif at > collectedAt then collectedAt = at end
+    if present[at] then
+      keptTimes[#keptTimes + 1] = at
+      keptBases[#keptBases + 1] = canaryBases[i]
+    else
+      if at > seenAt then seenAt = at end
+      if canaryBases[i] > confirmedAt then confirmedAt = canaryBases[i] end
+    end
   end
-  canaryTimes = kept
+  canaryTimes, canaryBases = keptTimes, keptBases
   local counts, total = {}, 0
   heldCounted = setmetatable({}, { __mode = "k" })
   for obj, ended in pairs(heldObjects) do
-    if ended < collectedAt and now - ended >= age then
+    if ended < confirmedAt and now - ended >= age then
       total = total + 1
       heldCounted[obj] = true
       local name = System.typeof(getmetatable(obj)):getName()
@@ -67,12 +89,14 @@ function MoonwellHeldSummary()
   return heldSummary
 end
 
--- "Map.Pages 300, Moonwell.KnownUnits.removed 9": the tables that hold the objects the last count found, each named by
+-- "held by Map.Pages 300, Moonwell.KnownUnits.removed 9": the tables that hold the objects the last count found, each named by
 -- the shortest path of keys from the globals, as a walk over every table reachable from _G finds them (J184). The walk
--- does not go into a counted object, so one held only through another counted object (a unit's Parent) is named by
--- none. A function is walked through its upvalues (debug.getupvalue), so an object a closure holds is named by the table that
--- holds the closure, and a bounded walk as the seen set visits each table or function once. Where there is no debug library (the
--- game's Lua has none) a closure's upvalues are not seen, and nor is a local. "" when it finds none.
+-- goes into a counted object only after the tables outside them are done, so what hangs from one (a unit's components)
+-- is named under the holder of the unit: "Map.Units 24 with 78 held through them". A function is walked through its
+-- upvalues (debug.getupvalue), so an object a closure holds is named by the table that holds the closure, and a bounded
+-- walk as the seen set visits each table or function once. Where there is no debug library (the game's Lua has none) a
+-- closure's upvalues are not seen, and nor is a local; those objects are said to "may be held", as the walk cannot say
+-- they are, and a collection the game has yet to make may take them. "" when the last count found none.
 function MoonwellHeldHolders()
   local left = 0
   for _ in pairs(heldCounted) do left = left + 1 end
@@ -82,6 +106,7 @@ function MoonwellHeldHolders()
   local getupvalue = type(debug) == "table" and debug.getupvalue or nil
   local queue, head = { _G }, 1
   local holderOf = {}
+  local counted, entered = {}, 0
   local function visit(t, parent, key)
     local kind = type(t)
     if (kind == "table" or (kind == "function" and getupvalue)) and not seen[t] then
@@ -94,37 +119,71 @@ function MoonwellHeldHolders()
     if holderOf[obj] == nil then
       holderOf[obj] = holder
       left = left - 1
+      counted[#counted + 1] = obj
     end
   end
-  while head <= #queue and left > 0 do
-    local t = queue[head]
-    head = head + 1
-    if type(t) == "function" then
-      local i = 1
+  while true do
+    while head <= #queue do
+      local t = queue[head]
+      head = head + 1
+      if type(t) == "function" then
+        local i = 1
+        while true do
+          local name, v = getupvalue(t, i)
+          if name == nil then break end
+          if heldCounted[v] then found(v, t) else visit(v, t, "(upvalue " .. name .. ")") end
+          i = i + 1
+        end
+      else
+        local mt = getmetatable(t)
+        local mode = type(mt) == "table" and rawget(mt, "__mode") or ""
+        local weakKeys = type(mode) == "string" and string.find(mode, "k", 1, true) ~= nil
+        local weakValues = type(mode) == "string" and string.find(mode, "v", 1, true) ~= nil
+        for k, v in next, t do
+          if not weakKeys then
+            if heldCounted[k] then found(k, t) else visit(k, t, nil) end
+          end
+          if not weakValues then
+            if heldCounted[v] then found(v, t) else visit(v, t, k) end
+          end
+        end
+        if type(mt) == "table" then visit(mt, t, nil) end
+      end
+    end
+    -- The tables outside the counted objects are done: go into the next counted object found, for those still unfound.
+    if left <= 0 or entered >= #counted then break end
+    entered = entered + 1
+    local obj = counted[entered]
+    if type(obj) == "table" then
+      seen[obj] = true
+      queue[#queue + 1] = obj
+    end
+  end
+  -- The holder outside every counted object that an object hangs from, and whether it hangs through counted objects.
+  local function rootOf(holder)
+    local at, hanging = holder, false
+    while true do
+      while heldCounted[at] do
+        hanging = true
+        at = holderOf[at]
+      end
+      local top, via = at, nil
       while true do
-        local name, v = getupvalue(t, i)
-        if name == nil then break end
-        if heldCounted[v] then found(v, t) else visit(v, t, "(upvalue " .. name .. ")") end
-        i = i + 1
-      end
-    else
-      local mt = getmetatable(t)
-      local mode = type(mt) == "table" and rawget(mt, "__mode") or ""
-      local weakKeys = type(mode) == "string" and string.find(mode, "k", 1, true) ~= nil
-      local weakValues = type(mode) == "string" and string.find(mode, "v", 1, true) ~= nil
-      for k, v in next, t do
-        if not weakKeys then
-          if heldCounted[k] then found(k, t) else visit(k, t, nil) end
+        local parent = parentOf[top]
+        if parent == nil then break end
+        if heldCounted[parent] then
+          via = parent
+          break
         end
-        if not weakValues then
-          if heldCounted[v] then found(v, t) else visit(v, t, k) end
-        end
+        top = parent
       end
-      if type(mt) == "table" then visit(mt, t, nil) end
+      if via == nil then return at, hanging end
+      hanging = true
+      at = holderOf[via]
     end
   end
-  local names, counts = {}, {}
-  for _, holder in pairs(holderOf) do
+  local names, counts, more = {}, {}, {}
+  local function nameOf(holder)
     local name = names[holder]
     if name == nil then
       local parts, at = {}, holder
@@ -137,11 +196,22 @@ function MoonwellHeldHolders()
       if name == "" then name = "_G" end
       names[holder] = name
     end
-    counts[name] = (counts[name] or 0) + 1
+    return name
   end
-  local result = kinds(counts)
+  for obj, holder in pairs(holderOf) do
+    local root, hanging = rootOf(holder)
+    local name = nameOf(root)
+    if hanging then
+      more[name] = (more[name] or 0) + 1
+    else
+      counts[name] = (counts[name] or 0) + 1
+    end
+  end
+  local result = ""
+  if next(counts) ~= nil then result = "held by " .. kinds(counts, more) end
   if left > 0 then
-    result = (result ~= "" and result .. " (" .. left .. " untraced)") or (left .. " untraced")
+    local may = left .. " may be held where the walk cannot see"
+    result = (result ~= "" and result .. "; " .. may) or may
   end
   return result
 end

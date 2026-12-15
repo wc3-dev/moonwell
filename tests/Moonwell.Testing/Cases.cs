@@ -1158,6 +1158,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go-while-type-reads", Run = ToolsCases.EndedPagesLetGoWhileTypeReads });
             list.Add(new Case { Name = "debug.leaks.removed-owned-units-let-go", Run = ToolsCases.RemovedOwnedUnitsLetGo });
             list.Add(new Case { Name = "debug.leaks.own-timers-not-counted", Run = ToolsCases.OwnTimersNotCounted });
+            list.Add(new Case { Name = "debug.leaks.held-needs-two-canaries", Run = ToolsCases.HeldNeedsTwoCanaries });
+            list.Add(new Case { Name = "debug.leaks.held-ended-after-a-canary", Run = ToolsCases.HeldEndedAfterACanary });
+            list.Add(new Case { Name = "debug.leaks.held-names-what-hangs", Run = ToolsCases.HeldNamesWhatHangs });
             list.Add(new Case { Name = "debug.leaks.held-names-holder", Run = ToolsCases.HeldNamesHolder });
             list.Add(new Case { Name = "debug.leaks.held-names-closure-holder", Run = ToolsCases.HeldNamesClosureHolder });
             list.Add(new Case { Name = "debug.leaks.procgen-ground", Run = GrowingWorldCases.NoLeakReported });
@@ -1649,6 +1652,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.not-worth-it", Run = OrderCases.NotWorthIt });
             list.Add(new Case { Name = "orders.reissue", Run = OrderCases.Reissue });
             list.Add(new Case { Name = "orders.reissue-gone", Run = OrderCases.ReissueGone });
+            list.Add(new Case { Name = "orders.target-let-go-when-ended", Run = OrderCases.TargetLetGoWhenEnded });
             list.Add(new Case { Name = "orders.spell-done", Run = OrderCases.SpellDone });
             list.Add(new Case { Name = "orders.potion-on-the-way", Run = OrderCases.PotionOnTheWay });
             list.Add(new Case { Name = "orders.after-stun", Run = OrderCases.AfterStun });

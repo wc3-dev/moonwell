@@ -386,7 +386,7 @@ namespace Moonwell
                 return null;
             }
 
-            return new ReturningOrder(last.Id, last.Kind, last.X, last.Y, last.Target == null ? null : WidgetHandle(last.Target), LastHeardFromCode, false);
+            return new ReturningOrder(last.Id, last.Kind, last.X, last.Y, last.TargetHandle, LastHeardFromCode, false);
         }
 
         /// <summary>Drops the orders the unit is expected to be given back: a plain order, a clearing of orders or an order not foreseen ends the game's queue.</summary>

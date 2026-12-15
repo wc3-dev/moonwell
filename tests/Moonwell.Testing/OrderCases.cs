@@ -404,6 +404,28 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.Orders.Count, "still no order given");
         }
 
+        /// <summary>An order's target is the object while the target is in the game and null once it has ended, in the last order and in the one before it, so a unit's last order holds no ended unit; the order is still given back when its target has not ended, and not when it has.</summary>
+        public static void TargetLetGoWhenEnded(FakeWorld world)
+        {
+            var unit = Arena(world, out _);
+            var first = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            var second = world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 1);
+            world.PlayerOrdersOn(unit.Handle, Orders.Attack, first);
+            world.PlayerOrdersOn(unit.Handle, Orders.Attack, second);
+            var last = unit.LastOrder!;
+            Expect.Same(Unit.Of(second), last.Target, "the target while it is in the game");
+            Expect.Same(Unit.Of(first), last.Previous!.Target, "and the earlier order's");
+            Unit.Of(first)!.Kill();
+            Expect.Same(Unit.Of(first), last.Previous!.Target, "a dead target is still in the game");
+            Unit.Of(first)!.Remove();
+            Unit.Of(second)!.Remove();
+            Expect.True(last.Target == null, "null once it has ended");
+            Expect.True(last.Previous!.Target == null, "and for the earlier order");
+            world.Orders.Clear();
+            Expect.True(!unit.Reissue(), "not given again");
+            Expect.Equal(0, world.Orders.Count, "no order given");
+        }
+
         /// <summary>A spell order whose spell was cast is done: Reissue does not cast it again.</summary>
         public static void SpellDone(FakeWorld world)
         {

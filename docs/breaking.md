@@ -43,6 +43,17 @@ the notes of each release and from the guide's "since" remarks.
   Attack and a hero's Learn Skills hold their places, so a button the map declares at one (the bag's `AIni` at (0, 0))
   and a card the commands fill past 12 places are warned of, where neither was. A map that builds with warnings as
   errors, or reads them, sees new ones; `[AllowClash]` keeps one quiet.
+- **An order's `Target` is null once its target has ended.** `unit.LastOrder.Target` and the `Target` of the orders
+  before it gave the unit, item or destructable until the unit got another order, which kept an ended unit alive
+  in the game's memory. They give null from the end of the target, so a map that reads `LastOrder.Target` of a unit
+  whose target was removed checks for null; `Reissue()` is false then, as it was for a dead target. A dead target
+  that is still in the game is still given.
+- **The leak check counts later, and says `may be held`.** A development build counts an ended object as held only
+  after two canaries made one after the other have been collected, so the `Moonwell.Leak` report of a real leak
+  comes some seconds later than before and no longer names objects the game had still to collect. What the walk
+  cannot see is worded `N may be held where the walk cannot see` where it said `held by N untraced`, and the
+  components that hang from a held object are named with it
+  (`held by Roster.units 24 with 78 held through them`). A test that matches the old words changes them.
 
 ## 0.57.0
 

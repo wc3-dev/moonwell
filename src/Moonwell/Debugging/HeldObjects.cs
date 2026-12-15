@@ -6,9 +6,13 @@ namespace Moonwell
 {
     /// <summary>
     /// Ended objects kept weakly, to count those still held (decision 262). The collector runs on what is made, not on time: a
-    /// quiet game collected nothing in 90 s (game facts, 11-10). So each check also drops a canary, and an object counts only
-    /// once a canary dropped after its end has been collected: a full collection ran since, and the object outlived it. In Lua
-    /// the tables are weak tables in moonwell.lua (MoonwellHeld*); .NET keeps weak references, so a test can collect.
+    /// quiet game collected nothing in 90 s (game facts, 11-10). So each check also drops a canary. One canary collected is not
+    /// enough: Lua's incremental collector lets an object that ended after it was marked live survive the collection that takes
+    /// a canary made after that end. A canary therefore carries the time of the latest canary seen collected when it was made
+    /// (its base), and an object counts once a canary has been collected whose base is later than the object's end: the
+    /// collection that took that base canary was over or sweeping when this one was made, so this one went in the next, which
+    /// began after the object ended, and the object outlived it. In Lua the tables are weak tables in moonwell.debug.lua
+    /// (MoonwellHeld*); .NET keeps weak references, so a test can collect.
     /// </summary>
     internal static class HeldObjects
     {
@@ -16,7 +20,9 @@ namespace Moonwell
         private static List<float> endedAt = new List<float>();
         private static List<WeakReference> canaries = new List<WeakReference>();
         private static List<float> canaryAt = new List<float>();
-        private static float collectedAt = float.MinValue;
+        private static List<float> canaryBase = new List<float>();
+        private static float seenAt = float.MinValue;
+        private static float confirmedAt = float.MinValue;
         private static string summary = string.Empty;
 
         /// <summary>Forgets everything; Leaks.Reset calls it.</summary>
@@ -27,7 +33,9 @@ namespace Moonwell
             endedAt = new List<float>();
             canaries = new List<WeakReference>();
             canaryAt = new List<float>();
-            collectedAt = float.MinValue;
+            canaryBase = new List<float>();
+            seenAt = float.MinValue;
+            confirmedAt = float.MinValue;
             summary = string.Empty;
         }
 
@@ -39,15 +47,16 @@ namespace Moonwell
             endedAt.Add(now);
         }
 
-        /// <summary>Drops a canary, held by nothing, at the time.</summary>
+        /// <summary>Drops a canary, held by nothing, at the time, with the time of the latest canary seen collected as its base.</summary>
         /// @CSharpLua.Template = "MoonwellHeldCanary({0})"
         internal static void Canary(float now)
         {
             canaries.Add(new WeakReference(new object()));
             canaryAt.Add(now);
+            canaryBase.Add(seenAt);
         }
 
-        /// <summary>How many objects are still held that ended at least age seconds ago and before a canary that has been collected; Summary then names them by class.</summary>
+        /// <summary>How many objects are still held that ended at least age seconds ago and before the base of a canary that has been collected; Summary then names them by class.</summary>
         /// @CSharpLua.Template = "MoonwellHeldCount({0}, {1})"
         internal static int Count(float now, float age)
         {
@@ -55,9 +64,11 @@ namespace Moonwell
             {
                 if (!canaries[i].IsAlive)
                 {
-                    collectedAt = Math.Max(collectedAt, canaryAt[i]);
+                    seenAt = Math.Max(seenAt, canaryAt[i]);
+                    confirmedAt = Math.Max(confirmedAt, canaryBase[i]);
                     canaries.RemoveAt(i);
                     canaryAt.RemoveAt(i);
+                    canaryBase.RemoveAt(i);
                 }
             }
 
@@ -74,7 +85,7 @@ namespace Moonwell
                     continue;
                 }
 
-                if (endedAt[i] < collectedAt && now - endedAt[i] >= age)
+                if (endedAt[i] < confirmedAt && now - endedAt[i] >= age)
                 {
                     total++;
                     var name = Names.NameOf(obj);
@@ -95,7 +106,7 @@ namespace Moonwell
             return total;
         }
 
-        /// <summary>The tables that hold the objects the last Count found, each named by its path from the globals, the most first: "Map.Pages 300". Lua walks every table reachable from _G (moonwell.debug.lua); .NET has no such walk and gives "" (shortcut: a reflection walk over static fields could name .NET's too, if a case ever needs it).</summary>
+        /// <summary>The tables that hold the objects the last Count found, each named by its path from the globals, the most first: "held by Map.Units 24 with 78 held through them", and "7 may be held where the walk cannot see" for those it does not find. Lua walks every table reachable from _G (moonwell.debug.lua); .NET has no such walk and gives "" (shortcut: a reflection walk over static fields could name .NET's too, if a case ever needs it).</summary>
         /// @CSharpLua.Template = "MoonwellHeldHolders()"
         internal static string Holders()
         {
