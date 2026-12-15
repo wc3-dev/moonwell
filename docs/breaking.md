@@ -27,6 +27,10 @@ the notes of each release and from the guide's "since" remarks.
   which walks to it and ends idle with no swing, where it fought; a unit that cannot walk (a tower) gets `false`. A
   smart order on such an enemy gets `false` and gives no order. A test that ordered such an attack and waited for
   damage must use a pair that may fight.
+- **An idle unit hit by an attacker it may not attack runs away.** In a simulation an idle unit that is no worker and
+  is hit by an attacker none of its enabled weapons may attack (a footman hit by a gryphon rider) no longer walks to
+  it to attack: it runs 292 straight away from it, its order reading `attack`, and stands idle, once for each hit. A
+  test that expected such a unit to close in on its attacker now sees it run.
 - **An idle unit of a player no longer acquires a hostile creep.** A unit of Neutral Aggressive is skipped by an idle
   unit of a player, as the game's was, awake or asleep; the creep still acquires the player's unit, and an attack-move
   or a held unit still takes it. A test that waited for an idle unit to start a fight with a creep must order the

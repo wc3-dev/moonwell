@@ -39,7 +39,25 @@ namespace Moonwell.Tests
             Assert.Equal(glaive.MaxLife, glaive.Life);
         }
 
-        /// <summary>A footman on hold position is left standing: the game was not measured for one, and the play keeps its order.</summary>
+        /// <summary>An idle footman hit by a dragonhawk rider, which it may not attack (a flyer), does not take it as a target: it runs 292 straight away, its order reading attack during the run, and stands idle there (seen 12-15: about 292, one run for each hit). Without the rule it walked to the dragonhawk rider.</summary>
+        [Fact]
+        public void AnIdleFootmanHitByAFlyerRunsAwayAbout292()
+        {
+            var sim = Simulation.Start();
+            var flyer = Unit.Create<Human.Units.DragonhawkRider>(Player.Two, 0.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 300.0f, 0.0f, Game.Instance);
+            flyer.Order("holdposition");
+            Assert.True(sim.RunUntil(() => footman.Life < footman.MaxLife, 5.0f));
+            sim.Run(0.2f);
+            Assert.Equal("attack", footman.CurrentOrder);
+            Assert.True(footman.X > 300.0f);
+            Assert.True(sim.RunUntil(() => footman.CurrentOrder == "", 5.0f));
+            Assert.InRange(footman.X, 591.0f, 593.0f);
+            Assert.Equal(0.0f, footman.Y);
+            Assert.Equal(flyer.MaxLife, flyer.Life);
+        }
+
+        /// <summary>A footman on hold position is left standing (seen 12-15: no move, no turn, no event, hit from outside its range); the play keeps its order. This held before 0.53.0, and the test pins it.</summary>
         [Fact]
         public void AHeldFootmanHitFromFarStaysWhereItIs()
         {
@@ -50,6 +68,19 @@ namespace Moonwell.Tests
             Assert.True(sim.RunUntil(() => footman.Life < footman.MaxLife, 5.0f));
             sim.Run(3.0f);
             Assert.Equal(900.0f, footman.X);
+        }
+
+        /// <summary>A peasant on hold position stands where it is when hit from far, too (seen 12-15), where an idle one runs 285.</summary>
+        [Fact]
+        public void AHeldPeasantHitFromFarStaysWhereItIs()
+        {
+            var sim = Simulation.Start();
+            Unit.Create<NightElf.Units.GlaiveThrower>(Player.Two, 0.0f, 0.0f, Game.Instance);
+            var peasant = Unit.Create<Human.Units.Peasant>(Player.One, 900.0f, 0.0f, Game.Instance);
+            peasant.Order("holdposition");
+            Assert.True(sim.RunUntil(() => peasant.Life < peasant.MaxLife, 5.0f));
+            sim.Run(3.0f);
+            Assert.Equal(900.0f, peasant.X);
         }
     }
 }

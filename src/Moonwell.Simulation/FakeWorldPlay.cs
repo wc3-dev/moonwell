@@ -368,6 +368,7 @@ namespace Moonwell
             unitPlay.Target = target;
             unitPlay.TargetIsEnemy = false;
             unitPlay.Acquired = false;
+            unitPlay.Runs = false;
             unitPlay.HasPoint = kind == OrderKind.Place;
             unitPlay.PointX = x;
             unitPlay.PointY = y;
@@ -440,6 +441,15 @@ namespace Moonwell
                     }
 
                     Fight(made, unitPlay, unitPlay.Target, k);
+                }
+                else if (unitPlay.HasPoint && unitPlay.Runs)
+                {
+                    // The run from an attacker the unit may not attack (seen 12-15): it reads attack and walks on, whatever it meets.
+                    Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
+                    if (CurrentOrderOf(made) == 0)
+                    {
+                        unitPlay.Runs = false;
+                    }
                 }
                 else if (unitPlay.HasPoint)
                 {
@@ -1135,9 +1145,9 @@ namespace Moonwell
         /// tauren turned, walked straight to the attacker at their own speed and attacked it, with no leash seen to 1100, and a peasant
         /// fled, moving directly away 285 and stopping, never attacking back. The play does the same, silently as an acquire does: a
         /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
-        /// and attack takes the attacker as its target, as an acquired attack. Only a unit with no order answers, so a unit already
-        /// fighting, walking, casting or on hold position (not measured) goes on; a structure never does, and spell damage is not an
-        /// attack (not measured).
+        /// and attack takes the attacker as its target, as an acquired attack, or runs 292 straight away from an attacker it may not
+        /// attack (see MayAttack; seen 12-15). Only a unit with no order answers, so a unit already fighting, walking or casting goes
+        /// on, and one on hold position stands (seen 12-15); a structure never answers, and spell damage is not an attack (not measured).
         /// </summary>
         private void AnswerHit(unit attacker, unit victim)
         {
@@ -1174,6 +1184,24 @@ namespace Moonwell
                 return;
             }
 
+            if (!MayAttack(victim, attacker))
+            {
+                // An attacker it may not attack is not taken as a target: the unit runs straight away from it and stops, once for each hit (seen 12-15), its order reading attack.
+                var awayDx = XOf(victim) - XOf(attacker);
+                var awayDy = YOf(victim) - YOf(attacker);
+                var away = Maths.Sqrt(awayDx * awayDx + awayDy * awayDy);
+                currentOrders[victim] = 851983;
+                unitPlay.Target = null;
+                unitPlay.TargetIsEnemy = false;
+                unitPlay.Acquired = false;
+                unitPlay.HasPoint = true;
+                unitPlay.Runs = true;
+                unitPlay.PointX = XOf(victim) + (away > 0.0f ? awayDx / away : 1.0f) * HitRunDistance;
+                unitPlay.PointY = YOf(victim) + (away > 0.0f ? awayDy / away : 0.0f) * HitRunDistance;
+                unitPlay.Walking = false;
+                return;
+            }
+
             currentOrders[victim] = 851983;
             unitPlay.Target = attacker;
             unitPlay.TargetIsEnemy = true;
@@ -1181,6 +1209,9 @@ namespace Moonwell
             unitPlay.HasPoint = false;
             unitPlay.Walking = false;
         }
+
+        /// <summary>How far a unit that may not attack its attacker runs from it when hit while idle (seen 12-15: about 292, one run for each hit).</summary>
+        private const float HitRunDistance = 292.0f;
 
         /// <summary>A swing's hit: a hit with no missile, or one whose way (the distance less the launch Y) is short, lands now; else the missile leaves, from the launch Y in front of the attacker, and turns after its target all the way (seen 11-19).</summary>
         private void Release(unit made, PlayedUnit unitPlay, unit target, float amount)
@@ -1427,6 +1458,9 @@ namespace Moonwell
 
         /// <summary>Whether Target was an enemy when ordered, or acquired.</summary>
         public bool TargetIsEnemy;
+
+        /// <summary>Whether the unit is on a run from an attacker it may not attack: an attack order with a point it walks to, whatever it meets.</summary>
+        public bool Runs;
 
         /// <summary>Whether the unit took its attack on Target on its own, with no order; it ends when Target is no longer an enemy, which an ordered attack's does not.</summary>
         public bool Acquired;
