@@ -83,7 +83,6 @@ the notes of each release and from the guide's "since" remarks.
 - **A simulation answers false to a smart order at a place, as the game does.** `OrderAt(Orders.Smart, x, y)` gave
   true and the unit walked; the unit still takes the order and walks, and the answer is false, so a test that
   checked the answer changes it (the guide said the game's answer differs).
-
 - **A simulation's ground is the map's own pathing.** `sim.InstallPathing()` gave open ground everywhere a test did
   not block, past the map's edge too. For a map that references `Moonwell.Terrain` and has been built with 0.58.0, it
   reads `war3map.wpm` as the build has it (after `Cliffs` and a `moonwell resize`), as the game does: the border of a
