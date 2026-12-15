@@ -32,6 +32,17 @@ namespace Moonwell.Build
         /// </summary>
         public Func<string, bool>? ReforgedHolds { get; init; }
 
+        /// <summary>The standard objects whose Classic model holds a light, left as Reforged (filled by the build; shared by copies of the setting).</summary>
+        internal HashSet<string> LeftForLight { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>The standard doodads whose Classic model has a replaceable texture the game does not fill, left as Reforged.</summary>
+        internal HashSet<string> LeftForTexture { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>The standard objects whose Classic model file could not be read as an MDX, left as Reforged.</summary>
+        internal HashSet<string> LeftUnreadable { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        private readonly Dictionary<string, MdxChecks.Content?> modelContents = new Dictionary<string, MdxChecks.Content?>(StringComparer.OrdinalIgnoreCase);
+
         // The kinds of object files whose standard objects get their model and icon paths written; the others have none.
         private static readonly string[] Covered = { "unit", "ability", "buff", "item", "destructable", "doodad", "upgrade" };
 
@@ -137,6 +148,13 @@ namespace Moonwell.Build
                             continue;
                         }
 
+                        // A Classic model that lights the ground in Reforged graphics, or a doodad's that has a replaceable texture nothing fills, stays as Reforged.
+                        if (field.Id == ModelField(kind) && trees?.IsTree(id) != true && ModelFlaw(kind, text, variations) is { } flaw)
+                        {
+                            Leave(flaw, id);
+                            continue;
+                        }
+
                         if (!entries.TryGetValue(id, out existing))
                         {
                             entries[id] = existing = table.File.AddOriginal(id);
@@ -144,6 +162,27 @@ namespace Moonwell.Build
 
                         existing.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                         written++;
+                        SetCount(existing, field.Id, trees?.CarriedOf(id));
+                        if (field.Id == "bfil" && kind == "destructable" && trees?.IsTree(id) != true && ClassicTexture(standard, id) is { } classicTexture)
+                        {
+                            foreach (var (textureField, value) in classicTexture)
+                            {
+                                var home = standard.Fields(kind).FirstOrDefault(one => one.Id == textureField);
+                                var homeEntries = home == null ? null : home.Skin ? skinEntries : mainEntries;
+                                if (home != null && homeEntries != null)
+                                {
+                                    if (!homeEntries.TryGetValue(id, out var target))
+                                    {
+                                        homeEntries[id] = target = (home.Skin ? skin : main).File.AddOriginal(id);
+                                    }
+
+                                    if (target.Find(textureField, 0) == null)
+                                    {
+                                        target.Set(textureField, 0, 0, value);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -162,10 +201,29 @@ namespace Moonwell.Build
                         {
                             // A class based on a canopy tree reads the model carried in the map, as the standard canopy does (not seen in the game).
                             var text = field.Id == "bfil" && trees?.CarriedOf(entry.BaseId) is { } carried ? carried.Path : texture.Lacking && field.Id == "bfil" ? null : Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
+                            if (text != null && field.Id == ModelField(kind) && trees?.IsTree(entry.BaseId) != true && ModelFlaw(kind, text, variations) != null)
+                            {
+                                text = null;
+                            }
+
                             if (text != null && entry.Find(field.Id, level) == null)
                             {
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                                 written++;
+                                SetCount(entry, field.Id, trees?.CarriedOf(entry.BaseId));
+                                if (field.Id == "bfil" && kind == "destructable" && trees?.IsTree(entry.BaseId) != true && ClassicTexture(standard, entry.BaseId) is { } classicTexture)
+                                {
+                                    foreach (var (textureField, value) in classicTexture)
+                                    {
+                                        var home = standard.Fields(kind).FirstOrDefault(one => one.Id == textureField);
+                                        var target = home == null ? null : (home.Skin ? skin : main).File.Custom.FirstOrDefault(one => one.Id == entry.Id);
+                                        if (target != null && target.Find(textureField, 0) == null)
+                                        {
+                                            target.Set(textureField, 0, 0, value);
+                                        }
+                                    }
+                                }
+
                                 if (texture.Text != null && field.Id == "bfil" && texField != null)
                                 {
                                     // The texture lives in the file the table above is not always; its entry is this one in the other file.
@@ -183,6 +241,113 @@ namespace Moonwell.Build
             }
 
             return written;
+        }
+
+        private static string ModelField(string kind)
+        {
+            return kind == "doodad" ? "dfil" : kind == "destructable" ? "bfil" : string.Empty;
+        }
+
+        private void Leave(string flaw, string id)
+        {
+            (flaw == "light" ? LeftForLight : flaw == "texture" ? LeftForTexture : LeftUnreadable).Add(id);
+        }
+
+        // Why a Classic model written for a doodad or destructable stays as Reforged: "light" for a model with a light node, "texture" for a
+        // doodad's with a replaceable texture other than team colour and glow, "unreadable" for a file that cannot be read as an MDX; null when
+        // it may be written or when the build cannot read the game's files (Reads). Every file the game may read is checked: the bare one for
+        // one variation, each numbered one (the bare one where a number is missing, as the game falls back) for more.
+        private string? ModelFlaw(string kind, string text, int variations)
+        {
+            if (Reads == null || (kind != "doodad" && kind != "destructable"))
+            {
+                return null;
+            }
+
+            var found = new List<MdxChecks.Content?>();
+            foreach (var part in text.Split(','))
+            {
+                var path = part.Trim();
+                path = path.StartsWith(Fields.AssetPrefix, StringComparison.OrdinalIgnoreCase) ? path[Fields.AssetPrefix.Length..] : path;
+                if (path.Length == 0)
+                {
+                    continue;
+                }
+
+                if (variations > 1 && !path.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".mdx", StringComparison.OrdinalIgnoreCase))
+                {
+                    for (var number = 0; number < variations; number++)
+                    {
+                        found.Add(ContentOf(path + number.ToString(CultureInfo.InvariantCulture), path));
+                    }
+                }
+                else
+                {
+                    found.Add(ContentOf(path, path));
+                }
+            }
+
+            if (found.Any(content => content is not { Readable: true }))
+            {
+                return "unreadable";
+            }
+
+            return found.Any(content => content!.Value.Light) ? "light" : kind == "doodad" && found.Any(content => content!.Value.Replaceable) ? "texture" : null;
+        }
+
+        private MdxChecks.Content? ContentOf(string file, string fallback)
+        {
+            if (!modelContents.TryGetValue(file, out var content))
+            {
+                var bytes = Reads!(file) ?? (fallback == file ? null : Reads(fallback));
+                modelContents[file] = content = bytes == null ? null : MdxChecks.Read(bytes);
+            }
+
+            return content;
+        }
+
+        /// <summary>The line of the build log that says how many kinds stayed as Reforged because of their Classic model; null for none.</summary>
+        internal string? LeftNote()
+        {
+            var total = LeftForLight.Count + LeftForTexture.Count + LeftUnreadable.Count;
+            if (total == 0)
+            {
+                return null;
+            }
+
+            return $"note: StockAssets.Classic left {total.ToString(CultureInfo.InvariantCulture)} standard objects as Reforged because of their Classic model: {LeftForLight.Count.ToString(CultureInfo.InvariantCulture)} with a light node, {LeftForTexture.Count.ToString(CultureInfo.InvariantCulture)} doodads with a replaceable texture the game does not fill, {LeftUnreadable.Count.ToString(CultureInfo.InvariantCulture)} whose file cannot be read";
+        }
+
+        // A cliff-textured kind whose Definitive Edition values hold no texture id and no file (the city gates YTc1, YTc2 and YTc4) has a Classic
+        // mesh with no texture at all in Reforged graphics: white. Its Classic reading holds the replaceable texture id and file, and both are
+        // written with the model, as every other cliff-textured kind has them in the Definitive Edition's values (seen 12-15 by hand: the file
+        // alone stays white, with the id the gates draw with the tileset's Reforged cliff texture). Only for a kind whose Classic model is another file than the Definitive Edition's: where
+        // both modes read one model (YT66 and YTcn have the same gap), Reforged draws the stock object as it does without this. Null otherwise.
+        private (string Field, FieldValue Value)[]? ClassicTexture(StandardData standard, string id)
+        {
+            static bool Blank(string? text) => string.IsNullOrEmpty(text) || text == "-" || text == "_" || text == "0";
+            var file = standard.ClassicValue(id, "btxf", Set);
+            var number = standard.ClassicValue(id, "btxi", Set);
+            var classicModel = standard.ClassicValue(id, "bfil", Set);
+            var model = standard.Value(id, "bfil", 0, Set);
+            if (string.IsNullOrEmpty(classicModel) || string.Equals(classicModel, model, StringComparison.OrdinalIgnoreCase)
+                || !Blank(standard.Value(id, "btxi", 0, Set)) || !Blank(standard.Value(id, "btxf", 0, Set)) || Blank(file) || Blank(number)
+                || !int.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            {
+                return null;
+            }
+
+            return new (string, FieldValue)[] { ("btxi", new FieldValue.Int(parsed)), ("btxf", new FieldValue.Text(file!)) };
+        }
+
+        // A carried model is read by number in Reforged graphics only when the entry says how many variations there are (seen 12-15 by hand on a
+        // built map: with the Classic count next to the carried path, Reforged draws the three shapes). The entry's own count, if it has one, wins.
+        private static void SetCount(ObjectEntry entry, string field, StockTrees.Carried? carried)
+        {
+            if (field == "bfil" && carried != null && entry.Find("bvar", 0) == null)
+            {
+                entry.Set("bvar", 0, 0, new FieldValue.Int(carried.Count));
+            }
         }
 
         // The field that holds the number of variations: a doodad's dvar, a destructable's bvar; none for the other kinds.
@@ -222,10 +387,18 @@ namespace Moonwell.Build
         // What a field's path must satisfy to be written. A doodad's or destructable's model is also held when the Classic storage lacks the bare path
         // but holds a file for each variation, the path with the number of the variation after it (Obelisk0, Obelisk1, ...): the game
         // appends the number itself, so the bare path is written (seen 12-14). A count above the files the storage holds leaves it out.
+        // With one variation (or none) the game asks for the bare name, so only the bare file counts: the Ruins Tomb doodads EMt0, ET00 and
+        // EW00 hold only numbered files and drew nothing under the prefix (seen 12-15). With more than one variation and only the bare file held
+        // the path is written, as before (not looked into yet).
         internal Func<string, bool>? HoldsFor(string kind, string field, int variations)
         {
             var holds = Holds;
             if (holds == null || !((kind == "doodad" && field == "dfil") || (kind == "destructable" && field == "bfil")))
+            {
+                return holds;
+            }
+
+            if (variations <= 1)
             {
                 return holds;
             }

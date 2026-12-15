@@ -107,6 +107,120 @@ namespace Moonwell.Tests
             Assert.Equal(life, glaive.Life);
         }
 
+        /// <summary>A footman of a move speed, a distance from a glaive thrower, hit once (the glaive thrower is paused after the hit, and may be freed with IsPaused): the simulation, the footman, the glaive thrower and the time of the hit.</summary>
+        private static (Simulation Sim, Unit Footman, Unit Glaive, float Hit) HitFrom(float distance, float speed)
+        {
+            var sim = Simulation.Start();
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, distance, 0.0f, Game.Instance);
+            footman.MoveSpeed = speed;
+            var glaive = Unit.Create<NightElf.Units.GlaiveThrower>(Player.Two, 0.0f, 0.0f, Game.Instance);
+            Assert.True(sim.RunUntil(() => footman.Life < footman.MaxLife, 5.0f));
+            glaive.IsPaused = true;
+            return (sim, footman, glaive, sim.Time);
+        }
+
+        /// <summary>The chase that answers a hit lasts by the victim's move speed (seen 12-15, hit once from 1100): 11.0 s at 150, 9.0 s at 270, 7.0 s at 350. Before, 9.0 s for every speed.</summary>
+        [Theory]
+        [InlineData(150.0f, 11.0f)]
+        [InlineData(270.0f, 9.0f)]
+        [InlineData(350.0f, 7.0f)]
+        public void TheChaseThatAnswersAHitLastsByTheVictimsSpeed(float speed, float seconds)
+        {
+            var (sim, footman, _, hit) = HitFrom(1100.0f, speed);
+            Assert.True(sim.RunUntil(() => footman.CurrentOrder == "move", 14.0f));
+            Assert.InRange(sim.Time - hit, seconds - 0.02f, seconds + 0.05f);
+        }
+
+        /// <summary>A later hit by the attacker pushes the end to 5.0 s after it, when that is later than the window's end, and does not when it is earlier (seen 12-15: hits at 0.98 and 4.20 s with an 11 s window ended at 12.0). Before, no hit moved the end.</summary>
+        [Fact]
+        public void ALaterHitPushesTheEndToFiveSecondsAfterItAnEarlyOneDoesNot()
+        {
+            var (sim, footman, glaive, hit) = HitFrom(900.0f, 270.0f);
+            sim.Run(1.0f);
+            glaive.IsPaused = false;
+            var life = footman.Life;
+            Assert.True(sim.RunUntil(() => footman.Life < life, 4.0f));
+            glaive.IsPaused = true;
+            Assert.True(sim.Time - hit < 4.0f);
+            Assert.True(sim.RunUntil(() => footman.CurrentOrder == "move", 14.0f));
+            Assert.InRange(sim.Time - hit, 8.98f, 9.05f);
+
+            (sim, footman, glaive, hit) = HitFrom(900.0f, 270.0f);
+            sim.Run(7.5f);
+            glaive.IsPaused = false;
+            life = footman.Life;
+            Assert.True(sim.RunUntil(() => footman.Life < life, 4.0f));
+            glaive.IsPaused = true;
+            var later = sim.Time;
+            Assert.True(later - hit > 4.0f);
+            Assert.True(sim.RunUntil(() => footman.CurrentOrder == "move", 14.0f));
+            Assert.InRange(sim.Time - later, 4.98f, 5.05f);
+        }
+
+        /// <summary>Hits that keep coming, closer than 5 s apart, never end the chase (seen 12-15: 24 s). Before, it gave up at 9 s.</summary>
+        [Fact]
+        public void HitsThatKeepComingKeepTheChaseGoing()
+        {
+            var sim = Simulation.Start();
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, 900.0f, 0.0f, Game.Instance);
+            Unit.Create<NightElf.Units.GlaiveThrower>(Player.Two, 0.0f, 0.0f, Game.Instance);
+            for (var i = 0; i < 20; i++)
+            {
+                sim.Run(1.0f);
+                Assert.NotEqual("move", footman.CurrentOrder);
+            }
+        }
+
+        /// <summary>A hit while the unit walks home is ignored, and one after it stands idle again is answered anew (seen 12-15). Held before; this pins it.</summary>
+        [Fact]
+        public void AHitOnTheWalkHomeIsIgnoredAndOneAtHomeIsAnswered()
+        {
+            var (sim, footman, glaive, _) = HitFrom(900.0f, 270.0f);
+            Assert.True(sim.RunUntil(() => footman.CurrentOrder == "move", 14.0f));
+            glaive.IsPaused = false;
+            sim.Run(0.5f);
+            Assert.Equal("move", footman.CurrentOrder);
+            Assert.True(sim.RunUntil(() => footman.CurrentOrder == "attack", 14.0f));
+            Assert.True(footman.X > 880.0f);
+        }
+
+        /// <summary>An attacker 600 away at the hit is chased with no limit (seen 12-15: none at 500, 650 and 700, 24 s). Before, the chase ended at 9 s.</summary>
+        [Fact]
+        public void AnAttackerWithin750IsChasedWithNoLimit()
+        {
+            var (sim, footman, _, hit) = HitFrom(600.0f, 270.0f);
+            sim.RunUntil(() => sim.Time - hit > 20.0f, 25.0f);
+            Assert.Equal("attack", footman.CurrentOrder);
+        }
+
+        /// <summary>An attacker removed from the game at the hit leaves the unit where it is (seen 12-15: 18 of 18). Held before; this pins it, for the times of removal at which the hit still landed.</summary>
+        [Fact]
+        public void AnAttackerRemovedAtTheHitMovesNothing()
+        {
+            var landed = 0;
+            for (var t = 0.2f; t < 2.5f; t += 0.1f)
+            {
+                var sim = Simulation.Start();
+                var footman = Unit.Create<Human.Units.Footman>(Player.One, 900.0f, 0.0f, Game.Instance);
+                var glaive = Unit.Create<NightElf.Units.GlaiveThrower>(Player.Two, 0.0f, 0.0f, Game.Instance);
+                sim.Run(t);
+                if (footman.Life < footman.MaxLife)
+                {
+                    break;
+                }
+
+                glaive.Remove();
+                sim.Run(3.0f);
+                if (footman.Life < footman.MaxLife)
+                {
+                    landed++;
+                    Assert.Equal(900.0f, footman.X);
+                }
+            }
+
+            Assert.True(landed > 0);
+        }
+
         /// <summary>A fight a unit acquired itself has no such limit: two idle footmen fight on past 9 s (16 s were seen in the game). The play did so before; this pins it.</summary>
         [Fact]
         public void AFightAUnitAcquiredItselfRunsPastNineSeconds()

@@ -186,6 +186,173 @@ namespace Moonwell.Build.Tests
             Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
         }
 
+        [Theory]
+        [InlineData("EMt0")]
+        [InlineData("ET00")]
+        [InlineData("EW00")]
+        public void Classic_leaves_out_a_doodad_of_one_variation_whose_classic_files_are_only_numbered(string id)
+        {
+            Assert.Equal("1", built.Standard.Value(id, "dvar", 0, null));
+            var path = built.Standard.ClassicValue(id, "dfil", null)!;
+
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path + "0", path + "1") });
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+        }
+
+        [Fact]
+        public void Classic_writes_a_doodad_of_one_variation_whose_classic_storage_holds_the_bare_path()
+        {
+            var path = built.Standard.ClassicValue("EMt0", "dfil", null)!;
+
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path, path + "0", path + "1") });
+
+            Assert.Equal("war3.w3mod:" + path, TextOf(Read(staged, Kind.Doodad, "war3map.w3d"), "EMt0", "dfil"));
+        }
+
+        [Fact]
+        public void Classic_writes_the_classic_texture_id_and_file_of_a_gate_whose_definitive_edition_values_hold_none()
+        {
+            Assert.Null(built.Standard.Value("YTc1", "btxi", 0, null));
+            var model = built.Standard.ClassicValue("YTc1", "bfil", null)!;
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(model) }), "YTc1");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+            Assert.Equal(11, ((FieldValue.Int)entry.Find("btxi", 0)!.Value).Value);
+            Assert.Equal(@"ReplaceableTextures\Cliff\Cliff1.blp", TextOf(entry, "btxf"));
+        }
+
+        [Fact]
+        public void Classic_writes_only_the_model_of_a_gate_whose_definitive_edition_values_hold_a_texture()
+        {
+            var model = built.Standard.ClassicValue("YTce", "bfil", null)!;
+
+            var entry = Destructable(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(model) }), "YTce");
+
+            Assert.Equal("war3.w3mod:" + model, TextOf(entry, "bfil"));
+            Assert.Null(entry.Find("btxi", 0));
+            Assert.Null(entry.Find("btxf", 0));
+        }
+
+        [Fact]
+        public void Classic_gives_a_class_based_on_a_texture_less_gate_its_classic_texture_unless_it_sets_one()
+        {
+            var model = built.Standard.ClassicValue("YTc1", "bfil", null)!;
+            var plain = new DeclaredObject("Objects.Gate", "destructable", "YTc1", false, null, null, new SortedDictionary<string, object?>(), Array.Empty<string>());
+            var own = new DeclaredObject("Objects.OwnGate", "destructable", "YTc1", false, null, null, new SortedDictionary<string, object?> { ["btxf"] = @"ReplaceableTextures\Cliff\Cliff0.blp" }, Array.Empty<string>());
+
+            var staged = Write(new[] { plain, own }, new StockAssets(null) { Holds = Holding(model) }, new Dictionary<string, string> { ["Objects.Gate"] = "B000", ["Objects.OwnGate"] = "B001" });
+
+            Assert.Equal(11, ((FieldValue.Int)CustomDestructable(staged, "B000").Find("btxi", 0)!.Value).Value);
+            Assert.Equal(@"ReplaceableTextures\Cliff\Cliff1.blp", TextOf(CustomDestructable(staged, "B000"), "btxf"));
+            Assert.Equal(@"ReplaceableTextures\Cliff\Cliff0.blp", TextOf(CustomDestructable(staged, "B001"), "btxf"));
+        }
+
+        // An MDX made here: MDLX and the chunks, a texture record being 268 bytes of which the first 4 are the replaceable id.
+        private static byte[] Mdx(params (string Tag, byte[] Body)[] chunks)
+        {
+            var bytes = new List<byte>(Encoding.ASCII.GetBytes("MDLX"));
+            foreach (var (tag, body) in chunks)
+            {
+                bytes.AddRange(Encoding.ASCII.GetBytes(tag));
+                bytes.AddRange(BitConverter.GetBytes((uint)body.Length));
+                bytes.AddRange(body);
+            }
+
+            return bytes.ToArray();
+        }
+
+        private static (string, byte[]) Textures(params uint[] ids)
+        {
+            return ("TEXS", ids.SelectMany(id => BitConverter.GetBytes(id).Concat(new byte[264])).ToArray());
+        }
+
+        private static (string, byte[]) Light()
+        {
+            return ("LITE", new byte[100]);
+        }
+
+        [Fact]
+        public void The_mdx_reader_sees_a_light_and_a_replaceable_texture_other_than_team_colour_and_glow()
+        {
+            Assert.Equal(new MdxChecks.Content(true, true, false), MdxChecks.Read(Mdx(Light(), Textures(1))));
+            Assert.Equal(new MdxChecks.Content(true, false, false), MdxChecks.Read(Mdx(Textures(0, 1, 2), ("LITE", Array.Empty<byte>()))));
+            Assert.Equal(new MdxChecks.Content(true, false, true), MdxChecks.Read(Mdx(Textures(1, 11))));
+        }
+
+        [Fact]
+        public void The_mdx_reader_calls_a_truncated_or_foreign_file_unreadable()
+        {
+            var whole = Mdx(Textures(0), Light());
+
+            Assert.False(MdxChecks.Read(whole[..^5]).Readable);
+            Assert.False(MdxChecks.Read(whole[..^96]).Readable);
+            Assert.False(MdxChecks.Read(Encoding.ASCII.GetBytes("DDS 1234")).Readable);
+            Assert.False(MdxChecks.Read(Mdx(("TEXS", new byte[100]))).Readable);
+        }
+
+        // A fake Classic storage with the bytes of these files, by path as the data writes it.
+        private static Func<string, byte[]?> Files(Dictionary<string, byte[]> files)
+        {
+            return path => files.TryGetValue(path, out var bytes) || files.TryGetValue(path + ".mdx", out bytes) ? bytes : null;
+        }
+
+        [Fact]
+        public void Classic_leaves_a_doodad_whose_classic_model_holds_a_light_as_reforged_and_counts_it()
+        {
+            var path = built.Standard.ClassicValue("LOth", "dfil", null)!;
+            var stock = new StockAssets(null) { Holds = Holding(path), Reads = Files(new Dictionary<string, byte[]> { [path] = Mdx(Light(), Textures(1)) }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+            Assert.Contains("left 1 standard objects as Reforged because of their Classic model: 1 with a light node, 0 doodads with a replaceable texture", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_leaves_a_doodad_whose_classic_model_has_a_replaceable_texture_as_reforged_but_writes_a_destructable()
+        {
+            var cave = built.Standard.ClassicValue("YCc1", "dfil", null)!;
+            var cliff = built.Standard.ClassicValue("YT00", "bfil", null)!;
+            var model = Mdx(Textures(0, 1, 2, 11));
+            var stock = new StockAssets(null) { Holds = Holding(cave, cliff), Reads = Files(new Dictionary<string, byte[]> { [cave] = model, [cliff] = model }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+            Assert.Equal("war3.w3mod:" + cliff, TextOf(Destructable(staged, "YT00"), "bfil"));
+            Assert.Contains("0 with a light node, 1 doodads with a replaceable texture", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_checks_every_variation_file_of_a_doodad_and_writes_one_whose_files_are_clean()
+        {
+            var path = built.Standard.ClassicValue("AOob", "dfil", null)!;
+            var files = new Dictionary<string, byte[]> { [path + "0"] = Mdx(Textures(1)), [path + "1"] = Mdx(Textures(1)), [path + "2"] = Mdx(Textures(1)) };
+            var held = Holding(path + "0", path + "1", path + "2");
+
+            var clean = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = held, Reads = Files(files) });
+            files[path + "2"] = Mdx(Light());
+            var lit = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = held, Reads = Files(files) });
+
+            Assert.Equal("war3.w3mod:" + path, TextOf(Read(clean, Kind.Doodad, "war3map.w3d"), "AOob", "dfil"));
+            Assert.False(File.Exists(Path.Combine(lit, "war3map.w3d")));
+        }
+
+        [Fact]
+        public void Classic_leaves_a_model_it_cannot_read_as_reforged()
+        {
+            var path = built.Standard.ClassicValue("LOth", "dfil", null)!;
+            var whole = Mdx(Textures(1), Light());
+            var stock = new StockAssets(null) { Holds = Holding(path), Reads = Files(new Dictionary<string, byte[]> { [path] = whole[..^7] }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+            Assert.Contains("1 whose file cannot be read", log.ToString());
+        }
+
         [Fact]
         public void Classic_leaves_out_a_doodad_with_no_classic_file()
         {
@@ -367,6 +534,28 @@ namespace Moonwell.Build.Tests
         }
 
         [InstallFact]
+        public void Classic_leaves_as_reforged_the_models_that_light_the_ground_or_hold_a_texture_nothing_fills()
+        {
+            using var game = GameFiles.Open(GameInstall.Require(null));
+            var stock = new StockAssets(null) { Holds = StockAssets.ClassicHolds(game), Reads = StockAssets.ClassicReads(game), ReforgedHolds = StockAssets.ReforgedHoldsOf(game) };
+
+            var counts = CountByKind(Write(Array.Empty<DeclaredObject>(), stock));
+
+            // Seen 12-15: 16 doodads and 6 destructables hold a light (the torches, lantern posts, braziers and the like) and Reforged lights the
+            // ground with it; 50 cave and cliff doodads have a replaceable id 11 texture no field fills. The doodad models written fall from 560
+            // to 494, the destructable models (the trees' by the prefix, the carried canopies not counted) from 388 to 382.
+            Assert.Equal("DRfc DTs0 DTs1 DTs2 DTs3 GPsh GRfc ITag ITtg LObz LOth LOtz XOcs YOf1 YOf2 YOlb YOlp YOr1 YOr2 YSll ZOfp ZZys", string.Join(" ", stock.LeftForLight.OrderBy(id => id, StringComparer.Ordinal)));
+            Assert.Equal(
+                "LCc0 LCc2 YCc1 YCc2 YCc3 YCc4 YCd1 YCd2 YCd3 YCd4 YCg1 YCg2 YCg3 YCg4 YCl1 YCl2 YCl3 YCl4 YCo1 YCo2 YCo3 YCo4 YCp1 YCp2 YCp3 YCp4 YCr1 YCr2 YCr3 YCr4 "
+                + "YCs1 YCs2 YCs3 YCs4 YCt1 YCt2 YCt3 YCt4 YCu1 YCu2 YCu3 YCu4 YCx1 YCx2 YCx3 YCx4 YCx5 YCx6 YCx7 YCx8",
+                string.Join(" ", stock.LeftForTexture.OrderBy(id => id, StringComparer.Ordinal)));
+            Assert.Empty(stock.LeftUnreadable);
+            Assert.Equal(494, counts["doodad models"]);
+            Assert.Equal(382, counts["destructable models"]);
+            Assert.Contains("left 72 standard objects as Reforged because of their Classic model: 22 with a light node, 50 doodads with a replaceable texture the game does not fill, 0 whose file cannot be read", log.ToString());
+        }
+
+        [InstallFact]
         public void Classic_makes_the_trees_classic_that_the_install_allows_and_counts_what_it_adds_to_the_map()
         {
             using var game = GameFiles.Open(GameInstall.Require(null));
@@ -389,6 +578,10 @@ namespace Moonwell.Build.Tests
                 "kinds written: 38; kinds left: 0; files: 44 (18 blight twins); bytes: 3265664; groups left: ",
                 report);
             Assert.Equal(38, trees.KindsWritten + trees.KindsLeft);
+
+            // The kinds whose Definitive Edition values hold no texture id and file get the Classic ones with the model: the city gates only
+            // (YT66 and YTcn have the same gap, but read one model in every mode).
+            Assert.Equal("YTc1 YTc2 YTc4", string.Join(" ", StagedDestructables(staged).Where(entry => entry.Find("btxi", 0) != null).Select(entry => entry.BaseId).OrderBy(id => id, StringComparer.Ordinal)));
             Assert.All(files.Where(file => file.Extension == ".dds"), file => Assert.True(file.Length is 87536 or 22000, file.Name));
             Assert.Equal(26368, files.Where(file => file.Extension == ".mdx").Sum(file => file.Length));
             Assert.Contains("note: StockAssets.Classic made 38 standard tree kinds Classic and added 44 files (3,265,664 bytes: 22 textures, 18 blight twins, 4 model files) to the map\n", log.ToString());
@@ -414,7 +607,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 354 written, 25 left out; doodad models: 563 written, 208 left out; "
+                + "destructable models: 354 written, 25 left out; destructable textures: 0 written, 0 left out; doodad models: 560 written, 211 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
                 + "upgrade icons: 140 written, 0 left out; destructable textures: 0 written; standard destructables left as Reforged: 37",
@@ -500,6 +693,8 @@ namespace Moonwell.Build.Tests
                 Assert.Equal("war3.w3mod:" + built.Standard.Value(id, "bfil", 0, null), TextOf(Destructable(staged, id), "bfil"));
             }
 
+            Assert.Null(Destructable(staged, "LTlt").Find("btxi", 0));
+            Assert.Null(Destructable(staged, "LTlt").Find("btxf", 0));
             Assert.Equal(Dds(Summer + ".dds"), File.ReadAllBytes(Path.Combine(staged, Summer + "_Diffuse.dds")));
             Assert.Equal(Dds(Summer + "Blight.dds"), File.ReadAllBytes(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
             // Silvermoon's tree (Yts1) has the Classic model of the Lordaeron tree and the same Classic texture, so it and its own
@@ -556,6 +751,7 @@ namespace Moonwell.Build.Tests
             foreach (var id in new[] { "BTtc", "NTtc" })
             {
                 Assert.Equal(@"moonwell\classic\AshenCanopyTree", TextOf(Destructable(staged, id), "bfil"));
+                Assert.Equal(3, ((FieldValue.Int)Destructable(staged, id).Find("bvar", 0)!.Value).Value);
             }
 
             Assert.Equal("war3.w3mod:" + built.Standard.Value("BTtw", "bfil", 0, null), TextOf(Destructable(staged, "BTtw"), "bfil"));
@@ -580,6 +776,7 @@ namespace Moonwell.Build.Tests
             var staged = Write(Array.Empty<DeclaredObject>(), stock);
 
             Assert.Equal("war3.w3mod:" + Canopy, TextOf(Destructable(staged, "ATtc"), "bfil"));
+            Assert.Null(Destructable(staged, "ATtc").Find("bvar", 0));
             Assert.False(Directory.Exists(Path.Combine(staged, "moonwell")));
         }
 
@@ -606,6 +803,18 @@ namespace Moonwell.Build.Tests
             var staged = Write(new[] { tree }, stock, new Dictionary<string, string> { ["Objects.Canopy"] = "B000" });
 
             Assert.Equal(@"moonwell\classic\AshenCanopyTree", TextOf(CustomDestructable(staged, "B000"), "bfil"));
+            Assert.Equal(3, ((FieldValue.Int)CustomDestructable(staged, "B000").Find("bvar", 0)!.Value).Value);
+        }
+
+        [Fact]
+        public void Classic_keeps_the_variation_count_a_class_based_on_a_canopy_tree_sets_itself()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("BTtw")), Reads = Reading(Barrens + ".dds", Canopy + "0.mdx", Canopy + "1.mdx", Canopy + "2.mdx"), ReforgedHolds = _ => false };
+            var tree = new DeclaredObject("Objects.Canopy", "destructable", "BTtc", false, null, null, new SortedDictionary<string, object?> { ["bvar"] = 2 }, Array.Empty<string>());
+
+            var staged = Write(new[] { tree }, stock, new Dictionary<string, string> { ["Objects.Canopy"] = "B000" });
+
+            Assert.Equal(2, ((FieldValue.Int)CustomDestructable(staged, "B000").Find("bvar", 0)!.Value).Value);
         }
 
         [Fact]
@@ -667,6 +876,7 @@ namespace Moonwell.Build.Tests
             var staged = Write(Array.Empty<DeclaredObject>(), null);
 
             Assert.False(Directory.Exists(Path.Combine(staged, "ReplaceableTextures")));
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.Find("btxi", 0) != null);
             Assert.DoesNotContain("tree kinds", log.ToString());
         }
 

@@ -858,7 +858,7 @@ namespace Moonwell
             Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
         }
 
-        /// <summary>Hold position: never moves, and starts a swing at the nearest enemy whose centre is within the attack range and both collision sizes when its cooldown is over (seen 12-14: a held unit swung at a target that stood still at that distance and not 3 farther, for the first swing and each later one).</summary>
+        /// <summary>Hold position: never moves, and starts a swing at the best-tiered, then nearest, enemy whose centre is within the attack range and both collision sizes when its cooldown is over (seen 12-14: a held unit swung at a target that stood still at that distance and not 3 farther, for the first swing and each later one).</summary>
         private void Hold(unit made, PlayedUnit unitPlay, int k)
         {
             if (unitPlay.Damage + unitPlay.DamageDice <= 0 || k < unitPlay.NextSwing)
@@ -1177,6 +1177,13 @@ namespace Moonwell
                 return;
             }
 
+            if (unitPlay.AnswerEnds > 0 && unitPlay.Acquired && unitPlay.Target == attacker && CurrentOrderOf(victim) == 851983)
+            {
+                // A later hit by the attacker being chased does not restart the window, it pushes the end to at least 5.0 s after it (seen 12-15). A hit by another attacker, or during the walk home, changes nothing.
+                unitPlay.AnswerEnds = Math.Max(unitPlay.AnswerEnds, playStep + LaterHitSteps);
+                return;
+            }
+
             if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
             {
                 return;
@@ -1229,13 +1236,21 @@ namespace Moonwell
             unitPlay.Acquired = true;
             unitPlay.HasPoint = false;
             unitPlay.Walking = false;
-            unitPlay.AnswerEnds = playStep + AnswerSteps;
+            var hitX = XOf(attacker) - XOf(victim);
+            var hitY = YOf(attacker) - YOf(victim);
+            var speed = SpeedOf(victim);
+            // The chase lasts by the victim's move speed (seen 12-15, a footman with its speed set, hit once from 1100: 150, 11.0 s; 180 to 300, 9.0 s; 350 to 500, 7.0 s); the edges between 150 and 180 and between 300 and 350 are not measured. The unit then walks back to where it stood.
+            var steps = speed < 180.0f ? 550 : (speed < 350.0f ? 450 : 350);
+            unitPlay.AnswerEnds = hitX * hitX + hitY * hitY <= NoLimitDistance * NoLimitDistance ? 0 : playStep + steps;
             unitPlay.HomeX = XOf(victim);
             unitPlay.HomeY = YOf(victim);
         }
 
-        /// <summary>The steps a chase that answers a hit lasts: 9.0 s (seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over four cases, in melee too); the unit then walks back to where it stood.</summary>
-        private const int AnswerSteps = 450;
+        /// <summary>Steps a later hit by the chased attacker holds the chase for: its end is at least 5.0 s after it (seen 12-15).</summary>
+        private const int LaterHitSteps = 250;
+
+        /// <summary>An attacker this near at the first hit, centre to centre, is chased with no limit (seen 12-15: none at 500, 650 and 700, the window held at 800; the edge between is not measured, 750 is its middle).</summary>
+        private const float NoLimitDistance = 750.0f;
 
         /// <summary>How far a unit that may not attack its attacker runs from it when hit while idle (seen 12-15: about 292, one run for each hit).</summary>
         private const float HitRunDistance = 292.0f;
@@ -1305,7 +1320,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The best living enemy of the unit within a range (an acquiring unit: the best tier, TierOf, then the nearest; a held unit's swing: the nearest), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        /// <summary>The best living enemy of the unit within a range (the best tier, TierOf, then the nearest, for an acquiring unit and a held unit's swing alike), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float range, float margin, bool acquiring, bool idle = false)
         {
             var x = XOf(made);
@@ -1356,8 +1371,8 @@ namespace Moonwell
                     continue;
                 }
 
-                // An acquirer takes the best tier in range and the nearest within it (seen 12-15); a held unit's swing takes the nearest.
-                var tier = acquiring ? TierOf(made, other) : 0;
+                // An acquirer takes the best tier in range and the nearest within it, and a held unit's swing picks the same way (seen 12-15).
+                var tier = TierOf(made, other);
                 if (nearest == null || tier < nearestTier || (tier == nearestTier && squared < nearestSquared))
                 {
                     nearest = other;
