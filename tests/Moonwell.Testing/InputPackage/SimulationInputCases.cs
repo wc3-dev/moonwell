@@ -42,6 +42,16 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>Two people, the first starting at a place of the map's own.</summary>
+    public sealed class StartedMap : Map
+    {
+        /// <summary>Lists the slots.</summary>
+        public StartedMap()
+        {
+            Slots.Add(new Slot(0, new Team("Blue"), Controller.User) { Start = new StartLocation(1536f, -1024f) }, new Slot(1, new Team("Red"), Controller.User));
+        }
+    }
+
     /// <summary>Cases that check the input world a Simulation installs: the keys and the mouse a test sends, and each player's camera.</summary>
     public static class SimulationInputCases
     {
@@ -349,6 +359,98 @@ namespace Moonwell.Testing
             Expect.Near(180f, camera.Rotation, "its rotation");
             Expect.Near(400f, camera.TargetY, "its place");
             Expect.Throws<ArgumentException>(() => CameraSetup.Named("Intro"), "a World Editor camera the simulation does not have");
+        }
+
+        /// <summary>A camera starts looking at its player's start location, as the slot sets it; a slot with none starts at the middle.</summary>
+        public static void CameraStartsAtTheStartLocation(FakeWorld world)
+        {
+            var sim = Simulation.Start(new StartedMap());
+            sim.InstallInput(true, true, true);
+            var camera = sim.CameraOf(Player.One);
+            Expect.Near(1536f, camera.TargetX, "the start location's x");
+            Expect.Near(-1024f, camera.TargetY, "the start location's y");
+            var read = -1f;
+            Local.For(Player.One, () => read = Player.One.Camera().TargetX);
+            Expect.Near(1536f, read, "and the game's own read");
+            Expect.Near(0f, sim.CameraOf(Player.Two).TargetX, "a slot that sets none starts at the middle");
+        }
+
+        /// <summary>A field set with no seconds reads new in the same call, where the target's place reads the old one until the next frame.</summary>
+        public static void CameraFieldsAreNewAtOnce(FakeWorld world)
+        {
+            var sim = Start(new List<string>());
+            Player.One.Camera().SetDistance(1200f);
+            Player.One.Camera().SetRoll(30f);
+            Player.One.Camera().PanTo(300f, 400f, 0f);
+            Player.One.Camera().SetFarZ(4000f, 2f);
+            var distance = -1f;
+            var roll = -1f;
+            var farZ = -1f;
+            var x = -1f;
+            Local.For(Player.One, () =>
+            {
+                distance = Player.One.Camera().Distance;
+                roll = Player.One.Camera().Roll;
+                farZ = Player.One.Camera().FarZ;
+                x = Player.One.Camera().TargetX;
+            });
+            Expect.Near(1200f, distance, "a distance set with no seconds");
+            Expect.Near(30f, roll, "a roll set with no seconds");
+            Expect.Near(5300f, farZ, "a far clip set with seconds starts from the old one");
+            Expect.Near(0f, x, "the target's x is the old place");
+            sim.Run(0.1f);
+            Local.For(Player.One, () => x = Player.One.Camera().TargetX);
+            Expect.Near(300f, x, "and new by the next frame");
+        }
+
+        /// <summary>A pan with seconds goes towards the place it was given and the camera is held in its bounds at each read, so it reaches the bound before its seconds are up.</summary>
+        public static void CameraPanGoesTowardsTheUnclampedPlace(FakeWorld world)
+        {
+            var sim = Start(new List<string>());
+            var camera = sim.CameraOf(Player.One);
+            Player.One.Camera().SetBounds(Bounds.FromCorners(new Vector2(0f, 0f), new Vector2(2816f, 2816f)));
+            Player.One.Camera().PanTo(4000f, 100f, 4f);
+            sim.Run(1f);
+            Expect.Near(1000f, camera.TargetX, "a quarter of the way to 4000");
+            Expect.Near(25f, camera.TargetY, "and of the way to 100");
+            sim.Run(2f);
+            Expect.Near(2816f, camera.TargetX, "held at the bound at 3 s, not at 3/4 of it");
+            sim.Run(2f);
+            Expect.Near(2816f, camera.TargetX, "and still there at the end");
+            Expect.Near(100f, camera.TargetY, "while y arrived");
+        }
+
+        /// <summary>Reset ends a lock on a unit and the target stays; a setup that names only its place gives every other field its own number, but the distance.</summary>
+        public static void CameraResetEndsAFollowAndASetupNamesEveryField(FakeWorld world)
+        {
+            var sim = Start(new List<string>());
+            var handle = sim.World.NewUnit(ObjectTypes.FourCC("hfoo"));
+            sim.World.PlaceUnit(handle, 100f, 50f);
+            var unit = Unit.Of(handle)!;
+            var camera = sim.CameraOf(Player.One);
+            Player.One.Camera().Follow(unit);
+            sim.World.PlaceUnit(handle, 300f, 0f);
+            Player.One.Camera().Reset(2f);
+            Expect.True(camera.Following == null, "Reset ends the lock");
+            sim.World.PlaceUnit(handle, 900f, 0f);
+            sim.Run(2.1f);
+            Expect.Near(300f, camera.TargetX, "the target stays where it was");
+            Player.One.Camera().SetDistance(3000f);
+            Player.One.Camera().SetAngleOfAttack(280f);
+            Player.One.Camera().SetRotation(180f);
+            Player.One.Camera().SetRoll(15f);
+            Player.One.Camera().SetFieldOfView(80f);
+            Player.One.Camera().SetFarZ(4000f);
+            Player.One.Camera().SetZOffset(200f);
+            Player.One.Camera().Apply(CameraSetup.Create(-300f, -200f), 0f);
+            Expect.Near(3000f, camera.Distance, "a setup that names no distance leaves it");
+            Expect.Near(304f, camera.AngleOfAttack, "the angle of attack a setup has");
+            Expect.Near(90f, camera.Rotation, "its rotation");
+            Expect.Near(0f, camera.Roll, "its roll");
+            Expect.Near(70f, camera.FieldOfView, "its field of view");
+            Expect.Near(5400f, camera.FarZ, "its far clip");
+            Expect.Near(0f, camera.ZOffset, "its height offset");
+            Expect.Near(-300f, camera.TargetX, "and its place");
         }
 
         /// <summary>Reset puts the game camera's numbers back and ends a camera model; the locks, the hotkey lock and a shake are kept for the test to read, and a shake with seconds ends by itself.</summary>

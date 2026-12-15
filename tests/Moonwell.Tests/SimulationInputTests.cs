@@ -111,6 +111,39 @@ namespace Moonwell.Tests
             Assert.False(Player.One.Keyboard().IsDown(Key.W));
         }
 
+        /// <summary>The camera bounds the build wrote into the map's assembly are the bounds of every camera, where a map with none has the world less 512 and 256.</summary>
+        [Fact]
+        public void The_camera_bounds_the_build_wrote_hold_the_cameras()
+        {
+            var made = new PersistedAssemblyBuilder(new AssemblyName("MapWithBounds"), typeof(object).Assembly);
+            var module = made.DefineDynamicModule("MapWithBounds");
+            var type = module.DefineType("BoundedMap", TypeAttributes.Public | TypeAttributes.Class, typeof(Map));
+            var constructor = type.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, Type.EmptyTypes);
+            var il = constructor.GetILGenerator();
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Call, typeof(Map).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, Type.EmptyTypes)!);
+            il.Emit(OpCodes.Ret);
+            type.CreateType();
+            var main = module.DefineType("Moonwell.Generated.MapMain", TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed);
+            main.DefineField("CameraBounds", typeof(string), FieldAttributes.Public | FieldAttributes.Static | FieldAttributes.Literal).SetConstant("-2816,-3328,2816,2816.5");
+            main.CreateType();
+            using var stream = new MemoryStream();
+            made.Save(stream);
+            stream.Position = 0;
+            var assembly = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromStream(stream);
+            var sim = Simulation.Start((Map)Activator.CreateInstance(assembly.GetType("BoundedMap")!)!);
+            sim.InstallInput();
+            var bounds = sim.CameraOf(Player.One).Bounds;
+            Assert.Equal(-2816f, bounds.Min.X);
+            Assert.Equal(-3328f, bounds.Min.Y);
+            Assert.Equal(2816f, bounds.Max.X);
+            Assert.Equal(2816.5f, bounds.Max.Y);
+            Player.One.Camera().PanTo(99999f, 99999f, 0f);
+            Assert.Equal(2816f, sim.CameraOf(Player.One).TargetX);
+            var plain = Simulation.Start(new StartMap());
+            Assert.Equal(-3584f, plain.CameraOf(Player.One).Bounds.Min.X);
+        }
+
         /// <summary>A map whose assembly does not reference the input package gets no input world: nothing of it reads one.</summary>
         [Fact]
         public void A_map_of_an_assembly_that_does_not_reference_the_package_gets_none()

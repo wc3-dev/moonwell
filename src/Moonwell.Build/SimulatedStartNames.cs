@@ -10,6 +10,12 @@ namespace Moonwell.Build
         /// <summary>The class's full name.</summary>
         internal const string Class = "Moonwell.Generated.SimulatedStart";
 
+        /// <summary>The full name of the class that holds the map's <c>Main</c>, <c>MapMain.g.cs</c>.</summary>
+        internal const string Main = "Moonwell.Generated.MapMain";
+
+        /// <summary>The constant of <c>MapMain</c> that holds the camera bounds the map's script sets, as the left, bottom, right and top edge separated by commas.</summary>
+        internal const string CameraBounds = "CameraBounds";
+
         /// <summary>The method that installs the hero experience table and the day's hours the map's gameplay constants give, which the game's start applies before anything registers.</summary>
         internal const string Constants = "InstallConstants";
 

@@ -42,6 +42,19 @@ namespace Moonwell.Build
         /// <returns>The path of the written file.</returns>
         public static string Write(MapProject project, MapSettings settings, bool registry, IReadOnlyList<string> installs, IReadOnlyList<string> loading)
         {
+            return Write(project, settings, registry, installs, loading, null);
+        }
+
+        /// <summary>Writes <c>MapMain.g.cs</c> into the project's generated folder.</summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="settings">The settings read from the map class, which name the class to start.</param>
+        /// <param name="registry">True starts the runtime with <c>ObjectRegistry.Register</c>, which <see cref="RegistryWriter"/> writes.</param>
+        /// <param name="installs">C# statements that run in order in the register step, before anything registers.</param>
+        /// <param name="loading">C# statements that run before the runtime starts, while the map loads.</param>
+        /// <param name="cameraBounds">The camera bounds the map's script sets, as the left, bottom, right and top edge separated by commas; a simulation of the map reads them, so a camera is held where the game's is. Null writes none. The Lua compile leaves it out.</param>
+        /// <returns>The path of the written file.</returns>
+        public static string Write(MapProject project, MapSettings settings, bool registry, IReadOnlyList<string> installs, IReadOnlyList<string> loading, string? cameraBounds)
+        {
             Directory.CreateDirectory(project.GeneratedFolder);
             var path = Path.Combine(project.GeneratedFolder, "MapMain.g.cs");
             // The runtime makes the map, so that an error in its constructor, its static constructor or a field's initializer is caught and reported.
@@ -75,7 +88,9 @@ namespace Moonwell.Build
                 "        public static void Main()",
                 "        {",
                 string.Join("\n", body),
-                "        }",
+                cameraBounds == null
+                    ? "        }"
+                    : "        }\n\n#if !MOONWELL_LUA\n        /// <summary>The camera bounds the map's script sets, which a simulation reads.</summary>\n        public const string CameraBounds = \"" + cameraBounds + "\";\n#endif",
                 "    }",
                 "}",
                 string.Empty);

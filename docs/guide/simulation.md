@@ -1171,24 +1171,34 @@ public static class ArenaTests // each a [Fact] in the test project
   `FollowOffset`, `Bounds`, whether the player's input still zooms, turns or tilts it, the hotkey lock, a
   `ShakeStrength` and a camera `Model`. A change with seconds glides linearly over them, so a test reads a cinematic's
   move half way after half the time. A read inside `Local.For`, which is what the map's code does, gives the game's
-  own: the old value in the same instant, the new one by the next frame, and the local player's camera whichever
-  player's `Camera()` it is read from (`sim.World.LocalSlot`, 0 unless set). Each player has a camera of their own
-  here, so `cine.Camera()` moves each watcher's.
+  own: a field set with no seconds is new in the same call, the target's place is the old one until the next frame,
+  and it is the local player's camera whichever player's `Camera()` it is read from (`sim.World.LocalSlot`, 0 unless
+  set). Each player has a camera of their own here, so `cine.Camera()` moves each watcher's.
+- A camera starts looking at its slot's `Start` location (the middle for a slot with none). Its bounds are the ones
+  the map's script sets, which the build writes for the simulation (a map built before 0.57.0 has none), else the
+  world less 512 at the sides and 256 above and below. A pan with seconds goes towards the place it was given and is
+  held inside the bounds at each read, so `PanTo(4000, 0, 4)` against a bound at 2816 is there after 2.8 s, not 4.
+  `Reset` glides every field back to the start numbers, ends a lock on a unit and leaves the target where it was.
+  `Apply` of a setup glides the fields it names and gives each one it does not name the number a new setup has (angle
+  of attack 304, rotation 90, roll 0, field of view 70, far clip 5400, height offset 0), the distance excepted, which
+  stays. The numbers are the Reforged ones: the target's height and the height offset are 10 and the far clip 5300 at
+  the start; in classic graphics they are 0 and 5000 (and a setup's far clip 5000), which a simulation does not know.
 - A machine-local read outside `Local.For` (a camera's distance, the cursor, a key held now), which the analyzer
   refuses (MW0002), is reported in a simulation, in every build, and gives the local player's value as the game does.
-- Measured in the game (3.0.1.24371): a held key's repeats and their start (10-01), that a quick tap's
-  press and release come in one instant and the key reads not held (11-03), the modifier bits in a key's meta (11-03),
-  that no release comes for a key let go while the game takes no keyboard input, and the chat box's Enter (11-03), a
-  click's move, press and release (10-25), a sync message's 0.105 s (11-03), that a camera's target reads the old
-  place until the next frame (10-25), the camera numbers at the start (distance 2000, far Z 5300, near Z 16, Z offset
-  10; 10-25), the bounds' margins (512 and 256; 12-03), that the lock keeps the target's z at the Z offset (11-09),
-  that a pan at the camera's own target ends a lock (10-26), and the arcs of the eye (11-09 and 11-11).
-- Assumed, not measured: the start numbers for the angles (attack 304, field of view 70, roll 0; rotation 90 was
-  seen); the start place (the player's start location); that fields glide linearly with their seconds (a setup's move
-  and the rotate mode were seen to move at a constant rate); that a pan with no seconds takes no time; that bounds
-  hold the target; the target's z away from a lock and the eye's z; that `Reset` glides every field back to the start
-  numbers and leaves the target and a lock; that Esc does not close the chat box; that the second repeat of a held key
-  comes every 1/30 s where the game sends them in batches of two to six; a camera setup's type.
+- Measured in the game (3.0.1.24371): a held key's repeats and their start (10-01), that a quick tap's press and
+  release come in one instant and the key reads not held (11-03), the modifier bits in a key's meta (11-03), that no
+  release comes for a key let go while the game takes no keyboard input, and the chat box's Enter (11-03), a click's
+  move, press and release (10-25), a sync message's 0.105 s (11-03), that a camera's target reads the old place until
+  the next frame and a field set with no seconds the new one at once (10-25, 12-15), the camera numbers at the start
+  (distance 2000, angle of attack 304, rotation 90, roll 0, field of view 70, far Z 5300, near Z 16, Z offset 10, the
+  target on the start location; 10-25, 12-15), the bounds' margins (512 and 256; 12-03), that the lock keeps the
+  target's z at the Z offset (11-09), that a pan at the camera's own target ends a lock (10-26), the arcs of the eye
+  (11-09 and 11-11), that fields, a pan and a setup glide linearly (12-15), that a pan with seconds is held in the
+  bounds at each frame (12-15), that `Reset` ends a lock and leaves the target (12-15) and what a setup gives the
+  fields it does not name (12-15).
+- Assumed, not measured: that a pan with no seconds takes no time (the game's target is new by the next frame, within
+  1/32 s); the eye's z and its read in the same call; that Esc does not close the chat box; that the second repeat of
+  a held key comes every 1/30 s where the game sends them in batches of two to six; a camera setup's type.
 - Left out: World Editor's cameras (`CameraSetup.Named` finds none; make one with `CameraSetup.Create`), a press over
   the interface, the screen place of a ground place, the camera's field of view on what is seen, the game's own camera
   keys (the arrows, Ctrl+C), the Windows key's Start menu, the language switch (Alt+Shift) that makes the game forget
