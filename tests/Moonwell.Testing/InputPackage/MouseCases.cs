@@ -79,6 +79,40 @@ namespace Moonwell.Testing
             Expect.Equal(0, fake.MoveCalls.Count, "moves listened for all through need no tracker");
         }
 
+        /// <summary>A tracker ended inside the move event it hears, with another started in the same call, leaves the player's moves listened for: the later move still arrives.</summary>
+        public static void TrackMovesEndedInTheMove(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            var fake = new FakeInputWorld();
+            InputSystem.Install(fake, true, false, new string[0], new float[0]);
+            var swapper = new TrackSwapper();
+            Game.Instance.Add(swapper);
+            swapper.Tracker = Player.One.Mouse().TrackMoves(Game.Instance);
+            fake.Move(Player.One, 10f, 20f);
+            Expect.Equal(1, swapper.Moves, "the move reached the swapper");
+            Expect.Equal("listen 0,stop 0,listen 0", string.Join(",", fake.MoveCalls.ToArray()), "stopped and started again inside the move");
+            fake.Move(Player.One, 30f, 40f);
+            Expect.Equal(2, swapper.Moves, "the next move still arrives");
+            Expect.Near(30f, Player.One.Mouse().X, "and the position follows");
+            swapper.Tracker!.End();
+            Expect.Equal("listen 0,stop 0,listen 0,stop 0,listen 0,stop 0", string.Join(",", fake.MoveCalls.ToArray()), "each swap stops and starts, and the last end stops");
+        }
+
+        /// <summary>A game component that, at each move, ends its tracker and starts another at once.</summary>
+        private sealed class TrackSwapper : GameComponent, IMouseWatch
+        {
+            public MouseTracking? Tracker;
+
+            public int Moves;
+
+            public void OnMouseMoved(Mouse mouse)
+            {
+                Moves++;
+                Tracker!.End();
+                Tracker = mouse.TrackMoves(Game.Instance);
+            }
+        }
+
         /// <summary>A component that holds a tracker, ended by the case.</summary>
         private sealed class TrackHolder : GameComponent
         {
