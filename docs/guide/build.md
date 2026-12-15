@@ -357,7 +357,10 @@ once the interactions grid tracks their kind. `-debug` off resumes at speed 1 an
 The chat commands past `-debug` answer only while the mode is on; a map's own command of the same name wins and the
 built-in one steps aside, with a plain note once at the start of a development build (not a red failure line, since 0.38.0). `-kill` and the rest see the units you select in the game from the first `-debug` on, so
 select them after it. `DebugMode.Command("wave", "starts the next wave", (player, rest) => ...)` adds a command of the
-map's own, heard all game whether the mode is on or not, and listed by `-help`; a release build leaves it out.
+map's own, heard all game whether the mode is on or not, and listed by `-help`; a release build leaves it out. In a
+simulation the command is heard from `sim.World.Chat(player, "-wave")` when the map is compiled as a development build
+(since 0.57.0; with the package's release library it was not heard, and is now, though `-help` does not list it
+there); a test project built in Release leaves the call out, as the game's release build does.
 
 A map writes nothing to have it. Two optional things: its own lines in the panel for a class or component that
 implements `IDebugShown`, and `DebugMode` for code that speaks only about the selected object, or halts like a breakpoint.
