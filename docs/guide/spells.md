@@ -127,12 +127,13 @@ hero.OrderOn<StormBolt>(enemy);       // a stock ability by its class
   `At<T>()`) take the same order, and the build registers it for them as for `Order<T>` (see the AI chapter).
 - The call has to fit what the class takes as its target (since 0.58.0): `Order<T>()` for no target,
   `OrderAt<T>(x, y)` for a point, `OrderOn<T>(target)` for a unit, and a unit or a point takes the last two. The game
-  refuses a point order for a class with no target, and an order with none for a class that takes one, and the call
-  answers false. A development build says so for a Channel class of the map, a template spell or one of its own,
-  once for each class and call, and says which call fits: `Rend takes no target, so the game refuses an order at a
-  place: use Order<Rend>()`. It says nothing for an order the game takes. An order on a unit for a class with no
-  target or a point, and a point order for a unit or a point class, are not said either: they were not seen to be
-  refused. A class on a stock ability is not checked, and a release build says none of it.
+  refuses a point order for a class with no target or a unit target, and an order on a unit for a class with no
+  target, and the call answers false. An order with none for a class that takes a target answers true and casts
+  nothing (seen on 3.0.1.24371). A development build says so for a Channel class of the map, a template spell or one
+  of its own, once for each class and call, and says which call fits: `Rend takes no target, so the game refuses an
+  order at a place: use Order<Rend>()`. It says nothing for an order the game takes, such as an order at a place for
+  a class that takes a unit or a point. A class on a stock ability is not checked, and a release build says none of
+  it.
 - A player's click uses the ability's button, whatever its order.
 
 ## Casting real spells

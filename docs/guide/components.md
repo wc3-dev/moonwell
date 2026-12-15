@@ -449,8 +449,10 @@ still got nothing, so a map whose heroes go on to level 20 on what they kill set
 `war3mapMisc.txt` under `[Misc]`: `HeroFactorXP=100` gives every level its whole share (a list gives one percent for
 each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
 The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
-experience with `AddExperience` can leave it. Not measured: a killed hero whose Stats - Level is not the standard
-one, a summoned unit, and the heroes of an ally. A [simulation](simulation.md#fast-simulation) plays all of this.
+experience with `AddExperience` can leave it. A kill of a summoned unit, or of one with a timed life, gives half
+(a footman's 40 gave 20, a water elemental's 85 gave 42), a hero of an ally in range gets none and takes no share of
+it, and `Kill()` gives none, as it has no killer. Not measured: a killed hero whose Stats - Level is not the standard
+one. A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |
 |---|---|
@@ -560,9 +562,10 @@ enemy hurting it, and a farm stayed where it was.
 
 So a target dummy that stays under fire is a building, or a unit whose `Life` is lowered in place of `Damage`
 (`unit.Life -= 4` moved a unit with its attacks off not at all in eleven hits; it runs no damage reactions and no
-armor). Not measured with damage by code: a unit of `Default.Speed = 0`, one on hold position
-(`unit.Order("holdposition")`, which stood when an attack hit it from outside its range), and a paused one
-(`IsPaused`).
+armor). A unit of `Default.Speed = 0`, one on hold position (`unit.Order("holdposition")`) and a paused one
+(`IsPaused`) stayed where they were and idle, and so did one hit for 0. An invulnerable unit hit for more than 0
+runs, its life unchanged. A worker (a peasant) hit by code walks about 285 away from the source whether its attacks
+are on or off, and does not fight back.
 
 ### Transports
 
