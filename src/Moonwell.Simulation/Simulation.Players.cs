@@ -111,12 +111,17 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The slots a start seats: the options' own, else the map's; with People set, the first that many persons of them and every other slot (computers and the like).</summary>
-        private static List<Slot> SlotsFor(Map map, StartOptions? options)
+        /// <summary>The slots a start seats: the options' own, else the map's; with People set, the first that many persons of them and every other slot (computers and the like). <paramref name="listed" /> is every slot listed, whose teams the game numbers whoever fills the slots.</summary>
+        private static List<Slot> SlotsFor(Map map, StartOptions? options, out List<Slot> listed)
         {
-            var listed = options != null && options.Slots != null ? options.Slots : map.StartSlots;
+            listed = options != null && options.Slots != null ? options.Slots : map.StartSlots;
             var people = options == null ? 0 : options.People;
-            if (people <= 0)
+            if (people < 0)
+            {
+                throw new ArgumentException("StartOptions.People is " + people + ": give the number of people, 1 or more, or leave it at 0 for the map's own", nameof(options));
+            }
+
+            if (people == 0)
             {
                 return listed;
             }
@@ -135,6 +140,7 @@ namespace Moonwell
                     chosen.Add(new Slot(i, new Team("Player " + (i + 1)), Controller.User));
                 }
 
+                listed = chosen;
                 return chosen;
             }
 

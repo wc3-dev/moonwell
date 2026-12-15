@@ -37,6 +37,10 @@ namespace Moonwell.Tests
             Constant(data, "Rows", typeof(int), 4);
             Constant(data, "Left", typeof(float), -256f);
             Constant(data, "Bottom", typeof(float), -192f);
+            Constant(data, "PlayableLeft", typeof(float), -128f);
+            Constant(data, "PlayableBottom", typeof(float), -64f);
+            Constant(data, "PlayableRight", typeof(float), 128f);
+            Constant(data, "PlayableTop", typeof(float), 64f);
             var value = (49152 << 7) | (2 << 3) | (1 << 3);
             var corner = new string(new[] { Alphabet[(value >> 18) & 63], Alphabet[(value >> 12) & 63], Alphabet[(value >> 6) & 63], Alphabet[value & 63] });
             Text(data, "Corners", string.Concat(Enumerable.Repeat(corner, 20)));
@@ -87,6 +91,20 @@ namespace Moonwell.Tests
             Terrain.SetTile(128f, 64f, ObjectTypes.FourCC("Ldrt"), 40f, Game.Instance);
             sim.Run(2f);
             Assert.Equal(ObjectTypes.FourCC("Ldrt"), Terrain.Tile(128f, 64f));
+        }
+
+        /// <summary>The playable area is the one the build wrote from the map's margins, not the whole of the corners; the corners' heights and cliff levels are the file's, as the package reads them.</summary>
+        [Fact]
+        public void The_playable_area_is_the_maps_margins()
+        {
+            var sim = Simulation.Start(MapOfFourByThree());
+            sim.InstallPathing();
+            Assert.Equal(-128f, Terrain.Playable.Min.X);
+            Assert.Equal(-64f, Terrain.Playable.Min.Y);
+            Assert.Equal(128f, Terrain.Playable.Max.X);
+            Assert.Equal(64f, Terrain.Playable.Max.Y);
+            Assert.Equal(3, Terrain.CliffLevel(0f, 64f));
+            Assert.Equal(0f, Terrain.Height(0f, 64f));
         }
 
         /// <summary>The first query outside the ground is reported once, with the edges and how to give a size.</summary>

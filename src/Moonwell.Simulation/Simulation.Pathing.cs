@@ -1,3 +1,4 @@
+using System;
 namespace Moonwell
 {
     public sealed partial class Simulation
@@ -9,8 +10,13 @@ namespace Moonwell
         private void TakeInSize(Map map, StartOptions? options)
         {
             mapGround = null;
-            if (options != null && options.TilesAcross > 0 && options.TilesUp > 0)
+            if (options != null && (options.TilesAcross != 0 || options.TilesUp != 0))
             {
+                if (options.TilesAcross <= 0 || options.TilesUp <= 0)
+                {
+                    throw new ArgumentException("StartOptions.TilesAcross is " + options.TilesAcross + " and TilesUp " + options.TilesUp + ": give both, 1 or more, or neither for the map's own size", nameof(options));
+                }
+
                 var halfAcross = options.TilesAcross * 64f;
                 var halfUp = options.TilesUp * 64f;
                 World.SetWorldBounds(-halfAcross, -halfUp, halfAcross, halfUp);

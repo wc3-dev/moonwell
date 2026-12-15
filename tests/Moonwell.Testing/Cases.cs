@@ -340,6 +340,16 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
             list.Add(new Case { Name = "simulation.cast-events", Run = SimulationCases.CastEvents });
             list.Add(new Case { Name = "simulation.cast-events-refused-and-off", Run = SimulationCases.CastEventsRefusedAndOff });
+            list.Add(new Case { Name = "simulation.people", Run = SimulationPlayersCases.People });
+            list.Add(new Case { Name = "simulation.options-refused", Run = SimulationPlayersCases.OptionsRefused });
+            list.Add(new Case { Name = "simulation.own-slots", Run = SimulationPlayersCases.OwnSlots });
+            list.Add(new Case { Name = "simulation.person-files", Run = SimulationPlayersCases.Files });
+            list.Add(new Case { Name = "simulation.file-written", Run = SimulationPlayersCases.FileWritten });
+            list.Add(new Case { Name = "simulation.leave", Run = SimulationPlayersCases.Leave });
+            list.Add(new Case { Name = "simulation.errors-kept", Run = SimulationPlayersCases.ErrorsKept });
+            list.Add(new Case { Name = "simulation.fail-on-error", Run = SimulationPlayersCases.FailOnError });
+            list.Add(new Case { Name = "simulation.destructable-target", Run = SimulationPlayersCases.DestructableTarget });
+            list.Add(new Case { Name = "simulation.ground-tiles-and-blight", Run = SimulationPlayersCases.GroundTilesAndBlight });
             list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
             list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
             list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });
