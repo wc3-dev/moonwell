@@ -208,6 +208,55 @@ namespace Moonwell.Build
             return lines.Select(line => $"{Types}.AbilityOrder({FourCC(line.Key)}, {ObjectLua.Quote(line.Value)});").ToList();
         }
 
+        /// <summary>
+        /// The registrations of what each Channel class of the map takes as its target (Target Type of its first level: 0 none, 1 a
+        /// unit, 2 a point, 3 a unit or a point), for the report of an order of the wrong kind in a development build: the classes
+        /// of the map and the Channel abilities of its object files, when the map's code orders by class. None for a release build.
+        /// </summary>
+        /// <param name="wanted">Whether the build is a development build and the map's code orders a unit's ability by its class.</param>
+        /// <param name="declared">The declared objects.</param>
+        /// <param name="ids">The object id of each declared class.</param>
+        /// <param name="standard">The standard data.</param>
+        /// <param name="set">The set of tables the map's values come from; null for the base tables.</param>
+        /// <param name="mapAbilities">The abilities of the source map's object files (<see cref="MapAbilities"/>).</param>
+        public static IReadOnlyList<string> ShapeLines(bool wanted, IReadOnlyList<DeclaredObject> declared, IReadOnlyDictionary<string, string> ids, StandardData standard, string? set, IReadOnlyList<DeclaredObject> mapAbilities)
+        {
+            if (!wanted)
+            {
+                return new List<string>();
+            }
+
+            var lines = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+            foreach (var one in declared.Where(one => one.Kind == "ability" && one.StandardRoot == Channel))
+            {
+                if (ids.TryGetValue(one.ClassName, out var id) && id != Channel)
+                {
+                    lines[id] = Shape(one, standard, set);
+                }
+            }
+
+            foreach (var one in mapAbilities.Where(one => one.StandardRoot == Channel))
+            {
+                var id = one.PinnedId ?? one.StandardRoot;
+                if (id != Channel)
+                {
+                    lines[id] = Shape(one, standard, set);
+                }
+            }
+
+            return lines.Select(line => $"{Types}.AbilityShape({FourCC(line.Key)}, {line.Value.ToString(CultureInfo.InvariantCulture)});").ToList();
+        }
+
+        // A Channel object's Target Type at its first level: the one it puts, else Channel's own; 0 when neither reads as a number.
+        private static int Shape(DeclaredObject one, StandardData standard, string? set)
+        {
+            var text = one.Changed.TryGetValue("Ncl2:1", out var put) ? Convert.ToString(put, CultureInfo.InvariantCulture)
+                : one.Changed.TryGetValue("Ncl2", out var whole) ? Convert.ToString(whole, CultureInfo.InvariantCulture)
+                : standard.Value(Channel, "Ncl2", 1, set);
+            return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var shape) && shape >= 0 && shape <= 3 ? shape : 0;
+        }
+
         // The order a unit is given to use an ability by its class: its base's Order String - Use/Turn On, never one the class sets, as the
         // game ignores it; a toggle that has none (Mana Shield) takes its Activate string. Empty for an ability with no order, as a passive.
         private static string UseOrder(StandardData standard, string? set, string root)
@@ -297,7 +346,7 @@ namespace Moonwell.Build
                         changes[id] = changed;
                     }
 
-                    foreach (var mod in entry.Mods.Where(mod => mod.Field == "Ncl6" || mod.Field == "aord" || mod.Field == "aoro" || mod.Field == "areq" || mod.Field == "arqa" || mod.Field == "atar" || mod.Field == "alev"))
+                    foreach (var mod in entry.Mods.Where(mod => mod.Field == "Ncl2" || mod.Field == "Ncl6" || mod.Field == "aord" || mod.Field == "aoro" || mod.Field == "areq" || mod.Field == "arqa" || mod.Field == "atar" || mod.Field == "alev"))
                     {
                         var key = mod.Level > 0 ? mod.Field + ":" + mod.Level.ToString(CultureInfo.InvariantCulture) : mod.Field;
                         changed[key] = Convert.ToString(SourceObjectFile.ValueOf(mod), CultureInfo.InvariantCulture);

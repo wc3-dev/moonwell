@@ -22,6 +22,10 @@ the notes of each release and from the guide's "since" remarks.
   `Attach` offset and a `Scale` stood that much nearer its anchor. They are divided now, again at each new `Scale`
   (and at each step of `ScaleTo`), so a frame that was scaled and placed against it moves: a map that divides a
   frame's offset by its `Scale` itself should stop. `Offset` still reads as set, and the size is still scaled.
+- **A development build says when an order by class is of the wrong kind.** `hero.OrderAt<T>(x, y)` for a Channel
+  class with no target or a unit target, and `hero.Order<T>()` for one that takes a target, answer false as before
+  and now also report once for each class and call, naming the call that fits, so a test that counts a simulation's
+  reported errors sees them. A map that gave such an order on purpose, to see it refused, changes the call.
 
 ## 0.57.0
 

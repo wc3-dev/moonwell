@@ -97,6 +97,15 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_development_build_registers_what_each_ordered_class_takes_as_its_target()
+        {
+            var script = File.ReadAllText(Path.Combine(fixtures.Of("Spells").Folder, "build", "Spells", "war3map.lua"));
+            Assert.Contains("AbilityShape(Moonwell.ObjectTypes.FourCC(\"A0B1\"), 1)", script);
+            Assert.Contains("AbilityShape(Moonwell.ObjectTypes.FourCC(\"A0B2\"), 0)", script);
+            Assert.Contains("AbilityShape(Moonwell.ObjectTypes.FourCC(\"A0B3\"), 2)", script);
+        }
+
+        [Fact]
         public void each_channel_class_that_sets_no_base_order_gets_one_of_its_own()
         {
             var folder = fixtures.Of("Spells").Folder;

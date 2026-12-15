@@ -46,6 +46,12 @@ namespace Moonwell
         /// <summary>The order each ability class is given by code with, by id.</summary>
         private static Dictionary<int, string> abilityOrders = new Dictionary<int, string>();
 
+        /// <summary>What each Channel class of the map takes as its target (Channel's Target Type: 0 none, 1 a unit, 2 a point, 3 a unit or a point), by id; registered by a development build only, for the report of an order of the wrong kind.</summary>
+        private static Dictionary<int, int> abilityShapes = new Dictionary<int, int>();
+
+        /// <summary>The orders of the wrong kind already reported, each once for a class and a call: the class's id, a slash and the call's name.</summary>
+        private static HashSet<string> reportedShapes = new HashSet<string>();
+
         /// <summary>The map's abilities based on Channel (ANcl), whose follow through time is how long they channel.</summary>
         private static HashSet<int> channels = new HashSet<int>();
 
@@ -370,6 +376,25 @@ namespace Moonwell
         public static void AbilityOrder(int abilityId, string order)
         {
             abilityOrders[abilityId] = order;
+        }
+
+        /// <summary>Registers what a Channel class of the map takes as its target: its Target Type, 0 none, 1 a unit, 2 a point, 3 a unit or a point. A development build writes it for the report of an order of the wrong kind (<c>unit.OrderAt&lt;T&gt;()</c> on a class that takes no target); a release build writes none.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void AbilityShape(int abilityId, int targetType)
+        {
+            abilityShapes[abilityId] = targetType;
+        }
+
+        /// <summary>What an ability class takes as its target (see <see cref="AbilityShape"/>); -1 when none is registered.</summary>
+        internal static int ShapeOf(int abilityId)
+        {
+            return abilityShapes.TryGetValue(abilityId, out var shape) ? shape : -1;
+        }
+
+        /// <summary>Whether the call is the first of its name made on a class: true once for each class and call, so an order of the wrong kind is reported once.</summary>
+        internal static bool FirstWrongCall(int abilityId, string call)
+        {
+            return reportedShapes.Add(abilityId + "/" + call);
         }
 
         /// <summary>The order string a unit is given to cast an ability: the one registered for its class (<see cref="AbilityOrder"/>), else the one a dummy casts it with; null when none is known.</summary>
@@ -1016,6 +1041,8 @@ namespace Moonwell
             helperAbilities = new HashSet<int>();
             castOrders = new Dictionary<int, string>();
             abilityOrders = new Dictionary<int, string>();
+            abilityShapes = new Dictionary<int, int>();
+            reportedShapes = new HashSet<string>();
             channels = new HashSet<int>();
             landsOnCaster = new HashSet<int>();
             requirements = new Dictionary<int, List<(int Tech, int Level)>>();

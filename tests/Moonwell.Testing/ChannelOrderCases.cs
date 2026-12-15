@@ -83,5 +83,46 @@ namespace Moonwell.Testing
             Expect.True(!bare.OrderOn<SpellOne>(bare), "on a unit");
             Expect.Equal(before, sim.OrdersOf(bare), "no order was given");
         }
+#if DEBUG
+
+        /// <summary>A development build says, once for each class and call, which order fits a class of another kind, and says nothing for an order the game takes or was not seen to refuse.</summary>
+        public static void WrongKindOfOrderIsSaid(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var unit = Arena(sim);
+            ObjectTypes.AbilityShape(One, 0);
+            ObjectTypes.AbilityShape(Two, 1);
+            ObjectTypes.AbilityShape(Kept, 3);
+            unit.OrderAt<SpellOne>(300.0f, 0.0f);
+            Expect.Equal(1, sim.Errors.From("OrderAt").Count, "a place for a class with no target is said");
+            Expect.True(sim.Errors[0].Message.Contains("SpellOne takes no target") && sim.Errors[0].Message.Contains("use Order<SpellOne>()"), "and which call fits: " + sim.Errors[0].Message);
+            unit.OrderAt<SpellOne>(300.0f, 0.0f);
+            Expect.Equal(1, sim.Errors.Count, "once for the class and the call");
+            unit.OrderAt<SpellTwo>(300.0f, 0.0f);
+            Expect.Equal(2, sim.Errors.Count, "again for another class");
+            Expect.True(sim.Errors[1].Message.Contains("use OrderOn<SpellTwo>(target)"), "a unit target: " + sim.Errors[1].Message);
+            unit.Order<SpellTwo>();
+            Expect.Equal(3, sim.Errors.Count, "and for another call on a class");
+            unit.Order<SpellKept>();
+            Expect.True(sim.Errors[3].Message.Contains("use OrderOn<SpellKept>(target) or OrderAt<SpellKept>(x, y)"), "a unit or a point with none: " + sim.Errors[3].Message);
+            var fine = sim.Errors.Count;
+            unit.Order<SpellOne>();
+            unit.OrderAt<SpellKept>(300.0f, 0.0f);
+            unit.OrderOn<SpellKept>(unit);
+            unit.OrderOn<SpellTwo>(unit);
+            unit.OrderOn<SpellOne>(unit);
+            Expect.Equal(fine, sim.Errors.Count, "an order the game takes, or was not seen to refuse, is not said");
+        }
+
+        /// <summary>A class with no registered kind (a stock ability, a release build) is never said to be of the wrong kind.</summary>
+        public static void UnknownKindIsQuiet(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var unit = Arena(sim);
+            unit.OrderAt<SpellOne>(300.0f, 0.0f);
+            unit.Order<SpellTwo>();
+            Expect.Equal(0, sim.Errors.Count, "nothing said");
+        }
+#endif
     }
 }
