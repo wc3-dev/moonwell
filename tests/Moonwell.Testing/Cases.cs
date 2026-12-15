@@ -400,6 +400,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.attack-timing.target-killed-in-flight", Run = SimulationAttackTimingCases.TargetKilledInFlightTakesNoArrow });
             list.Add(new Case { Name = "simulation.attack-timing.invulnerable-before-the-hit", Run = SimulationAttackTimingCases.InvulnerableTargetIsLetAloneBeforeTheHit });
             list.Add(new Case { Name = "simulation.attack-timing.invulnerable-in-flight", Run = SimulationAttackTimingCases.InvulnerableInFlightTheArrowLandsForNothing });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-in-flight-damaging-reads-roll", Run = SimulationAttackTimingCases.InvulnerableInFlightTheDamagingEventReadsTheRoll });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-code-hit-whatever-set", Run = SimulationAttackTimingCases.InvulnerableCodeHitTakesNothingWhateverTheReactionsSet });
             list.Add(new Case { Name = "simulation.attack-timing.hidden-target-takes-no-hit", Run = SimulationAttackTimingCases.HiddenTargetTakesNoSwingNorArrow });
             list.Add(new Case { Name = "simulation.attack-timing.stopped-before-the-hit", Run = SimulationAttackTimingCases.StoppedBeforeTheHitDealsNoneAndKeepsTheCooldown });
             list.Add(new Case { Name = "simulation.attack-timing.archer-moved-or-stopped-before-launch", Run = SimulationAttackTimingCases.ArcherMovedOrStoppedBeforeTheLaunchDealsNone });

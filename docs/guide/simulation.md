@@ -347,14 +347,17 @@ public class GuardTests
 - `World.DestructablesInWorld()` and `World.ItemsInWorld()`, which `Moonwell.Interactions` asks before its first find,
   list what a map made at run time as well as the placed ones (since 0.55.0): those in `PlacedDestructables` or
   `PlacedItems` first, then each `Destructable.Create` or `Item.Create` made, in the order made, each once. A dead or
-  a hidden destructable is listed, as the game's enumeration lists a dead tree, and a removed one is not. An item a
-  unit carries (its slots or bag) is not listed until it is dropped, as the game's did not list one (seen 11-02); a
-  removed one never. Items in `PlacedItems` are listed as the test gave them, carried or not, bar a removed one.
+  a hidden destructable is listed, as the game's enumeration lists a dead tree, and a removed one is not. An item
+  a unit carries (its slots or bag) is not listed, nor one given straight into a slot, and an item the carrier drops
+  only once it lies on the ground, as the game's did not (seen 11-02 and 12-15); a hidden item is listed, as the
+  game's was (the simulation has no hidden items). A removed item never. Items in `PlacedItems` are listed as the
+  test gave them, carried or not, bar a removed one.
 - A hit on an invulnerable unit loses no life (since 0.55.0): `source.Damage(target, 50f, DamageKind.Universal)`
-  answers a hit of 0 after its before-armor stage, the damaged events read 0, and the life stays, for hits from code,
-  an area, a missile and a swing alike, as the game's did (seen by a map on 0.48.0; the damaged event reads 0 and the
-  call answers true, seen 10-31). A kill by code and a set life still apply. Whether the damaging event reads the
-  amount asked is not known for a hit from code: it reads it here, and 0 for an arrow in the air.
+  answers a hit of 0 after its before-armor stage: the damaging event reads the amount asked, the damaged event 0,
+  and the life stays, for hits from code, an area, a missile and a swing alike, whatever amount a reaction sets in
+  either event, as the game's did (seen by a map on 0.48.0, 10-31 and 12-15). A kill by code and a set life still
+  apply. An arrow in the air at a target made invulnerable reads its roll in the damaging event too. A target made
+  invulnerable before the attacker's launch or damage point gets no event, and the attack is dropped, as in the game.
 - A unit whose type flies (movement type Fly, a Gryphon Rider) starts flying at its object data's fly height (since
   0.49.0): `IsFlying` reads true, `IsGround` false, `FlyHeight` and `DefaultFlyHeight` the data's 240, and it takes
   the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,
@@ -561,7 +564,8 @@ public class GuardTests
   - A missile in the air is not its attacker's any more: it lands whatever the attacker is then given, a stop, a move,
     a pause, a hiding, a death or a removal. A dead attacker's arrow lands with the dead unit as the source and the
     killer; a removed attacker's lands with no source and no killer. Its target hidden, loaded or dead in the air makes it
-    fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 with its damage events. A missile that
+    fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 (its damaging event reads the roll).
+    A missile that
     follows is the only kind played: an artillery shell (which the game sends to where the target stood) follows here too;
     not checked in the game: a target put away while the missile flies. A stun or a pause of the archer in the air
     changes nothing, as in the game: the arrow landed 1.09 and 1.10 s after the swing with the archer as its source
