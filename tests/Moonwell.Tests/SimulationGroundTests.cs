@@ -52,12 +52,44 @@ namespace Moonwell.Tests
             }
 
             Text(data, "CornerTiles", tiles.ToString());
+            Constant(data, "SimulatedPathingColumns", typeof(int), 16);
+            Constant(data, "SimulatedPathingRows", typeof(int), 12);
+            Text(data, "SimulatedPathing", Moonwell.Build.SimulatedPathingCodec.Encode(PathingOfFourByThree()));
             data.CreateType();
             using var stream = new MemoryStream();
             made.Save(stream);
             stream.Position = 0;
             emitted = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromStream(stream);
             return (Map)Activator.CreateInstance(emitted.GetType("GroundMap")!)!;
+        }
+
+        // The pathing of that map, 16 by 12 cells of 32 from (-256, -192): a ring of two cells that allows nothing (as the file has its bits: 8 is "not water"), deep water (not walkable or buildable) at x -64 to 0 and y -64 to 0, and one column of cells not buildable at x 64 to 96, y -64 to 0.
+        private static byte[] PathingOfFourByThree()
+        {
+            var cells = new byte[16 * 12];
+            for (var row = 0; row < 12; row++)
+            {
+                for (var column = 0; column < 16; column++)
+                {
+                    var value = 8;
+                    if (column < 2 || column >= 14 || row < 2 || row >= 10)
+                    {
+                        value = 15;
+                    }
+                    else if (column >= 6 && column <= 7 && row >= 4 && row <= 5)
+                    {
+                        value = 1 | 4;
+                    }
+                    else if (column == 10 && row >= 4 && row <= 5)
+                    {
+                        value = 4 | 8;
+                    }
+
+                    cells[(row * 16) + column] = (byte)value;
+                }
+            }
+
+            return cells;
         }
 
         private static void Constant(TypeBuilder type, string name, Type kind, object value)
@@ -91,6 +123,89 @@ namespace Moonwell.Tests
             Terrain.SetTile(128f, 64f, ObjectTypes.FourCC("Ldrt"), 40f, Game.Instance);
             sim.Run(2f);
             Assert.Equal(ObjectTypes.FourCC("Ldrt"), Terrain.Tile(128f, 64f));
+        }
+
+        /// <summary>The ground answers from the map's pathing file: a ring that allows nothing, deep water, a cell not buildable, and a point past the edge reads the edge's cell.</summary>
+        [Fact]
+        public void The_ground_is_the_maps_pathing()
+        {
+            var sim = Simulation.Start(MapOfFourByThree());
+            sim.InstallPathing();
+            Assert.True(Terrain.IsWalkable(0f, 0f));
+            Assert.True(Terrain.IsFlyable(0f, 0f));
+            Assert.True(Terrain.IsBuildable(0f, 0f));
+            Assert.False(Terrain.IsWater(0f, 0f));
+            Assert.False(Terrain.IsWalkable(-250f, 0f));
+            Assert.False(Terrain.IsFlyable(-250f, 0f));
+            Assert.False(Terrain.IsBuildable(-250f, 0f));
+            Assert.True(Terrain.IsWalkable(-190f, 0f));
+            Assert.False(Terrain.IsWalkable(-30f, -30f));
+            Assert.False(Terrain.IsBuildable(-30f, -30f));
+            Assert.True(Terrain.IsFlyable(-30f, -30f));
+            Assert.True(Terrain.IsWater(-30f, -30f));
+            Assert.True(Terrain.IsWalkable(80f, -30f));
+            Assert.False(Terrain.IsBuildable(80f, -30f));
+            Assert.True(Terrain.IsBuildable(80f, 40f));
+            Assert.False(Terrain.IsWalkable(-4000f, 0f));
+            Assert.False(Terrain.IsWalkable(0f, 9000f));
+        }
+
+        /// <summary>What a test sets lies on the file's cells: a block adds to them, a clear opens them (the file's wall too), and water makes a cell float.</summary>
+        [Fact]
+        public void The_test_shapes_the_ground_over_the_file()
+        {
+            var sim = Simulation.Start(MapOfFourByThree());
+            var ground = sim.InstallPathing();
+            ground.Block(0f, 0f, 40f, 40f, GroundKinds.Walk);
+            Assert.False(Terrain.IsWalkable(20f, 20f));
+            Assert.True(Terrain.IsBuildable(20f, 20f));
+            ground.Clear(-256f, -64f, -200f, 64f);
+            Assert.True(Terrain.IsWalkable(-250f, 0f));
+            Assert.True(Terrain.IsBuildable(-250f, 0f));
+            Assert.True(Terrain.IsFlyable(-250f, 0f));
+            Assert.False(Terrain.IsWalkable(-250f, 100f));
+            ground.Water(100f, 100f, 130f, 130f);
+            Assert.True(Terrain.IsWater(110f, 110f));
+            Assert.False(Terrain.IsWalkable(110f, 110f));
+        }
+
+        /// <summary>A unit's place and a path follow the file: a spot in the border lands on the nearest cell that fits, and a walk across the water is round it.</summary>
+        [Fact]
+        public void A_unit_cannot_stand_where_the_file_forbids()
+        {
+            var sim = Simulation.Start(MapOfFourByThree());
+            sim.InstallPathing();
+            Assert.False(Paths.CanStand(16f, -250f, 0f));
+            Assert.True(Paths.CanStand(16f, 0f, 100f));
+            Assert.False(Paths.CanStand(16f, -30f, -30f));
+        }
+
+        /// <summary>OpenGround keeps the ground open where the file would shape it, and a map built before 0.58.0 (no pathing text) is open.</summary>
+        [Fact]
+        public void OpenGround_keeps_the_ground_open()
+        {
+            var sim = Simulation.Start(MapOfFourByThree(), options: new StartOptions { OpenGround = true });
+            sim.InstallPathing();
+            Assert.True(Terrain.IsWalkable(-250f, 0f));
+            Assert.True(Terrain.IsWalkable(-30f, -30f));
+            Assert.False(Terrain.IsWater(-30f, -30f));
+            Assert.True(Terrain.IsBuildable(80f, -30f));
+            var again = Simulation.Start(MapOfFourByThree());
+            again.InstallPathing();
+            Assert.False(Terrain.IsWalkable(-250f, 0f));
+        }
+
+        /// <summary>The file's cells are unpacked once for a test run, not for each start.</summary>
+        [Fact]
+        public void The_files_cells_are_read_once()
+        {
+            var map = MapOfFourByThree();
+            var first = MapGround.Read(map.GetType().Assembly);
+            Simulation.Start(MapOfFourByThree());
+            Simulation.Start(MapOfFourByThree());
+            Assert.NotNull(first!.Pathing);
+            Assert.Same(first, MapGround.Read(map.GetType().Assembly));
+            Assert.Same(first.Pathing, MapGround.Read(map.GetType().Assembly)!.Pathing);
         }
 
         /// <summary>The playable area is the one the build wrote from the map's margins, not the whole of the corners; the corners' heights and cliff levels are the file's, as the package reads them.</summary>

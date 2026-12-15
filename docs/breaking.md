@@ -82,6 +82,17 @@ the notes of each release and from the guide's "since" remarks.
   true and the unit walked; the unit still takes the order and walks, and the answer is false, so a test that
   checked the answer changes it (the guide said the game's answer differs).
 
+- **A simulation's ground is the map's own pathing.** `sim.InstallPathing()` gave open ground everywhere a test did
+  not block, past the map's edge too. For a map that references `Moonwell.Terrain` and has been built with 0.58.0, it
+  reads `war3map.wpm` as the build has it (after `Cliffs` and a `moonwell resize`), as the game does: the border of a
+  stock map is not walkable, flyable or buildable, deep water is not walkable or buildable, and a point past the
+  edge reads the edge's cell. A map whose tests put units, buildings or routes in what the real map calls unwalkable
+  ground sees `Terrain.IsWalkable`, `Paths.CanStand` and `Paths.CanBuild` say no there, and a route go round. A test
+  that needs the open ground sets `new StartOptions { OpenGround = true }`, or opens one place with
+  `ground.Clear(...)`, which now makes its cells open also where the map has a wall (it took them back to the open
+  start before).
+  Trees, buildings and the starting blight are not in the file, and a map not built since still has open ground.
+
 ## 0.57.0
 
 - **A simulation gives a player the start location their slot sets.** `Player.StartX`, `Player.StartY` and the native

@@ -1,4 +1,5 @@
 using System.Text;
+using War3Net.Build.Environment;
 using War3Net.Build.Extensions;
 using Xunit;
 
@@ -142,6 +143,33 @@ namespace Moonwell.Build.Tests
             var script = File.ReadAllText(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "PathingNoTypes", "war3map.lua"));
             Assert.DoesNotContain("CornerTiles", script);
             Assert.DoesNotContain("PlayableLeft", script);
+        }
+
+        [Fact]
+        public void the_terrain_data_holds_the_maps_pathing_for_a_simulation_alone()
+        {
+            var generated = Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "generated");
+            var data = File.ReadAllText(Path.Combine(generated, "TerrainData.g.cs"));
+            var found = System.Text.RegularExpressions.Regex.Match(data, "#if !MOONWELL_LUA\n        public const int SimulatedPathingColumns = (\\d+);\n        public const int SimulatedPathingRows = (\\d+);\n        public static string SimulatedPathing\\(\\) => \"([A-Za-z0-9+/=]+)\";\n#endif");
+            Assert.True(found.Success, data);
+            var columns = int.Parse(found.Groups[1].Value);
+            var rows = int.Parse(found.Groups[2].Value);
+            var cells = SimulatedPathingCodec.Decode(found.Groups[3].Value, columns * rows);
+            Assert.NotNull(cells);
+
+            // The map's own war3map.wpm, as the build read it: four cells for each of the tiles of the ground.
+            using var file = File.OpenRead(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "map", "war3map.wpm"));
+            using var reader = new BinaryReader(file);
+            var pathing = reader.ReadMapPathingMap();
+            Assert.Equal((int)pathing.Width, columns);
+            Assert.Equal((int)pathing.Height, rows);
+            for (var index = 0; index < cells!.Length; index++)
+            {
+                Assert.Equal(((pathing.Cells[index] & PathingType.Walk) != 0 ? 1 : 0) | ((pathing.Cells[index] & PathingType.Fly) != 0 ? 2 : 0) | ((pathing.Cells[index] & PathingType.Build) != 0 ? 4 : 0) | ((pathing.Cells[index] & PathingType.Water) != 0 ? 8 : 0), cells[index]);
+            }
+
+            var script = File.ReadAllText(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "PathingNoTypes", "war3map.lua"));
+            Assert.DoesNotContain("SimulatedPathing", script);
         }
 
         [Fact]

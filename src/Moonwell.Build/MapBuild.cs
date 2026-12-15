@@ -486,7 +486,7 @@ namespace Moonwell.Build
                 // The fork's W2 fix refuses a map without a war3map.w3e, so there is always one here.
                 // The map class's KeepPathing keeps the cells of war3map.wpm as they are after the map class's Cliffs.
                 var kept = settings.KeepPathing ? TerrainWriter.ReadPathing(project, map) : null;
-                TerrainWriter.Write(project, map.Environment!, kept, map.Info);
+                TerrainWriter.Write(project, map.Environment!, kept, map.Info, TerrainWriter.PathingForSimulation(project, map, log));
                 const string Data = "global::Moonwell.Generated.TerrainData";
                 installs.Add($"global::Moonwell.Terrain.Install({Data}.Columns, {Data}.Rows, {Data}.Left, {Data}.Bottom, {Data}.Corners());");
                 installs.Add($"global::Moonwell.Terrain.InstallTiles({Data}.Tiles());");
