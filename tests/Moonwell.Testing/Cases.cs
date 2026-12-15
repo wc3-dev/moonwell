@@ -3632,6 +3632,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.library.bad-string-comparison", Run = LibraryCases.BadStringComparison });
             list.Add(new Case { Name = "compiler.library.latin-white-space", Run = LibraryCases.LatinWhiteSpace });
             list.Add(new Case { Name = "compiler.library.span-forms", Run = LibraryCases.SpanForms });
+            list.Add(new Case { Name = "compiler.struct-equals-null", Run = CompilerEvaluationCases.StructEqualsNull });
+            list.Add(new Case { Name = "compiler.compound-target-once", Run = CompilerEvaluationCases.CompoundTargetOnce });
+            list.Add(new Case { Name = "compiler.string-starting-text-set-to-null", Run = CompilerEvaluationCases.StringStartingTextSetToNull });
+            list.Add(new Case { Name = "compiler.get-only-override-set-in-constructor", Run = CompilerEvaluationCases.GetOnlyOverrideSetInConstructor });
+            list.Add(new Case { Name = "compiler.partial-call-dropped", Run = CompilerEvaluationCases.PartialCallDropped });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });

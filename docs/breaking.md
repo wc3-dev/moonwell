@@ -11,6 +11,22 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.56.0
 
+- **An index or an object in a compound assignment runs once.** `counts[NextKey()]++`, `Get().N += 2` and
+  `a[i++] += 1` ran the call or the `i++` twice in the game, once to read and once to write, so a key was drawn and
+  another was written; they run once now, as in .NET. A map that put the index in a local first may drop that, and
+  a test that counted the extra call in the game changes.
+- **A `string` member with a starting text can be null.** `public string? Label = "none";` (a field, or an
+  auto-property with `= "none"`) set to null left the starting text in the game, so `x.Label == null` was false there
+  and true in .NET; it is true now. The text is set on each object when the member can be set to null, which costs
+  one table write for each such member and object; a static, a constant, and a private member that is readonly or that
+  nothing writes keep the text on the class and cost nothing. A map that used a word for "none" (`""`, `"-"`) because
+  null did not hold may drop it.
+- **Three forms that stopped the game or did nothing now work as in .NET.** `vec == null` and `vec != null` call a
+  struct's own `==(Vec a, string b)` with the null where they gave false before; a get-only auto-property that
+  overrides an abstract one is set in its constructor (`public override string Name { get; }`, `Name = name;`) where
+  the game stopped with a nil method; and a call to a `partial void` method that nobody implements is dropped with its
+  arguments, where the game stopped. A map may drop its empty bodies for partial methods and a private field behind
+  a getter that overrides an abstract property.
 - **A level set on an ability the unit has not learned is reported in every build.** `hero.AbilityOf<T>().Level = 2`
   on a hero without the ability did nothing and said nothing in a release build, and a map's tests on the release
   package saw nothing; it still does nothing, as the game's `SetUnitAbilityLevel` adds nothing, and now shows a red
