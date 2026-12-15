@@ -951,7 +951,12 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0; seen with radius 100 and
   assumed for the rest of that range, where a radius of 150 was seen to reach 112 to 128 along one line, which fits).
   A larger radius is the squares of 64 whose centres lie in the circle, which is not what the game gives: a radius of
-  192 at (0, 0) was seen as a disc of squares of 64 reaching from x -320 to 256, wider than that rule.
+  192 at (0, 0) was seen as a disc of squares of 64 reaching from x -320 to 256, wider than that rule, while a radius
+  of 300 was seen to reach 240 along a line (where it started was not recorded), short of the 320 the circle's
+  squares reach from the centre. No one rule was found that fits the four radii seen (100, 150, 192 and 300), so
+  none is played; a map that blights with a large radius should not test the shape's edge in a simulation.
+  A tile painted on a corner under blight stays as painted in a simulation, where the game's reads rough dirt after a
+  second (see [Terrain](terrain.md#terrain)).
   `Terrain.Playable` is the map's playable area (the ground less the margins of its info) as the game's start reads
   it.
 - `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,

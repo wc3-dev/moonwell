@@ -187,6 +187,10 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
 - The game can't take off the blight of a building, and a development build reports a `Cleanse` whose centre stays
   blighted, saying a building near it may hold it (it has not looked). Blight the map was made with goes under an
   ended `Blight` too.
+- A corner under blight reads the painted tile for 0.1 s at least and rough dirt (`Ldro`) at 1 s, and keeps it after
+  the blight ends (seen with a radius of 100 on Lordaeron Summer, 3.0.1.24371; other tilesets and radii not
+  measured). A simulation keeps the painted tile, so a test of what `Tile` reads under blight shows the game's rough
+  dirt only in the game.
 - Near blight, also just outside it, `Tile` can read another tile than the one painted, and at other corners after a
   load, so don't rely on it there. Seen with two blights of radius 256 on Lordaeron Summer, before a save and after
   each of three loads: rough dirt, at most 572 from a blight's centre, which is what that run saw and not a known
