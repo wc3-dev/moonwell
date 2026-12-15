@@ -36,6 +36,39 @@ namespace Moonwell.Testing
             Expect.Near(0f, Maths.Wrap(360f, 0f, 360f), "Wrap(360, 0, 360)");
         }
 
+        /// <summary>A negative zero made at run time: a hidden zero, as a float the compiler cannot fold.</summary>
+        private static float NegativeZero()
+        {
+            var zero = 0f;
+            for (var i = 0; i < 3; i++)
+            {
+                zero += Maths.Sign(0f);
+            }
+
+            return -zero * 1f;
+        }
+
+        /// <summary>A zero below zero (-0.0f) formatted with F, N and P gave -0.0, as .NET does, where the Lua stopped on a nil (CoreSystem 2.0.3-moonwell.22).</summary>
+        public static void NegativeZeroFormats(FakeWorld world)
+        {
+            var negative = NegativeZero();
+            Expect.Equal("-0", negative.ToString("F0"), "F0 of -0.0");
+            Expect.Equal("-0.0", negative.ToString("F1"), "F1 of -0.0");
+            Expect.Equal("-0.0|", $"{negative:F1}|", "F1 of -0.0 in an interpolation");
+            Expect.Equal("-0.00", negative.ToString("N2"), "N2 of -0.0");
+            // .NET's invariant culture puts a space before the % of P, the Lua does not; the text is the same without it.
+            Expect.Equal("-0.0%", negative.ToString("P1").Replace(" ", ""), "P1 of -0.0");
+            Expect.Equal("0.0", (negative + 0f).ToString("F1"), "F1 of -0.0 + 0");
+        }
+
+        /// <summary>An angle from AngleToPoint to a point at a negative zero in y, which read -0.0 in the Lua, formats as 0.0 as in .NET.</summary>
+        public static void AngleOfNegativeZeroFormats(FakeWorld world)
+        {
+            var angle = Maths.AngleToPoint(1f, 0f, 5f, NegativeZero());
+            Expect.Equal("0.0", $"{angle:F1}", "the angle to a point along +X");
+            Expect.Equal("0.0", Angles.Normalize(NegativeZero()).ToString("F1"), "-0.0 normalized");
+            Expect.Equal("0.0", Maths.Wrap(NegativeZero(), 0f, 360f).ToString("F1"), "-0.0 wrapped");
+        }
         /// <summary>MoveToward steps toward a target and stops on it.</summary>
         public static void MoveToward(FakeWorld world)
         {
