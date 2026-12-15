@@ -143,6 +143,7 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("CornerTiles", script);
             Assert.DoesNotContain("PlayableLeft", script);
         }
+
         [Fact]
         public void a_start_for_a_simulation_holds_the_pathing_tables_as_strings_and_names_nothing_of_the_package()
         {
