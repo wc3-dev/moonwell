@@ -110,6 +110,16 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   and reads the value every machine shares still; set outside, it is every player's again (below). A side left at 0 keeps the size the frame's template gives, read once, when the frame is made
   (a template's size reads at once, seen), so a button given only a `Width` keeps its height; one made by its type, as
   a label is, has 0 there, and a label given only a `Width` is as tall as its lines.
+- `Scale` keeps a frame's place and scales its size (since 0.58.0). The game multiplies a frame's offset from its
+  anchor by its scale (seen on a panel and on a label), so a frame with an `Offset` and a `Scale` of 0.75 would stand
+  0.75 times as far from its anchor; Moonwell gives each frame's `Offset` and the offsets of its `Attach` ties
+  divided by its own `Scale`, again whenever it changes, before or after the frame is added, set twice or by
+  `ScaleTo`. `Offset` and `Width` still read as set, and the frame grows or shrinks about its anchor: a panel of 0.3
+  at 0.75 draws 0.225 wide. A map that divides a frame's offset by its `Scale` itself should stop, or the frame is
+  off by the scale twice. A child's offset is given against its parent as set, so what a parent's `Scale` does to the
+  child's place is the game's own rule, not measured, as is the scale of a button, a slider or an edit box. A frame
+  the map found among the game's own and has not placed keeps the game's place, which its scale moves. A `Scale`
+  below 0.0001 divides nothing.
 - `panel.Add(child, x, y, width, height)` places a child from the panel's top left, y down, with its size, so a layout
   copied from pixels is written as it is. The numbers are in the units `Screen.DesignHeight` sets, the screen's height:
   0.6, the game's, unless set. Set it once, before adding (`Screen.DesignHeight = 768` for a layout made for a screen

@@ -121,8 +121,9 @@ namespace Moonwell
             }
 
             var drawn = DrawnScale() / PlaceScale;
-            var w = (width != 0.0f ? width : madeWidth) * drawn;
-            var h = (height != 0.0f ? height : madeHeight) * drawn;
+            var sizeDrawn = DrawnScale() / SizeScale;
+            var w = (width != 0.0f ? width : madeWidth) * sizeDrawn;
+            var h = (height != 0.0f ? height : madeHeight) * sizeDrawn;
             float xLow = 0.0f, xHigh = 0.0f, yLow = 0.0f, yHigh = 0.0f, xAt = 0.0f, yAt = 0.0f;
             bool xLowSet = false, xHighSet = false, xAtSet = false, yLowSet = false, yHighSet = false, yAtSet = false;
             if (ties != null)
@@ -239,10 +240,16 @@ namespace Moonwell
             return bottom + (top - bottom) * Side(point).Y / 2.0f;
         }
 
-        /// <summary>What the frame's own offsets and size are divided by when given to the game: 1, but a label's Scale.</summary>
-        internal virtual float PlaceScale => 1.0f;
+        /// <summary>What the frame's own offsets and tie offsets are divided by when given to the game: its Scale, as the game multiplies them by it (seen), so the frame keeps its place; 1 for a scale too near 0 to divide by.</summary>
+        internal float PlaceScale => scale >= MinPlaceScale ? scale : 1.0f;
 
-        /// <summary>Gives the game the frame's points and size again, after a label's Scale changed what they are divided by.</summary>
+        /// <summary>What the frame's own size is divided by when given to the game: 1, but a label's Scale, which sizes its text only.</summary>
+        internal virtual float SizeScale => 1.0f;
+
+        /// <summary>The smallest scale an offset is divided by: the game hides a frame at scale 0.00001, and a place divided by that is beyond what a float holds.</summary>
+        private const float MinPlaceScale = 0.0001f;
+
+        /// <summary>Gives the game the frame's points again, and its size when the size is divided by the scale, after the scale changed what they are divided by.</summary>
         private void Replace()
         {
             if (!foundInTemplate || PlacedByMap())
@@ -250,7 +257,7 @@ namespace Moonwell
                 PlacePoints();
             }
 
-            if (sized)
+            if (sized && this is Label)
             {
                 GiveSize();
             }
@@ -363,7 +370,7 @@ namespace Moonwell
         /// <summary>Gives the game the frame's size, a side left at 0 as its template made it.</summary>
         private void GiveSize()
         {
-            FramesSystem.World.SizeFrame(handle!, (width != 0.0f ? width : madeWidth) / PlaceScale, (height != 0.0f ? height : madeHeight) / PlaceScale);
+            FramesSystem.World.SizeFrame(handle!, (width != 0.0f ? width : madeWidth) / SizeScale, (height != 0.0f ? height : madeHeight) / SizeScale);
         }
 
         /// <summary>Runs when the map gives the frame, one it is in or one it covers a new scale: a model view, whose model does not follow the scale of the frames it is in, scales it here. The frames in this one follow, and those covering it that set no size of their own.</summary>

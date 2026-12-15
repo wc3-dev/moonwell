@@ -17,6 +17,11 @@ the notes of each release and from the guide's "since" remarks.
   too, and a map that added the shield's part back by hand counts it twice. A shield that should take only what the
   package's resistance, block and barriers leave goes on a game component added after the package, in `OnUnitTaken`
   ([Stats](guide/stats.md#ready-made-stats)).
+- **A frame keeps its place when its `Scale` changes, whatever its kind.** The game multiplies a frame's offset by its
+  scale, and only a label had it given divided; a panel, image, button or any other frame added with an `Offset` or an
+  `Attach` offset and a `Scale` stood that much nearer its anchor. They are divided now, again at each new `Scale`
+  (and at each step of `ScaleTo`), so a frame that was scaled and placed against it moves: a map that divides a
+  frame's offset by its `Scale` itself should stop. `Offset` still reads as set, and the size is still scaled.
 
 ## 0.57.0
 
