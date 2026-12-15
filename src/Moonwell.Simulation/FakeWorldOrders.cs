@@ -286,6 +286,12 @@ namespace Moonwell
             {
                 if (slots[i] == item)
                 {
+#if !MOONWELL_LUA
+                    if (OrderAnswer && RefusesHealing(unit, item))
+                    {
+                        return false;
+                    }
+#endif
                     if (OrderAnswer)
                     {
                         currentOrders[unit] = 852008 + i;
@@ -305,6 +311,37 @@ namespace Moonwell
 
             return false;
         }
+
+#if !MOONWELL_LUA
+        /// <summary>
+        /// Whether the game refuses a use of a healing item now (seen 11-10 and 12-15): an item whose only ability is one that heals life,
+        /// as the Potion of Healing's, is refused at full life, and one of Item Heal/Mana Regain at full life and full mana, with no order, no
+        /// event and its charge kept. Not seen, so not refused: an item that only gives mana, a healing item at full life but not full mana
+        /// (assumed refused for the life-healing family, which heals life only), and an item that has another ability beside the healing.
+        /// </summary>
+        private bool RefusesHealing(unit unit, item item)
+        {
+            if (itemAbilities.ContainsKey(item) || !itemTypes.TryGetValue(item, out var typeId))
+            {
+                return false;
+            }
+
+            var kind = ObjectNumbers.HealingOfItem(typeId);
+            if (kind == 0)
+            {
+                return false;
+            }
+
+            // A unit with no life numbers (a fake unit no case gave any) is not refused: nothing says it is at full life.
+            if (MaxLifeOf(unit) <= 0.0f)
+            {
+                return false;
+            }
+
+            var lifeFull = LifeOf(unit) >= MaxLifeOf(unit);
+            return kind == 1 ? lifeFull : lifeFull && ManaOf(unit) >= MaxManaOf(unit);
+        }
+#endif
 
         /// <summary>A use of an item is done: with takesCharge, one charge comes off an item that started with its type's charges before the use event (a wand of 3 reads 2 in it, a potion of 1 reads 0, seen 12-09), a perishable item whose last charge it took is removed as the use takes it (seen 12-14), the use event comes, and the unit is idle again unless a reaction gave it another order (seen 11-30).</summary>
         private void FinishItemUse(unit unit, item item, int slot, bool takesCharge)
