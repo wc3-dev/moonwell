@@ -1442,6 +1442,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "homing.lost", Run = ComponentCases.Lost });
             list.Add(new Case { Name = "homing.fire-sets-target", Run = ComponentCases.FireSetsTarget });
             list.Add(new Case { Name = "homing.arc", Run = ComponentCases.Arc });
+            list.Add(new Case { Name = "missiles.toss-lands-on-its-mark", Run = ComponentCases.TossLandsOnItsMark });
             list.Add(new Case { Name = "homing.at-target", Run = ComponentCases.AtTarget });
             list.Add(new Case { Name = "shadow.follows", Run = ComponentCases.ShadowFollows });
             list.Add(new Case { Name = "shadow.zero-size", Run = ComponentCases.ShadowZeroSize });
@@ -1454,6 +1455,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "push.lift-land", Run = PushCases.LiftLand });
             list.Add(new Case { Name = "push.flyer", Run = PushCases.Flyer });
             list.Add(new Case { Name = "push.overlap", Run = PushCases.Overlap });
+            list.Add(new Case { Name = "push.friction-in-the-air", Run = PushCases.FrictionInTheAir });
             list.Add(new Case { Name = "push.ends-on-death", Run = PushCases.EndsOnDeath });
             list.Add(new Case { Name = "push.structure", Run = PushCases.Structure });
             list.Add(new Case { Name = "push.body", Run = PushCases.BodyDefaults });

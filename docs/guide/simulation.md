@@ -1015,6 +1015,20 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   `Physics.Gravity` whatever their own `Gravity`, cannot move them against it, or where walls take that pull (a corner
   on a hill: one resting against a wall wakes when the wall ends or moves away from it); with `Friction = 0` they never
   slow.
+- **A toss that lands on its mark.** An arc with `GroundContact = Bounce` keeps its sideways speed through the first
+  bounce and loses only `Friction` a second along the ground, so it comes to rest well past the mark it was fired at
+  (a thrown orb 180 past it). Set `VX = 0f; VY = 0f;` in `OnImpact` at the first ground contact (`impact.Kind ==
+  ImpactKind.Ground`, once: a field `landed` set there) and it bounces on the spot and rests on the mark.
+- **A push slows by `Body.Friction` in the air too.** `unit.Push(250f, 0f, 700f)` on a unit with `Friction = 400`
+  carries it 78 along (250 squared over twice 400) though it is up for 1.75 s, as it would on the ground. A long throw
+  wants a fast push or a low `Friction` (600 unless the unit's `Body` sets it); a longer time up does not lengthen it.
+- **`Slide` and `Bounce` look the same at speed.** Against a wall, `Slide` bounces with its `Bounciness` of the speed
+  into the wall (0.5 unless set) until it meets the wall slower than 5, and only then loses that speed and slides
+  along. A missile that should slide along a wall from the first touch has `Bounciness = 0`.
+- **The missile that struck** is `impact.Striker`, also in a unit's `OnStruck` (a component's or a buff's): its
+  `Source`, owner and class say whose it is and what it is, so a defender that turns missiles aside can let an ally's
+  pass.
+  Where two missiles meet, each reads itself as `Striker` and the other as `Missile`.
 - **Scope**: a missile is in the scope `Fire` or `Create` names. A `Stop` ends it right after `OnImpact`, so what should
   outlast it is made on another scope, such as the ability's or `Game.Instance`.
 - **Knockback** keeps the unit's order. It stops at trees, buildings, cliffs, walls (`Wall.Create`) and a bridge's

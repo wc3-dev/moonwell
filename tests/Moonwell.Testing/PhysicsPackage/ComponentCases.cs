@@ -323,6 +323,36 @@ namespace Moonwell.Testing
             Expect.True(Math.Abs(late.VZ) < 1000.0f, "within 3 steps of coming down an arc is not re-aimed into a speed up of thousands; was " + late.VZ);
         }
 
+        /// <summary>An arc fired at a place with GroundContact Bounce keeps its sideways speed after it lands: it comes to rest well past the mark. Zeroing VX and VY in OnImpact at the first ground contact leaves it bouncing on the mark, and it rests there.</summary>
+        public static void TossLandsOnItsMark(FakeWorld world)
+        {
+            Fresh();
+            var source = UnitAt(world, 0.0f, 0.0f, 0.0f);
+            var slid = new Ball();
+            slid.Speed = 700.0f;
+            slid.Arc = 0.35f;
+            slid.GroundContact = Contact.Bounce;
+            source.Fire(slid, 500.0f, 300.0f, Game.Instance);
+            var held = new Ball();
+            held.Speed = 700.0f;
+            held.Arc = 0.35f;
+            held.GroundContact = Contact.Bounce;
+            held.Impacting = impact =>
+            {
+                if (held.Impacts == 1)
+                {
+                    held.VX = 0.0f;
+                    held.VY = 0.0f;
+                }
+            };
+            source.Fire(held, 500.0f, 300.0f, Game.Instance);
+            Steps(world, 320);
+            Expect.True(Math.Sqrt((slid.X - 500.0f) * (slid.X - 500.0f) + (slid.Y - 300.0f) * (slid.Y - 300.0f)) > 40.0f, "without it the toss slides on past the mark");
+            Within(500.0f, held.X, 2.0f, "with it the toss rests on its mark: x");
+            Within(300.0f, held.Y, 2.0f, "y");
+            Expect.True(held.Rested == 1, "and rests once");
+        }
+
         /// <summary>A shadow is the game's unit shadow, twice the radius across, centred under the missile as it moves, at full alpha on the ground and fainter as it climbs, and destroyed when the missile ends. Its settings are used; one removed mid-flight takes its image away.</summary>
         public static void ShadowFollows(FakeWorld world)
         {

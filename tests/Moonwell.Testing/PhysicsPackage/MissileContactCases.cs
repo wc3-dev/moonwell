@@ -105,6 +105,9 @@ namespace Moonwell.Testing
             Expect.Same(second, first.Met[0], "the first met the second");
             Expect.Same(first, second.Met[0], "the second met the first");
             Expect.Same(second, first.Impacts[0].Missile, "the impact's Missile");
+            Expect.Same(first, first.Impacts[0].Striker, "each reads itself as the Striker");
+            Expect.Same(second, second.Impacts[0].Striker, "and the other as the Missile");
+            Expect.Same(first, second.Impacts[0].Missile, "the second's Missile is the first");
             Expect.True(first.Impacts[0].Unit == null, "and no unit");
             Expect.True(first.Asked.Count == 1 && first.Asked[0] == second, "the first asked CanHit about the second, once");
             Expect.True(second.Asked.Count == 1 && second.Asked[0] == first, "the second asked about the first, once");
