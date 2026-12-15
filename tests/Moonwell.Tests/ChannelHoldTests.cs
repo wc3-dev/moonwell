@@ -54,9 +54,17 @@ namespace Moonwell.Tests
         [ObjectId("A0Q9")]
         private sealed class Pointing : Creeps.Abilities.Channel
         {
+            public static int Cast;
+
             public Pointing()
             {
                 Default.TargetType = ChannelType.PointTarget;
+                Default.DisableOtherAbilities = false;
+            }
+
+            public override void OnCast(Cast cast)
+            {
+                Cast++;
             }
         }
 
@@ -64,9 +72,17 @@ namespace Moonwell.Tests
         [ObjectId("A0QA")]
         private sealed class Unitary : Creeps.Abilities.Channel
         {
+            public static int Cast;
+
             public Unitary()
             {
                 Default.TargetType = ChannelType.UnitTarget;
+                Default.DisableOtherAbilities = false;
+            }
+
+            public override void OnCast(Cast cast)
+            {
+                Cast++;
             }
         }
 
@@ -128,6 +144,28 @@ namespace Moonwell.Tests
             Assert.True(unit.OrderOn<Pointing>(other));
             Assert.NotNull(point);
             Assert.True(unit.Order<Breakable>());
+        }
+
+        /// <summary>Two classes of different kinds that share a base order each take their own kind of order, the one added last of those that take it casting (seen 12-13): a point order goes to the point class added first, a unit order to the unit class, and a kind neither takes is refused.</summary>
+        [Fact]
+        public void TwoKindsOnOneOrderEachTakeTheirOwn()
+        {
+            var unit = Caster(out var sim);
+            Pointing.Cast = 0;
+            Unitary.Cast = 0;
+            sim.World.SetAbilityOrder(ObjectTypes.FourCC("A0Q9"), "blizzard");
+            sim.World.SetAbilityOrder(ObjectTypes.FourCC("A0QA"), "blizzard");
+            unit.AddAbility<Pointing>();
+            unit.AddAbility<Unitary>();
+            var other = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Two, 400.0f, 0.0f, Game.Instance);
+            Assert.True(unit.OrderAt("blizzard", 300.0f, 0.0f));
+            sim.Run(1.0f);
+            Assert.Equal(1, Pointing.Cast);
+            Assert.Equal(0, Unitary.Cast);
+            Assert.True(unit.OrderOn("blizzard", other));
+            sim.Run(1.0f);
+            Assert.Equal(1, Pointing.Cast);
+            Assert.Equal(1, Unitary.Cast);
         }
     }
 }
