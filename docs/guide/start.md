@@ -367,38 +367,40 @@ StartHidden = true;                                            // black screen a
   written only when the Classic storage holds the bare file, as the game asks for the bare name then: the Ruins Tomb
   doodads `EMt0`, `ET00` and `EW00` (main tower, tower and wall) hold only `...0.mdx` and `...1.mdx` there, and drew
   nothing in either graphics mode when written (seen 12-15), so they stay as Reforged draws them; 0.52.0 and 0.53.0
-  wrote them. With more than one variation and only the bare file held, the path is written; that shape has not been
-  looked into. A destructable with variations takes the same rule on its variation
-  count: 21 destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice
-  rock, the Dalaran Building, the egg sack and a shroom kind) are written, seen right at variation 0 for all 21 and
-  at every variation for two kinds (a wall and crates); 25 have no Classic file and stay out. The other 29 of the
-  50 destructables with numbered files are tree-textured (the 28 trees and the underground mushroom tree), seen
-  garbled with the model alone. Trees are the exception: a tree takes its bark and leaves from the
-  destructable's replaceable texture, and a Classic model with the Reforged texture draws garbled. The game ignores
-  a changed texture on a standard destructable's entry (seen 12-14: the field in either file, with a changed id,
-  with flags and with every form of the string were tried), but a file in the map wins over the game's own. So, since
-  0.53.0, the build makes the 38 standard destructables that use the tree textures (the 28 trees, the 8 tree bridges
-  and the two mushroom trees `DTsh` and `GTsh`; the first 37 have a Classic texture with no extension, `DTsh`'s is
-  a `.blp`) Classic by writing the Classic model (`war3.w3mod:` in front, as above) and putting the Classic
-  texture into the map under the name Reforged graphics looks for: `<name>_Diffuse.dds`, where `<name>` is the
-  texture the Definitive Edition's data names, with the bytes of the Classic tier's texture, and, for ground
-  with blight, `<name>Blight_Diffuse.dds` from the Classic `...Blight.dds` where the Reforged tier has a blight twin
-  of that name (the tree bridges have none). The Silvermoon, Scorched and Icy trees, the underground mushroom tree
-  and the tree bridges are named differently in the two tiers (`SilvermoonTree\SilverMoonTree` is the Reforged name
-  of a tree whose Classic texture is `LordaeronTree\LordaeronSummerTree`), so one Classic file can go in under more
-  than one name. Seen in the game 12-15 (Reforged graphics, a picture of each kind beside classic graphics; a map
-  built by the build was pictured 12-15: all 38 kinds, blight, harvest, own classes, run-time and preplaced trees): 34
-  kinds drew as in classic graphics, 19 wall trees, the Silvermoon, Scorched and Icy trees, both mushroom trees, the
-  Ashenvale and Felwood canopies and the 8 tree bridges, also on blighted ground; a stock tree made this way dies,
-  leaves its stump, regrows and is harvested as the stock one. The files are copies of the game's own texture files,
-  put into the map by the build (not left in your folder; a file of the same name in the map or its assets stays, and
-  the log says so), and they make the map larger: 44 files, 3,265,664 bytes (3.1 MiB) on the 3.0.1.24371 install, 22
-  textures and 18 blight twins of 87,536 or 22,000 bytes each and 4 model files of 26,368 bytes in all. A texture name
-  that kinds share is made Classic for all of them or none (a Reforged mesh with the Classic texture draws broken), so
-  a group whose Classic model or texture the storage lacks stays as Reforged and the log names it; on this install no
-  group does. The four canopy trees (`BTtc`, `NTtc`, `ZTtc`, `ITtc`) need another route, which the build takes for a
-  tree kind whose Classic variation count differs from the Definitive Edition's (`BTtc`: 3 and 0): Reforged graphics
-  asks for their model by the bare name, with no variation number, which the Classic tier does not hold (it holds
+  wrote them. With more than one variation and only the bare file held, the path is written: seen 12-15, the game
+  falls back to the bare file when a numbered one is missing, so such kinds (`LOth`, `LOtz`, `NOal`, `NOfl`, `YPtp`,
+  `YSw5`, `WD00`) draw the one Classic mesh at every variation in both graphics modes. A destructable with
+  variations takes the same rule on its variation count: 21 destructables whose Classic files are numbered (walls,
+  the barricade, crates, rock chunks, the clear ice rock, the Dalaran Building, the egg sack and a shroom kind) are
+  written, seen right at variation 0 for all 21 and at every variation for two kinds (a wall and crates); 25 have no
+  Classic file and stay out. The other 29 of the 50 destructables with numbered files are tree-textured (the 28
+  trees and the underground mushroom tree), seen garbled with the model alone. Trees are the exception: a tree takes
+  its bark and leaves from the destructable's replaceable texture, and a Classic model with the Reforged texture
+  draws garbled. The game ignores a changed texture on a standard destructable's entry (seen 12-14: the field in
+  either file, with a changed id, with flags and with every form of the string were tried), but a file in the map
+  wins over the game's own. So, since 0.53.0, the build makes the 38 standard destructables that use the tree
+  textures (the 28 trees, the 8 tree bridges and the two mushroom trees `DTsh` and `GTsh`; the first 37 have a
+  Classic texture with no extension, `DTsh`'s is a `.blp`) Classic by writing the Classic model (`war3.w3mod:` in
+  front, as above) and putting the Classic texture into the map under the name Reforged graphics looks for:
+  `<name>_Diffuse.dds`, where `<name>` is the texture the Definitive Edition's data names, with the bytes of the
+  Classic tier's texture, and, for ground with blight, `<name>Blight_Diffuse.dds` from the Classic `...Blight.dds`
+  where the Reforged tier has a blight twin of that name (the tree bridges have none). The Silvermoon, Scorched and
+  Icy trees, the underground mushroom tree and the tree bridges are named differently in the two tiers
+  (`SilvermoonTree\SilverMoonTree` is the Reforged name of a tree whose Classic texture is
+  `LordaeronTree\LordaeronSummerTree`), so one Classic file can go in under more than one name. Seen in the game
+  12-15 (Reforged graphics, a picture of each kind beside classic graphics; a map built by the build was pictured
+  12-15: all 38 kinds, blight, harvest, own classes, run-time and preplaced trees): 34 kinds drew as in classic
+  graphics, 19 wall trees, the Silvermoon, Scorched and Icy trees, both mushroom trees, the Ashenvale and Felwood
+  canopies and the 8 tree bridges, also on blighted ground; a stock tree made this way dies, leaves its stump,
+  regrows and is harvested as the stock one. The files are copies of the game's own texture files, put into the map
+  by the build (not left in your folder; a file of the same name in the map or its assets stays, and the log says
+  so), and they make the map larger: 44 files, 3,265,664 bytes (3.1 MiB) on the 3.0.1.24371 install, 22 textures and
+  18 blight twins of 87,536 or 22,000 bytes each and 4 model files of 26,368 bytes in all. A texture name that kinds
+  share is made Classic for all of them or none (a Reforged mesh with the Classic texture draws broken), so a group
+  whose Classic model or texture the storage lacks stays as Reforged and the log names it; on this install no group
+  does. The four canopy trees (`BTtc`, `NTtc`, `ZTtc`, `ITtc`) need another route, which the build takes for a tree
+  kind whose Classic variation count differs from the Definitive Edition's (`BTtc`: 3 and 0): Reforged graphics asks
+  for their model by the bare name, with no variation number, which the Classic tier does not hold (it holds
   `AshenCanopyTree0.mdx` to `2.mdx`), so the prefixed path draws nothing. The build puts those three files into the
   map as `moonwell\classic\AshenCanopyTree0.mdx` to `2.mdx`, with a copy of the first as
   `moonwell\classic\AshenCanopyTree.mdx`, and writes the entry's model as `moonwell\classic\AshenCanopyTree` with no
@@ -420,7 +422,14 @@ StartHidden = true;                                            // black screen a
   any value written draws the object white. A texture with an extension (`Cliff0.blp`: bridges, ramps, gates and
   doors) is never prefixed, as that draws the object white; those get the Classic model with the tileset's Reforged
   cliff texture, which matches the terrain's cliffs and differs from classic graphics (a rock bridge is
-  rock-textured where classic graphics shows dirt). Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
+  rock-textured where classic graphics shows dirt). The three city gates `YTc1`, `YTc2` and `YTc4` had no texture at
+  all in Reforged graphics on 0.47.0 to 0.53.0 (white pillars): their Classic mesh takes the cliff texture from the
+  entry's texture id and file, which the Definitive Edition's values leave empty for them. The build now writes the
+  Classic texture id (11) and file (`Cliff1.blp`) beside their model, and a class based on one gets both unless it
+  sets them, so they draw with the tileset's Reforged cliff texture like the other cliff-textured kinds (seen 12-15
+  with both written by hand on a built map; no picture of the built code yet). This is done for a kind whose
+  Definitive Edition texture is empty and whose Classic model is another file than the Definitive Edition's, and no
+  file is imported. Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
   and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
   from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
   the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with a storage in

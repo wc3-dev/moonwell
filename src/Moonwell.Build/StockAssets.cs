@@ -145,6 +145,26 @@ namespace Moonwell.Build
                         existing.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                         written++;
                         SetCount(existing, field.Id, trees?.CarriedOf(id));
+                        if (field.Id == "bfil" && kind == "destructable" && trees?.IsTree(id) != true && ClassicTexture(standard, id) is { } classicTexture)
+                        {
+                            foreach (var (textureField, value) in classicTexture)
+                            {
+                                var home = standard.Fields(kind).FirstOrDefault(one => one.Id == textureField);
+                                var homeEntries = home == null ? null : home.Skin ? skinEntries : mainEntries;
+                                if (home != null && homeEntries != null)
+                                {
+                                    if (!homeEntries.TryGetValue(id, out var target))
+                                    {
+                                        homeEntries[id] = target = (home.Skin ? skin : main).File.AddOriginal(id);
+                                    }
+
+                                    if (target.Find(textureField, 0) == null)
+                                    {
+                                        target.Set(textureField, 0, 0, value);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -168,6 +188,19 @@ namespace Moonwell.Build
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                                 written++;
                                 SetCount(entry, field.Id, trees?.CarriedOf(entry.BaseId));
+                                if (field.Id == "bfil" && kind == "destructable" && trees?.IsTree(entry.BaseId) != true && ClassicTexture(standard, entry.BaseId) is { } classicTexture)
+                                {
+                                    foreach (var (textureField, value) in classicTexture)
+                                    {
+                                        var home = standard.Fields(kind).FirstOrDefault(one => one.Id == textureField);
+                                        var target = home == null ? null : (home.Skin ? skin : main).File.Custom.FirstOrDefault(one => one.Id == entry.Id);
+                                        if (target != null && target.Find(textureField, 0) == null)
+                                        {
+                                            target.Set(textureField, 0, 0, value);
+                                        }
+                                    }
+                                }
+
                                 if (texture.Text != null && field.Id == "bfil" && texField != null)
                                 {
                                     // The texture lives in the file the table above is not always; its entry is this one in the other file.
@@ -185,6 +218,28 @@ namespace Moonwell.Build
             }
 
             return written;
+        }
+
+        // A cliff-textured kind whose Definitive Edition values hold no texture id and no file (the city gates YTc1, YTc2 and YTc4) has a Classic
+        // mesh with no texture at all in Reforged graphics: white. Its Classic reading holds the replaceable texture id and file, and both are
+        // written with the model, as every other cliff-textured kind has them in the Definitive Edition's values (seen 12-15 by hand: the file
+        // alone stays white, with the id the gates draw with the tileset's Reforged cliff texture). Only for a kind whose Classic model is another file than the Definitive Edition's: where
+        // both modes read one model (YT66 and YTcn have the same gap), Reforged draws the stock object as it does without this. Null otherwise.
+        private (string Field, FieldValue Value)[]? ClassicTexture(StandardData standard, string id)
+        {
+            static bool Blank(string? text) => string.IsNullOrEmpty(text) || text == "-" || text == "_" || text == "0";
+            var file = standard.ClassicValue(id, "btxf", Set);
+            var number = standard.ClassicValue(id, "btxi", Set);
+            var classicModel = standard.ClassicValue(id, "bfil", Set);
+            var model = standard.Value(id, "bfil", 0, Set);
+            if (string.IsNullOrEmpty(classicModel) || string.Equals(classicModel, model, StringComparison.OrdinalIgnoreCase)
+                || !Blank(standard.Value(id, "btxi", 0, Set)) || !Blank(standard.Value(id, "btxf", 0, Set)) || Blank(file) || Blank(number)
+                || !int.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            {
+                return null;
+            }
+
+            return new (string, FieldValue)[] { ("btxi", new FieldValue.Int(parsed)), ("btxf", new FieldValue.Text(file!)) };
         }
 
         // A carried model is read by number in Reforged graphics only when the entry says how many variations there are (seen 12-15 by hand on a

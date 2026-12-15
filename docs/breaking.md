@@ -18,6 +18,9 @@ the notes of each release and from the guide's "since" remarks.
   tower and wall (`EMt0`, `ET00`, `EW00`) have one variation and a Classic model held only numbered, so the game
   found no file for the prefixed path and drew nothing in either graphics mode on 0.52.0 and 0.53.0. They are left
   as Reforged draws them, and a map gets 560 doodad models, not 563.
+- **The three city gates draw textured under `StockAssets.Classic`.** `YTc1`, `YTc2` and `YTc4` were white pillars in
+  Reforged graphics on 0.47.0 to 0.53.0; the build now writes their Classic texture id and file beside the model, so
+  they draw with the tileset's Reforged cliff texture.
 
 ## 0.53.0
 

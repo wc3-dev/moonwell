@@ -649,7 +649,7 @@ public static class ObjectsWriter
                 text.Append(']');
             }
 
-            var classic = ClassicAssets(obj, assets.Append("btxf").Append("bvar").ToHashSet(StringComparer.Ordinal));
+            var classic = ClassicAssets(obj, assets.Append("btxf").Append("btxi").Append("bvar").ToHashSet(StringComparer.Ordinal));
             if (classic.Count > 0)
             {
                 text.Append(",\"classic\":");
