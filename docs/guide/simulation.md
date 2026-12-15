@@ -486,7 +486,10 @@ public class GuardTests
   `stop` leaves
   the unit idle, patrol stands, and any other order that is no cast (`attackground`, `harvest`) ends after its hold.
 - The fake knows the game's id of every order string in its ability data and of its base orders, in any case of the
-  string. A name the game has no id for leaves the unit idle at once, and is neither counted nor held.
+  string. A string the game has no order for, such as a misspelled `"mvoe"`, answers false (since 0.59.0) and changes
+  nothing: no event, the unit goes on with what it was doing, as the game's `Issue*Order` does. The order string of an
+  ability the unit has is a string the game has an order for even where the table has no id for it (a map's own); it
+  is taken, with the id 0, and leaves the unit idle at once, neither counted nor held.
 - The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
   order the test or the map gives, whether or not the map's code reads it.
 - `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its

@@ -9,6 +9,14 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.59.0
+
+- **An order by a string the game has no order for answers false in a simulation.** `unit.Order("mvoe")`, `OrderAt`
+  and `OrderOn` with a string that is not one of the game's orders and not the order string of an ability the unit
+  has answered true and left the unit idle; they answer false now, with no order event, and the unit goes on with
+  what it was doing, as the game's do. A test that used a made-up string for an order that ends at once gives an
+  ability of the unit's that string, or a real order ([Simulation](guide/simulation.md)).
+
 ## 0.58.0
 
 - **The stats package adds to `hit.Blocked` and `hit.Absorbed` where it set them.** A map's own reaction that wrote

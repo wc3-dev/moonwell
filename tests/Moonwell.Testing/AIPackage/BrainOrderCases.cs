@@ -57,7 +57,10 @@ namespace Moonwell.Testing
             var brain = unit.Add(new StepBrain());
             world.Orders.Clear();
 
-            // The fake knows no "nosuchorder", so the unit reads idle at once after it, as after an order cancelled in its event.
+            // An ability of the unit's with a string the game has no id for: the order is taken and the unit reads idle at once, as after an order cancelled in its event.
+            var own = ObjectTypes.FourCC("A0N1");
+            world.SetAbilityOrder(own, "nosuchorder");
+            world.SetAbilityLevel(unit.Handle, own, 1);
             Expect.True(brain.OrderAt("nosuchorder", 500f, 0f), "taken");
             Expect.Equal("", unit.CurrentOrder, "and idle at once");
             brain.OrderAt("nosuchorder", 500f, 0f);

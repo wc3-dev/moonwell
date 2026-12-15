@@ -33,6 +33,28 @@ namespace Moonwell
         /// <summary>Whether an order string is one the game has no order for: "cancel" reads 0 there, so an order by that name is refused and never issued (seen 12-14); the cancel button's order is by its id, 851976.</summary>
         private static bool IsNoOrder(string order) => order.ToLowerInvariant() == "cancel";
 
+        /// <summary>Whether the game has an order for a string, for a unit: one of its own ids (see GameOrders), or the order string of an ability the unit has (a map's own ability may have a string the table does not hold). The game answers false to any other string and leaves the unit as it was.</summary>
+        private bool HasOrderFor(unit unit, string order)
+        {
+            if (OrderIdOf(order) != 0)
+            {
+                return true;
+            }
+
+            if (abilityLevels.TryGetValue(unit, out var levels))
+            {
+                foreach (var pair in levels)
+                {
+                    if (pair.Value > 0 && string.Equals(AbilityOrderOf(pair.Key), order, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Records an order and gives the answer set in OrderAnswer, or a spell's (<see cref="FakeDummies"/>), or the play's for a cast (PlayId); when the runtime listens for orders, delivers the order event inside the call, as the game does (seen 11-03), then a spell's effect; a stop ends a channel.</summary>
         public bool OrderUnit(unit unit, string order)
         {
@@ -52,7 +74,7 @@ namespace Moonwell
 
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.None) : OrderIdOf(order);
-            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && HasOrderFor(unit, order));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.None, 0f, 0f, null, null);
@@ -101,7 +123,7 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.Place) : OrderIdOf(order);
             // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
-            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && !(order == "move" && Dummies.Channels(unit)));
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && HasOrderFor(unit, order) && !(order == "move" && Dummies.Channels(unit)));
             if (answer)
             {
                 DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
@@ -137,7 +159,7 @@ namespace Moonwell
             var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.Target) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
             var onTree = spell == null ? TreeOrderOf(unit, id, target as destructable) : TreeOrder.Normal;
-            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused);
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && HasOrderFor(unit, order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused);
             if (answer)
             {
                 DeliverTargetOrder(unit, id, target, onTree);
