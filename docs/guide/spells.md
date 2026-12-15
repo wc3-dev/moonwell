@@ -538,7 +538,8 @@ A miss, the marks and area hits:
   later than before armor, it is reported and does nothing. The game's own on-hit effects, such as a poison or a bash,
   still land on a missed hit, which Moonwell cannot stop, and the game's own Evasion sends no event, so it stays outside.
 - `hit.IsCrit` is a mark for a before-armor reaction to set and later stages to read. `hit.Blocked` and `hit.Absorbed`
-  are plain amounts, 0 unless a reaction writes them, for a map's texts and bars; nothing in the package reads them.
+  are plain amounts, 0 unless a reaction writes them, for a map's texts and bars; nothing in the package reads them,
+  and the stats package's block and barriers add to what is there ([Stats](stats.md#ready-made-stats)).
 - `source.Damage(target, 10f, area: true)` marks the hit as one of an area's, which `hit.IsArea` reads; `power:` (1
   unless given) is carried as `hit.Power`. The spell templates mark the hits of a blast, a pulse, a dash, a wave and a
   leap as an area's, and those of a bolt and a chain jump not. A hit the game made reads false and 1, so the game's own

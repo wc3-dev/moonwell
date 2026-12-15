@@ -203,7 +203,7 @@ namespace Moonwell
                 }
 
                 hit.Amount -= blocked;
-                hit.Blocked = blocked;
+                hit.Blocked += blocked;
                 if (hit.Amount <= 0.0f && StatsSystem.ShowTexts)
                 {
                     Hit.ShowText("block", target);
@@ -215,8 +215,9 @@ namespace Moonwell
                 var book = target.Get<BarrierBook>();
                 if (book != null)
                 {
-                    hit.Absorbed = book.Absorb(hit.Amount);
-                    hit.Amount -= hit.Absorbed;
+                    var absorbed = book.Absorb(hit.Amount);
+                    hit.Absorbed += absorbed;
+                    hit.Amount -= absorbed;
                 }
             }
 
