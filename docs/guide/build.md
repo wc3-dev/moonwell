@@ -246,8 +246,12 @@ be meant:
   menu. So three classes based on the Grunt in one `Trains` list are warned of once: they share the Grunt's place
   and hotkey until each sets `ButtonPositionX`, `ButtonPositionY` and `Hotkey`. The game shows them all: the first in
   the list keeps the place and the others move to free places, each still marked with the grid key of the place it
-  was declared at. A card with more buttons than its 12 places is warned of too; the game's own Move, Stop and Attack
-  are not counted. A build menu has 11, as Cancel holds (3, 2), and a building declared there is moved as well.
+  was declared at. A card with more buttons than its 12 places is warned of too. The game's own commands count for a
+  unit that has them (since 0.58.0): Move (0, 0), Stop (1, 0), Hold Position (2, 0) and Patrol (0, 1) for one that
+  moves, Attack (3, 0) for one that also attacks, and Learn Skills (3, 1) for a hero, so a declared button at one of
+  those places is warned of, as the bag's button is at (0, 0); only a button the map declares or adds is warned of,
+  never the overlaps of the game's own units. A building's own Stop, Attack and Rally and a queue's Cancel are not
+  counted. A build menu has 11, as Cancel holds (3, 2), and a building declared there is moved as well.
   Only things with an icon count, but for Sell Items and Sell Units, which have an icon and draw no button (so a shop
   given Sell Items for `AddStock` is not warned of Select Hero's place), and for orders only castable abilities, with
   a hotkey. Buttons the game itself gave the standard unit are left alone among themselves (a Headhunter and its
