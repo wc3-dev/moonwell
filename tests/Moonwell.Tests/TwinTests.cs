@@ -159,8 +159,6 @@ public class TwinTests
     /// </summary>
     private static readonly Dictionary<string, string> WithoutSimulatedSide = new()
     {
-        ["IInputWorld"] = "not simulated: its cases use FakeInputWorld in tests/Moonwell.Testing",
-        ["IKeyWorld"] = "not simulated: its cases use FakeKeyWorld in tests/Moonwell.Testing",
 #if DEBUG
         ["IDebugWorld"] = "not simulated: it is in a development build only, and its cases use FakeDebugWorld in tests/Moonwell.Testing",
 #endif
