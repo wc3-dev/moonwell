@@ -262,7 +262,7 @@ namespace Moonwell.Tests
             var sim = Start();
             var units = Six();
             var squad = new Squad(units);
-            units[0].IsPaused = true;
+            units[0].MoveSpeed = 0.0f;
             squad.March(1200.0f, 0.0f);
             Game.Instance.Every(0.25f, () => squad.Order());
             Assert.True(sim.RunUntil(() => units.Skip(1).All(unit => Distance(unit, squad.SpotOf(unit)!.Value) <= 64.0f), 20.0f), "the rest come to their spots");

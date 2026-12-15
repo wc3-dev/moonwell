@@ -383,6 +383,10 @@ public class GuardTests
   A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
   spell a played unit has no ability for, has on cooldown or lacks the mana for. Other refusals, a move on a building
   among them, are not modelled: set `OrderAnswer` to false.
+- A paused unit refuses an immediate order as it refuses a queued one (since 0.55.0): `Order`, `OrderAt`, `OrderOn`
+  and the same by id, and a build order, answer false with no order given and no event, and the unit goes on as it was
+  (seen 10-21: the game answers false to an order on a paused unit and it stays). A dead unit's order is still taken,
+  as the fake took it before: the game's answer for one is not recorded.
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a Channel class's is its Base Order ID, the one the build gives it when it sets none; a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of

@@ -312,6 +312,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.queue-runs", Run = SimulationCases.QueueRuns });
             list.Add(new Case { Name = "simulation.queue-clears", Run = SimulationCases.QueueClears });
             list.Add(new Case { Name = "simulation.queue-refused", Run = SimulationCases.QueueRefused });
+            list.Add(new Case { Name = "simulation.order-refused-paused", Run = SimulationCases.OrderRefusedPaused });
             list.Add(new Case { Name = "simulation.last-order-kept", Run = SimulationCases.LastOrderKept });
             list.Add(new Case { Name = "simulation.duel", Run = SimulationCases.Duel });
             list.Add(new Case { Name = "simulation.armor", Run = SimulationCases.Armor });
