@@ -29,6 +29,10 @@ the notes of each release and from the guide's "since" remarks.
   person's save no longer waits for ever. `sim.World.SetSlot(slot, SlotState.Left, ...)` still fires no leave event:
   `sim.Leave(player)` does the slot, the input world and `OnLeave`. See
   [Fast simulation](guide/simulation.md#fast-simulation).
+- **An order on a destructable reaches `OnOrdered` with it as `Order.Target` in a simulation.** `unit.OrderOn(order,
+  destructable)` and a player's order (`sim.World.PlayerOrdersOn`) delivered a null target there, as the unit and the
+  item were the only ones passed on; a test that called the component's own method in place of such an order can order
+  the destructable now, and one that expected a null target changes.
 
 ## 0.56.0
 
