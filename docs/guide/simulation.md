@@ -952,11 +952,11 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   tiles painted corner by corner from the map's file. A round `Blight` and `Cleanse` take whole tiles of 128, as the
   game does (3.0.1.24371, radii 16 to 1,000, at a centre on a corner, on a tile's middle and off both): with
   `k` the radius over 128 rounded, at least 1, each tile corner (i, j) from the one nearest the centre (a half rounds
-  away from 0) with `i * i + j * j` up to a limit takes the four tiles round it. The limit is 0 for `k` 1 (radius 16 to
-  190: the 256 square), 4 for 2 (192 to 319) with the corner (2, 0) left out, the one two tiles to the right, and 11,
-  19, 29, 40, 54 and 70 for 3 to 8 (4, 22, 52, 80, 120, 156, 208 and 256 tiles from 1 to 8 as the radius grows). From
-  9 (a radius of 1,088) the limit is an assumption that goes on the same way. The centre does not matter beyond its
-  nearest corner.
+  away from 0) with `i * i + j * j` up to a limit takes the four tiles round it. The limit is 0 for `k` 1 (radius
+  16 to 190: the 256 square), 4 for 2 (192 to 319) with the corner (2, 0) left out, the one two tiles to the right,
+  and 11, 19, 29, 40, 54 and 70 for 3 to 8 (4, 22, 52, 80, 120, 156, 208 and 256 tiles from 1 to 8 as the radius
+  grows). From 9 (a radius of 1,088) the limit is an assumption that goes on the same way. The centre does not matter
+  beyond its nearest corner.
   Tiles painted near a blight read rough dirt in the game on some corners under the blight and on some beside it, and
   some read the painted tile again after it ends; a simulation keeps what was painted
   (see [Terrain](terrain.md#terrain)).
