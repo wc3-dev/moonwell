@@ -903,6 +903,9 @@ namespace Moonwell
             TellPlace(made);
         }
 
+        /// <summary>How near the centres a unit walks to a target it was ordered to attack and may not (seen 12-15: a footman and a flying machine ordered at a gryphon rider came to 8 and read idle).</summary>
+        private const float ArrivalAtUnattackable = 8.0f;
+
         /// <summary>An attack on a unit: ended when the target is dead or gone; in range of a hidden, loaded or invulnerable one, ended with no swing (seen 12-12, 12-13); in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
         private void Fight(unit made, PlayedUnit unitPlay, unit target, int k)
         {
@@ -919,6 +922,19 @@ namespace Moonwell
             var dx = targetX - x;
             var dy = targetY - y;
             var squared = dx * dx + dy * dy;
+            if (!MayAttack(made, target))
+            {
+                // An order to attack what no enabled weapon may attack walks all the way to it and ends there, idle, with no swing (seen 12-15, to within 8).
+                if (squared <= ArrivalAtUnattackable * ArrivalAtUnattackable + 1.0f)
+                {
+                    currentOrders[made] = 0;
+                    return;
+                }
+
+                Approach(made, unitPlay, targetX, targetY, ArrivalAtUnattackable);
+                return;
+            }
+
             // A swing starts where the centres are as far apart as the attack range and both collision sizes (seen 12-14, melee and ranged alike).
             var range = unitPlay.AttackRange + CollisionSizeOf(made) + CollisionSizeOf(target);
             // The 1 is a margin for float: a chase stopped at the range must read as in range.

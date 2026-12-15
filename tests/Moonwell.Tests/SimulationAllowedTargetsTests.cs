@@ -120,5 +120,90 @@ namespace Moonwell.Tests
         {
             Assert.Equal(Crossing(false), Crossing(true));
         }
+
+        /// <summary>An attacker of a type at the origin, ordered to attack a target of another type 600 away that cannot hurt it: whether the order was taken, the attacker, the target, the simulation.</summary>
+        private static (bool Taken, TAttacker Attacker, TTarget Target, Simulation Sim) Ordered<TAttacker, TTarget>(string order)
+            where TAttacker : Unit, new()
+            where TTarget : Unit, new()
+        {
+            var sim = Simulation.Start();
+            var attacker = Unit.Create<TAttacker>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var target = Unit.Create<TTarget>(Player.Two, 600.0f, 0.0f, Game.Instance);
+            sim.World.DisableWeapon(target.Handle, 0);
+            sim.World.DisableWeapon(target.Handle, 1);
+            return (attacker.OrderOn(order, target), attacker, target, sim);
+        }
+
+        /// <summary>Ordered to attack a gryphon rider it may not attack, a footman takes the order, walks all the way to it, reads idle there and never swings (seen 12-15; a siege engine on a footman and a flying machine on a footman the same). Without the lists it swung at the gryphon rider from 137 away and hurt it.</summary>
+        [Fact]
+        public void AnAttackOrderOnWhatAUnitMayNotAttackWalksUpAndEndsIdle()
+        {
+            var footman = Ordered<Human.Units.Footman, Human.Units.GryphonRider>("attack");
+            Assert.True(footman.Taken);
+            Assert.Equal("attack", footman.Attacker.CurrentOrder);
+            Assert.True(footman.Sim.RunUntil(() => footman.Attacker.CurrentOrder == "", 5.0f));
+            Assert.InRange(footman.Attacker.X, 591.0f, 593.0f);
+            Assert.Equal(footman.Target.MaxLife, footman.Target.Life);
+            footman.Sim.Run(2.0f);
+            Assert.Equal("", footman.Attacker.CurrentOrder);
+            Assert.Equal(footman.Target.MaxLife, footman.Target.Life);
+
+            var engine = Ordered<Human.Units.SiegeEngine, Human.Units.Footman>("attack");
+            Assert.True(engine.Taken);
+            Assert.True(engine.Sim.RunUntil(() => engine.Attacker.CurrentOrder == "", 8.0f));
+            engine.Sim.Run(2.0f);
+            Assert.Equal(engine.Target.MaxLife, engine.Target.Life);
+
+            var machine = Ordered<Human.Units.FlyingMachine, Human.Units.Footman>("attack");
+            Assert.True(machine.Taken);
+            Assert.True(machine.Sim.RunUntil(() => machine.Attacker.CurrentOrder == "", 5.0f));
+            machine.Sim.Run(2.0f);
+            Assert.Equal(machine.Target.MaxLife, machine.Target.Life);
+        }
+
+        /// <summary>A smart order on such an enemy answered false and gave no order; an attack order by a cannon tower, which cannot walk, answered false too. Without the lists both were taken.</summary>
+        [Fact]
+        public void ASmartOrderOnWhatAUnitMayNotAttackIsRefused()
+        {
+            var smart = Ordered<Human.Units.Footman, Human.Units.GryphonRider>("smart");
+            Assert.False(smart.Taken);
+            Assert.Equal("", smart.Attacker.CurrentOrder);
+            smart.Sim.Run(1.0f);
+            Assert.Equal(0.0f, smart.Attacker.X);
+
+            var tower = Ordered<Human.Units.CannonTower, Human.Units.GryphonRider>("attack");
+            Assert.False(tower.Taken);
+            Assert.Equal("", tower.Attacker.CurrentOrder);
+        }
+
+        /// <summary>A smart order on an enemy the unit may attack is taken and fights, as before.</summary>
+        [Fact]
+        public void ASmartOrderOnWhatAUnitMayAttackFights()
+        {
+            var smart = Ordered<Human.Units.Footman, Human.Units.Footman>("smart");
+            Assert.True(smart.Taken);
+            smart.Sim.Run(4.0f);
+            Assert.True(smart.Target.Life < smart.Target.MaxLife);
+        }
+
+        /// <summary>An attack order on an ally is taken and the unit attacks it (the play did before; this pins it), and one on an invulnerable enemy walks up and ends with no damage.</summary>
+        [Fact]
+        public void AnAttackOrderOnAnAllyAttacksAndOnAnInvulnerableEnemyDoesNot()
+        {
+            var sim = Simulation.Start();
+            Player.One.MakeAllies(Player.Two);
+            var attacker = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var ally = Unit.Create<Human.Units.Footman>(Player.Two, 300.0f, 0.0f, Game.Instance);
+            Assert.True(attacker.OrderOn("attack", ally));
+            sim.Run(4.0f);
+            Assert.True(ally.Life < ally.MaxLife);
+
+            var other = Unit.Create<Human.Units.Footman>(Player.Three, 0.0f, 3000.0f, Game.Instance);
+            var shielded = Unit.Create<Human.Units.Footman>(Player.Four, 300.0f, 3000.0f, Game.Instance);
+            shielded.IsInvulnerable = true;
+            Assert.True(other.OrderOn("attack", shielded));
+            sim.Run(4.0f);
+            Assert.Equal(shielded.MaxLife, shielded.Life);
+        }
     }
 }

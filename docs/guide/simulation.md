@@ -471,6 +471,13 @@ public class GuardTests
   writes them), `SetAttackEnabled` and `DisableWeapon`, and what an enemy is with `SetTargetedAs` and `MakeFlying`.
   Which of several allowed enemies the game picks is being measured (units before workers before buildings, it
   seems): the simulation keeps the nearest.
+  - Orders on what a unit may not attack, since 0.53.0 (seen 12-15): an attack order on it answers true for a unit
+    that can walk, which walks all the way to it (to within 8 of its centre, following it), reads idle there, and
+    never swings: a footman on a gryphon rider, a siege engine or a flying machine on a footman, a peasant on a
+    gryphon rider. A unit that cannot walk answers false (a cannon tower ordered at a gryphon rider). A smart order on
+    such an enemy answers false and gives no order. An attack order on an ally answers true and the unit attacks it,
+    and one on an invulnerable enemy answers true and the unit walks up and does no damage; both as the simulation
+    played them before.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
   a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
