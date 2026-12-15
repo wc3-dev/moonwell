@@ -66,7 +66,7 @@ namespace Moonwell
             }
 
             var created = NewItem(typeId);
-            itemPlaces[created] = new float[] { x, y };
+            PutItemPlace(created, new float[] { x, y });
             return created;
         }
 
@@ -377,7 +377,7 @@ namespace Moonwell
         public void MoveItem(item item, float x, float y)
         {
             NoteGoneItem(item);
-            itemPlaces[item] = ItemLandsAt != null ? new float[] { ItemLandsAt[0], ItemLandsAt[1] } : new float[] { x, y };
+            PutItemPlace(item, ItemLandsAt != null ? new float[] { ItemLandsAt[0], ItemLandsAt[1] } : new float[] { x, y });
             ItemCalls.Add("move");
         }
 

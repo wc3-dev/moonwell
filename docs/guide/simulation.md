@@ -344,6 +344,12 @@ public class GuardTests
   hidden and Locust units and corpses). A unit loaded in a transport is listed too, as the simulation lists it (seen
   12-14). A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
   needed.
+- `World.DestructablesInWorld()` and `World.ItemsInWorld()`, which `Moonwell.Interactions` asks before its first find,
+  list what a map made at run time as well as the placed ones (since 0.55.0): those in `PlacedDestructables` or
+  `PlacedItems` first, then each `Destructable.Create` or `Item.Create` made, in the order made, each once. A dead or
+  a hidden destructable is listed, as the game's enumeration lists a dead tree, and a removed one is not. An item a
+  unit carries (its slots or bag) is not listed until it is dropped, as the game's did not list one (seen 11-02); a
+  removed one never. Items in `PlacedItems` are listed as the test gave them, carried or not, bar a removed one.
 - A hit on an invulnerable unit loses no life (since 0.55.0): `source.Damage(target, 50f, DamageKind.Universal)`
   answers a hit of 0 after its before-armor stage, the damaged events read 0, and the life stays, for hits from code,
   an area, a missile and a swing alike, as the game's did (seen by a map on 0.48.0; the damaged event reads 0 and the
