@@ -169,7 +169,7 @@ namespace Moonwell.Build
         {
             foreach (var unit in objects.Declared.Where(one => one.Kind is "unit" or "hero" && !allowClash.Contains(one.ClassName)))
             {
-                // shortcut: the game's own buttons (move, stop, attack, a queue's Cancel) are not counted, add them if a full card is missed.
+                // A queue's Cancel is not counted: it takes a place only while something is queued.
                 foreach (var warning in Card(objects, unit, CardLists, "command card", 12).Concat(Card(objects, unit, BuildLists, "build menu", 11)))
                 {
                     yield return warning;
@@ -196,6 +196,11 @@ namespace Moonwell.Build
                 .Where(one => one.Button != null)
                 .Select(one => (Button: one.Button!, Maps: one.Maps || one.Button!.Declared))
                 .ToList();
+            if (card == "command card")
+            {
+                buttons.InsertRange(0, objects.Commands(unit).Select(one => (one, false)));
+            }
+
             // The game's own that share a place take turns in it, so they count once.
             var count = buttons.Count(one => one.Maps) + buttons.Where(one => !one.Maps).Select(one => (one.Button.X, one.Button.Y)).Distinct().Count();
             var shop = buttons.Any(one => one.Button.Sold.Length > 0);
@@ -624,6 +629,32 @@ namespace Moonwell.Build
             {
                 return (standard.Value(unit.StandardRoot, field, 0, set) ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            }
+
+            /// <summary>
+            /// The game's own command buttons a declared unit has, at the places of the game's <c>Units\CommandFunc.txt</c> (3.0.1.24371):
+            /// Move (0, 0), Stop (1, 0), Hold Position (2, 0) and Patrol (0, 1) for a unit that moves, Attack (3, 0) for one that moves and
+            /// attacks, and Learn Skills (3, 1) for a hero. A building's own (a tower's Attack, a queue's Cancel) are not counted.
+            /// </summary>
+            public IEnumerable<Button> Commands(DeclaredObject unit)
+            {
+                var moves = Number(Value(unit, unit.StandardRoot, "umvs", 0)) > 0;
+                if (moves)
+                {
+                    yield return new Button("Move", false, 0, 0, string.Empty, string.Empty);
+                    yield return new Button("Stop", false, 1, 0, string.Empty, string.Empty);
+                    yield return new Button("Hold Position", false, 2, 0, string.Empty, string.Empty);
+                    yield return new Button("Patrol", false, 0, 1, string.Empty, string.Empty);
+                    if (Number(Value(unit, unit.StandardRoot, "uaen", 0)) > 0)
+                    {
+                        yield return new Button("Attack", false, 3, 0, string.Empty, string.Empty);
+                    }
+                }
+
+                if (unit.Kind == "hero")
+                {
+                    yield return new Button("Learn Skills", false, 3, 1, string.Empty, string.Empty);
+                }
             }
 
             /// <summary>A listed thing's button: null for one with no icon, or one off the card's 4 by 3 places.</summary>

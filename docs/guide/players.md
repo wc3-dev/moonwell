@@ -439,6 +439,10 @@ public sealed class Helm : Items.AncientBronzeHelmet
   answers false and the item stays on the ground, so `Give` answers false (seen 12-14). With `AIni` alone the item
   goes into the bag and cannot be worn; with both it lands in the bag and `Equip` wears it. A plain item goes into the
   six slots on a hero with `AEqu` alone (seen 12-14).
+- The bag's button (`AIni`) is declared at (0, 0), where Move stands, so the game moves it to a free place and leaves
+  the grid key of (0, 0) on it, beside Move's own. Give the hero's class another place for it
+  (`ButtonPositionX` and `ButtonPositionY` of a `[Replaces]` class of `AIni`, or of the ability the map declares); the
+  build warns of it at (0, 0) and of any button at a place the game's own commands hold.
 - `Equipped` and `Bag` take in items Moonwell has not seen, so they are not for `Local.For`. Items do not stack: the game
   never stacked any in the probes, the Max Stacks field set or not.
 

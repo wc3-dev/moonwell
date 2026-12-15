@@ -39,6 +39,10 @@ the notes of each release and from the guide's "since" remarks.
   game ignores the Order String a class sets, so `CastOn` and `CastAt` of such a class gave an order the game refused;
   they use the base's now. Where a unit has two abilities with one order, a simulation's order casts the one added
   last, as the game does, where it took the first.
+- **The build counts the game's own commands against a declared unit's buttons.** Move, Stop, Hold Position, Patrol,
+  Attack and a hero's Learn Skills hold their places, so a button the map declares at one (the bag's `AIni` at (0, 0))
+  and a card the commands fill past 12 places are warned of, where neither was. A map that builds with warnings as
+  errors, or reads them, sees new ones; `[AllowClash]` keeps one quiet.
 
 ## 0.57.0
 
