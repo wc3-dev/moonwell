@@ -548,6 +548,22 @@ In a simulation each weapon reads what its unit type declares (the second weapon
 fields, or `UnitNumbers.SecondDamage` and the like), and a played unit's swings follow its first weapon's damage, dice,
 cooldown and range; the second weapon is read and set but never swings.
 
+### A unit that walks away when it is hurt
+
+A unit that cannot fight back walks away when it is hurt by code. A unit hit by `source.Damage(...)` (the game's
+UnitDamageTarget) from an enemy it does not fight back against walks straight away from the source, 290 for each
+hit: that is a unit with its attacks off (`weapon.Enabled = false`, or `Default.AttacksEnabled = AttackBits.None` in
+its class), or any unit hit by a source with Locust, as Moonwell's dummies have. Hits while it runs do not lengthen
+the run, and a hit after it has stopped starts another (seen on 3.0.1.24371, a footman with its attacks off hit
+every 0.5 s: it ran 290, stopped, and ran again at the next hit). A footman with its attacks on went towards the
+enemy hurting it, and a farm stayed where it was.
+
+So a target dummy that stays under fire is a building, or a unit whose `Life` is lowered in place of `Damage`
+(`unit.Life -= 4` moved a unit with its attacks off not at all in eleven hits; it runs no damage reactions and no
+armor). Not measured with damage by code: a unit of `Default.Speed = 0`, one on hold position
+(`unit.Order("holdposition")`, which stood when an attack hit it from outside its range), and a paused one
+(`IsPaused`).
+
 ### Transports
 
 A unit loaded into a zeppelin, a ship or a burrow runs `OnLoaded(transport)`, then its components, then the

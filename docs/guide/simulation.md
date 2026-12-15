@@ -711,7 +711,7 @@ public class GuardTests
   (the classification the object data gives a peasant or a peon, `UnitKind.Worker`, which `MakeKind` gives a unit of
   numbers a test made) moves directly away from the attacker by 285 and stops there with a move order, never attacking
   back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
-  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); a worker that
+  goes on; a hit from spell damage or `Damage(...)` answers only by running (below); a worker that
   stopped and is hit again moves another 285. A hit by a missile answers when it lands, as a melee hit does.
   - The chase that answers a hit ends a time after the hit that depends on the unit's move speed (seen 12-15 for
     0.54.0, a footman with its speed set, hit once from 1,100, three runs each: 11.0 s at 150; 9.0 s at 180, 210, 240,
@@ -737,6 +737,17 @@ public class GuardTests
     attack during the run, and stood idle there; once for each hit. A peasant runs about 285 with a move order
     whoever hit it. The simulation does so for any unit that is no worker and may not attack the attacker, and a unit
     that may attack it takes it as its target as above.
+  - A hit by code (`Damage(...)`, spell damage) answers by running and by nothing else (since 0.58.0): a played unit
+    with no order, not on hold position, not casting, no structure, that has damage and can walk, hit by an enemy it
+    may not attack, or by one with Locust (Moonwell's dummies count), runs about 292 straight away and stops, once
+    for each hit, its order reading attack during the run. A hit while it runs changes nothing, and the first hit
+    after it stops starts another run. The game did so for a footman with its attacks off, and for one with them on
+    hit by a Locust unit, 290 for each hit, hits every 0.5 s (seen 12-15, 3.0.1.24371); a footman with its attacks
+    on hit by an enemy it may attack went towards it, which the simulation's acquiring already does when the enemy
+    is in range (a code hit from farther off does not turn it, not measured), and a farm and a unit whose `Life` was
+    lowered stayed. A unit with no damage, one that cannot walk, and one hit by an enemy it may attack answer
+    nothing. Not measured with damage by code: hold position, a pause, a speed of 0 (the simulation leaves them
+    standing), and a worker.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
