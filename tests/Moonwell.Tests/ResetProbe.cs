@@ -59,6 +59,7 @@ internal static class ResetProbe
 #endif
         ["Moonwell.SaveCodecs.Plans"] = "what reflection found in an assembly, kept per assembly: the assembly cannot change while the process runs, so an old plan is never another's",
         ["Moonwell.SaveCodecs.AddMethod"] = "the reflection handle of one of its own methods, made with the type and never changed",
+        ["Moonwell.MapGround.Known"] = "what a map's assembly holds (its ground, tiles and pathing), kept per assembly: the assembly cannot change while the process runs, so an old ground is never another's; a simulation only reads it, and writes go to its own overlay",
         ["Moonwell.AI.Minds.boardsMade"] = "never reused, so a value kept for an old blackboard is never another's",
 #if DEBUG
         ["Moonwell.AI.BrainLog.run"] = "counts up at each log start, so a brain's lines are noted anew in a new run",
