@@ -565,6 +565,12 @@ namespace Moonwell
             var events = PlaySpellEvents && !Dummies.Defines(caster, ability);
             if (!events)
             {
+#if !MOONWELL_LUA
+                if (!Dummies.Defines(caster, ability) && ObjectTypes.AbilityMaker(ability) != null)
+                {
+                    Errors.Note("a played unit cast the ability " + Names.IdText(ability) + " of a class of the map with sim.World.PlaySpellEvents off: its mana and cooldown are spent, and its OnCasting, OnCast and OnFinished do not run; set sim.World.PlaySpellEvents = true for them");
+                }
+#endif
                 SpendCast(caster, ability, level);
                 return;
             }

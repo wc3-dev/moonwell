@@ -46,6 +46,13 @@ namespace Moonwell
             Events.TerrainSaveListener = null;
         }
 
+        /// <summary>Whether the package is installed: the build installs it at the start of a map that references the package, and a simulation with <c>sim.InstallPathing()</c>. Every other call throws until it is, so a component that makes ground at its start asks this first.</summary>
+        [LocalSafe]
+        public static bool IsInstalled
+        {
+            get { return world != null; }
+        }
+
         /// <summary>The playable area: the map's bounds less the camera's margins, as the game's own playable area is. Read once, at the start, when the package is installed and before any map code.</summary>
         [LocalSafe]
         public static Bounds Playable
@@ -385,7 +392,7 @@ namespace Moonwell
         /// <summary>The error of a read before Install.</summary>
         private static InvalidOperationException NotInstalled()
         {
-            return new InvalidOperationException("Moonwell.Terrain is not installed: the build installs it in a map that references the package");
+            return new InvalidOperationException("Moonwell.Terrain is not installed: the build installs it in a map that references the package; a simulation installs it with sim.InstallPathing(), after the start");
         }
     }
 }

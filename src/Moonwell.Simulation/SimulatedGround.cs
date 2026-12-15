@@ -460,7 +460,22 @@ namespace Moonwell
             return true;
         }
 
-        float IPathingWorld.CollisionOf(unit handle) => world.CollisionSizeOf(handle);
+        /// <summary>A unit's collision size, from the fake's numbers; for a unit type with no pathing row, as <c>Paths.CollisionOf(typeId)</c> throws for it, an error that says how to give one, where a route for it would read a size of 0 and come back one point long.</summary>
+        float IPathingWorld.CollisionOf(unit handle)
+        {
+#if !MOONWELL_LUA
+            var typeId = world.UnitTypeId(handle);
+            try
+            {
+                Paths.CollisionOf(typeId);
+            }
+            catch (ArgumentException)
+            {
+                throw new InvalidOperationException("the unit type " + Moonwell.Names.IdText(typeId) + " has no pathing row, so a route, CanStand or NearestSpot for its unit has no size to go by: give one with ground.UnitType(\"" + Moonwell.Names.IdText(typeId) + "\", size) after sim.InstallPathing(), or build the map with a call of Paths.CollisionOf, MovementOf or FindPathFor in its code, which has the build write the rows");
+            }
+#endif
+            return world.CollisionSizeOf(handle);
+        }
 
         Movement IPathingWorld.MovementOf(unit handle) => world.CanFly(handle) ? Movement.Fly : Movement.Ground;
 
