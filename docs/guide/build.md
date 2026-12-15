@@ -413,8 +413,9 @@ and in the log; a release build has neither.
   see, a local, a closure's captured variable or a `private static` field (the compiler makes it a Lua local), is
   said to be one that `may be held` (`7 may be held where the walk cannot see`); making that field `internal` for
   a run puts it in its class, where the walk names it.
-  The game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a
-  timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
+  The game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked
+  through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a timer's action, is such
+  a place; look for a collection of units that is not cleared when they are removed.
 
 Moonwell holds nothing of an ended unit itself: a unit made with an owner (`Unit.Create(..., this, ...)`) is taken out
 of the owner's list of children when it ends, and a timer that ended lets go of its action and its scope at once, not at
