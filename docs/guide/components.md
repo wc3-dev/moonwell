@@ -116,6 +116,11 @@ public sealed class KillCounter : UnitComponent
   `Strength` (set in the constructor) is the strongest of its applies still on: `OnApply` runs again whenever that
   changes, up or down, so a stronger aura takes over at once and a weaker one takes over again with no gap when it
   leaves. A buff class's own member named `Strength` hides it.
+- `unit.Apply(new Burn(), source, seconds: 2f)` (since 0.59.0) gives the buff its length at the apply: it lasts those
+  seconds from then, whatever its class's `Duration` is, and 0 lasts until it is removed. A refresh takes the seconds
+  of the apply that refreshes it, as it takes that apply's `Duration`, and each apply of a `Stacking.Strongest` buff
+  has its own. So a class with no `Duration` of its own (`Duration` is set in the constructor only) lasts as long as
+  whoever applies it says.
 - A buff class marks itself in its constructor, as it sets `Stacking`: `IsHarmful = true` for a buff that hurts the
   unit it is on, and `IsCrowdControl = true` for a stun, a slow, a root or a silence. A crowd control buff reads
   harmful too. A `BuffRow` can show only the harmful buffs or only the others.

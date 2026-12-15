@@ -45,10 +45,15 @@ namespace Moonwell
         public T Add<T>(T component, Scope? heldBy = null)
             where T : UnitComponent => AddComponent(component, heldBy);
 
-        /// <summary>Applies a buff to the unit and returns the buff now on it: a buff of its class already there is refreshed, as its stacking says (it takes the given buff's duration and the source, and keeps its other values and what it has counted), and the given buff is dropped; otherwise the given buff is added and started. A buff that is on a unit already (one that applies itself again in OnExpire) or has ended is left as it is, and the error is reported, in every build. Held by a scope, the buff also ends when its last holder has ended, and an apply from another holder joins it as its stacking says (decision 164); an apply with no holder keeps it on after its holders let go.</summary>
-        public T Apply<T>(T buff, Unit? source = null, Scope? heldBy = null)
+        /// <summary>Applies a buff to the unit and returns the buff now on it: a buff of its class already there is refreshed, as its stacking says (it takes the given buff's duration and the source, and keeps its other values and what it has counted), and the given buff is dropped; otherwise the given buff is added and started. A buff that is on a unit already (one that applies itself again in OnExpire) or has ended is left as it is, and the error is reported, in every build. Held by a scope, the buff also ends when its last holder has ended, and an apply from another holder joins it as its stacking says (decision 164); an apply with no holder keeps it on after its holders let go. Given seconds, the buff lasts that long from this apply, whatever the class's Duration is (0 for until it is removed): the one who applies it gives its length, as a refresh takes the length of the apply that refreshes.</summary>
+        public T Apply<T>(T buff, Unit? source = null, Scope? heldBy = null, float? seconds = null)
             where T : Buff
         {
+            if (seconds != null)
+            {
+                buff.LastFor(seconds.Value);
+            }
+
             Dev.Check(buff.Duration >= 0.0f && buff.Tick >= 0.0f, "Unit.Apply: Duration and Tick must be 0 or more");
             if (SpellBuffs.Watches(ObjectTypes.BuffIdOf(buff)))
             {
