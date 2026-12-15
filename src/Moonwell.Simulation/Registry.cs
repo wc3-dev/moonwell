@@ -146,7 +146,8 @@ namespace Moonwell
                     continue;
                 }
 
-                if (!IsDeclared(type))
+                // A stock ability, and a declared class on another base than Channel, has the order it puts, else its base's.
+                if (!IsDeclared(type) || !RootIsChannel(type))
                 {
                     var stock = ObjectNumbers.OrderOf(made);
                     if (stock.Length > 0)
@@ -155,11 +156,6 @@ namespace Moonwell
                         ObjectTypes.AbilityOrder(ids[i], stock);
                     }
 
-                    continue;
-                }
-
-                if (!RootIsChannel(type))
-                {
                     continue;
                 }
 
