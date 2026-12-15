@@ -159,6 +159,14 @@ public class GuardTests
   reads and its `Charges` read 0, `IsGone` false; after the `UseItem` call (no target) it reads gone, and after a cast
   a tick later, when its `OnLeave` runs (since 0.50.0). Whether the game fires a drop for it is not seen; the
   simulation fires none that a reaction hears.
+- A healing item is refused at full life (since 0.57.0), as the game refuses it: `unit.UseItem(item)` answers false,
+  with no order, no use event and the charge kept. It holds for an item whose only ability is one of the Item Healing
+  family (the Potion of Healing) at full life, and for Item Heal/Mana Regain at full life and full mana (seen in the
+  game, 3.0.1.24371, 11-10 and 12-15). Not seen, so not refused: an item that only gives mana (check a Potion of Mana
+  at full mana in the game), a life-healing item at full life with mana missing (assumed refused, as it heals no
+  mana), an item with another ability beside the healing, one whose abilities the test gave by `SetItemAbilityData`,
+  and a unit with no life numbers. A map's own item based on `ItemHealing` is refused the same way; one based on
+  another ability (such as a speed bonus of 0) is not, as in the game.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.

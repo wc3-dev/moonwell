@@ -354,6 +354,30 @@ namespace Moonwell
             return declared == null ? Array.Empty<int>() : IdsOf(Value(declared, "Abilities"));
         }
 
+        /// <summary>How an item type heals when used, from the standard class its abilities derive from: 1 for the life-healing family (Item Healing), 2 for Item Heal/Mana Regain, 0 for any other item, one with no ability known or one with another ability beside the healing.</summary>
+        internal static int HealingOfItem(int typeId)
+        {
+            var ids = AbilitiesOfItem(typeId);
+            var kind = 0;
+            for (var i = 0; i < ids.Length; i++)
+            {
+                var found = 0;
+                for (var type = AbilityObject(ids[i])?.GetType(); type != null && found == 0; type = type.BaseType)
+                {
+                    found = type.Name == "ItemHealManaRegain" ? 2 : type.Name.StartsWith("ItemHealing", StringComparison.Ordinal) ? 1 : 0;
+                }
+
+                if (found == 0)
+                {
+                    return 0;
+                }
+
+                kind = found > kind ? found : kind;
+            }
+
+            return kind;
+        }
+
         /// <summary>Whether an item of the type is perishable (a use that takes its last charge removes it), read as ChargesOf reads; null when the type has no object data.</summary>
         internal static bool? PerishableOf(int typeId)
         {

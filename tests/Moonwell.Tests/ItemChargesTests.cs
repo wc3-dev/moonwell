@@ -39,6 +39,7 @@ namespace Moonwell.Tests
             Simulation.Start(new EmptyMap());
             var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
             var flask = Item.Create<ThreeFlasks>(paladin, Game.Instance);
+            paladin.Life = paladin.MaxLife / 2f;
 
             Assert.Equal(3, flask.Charges);
             Assert.True(paladin.UseItem(flask));
@@ -50,6 +51,21 @@ namespace Moonwell.Tests
             Assert.Equal(4, flask.Charges);
         }
 
+        /// <summary>A healing potion is refused at full life, with no use event and its charge kept, and taken at less (seen 12-15 and 11-10).</summary>
+        [Fact]
+        public void AHealingPotionIsRefusedAtFullLife()
+        {
+            Simulation.Start(new EmptyMap());
+            var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+            var flask = Item.Create<ThreeFlasks>(paladin, Game.Instance);
+
+            Assert.False(paladin.UseItem(flask));
+            Assert.Equal(3, flask.Charges);
+            paladin.Life = paladin.MaxLife - 1f;
+            Assert.True(paladin.UseItem(flask));
+            Assert.Equal(2, flask.Charges);
+        }
+
         /// <summary>A perishable flask whose last charge a use takes is removed inside the same call, its type reading 0 (seen 12-14); with a charge left it stays.</summary>
         [Fact]
         public void AUseOfTheLastChargeRemovesAPerishableItem()
@@ -58,6 +74,7 @@ namespace Moonwell.Tests
             var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
             var flask = Item.Create<ThreeFlasks>(paladin, Game.Instance);
             flask.Charges = 1;
+            paladin.Life = paladin.MaxLife / 2f;
 
             Assert.True(paladin.UseItem(flask));
             Assert.Equal(0, sim.World.ItemTypeId(flask.Handle));

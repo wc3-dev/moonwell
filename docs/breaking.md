@@ -34,6 +34,11 @@ the notes of each release and from the guide's "since" remarks.
   item were the only ones passed on; a test that called the component's own method in place of such an order can order
   the destructable now, and one that expected a null target changes.
 
+- **A healing item is refused at full life in a simulation.** `unit.UseItem(potion)` of a Potion of Healing, or of a
+  map's item based on `ItemHealing` or `ItemHealManaRegain`, answers false at full life (and full mana for the
+  latter), with no `OnItemUsed` and no charge taken, as the game does. A test that used one with the hero at full life
+  now lowers the life first (`hero.Life = hero.MaxLife / 2`). A fake unit given no life numbers is not refused.
+
 ## 0.56.0
 
 - **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens
