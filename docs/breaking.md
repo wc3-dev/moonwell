@@ -54,6 +54,15 @@ the notes of each release and from the guide's "since" remarks.
   cannot see is worded `N may be held where the walk cannot see` where it said `held by N untraced`, and the
   components that hang from a held object are named with it
   (`held by Roster.units 24 with 78 held through them`). A test that matches the old words changes them.
+- **A simulation plays a Channel class's channel to its Follow Through Time, and no stop or move ends it while its
+  field `DisableOtherAbilities` is on.** With `sim.World.PlaySpellEvents` on, a played cast of a class on Channel with
+  a Follow Through Time finished a backswing after its effect and now finishes that time after it (read from the class
+  on .NET; `sim.World.SetAbilityChannel(abilityId, levelIndex, followThrough, disablesOtherAbilities)` gives it where
+  there is no object data). While it runs and the field is on, which is the default, `Order(Orders.Stop)` is answered
+  true and changes nothing, `OrderAt(Orders.Move, ...)` is false, the order stays the spell's, and the cast ends with
+  `OnFinished` and `RanToEnd` true, as the game's does. A test that stopped such a channel to end the cast sees it run
+  on; the class sets `Default.DisableOtherAbilities = Levels(false, false, false)` for a stop to end it, which is the
+  same in the game.
 
 ## 0.57.0
 

@@ -443,7 +443,9 @@ namespace Moonwell
             var manaCost = Value(declared, "ManaCost");
             var range = Value(declared, "Range");
             var targets = Value(declared, "TargetsAllowed");
-            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], HeroAbility = Value(declared, "HeroAbility") is true, Targets = new int[targets == null ? 0 : levels] };
+            var followThrough = Value(declared, "FollowThroughTime");
+            var locks = Value(declared, "DisableOtherAbilities");
+            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], HeroAbility = Value(declared, "HeroAbility") is true, Targets = new int[targets == null ? 0 : levels], FollowThroughs = new float[followThrough == null ? 0 : levels], Locks = new bool[locks == null ? 0 : levels] };
             for (var level = 1; level <= levels; level++)
             {
                 numbers.Cooldowns[level - 1] = Convert.ToSingle(At(cooldown, level));
@@ -452,6 +454,16 @@ namespace Moonwell
                 if (targets != null)
                 {
                     numbers.Targets[level - 1] = TargetsOf(At(targets, level));
+                }
+
+                if (followThrough != null)
+                {
+                    numbers.FollowThroughs[level - 1] = Convert.ToSingle(At(followThrough, level));
+                }
+
+                if (locks != null)
+                {
+                    numbers.Locks[level - 1] = At(locks, level) is true;
                 }
             }
 
@@ -593,6 +605,12 @@ namespace Moonwell
 
         /// <summary>What it may target at each level, from level 1, in the game's target flags; none when its object data has no Targets Allowed.</summary>
         internal int[] Targets = Array.Empty<int>();
+
+        /// <summary>The follow through time at each level, from level 1; none for an ability with no such field (only a Channel has one).</summary>
+        internal float[] FollowThroughs = Array.Empty<float>();
+
+        /// <summary>Whether Disable Other Abilities is on at each level, from level 1; none for an ability with no such field.</summary>
+        internal bool[] Locks = Array.Empty<bool>();
 
         /// <summary>The index a level index reads, kept within the levels: the last past them.</summary>
         internal static int Index(int count, int levelIndex)
