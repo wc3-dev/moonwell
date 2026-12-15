@@ -450,9 +450,13 @@ still got nothing, so a map whose heroes go on to level 20 on what they kill set
 each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
 The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
 experience with `AddExperience` can leave it. A kill of a summoned unit, or of one with a timed life, gives half
-(a footman's 40 gave 20, a water elemental's 85 gave 42), a hero of an ally in range gets none and takes no share of
-it, and `Kill()` gives none, as it has no killer. Not measured: a killed hero whose Stats - Level is not the standard
-one. A [simulation](simulation.md#fast-simulation) plays all of this.
+(a footman's 40 gave 20, a water elemental's 85 gave 42), and `Kill()` gives none, as it has no killer. A hero of
+an ally in range shares the base as the killer's own heroes do when the killer's player gives that ally Shared
+Experience (`Alliance.SharedXp`, which a `Team` gives), at any distance: a level 1 hero and an ally's beside it got 16
+each from the troll, where the hero alone got 32, and an ally's hero beside a footman got the 32. Only when the ally
+gives it, or neither does, the ally's hero gets none and takes no share, and nor does a dead hero. Not measured: a
+killed hero whose Stats - Level is not the standard one.
+A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |
 |---|---|
@@ -565,7 +569,7 @@ So a target dummy that stays under fire is a building, or a unit whose `Life` is
 armor). A unit of `Default.Speed = 0`, one on hold position (`unit.Order("holdposition")`) and a paused one
 (`IsPaused`) stayed where they were and idle, and so did one hit for 0. An invulnerable unit hit for more than 0
 runs, its life unchanged. A worker (a peasant) hit by code walks about 285 away from the source whether its attacks
-are on or off, and does not fight back.
+are on or off, and does not fight back, nor attack the source when it stands idle again.
 
 ### Transports
 
