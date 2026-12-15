@@ -6,7 +6,7 @@ namespace Moonwell.Build
     /// Writes <c>SimulatedStart.g.cs</c>, which gives the map's assembly what the build worked out that a built map's start
     /// applies and a simulation cannot work out: the registrations of <c>ObjectRegistry</c> that name only ids and strings
     /// (the casting dummy's type, each spell's order, requirements and targets, the Channel abilities, the orders of
-    /// <c>Order&lt;T&gt;</c>, what each type trains), the hero experience table and the day's hours of the map's gameplay constants, and
+    /// <c>Order&lt;T&gt;</c>, what each type trains), the hero experience table, the constants of a kill's experience and the day's hours of the map's gameplay constants, and
     /// the pathing package's tables of unit types and building types as strings, which the simulation gives the package (the file
     /// cannot name it: a map may drop the package).
     /// Moonwell.Simulation runs it in its register step. The lines are the strings the registry and the map's Main hold,
@@ -44,6 +44,7 @@ namespace Moonwell.Build
         private static readonly string[] ConstantCalls = new[]
         {
             Runtime + "InstallHeroExperience(",
+            Runtime + "InstallKillExperience(",
             Runtime + "InstallDay(",
         };
 
@@ -95,7 +96,7 @@ namespace Moonwell.Build
             text.Append("    /// <summary>What the map's last build worked out that a simulation runs in its register step.</summary>\n");
             text.Append("    public static class SimulatedStart\n");
             text.Append("    {\n");
-            Method(text, "The hero experience table and the day's hours of the map's gameplay constants, which the game's start applies before anything registers.", SimulatedStartNames.Constants, constants);
+            Method(text, "The hero experience table, the constants of a kill's experience and the day's hours of the map's gameplay constants, which the game's start applies before anything registers.", SimulatedStartNames.Constants, constants);
             text.Append('\n');
             Method(text, "The registrations of the casting dummy, the spells' orders, requirements and targets, and what each type trains.", SimulatedStartNames.Register, data);
             if (unitTypes != null)

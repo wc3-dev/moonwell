@@ -76,6 +76,7 @@ namespace Moonwell
             ObjectTypes.Reset();
             Dummies.Reset();
             HeroTable.Reset();
+            KillTable.Reset();
             RoundIcons.Reset();
             DayConstants.Reset();
             DayChange.Reset();
@@ -171,6 +172,13 @@ namespace Moonwell
         public static void InstallHeroExperience(int[] experience)
         {
             HeroTable.Install(experience);
+        }
+
+        /// <summary>Gives a simulation the experience constants of the map's gameplay: the lists and formulas of a kill's experience for a unit and for a hero, the top unit level, the percent each hero level gets of a share, the range, whether a building's death counts, and the factor of a summoned unit's. The build writes the call into the simulation's start, not the map's, when the constants change the standard ones.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void InstallKillExperience(float[] normal, float[] normalFormula, int topUnitLevel, float[] hero, float[] heroFormula, float[] factors, float range, bool buildings, float summoned)
+        {
+            KillTable.Install(normal, normalFormula, topUnitLevel, hero, heroFormula, factors, range, buildings, summoned);
         }
 
         /// <summary>Gives the game the icons a looks row has a round copy of; the map's Main calls it, in the register step, for each name of such rows.</summary>

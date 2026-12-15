@@ -63,6 +63,15 @@ the notes of each release and from the guide's "since" remarks.
   `OnFinished` and `RanToEnd` true, as the game's does. A test that stopped such a channel to end the cast sees it run
   on; the class sets `Default.DisableOtherAbilities = Levels(false, false, false)` for a stop to end it, which is the
   same in the game.
+- **A kill gives the heroes in range experience in a simulation.** It gave none before; it follows the map's gameplay
+  constants now, as the game does (`HeroFactorXP`: a hero of level 5 and up gets nothing from a Neutral Aggressive
+  kill, also with a higher `MaxHeroLevel`). A test that kills a unit near a hero and checks the hero's experience or
+  level sees the game's gain, and a map that gives the experience of a kill itself (`AddExperience` in a death
+  reaction) has both in its tests, as it has in the game. `sim.World.KillsGiveExperience = false` gives the old
+  result; a map that wants the game's experience for its higher levels sets `HeroFactorXP` in `war3mapMisc.txt`,
+  which the build now says once when the file raises `MaxHeroLevel` and leaves it
+  ([Heroes](guide/components.md#units-heroes-and-items)). The simulation takes the constants from the map's last
+  build, as it does the experience table.
 
 ## 0.57.0
 

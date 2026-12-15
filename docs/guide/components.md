@@ -438,6 +438,20 @@ to 5400 for level 10. The build gives the map's own to the runtime, and `Hero.Ma
 (see [Fast simulation](simulation.md#fast-simulation)), so `SetLevel(14)` stops at 10 in a test until the map has
 been built and the tests compiled again after `MaxHeroLevel` changed, and a development build says so.
 
+A kill gives a hero less experience the higher its level. The game's `HeroFactorXP` is 80, 70, 60, 50 and 0 percent
+for a hero of level 1, 2, 3, 4 and 5 and up, and the experience of a Neutral Aggressive kill goes by it (seen on
+3.0.1.24371): a Forest Troll (base 40) gave heroes of level 1 to 4 32, 28, 24 and 20, an Ogre Warrior (base 60) 48,
+42, 36 and 30, and a hero of level 5 or more got nothing from either. The base is split equally among the heroes
+within 1200 first, and each share is cut by its hero's percent after: heroes of level 5 and 4 got 0 and 10, heroes
+of level 4 and 1 got 10 and 16. A higher `MaxHeroLevel` changes none of it: with 20 a hero of level 5 still got
+nothing, so a map whose heroes go on to level 20 on what they kill sets `HeroFactorXP` too, in the same
+`war3mapMisc.txt` under `[Misc]`: `HeroFactorXP=100` gives every level its whole share (a list gives one percent for
+each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
+The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
+experience with `AddExperience` can leave it. Not measured: the factors for a kill of another player's unit, of a
+summoned unit, and the experience of a hero's own death. A [simulation](simulation.md#fast-simulation) plays all of
+this.
+
 | Item | |
 |---|---|
 | `Charges`, `Owner` | read and set; 0 charges leaves the item in place; `Owner` is the player the item belongs to: each pick-up makes it the carrier's player, and a drop leaves it |

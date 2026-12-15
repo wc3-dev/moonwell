@@ -15,6 +15,9 @@ namespace Moonwell
         /// <summary>The defense type a unit starts with, which the damage package reads: on .NET its object data's; Normal for numbers a test gives.</summary>
         public DefenseType DefenseType = DefenseType.Normal;
 
+        /// <summary>The unit's level, which the experience of a kill of it goes by when <see cref="FakeWorld.KillsGiveExperience"/> is on; on .NET the object data's Level, 1 for numbers a test gives.</summary>
+        public int Level = 1;
+
         /// <summary>The bounty a unit of the type awards: gold base, dice and sides, then lumber base, dice and sides; on .NET its object data's, 0 for numbers a test gives.</summary>
         internal int[] Bounty = new int[6];
 

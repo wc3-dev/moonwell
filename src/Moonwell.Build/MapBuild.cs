@@ -168,13 +168,22 @@ namespace Moonwell.Build
                 log,
                 namedIds,
                 !options.CheckUnused && OldMapImport.OldScriptIsHidden(project));
-            var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
+            var standardExperience = ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet);
+            var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), standardExperience);
+            var standardKills = ReferenceEquals(standard, StandardData.Empty) ? KillExperience.Standard : standard.Kills(data.ValueSet);
+            var kills = MapMisc.ReadKillExperience(MapMisc.FolderOf(project), standardKills);
+            KillNote(kills, experience, standardKills, standardExperience, log);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, settings, log);
             installs.AddRange(FileStore.Installs(targetPath, settings, project));
             installs.AddRange(SaveCodecWriter.Write(targetPath, project, settings));
             var pathing = Declarations.Needs(targetPath, PathingAssemblyName);
             var simulatedOnly = new List<string>();
+            if (kills.Install() is { } killsCall)
+            {
+                simulatedOnly.Add(killsCall);
+            }
+
             if (pathing)
             {
                 installs.Add(PathingTypes.Install);
@@ -366,12 +375,14 @@ namespace Moonwell.Build
 
             // Without the standard data the map's own constants still count, over the standard ones the runtime has.
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), HeroExperience.Standard);
+            var kills = MapMisc.ReadKillExperience(MapMisc.FolderOf(project), KillExperience.Standard);
+            KillNote(kills, experience, KillExperience.Standard, HeroExperience.Standard, log);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, settings, log);
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, false, installs, Loading(targetPath), CameraBoundsText(map));
-            SimulatedStartWriter.Write(project, installs, Array.Empty<string>());
+            SimulatedStartWriter.Write(project, kills.Install() is { } killsCall ? installs.Append(killsCall).ToList() : installs, Array.Empty<string>());
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, log, settings.OrderedDictionaries);
             options.Step?.Invoke("Pack the map");
@@ -420,6 +431,16 @@ namespace Moonwell.Build
         private static bool NamesKeyboard(string targetPath)
         {
             return InputUse.NamesKeyboard(CompiledFiles.MapAssemblies(targetPath));
+        }
+
+        // Says once, when the map raises MaxHeroLevel and leaves HeroFactorXP, that heroes from level 5 get no experience from a Neutral Aggressive kill.
+        private static void KillNote(KillExperience kills, HeroExperience experience, KillExperience standardKills, HeroExperience standardExperience, TextWriter log)
+        {
+            var note = kills.NoteFor(experience.MaxLevel, standardExperience.MaxLevel, standardKills);
+            if (note != null)
+            {
+                log.WriteLine(note);
+            }
         }
 
         // What the map's Main installs before anything registers: the hero experience table and the day's hours when the map's gameplay constants change them, then each package the map or a library of its own references, in this order. The terrain's grid, the

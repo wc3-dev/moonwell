@@ -1595,6 +1595,7 @@ namespace Moonwell
             DropAll(unit);
             GameBuffs.TakeAll(unit);
             KillGift?.Invoke(unit, killer);
+            GiveKillExperience(unit, killer);
             if (Listening.Contains(GameEvent.Death))
             {
                 Inbound.Died(unit, killer);

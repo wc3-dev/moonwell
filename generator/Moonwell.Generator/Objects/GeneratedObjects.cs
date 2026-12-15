@@ -11,8 +11,8 @@ public static class GeneratedObjects
     /// <summary>The file of the gameplay constants the build reads, which is also the end of its embedded resource name.</summary>
     private const string MiscFile = "Values/misc.json";
 
-    // The keys of miscgame.txt's [Misc] section the build reads: a hero's life per point of strength and mana per point of intelligence.
-    private static readonly string[] MiscKeys = { "StrHitPointBonus", "IntManaBonus", "MaxHeroLevel", "NeedHeroXP", "NeedHeroXPFormulaA", "NeedHeroXPFormulaB", "NeedHeroXPFormulaC" };
+    // The keys of miscgame.txt's [Misc] section the build reads: a hero's life per point of strength and mana per point of intelligence, the experience tables and a kill's experience.
+    private static readonly string[] MiscKeys = { "StrHitPointBonus", "IntManaBonus", "MaxHeroLevel", "NeedHeroXP", "NeedHeroXPFormulaA", "NeedHeroXPFormulaB", "NeedHeroXPFormulaC", "MaxUnitLevel", "GrantNormalXP", "GrantNormalXPFormulaA", "GrantNormalXPFormulaB", "GrantNormalXPFormulaC", "GrantHeroXP", "GrantHeroXPFormulaA", "GrantHeroXPFormulaB", "GrantHeroXPFormulaC", "HeroFactorXP", "HeroExpRange", "BuildingKillsGiveExp", "SummonedKillFactor" };
 
     /// <summary>The file name of a kind's values (<c>unit.json</c>), which is also the end of its embedded resource name.</summary>
     public static string ValuesFile(Kind kind)
