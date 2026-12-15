@@ -137,6 +137,95 @@ namespace Moonwell.Testing
             Expect.Equal("faded,after", string.Join(",", TestLog.Lines), "over after it");
         }
 
+        private static Sequence? self;
+
+        private static Scope? owner;
+
+        private static IEnumerable<Wait> EndsItself()
+        {
+            try
+            {
+                TestLog.Lines.Add("start");
+                self!.End();
+                TestLog.Lines.Add("after end");
+                yield return Wait.Seconds(1f);
+                TestLog.Lines.Add("never");
+            }
+            finally
+            {
+                TestLog.Lines.Add("finally");
+            }
+        }
+
+        private static IEnumerable<Wait> EndsItsOwner()
+        {
+            try
+            {
+                TestLog.Lines.Add("start");
+                owner!.End();
+                yield return Wait.Seconds(1f);
+                TestLog.Lines.Add("never");
+            }
+            finally
+            {
+                TestLog.Lines.Add("finally");
+            }
+        }
+
+        private static IEnumerable<Wait> Skips(Cinematic cine)
+        {
+            try
+            {
+                TestLog.Lines.Add("start");
+                cine.Skip();
+                yield return Wait.Seconds(1f);
+                TestLog.Lines.Add("never");
+            }
+            finally
+            {
+                TestLog.Lines.Add("finally");
+            }
+        }
+
+        /// <summary>A step that ends its own sequence runs the method's finally block once, when the step has returned, and nothing after.</summary>
+        public static void StepEndsItsSequence(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new SequenceHolder());
+            TestLog.Lines.Clear();
+            self = holder.Run(EndsItself());
+            world.Advance(0.1f);
+            Expect.Equal("start,after end,finally", string.Join(",", TestLog.Lines), "the finally ran once, after the step");
+            Expect.True(self.HasEnded, "ended");
+            world.Advance(5f);
+            Expect.Equal(3, TestLog.Lines.Count, "and nothing came after");
+        }
+
+        /// <summary>A step that ends the scope that runs the sequence runs the finally block once.</summary>
+        public static void StepEndsItsOwner(FakeWorld world)
+        {
+            var holder = Game.Instance.Add(new SequenceHolder());
+            owner = holder;
+            TestLog.Lines.Clear();
+            var sequence = holder.Run(EndsItsOwner());
+            world.Advance(0.1f);
+            Expect.Equal("start,finally", string.Join(",", TestLog.Lines), "the finally ran once");
+            Expect.True(sequence.HasEnded && holder.HasEnded, "both ended");
+            world.Advance(5f);
+            Expect.Equal(2, TestLog.Lines.Count, "and nothing came after");
+        }
+
+        /// <summary>A scene that skips its own cinematic runs the finally block once, when the step has returned.</summary>
+        public static void SceneSkipsItself(FakeWorld world)
+        {
+            TestLog.Lines.Clear();
+            var cine = Cinematic.Play(Skips, Game.Instance);
+            world.Advance(0.1f);
+            Expect.Equal("start,finally", string.Join(",", TestLog.Lines), "the finally ran once");
+            Expect.True(cine.HasEnded, "ended");
+            world.Advance(5f);
+            Expect.Equal(2, TestLog.Lines.Count, "and nothing came after");
+        }
+
         private static IEnumerable<Wait> Faded()
         {
             TestLog.Lines.Add("faded");

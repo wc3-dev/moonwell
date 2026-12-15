@@ -1126,7 +1126,8 @@ public sealed class Firebolt : Bolt
   `CanHit`. A `CanHit` of the map's own that refuses the unit the cast is ordered at does not refuse the order: the
   game took it, the mana goes at the cast, and nothing is hit. A stop at the start of a cast was seen to cost nothing
   for Storm Bolt, and not seen for a Channel ability, so the package does not try one. A point-cast bolt (the map sets
-  `TargetType`) takes the list too, which was not seen in the game.
+  `TargetType`) takes the list too, which was not seen in the game. A class that sets `Default.TargetsAllowed` itself
+  sets it after `Affects`, which writes over it.
 - A template's numbers (`Radius`, `Distance`, `Speed`, `Count`, `Jumps`, `Falloff` and the rest of the table) are
   `PerLevel` like `Damage` (since 0.59.0): `Radius = new PerLevel(200f, 300f, 400f)`, or one number for every level as
   before. A whole number is one too (`Count = 3`) and is read as `(int)Count.At(level)`. The tooltip takes them as it
@@ -1136,10 +1137,10 @@ public sealed class Firebolt : Bolt
   build, as another count does (the object has 3 levels): it sets `Default.LevelCount = 1` first in its constructor.
   The template's own numbers need nothing: a level past the last number's takes the last.
 - A class that derives from a template and does its own work in `OnCast` reaches the template's hit with
-  `Hit(cast, target)` (since 0.59.0): the damage and heal at the cast's level, then `OnHit`. It takes a `scale`, a share
-  of both (1 by default), and `area: true` for a hit of a spread, which reactions read as an area's. In a `Chain`'s
-  `OnHit`, `JumpNumber` is 0 for the unit the cast is ordered at, 1 for the first jump and so on, so the falloff is not
-  worked out again by hand.
+  `Hit(cast, target)` (since 0.59.0): the damage and heal at the cast's level, then `OnHit`. It takes a `scale`, a
+  share of both (1 by default), and `area: true` for a hit of a spread, which reactions read as an area's. In a
+  `Chain`'s `OnHit`, `JumpNumber` is 0 for the unit the cast is ordered at, 1 for the first jump and so on, so the
+  falloff is not worked out again by hand.
 - The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
   circle, and, if the unit has two Channel abilities, nothing for their orders: the build gives each a Base Order ID of its own unless the class sets one (`unit.OrderAt<T>(x, y)` orders it). A channel's length is its Follow
   Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at
@@ -1161,8 +1162,8 @@ public sealed class Firebolt : Bolt
   whether the lock matters for them was not seen.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
-- A template's numbers are read inside `Local.For` (`Speed.At(level)`, `Damage.At(level)`); setting one changes every cast after,
-  and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
+- A template's numbers are read inside `Local.For` (`Speed.At(level)`, `Damage.At(level)`); setting one changes
+  every cast after, and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
 
 ## Areas
 

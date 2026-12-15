@@ -56,6 +56,16 @@ namespace Moonwell.Testing
             Expect.True(!held.HasEnded, "0 seconds lasts until it is removed");
         }
 
+        /// <summary>A buff Apply refuses (one that has ended) is left as it is: the seconds are not set on it.</summary>
+        public static void RefusedIsLeftAsItIs(FakeWorld world)
+        {
+            var target = Target(world);
+            var buff = target.Apply(new Lasting());
+            buff.End();
+            target.Apply(buff, seconds: 5f);
+            Expect.Near(0f, buff.Duration, "the duration of a refused buff is its class's");
+        }
+
         /// <summary>A strongest buff takes the seconds of each apply.</summary>
         public static void StrongestTakesTheSeconds(FakeWorld world)
         {

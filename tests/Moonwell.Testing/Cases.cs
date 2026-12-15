@@ -3586,6 +3586,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "scope.run-stops", Run = SequenceCases.StopsAndRefusesAnEndedScope });
             list.Add(new Case { Name = "scope.run-error-as-a-timers", Run = SequenceCases.ErrorIsReportedAsATimersAndEnds });
             list.Add(new Case { Name = "scope.run-takes-a-fade", Run = SequenceCases.TakesAFade });
+            list.Add(new Case { Name = "scope.run-step-ends-its-sequence", Run = SequenceCases.StepEndsItsSequence });
+            list.Add(new Case { Name = "scope.run-step-ends-its-owner", Run = SequenceCases.StepEndsItsOwner });
+            list.Add(new Case { Name = "cinematic.scene-skips-itself", Run = SequenceCases.SceneSkipsItself });
+            list.Add(new Case { Name = "buff.apply-seconds-refused", Run = ApplySecondsCases.RefusedIsLeftAsItIs });
         }
 
         private static void AddLiveDestructables(List<Case> list)
