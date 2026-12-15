@@ -9,6 +9,22 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.56.0
+
+- **A level set on an ability the unit has not learned is reported in every build.** `hero.AbilityOf<T>().Level = 2`
+  on a hero without the ability did nothing and said nothing in a release build, and a map's tests on the release
+  package saw nothing; it still does nothing, as the game's `SetUnitAbilityLevel` adds nothing, and now shows the red
+  line "the unit does not have the ability" in a release build and in a simulation too. Call `AddAbility<T>()` first
+  when `HasAbility<T>()` is false, as a map that restores levels from a save should.
+- **`Order<T>`, `OrderAt<T>` and `OrderOn<T>` of a class built on a stock ability give the order.** A declared class
+  on `Human.Abilities.Heal` and the like answered false, in the game and in a simulation, with "no order is known"; it
+  is now ordered by the Order String it sets, else its base's. A map that worked round it (an order string by hand, a
+  wait for the autocast) may drop that, and a test that expected false changes.
+- **An error in the map class's constructor starts the game with no map and a red line.** The error (also one in its
+  static constructor, a field's initializer or a component it makes) went unseen and the game went on in silence; now
+  it is written to the log and shown on the screen. Read the first line of `log.txt` when a built map does nothing,
+  and fix the constructor.
+
 ## 0.55.0
 
 - **A paused or dead unit refuses an immediate order in a simulation.** `unit.Order`, `OrderAt`, `OrderOn` (by string
