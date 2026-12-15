@@ -1,3 +1,4 @@
+using System.Text;
 using Moonwell.GameData;
 using Moonwell.MapFiles;
 
@@ -212,7 +213,7 @@ namespace Moonwell.Build.Tests
         [Theory]
         [InlineData("LTlt", 10)]
         [InlineData("LTt0", 1)]
-        public void Classic_writes_nothing_for_a_standard_tree_or_tree_bridge(string id, int variations)
+        public void Classic_leaves_a_standard_tree_or_tree_bridge_as_reforged_when_the_textures_cannot_be_read(string id, int variations)
         {
             var texture = built.Standard.ClassicValue(id, "btxf", null)!;
             var model = built.Standard.Value(id, "bfil", 0, null)!;
@@ -366,6 +367,32 @@ namespace Moonwell.Build.Tests
         }
 
         [InstallFact]
+        public void Classic_makes_the_trees_classic_that_the_install_allows_and_counts_what_it_adds_to_the_map()
+        {
+            using var game = GameFiles.Open(GameInstall.Require(null));
+            var stock = new StockAssets(null) { Holds = StockAssets.ClassicHolds(game), Reads = StockAssets.ClassicReads(game), ReforgedHolds = StockAssets.ReforgedHoldsOf(game) };
+            var imported = new List<string>();
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock, null, imported);
+
+            var trees = stock.Trees(built.Standard);
+            var files = imported.Select(path => new FileInfo(Path.Combine(staged, path))).ToList();
+            var left = trees.Groups.Where(group => !group.Written).Select(group => string.Join(" ", group.Ids)).ToList();
+            var report = $"kinds written: {trees.KindsWritten}; kinds left: {trees.KindsLeft}; files: {files.Count} ({imported.Count(path => path.EndsWith("Blight_Diffuse.dds", StringComparison.Ordinal))} blight twins); bytes: {files.Sum(file => file.Length)}; groups left: {string.Join(" | ", left)}";
+
+            // 38 kinds use the tree texture ids 31 to 37 (the 37 whose Classic texture has no extension and the underground mushroom tree
+            // DTsh, whose texture is a .blp): 18 texture names, 14 of them with a blight twin the Reforged tier holds (the 4 tree bridges
+            // have none). 16 of the plain files and 12 of the twins are 87,536 bytes, 2 of each are 22,000 (the mushroom trees). The
+            // Barrens, Northrend, Ruins and Icecrown groups each hold a canopy tree whose Classic model is not written yet.
+            Assert.Equal(
+                "kinds written: 30; kinds left: 8; files: 32 (14 blight twins); bytes: 2539008; groups left: ITtc ITtw | BTtc BTtw | NTtc NTtw | ZTtc ZTtw",
+                report);
+            Assert.Equal(38, trees.KindsWritten + trees.KindsLeft);
+            Assert.All(files, file => Assert.True(file.Length is 87536 or 22000, file.Name));
+            Assert.Contains("note: StockAssets.Classic made 30 standard tree kinds Classic and added 32 texture files (2,539,008 bytes, 14 of them blight twins) to the map; left 8 tree kinds in 4 texture groups as Reforged:", log.ToString());
+        }
+
+        [InstallFact]
         public void Classic_counts_the_paths_it_writes_and_the_ones_the_classic_storage_lacks_for_each_kind()
         {
             using var game = GameFiles.Open(GameInstall.Require(null));
@@ -374,7 +401,8 @@ namespace Moonwell.Build.Tests
             var held = CountByKind(Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = StockAssets.ClassicHolds(game) }));
 
             // The standard destructables whose texture has no extension (trees, tree bridges, the underground mushroom tree) get no model
-            // and no texture: the game ignores a changed texture on a standard entry, so they stay as Reforged draws them (seen 12-14).
+            // here: with no way to read the Classic texture files (no Reads) they stay as Reforged draws them, as does DTsh, the 38th tree kind,
+            // whose texture is a .blp (354 written: 355 on 0.52.0 held DTsh). The test above has the install's textures read.
             var reforged = built.Standard.Ids("destructable").Count(id => built.Standard.ClassicValue(id, "btxf", null) is { Length: > 0 } texture && texture != "_" && Path.GetExtension(texture).Length == 0);
             var report = string.Join("; ", everything.Keys.OrderBy(key => key, StringComparer.Ordinal).Select(key => $"{key}: {held.GetValueOrDefault(key)} written, {everything[key] - held.GetValueOrDefault(key)} left out")) + $"; destructable textures: {held.GetValueOrDefault("destructable textures")} written; standard destructables left as Reforged: {reforged}";
             // Before icons and doodads: the models alone, 4,045 paths (ability 761, buff 277, destructable 342, item 319, unit 2,346). The
@@ -384,7 +412,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 355 written, 25 left out; doodad models: 563 written, 208 left out; "
+                + "destructable models: 354 written, 25 left out; doodad models: 563 written, 208 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
                 + "upgrade icons: 140 written, 0 left out; destructable textures: 0 written; standard destructables left as Reforged: 37",
@@ -431,6 +459,155 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Sample.Map.StockAssets is 2, which this version of Moonwell does not know; use None or Classic", failure.Message);
         }
 
+        // The paths a fake Classic storage holds for the models of these standard destructables: the bare path and one for each variation.
+        private string[] HeldModels(params string[] ids)
+        {
+            return ids.SelectMany(id =>
+            {
+                var model = built.Standard.Value(id, "bfil", 0, null)!;
+                return Enumerable.Range(0, int.Parse(built.Standard.Value(id, "bvar", 0, null)!)).Select(number => model + number).Append(model);
+            }).ToArray();
+        }
+
+        // The bytes of a fake texture: a DDS header and the file's own path, so a test can tell which file a copy was made from.
+        private static byte[] Dds(string path)
+        {
+            return Encoding.ASCII.GetBytes("DDS " + path);
+        }
+
+        // A fake Classic storage that reads exactly these texture files.
+        private static Func<string, byte[]?> Reading(params string[] paths)
+        {
+            return path => paths.Contains(path, StringComparer.OrdinalIgnoreCase) ? Dds(path) : null;
+        }
+
+        private const string Summer = @"ReplaceableTextures\LordaeronTree\LordaeronSummerTree";
+
+        [Fact]
+        public void Classic_makes_a_texture_group_of_trees_classic_with_its_texture_and_blight_twin_in_the_map()
+        {
+            var ids = new[] { "LTlt", "VTlt", "YTct" };
+            Assert.Equal(Summer, built.Standard.ClassicValue("LTlt", "btxf", null));
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels(ids)), Reads = Reading(Summer + ".dds", Summer + "Blight.dds"), ReforgedHolds = _ => true };
+            var imported = new List<string>();
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock, null, imported);
+
+            foreach (var id in ids)
+            {
+                Assert.Equal("war3.w3mod:" + built.Standard.Value(id, "bfil", 0, null), TextOf(Destructable(staged, id), "bfil"));
+            }
+
+            Assert.Equal(Dds(Summer + ".dds"), File.ReadAllBytes(Path.Combine(staged, Summer + "_Diffuse.dds")));
+            Assert.Equal(Dds(Summer + "Blight.dds"), File.ReadAllBytes(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
+            // Silvermoon's tree (Yts1) has the Classic model of the Lordaeron tree and the same Classic texture, so it and its own
+            // texture name (SilverMoonTree) come with them.
+            Assert.Equal(new[] { Summer + "_Diffuse.dds", Summer + "Blight_Diffuse.dds", @"ReplaceableTextures\SilvermoonTree\SilverMoonTree_Diffuse.dds", @"ReplaceableTextures\SilvermoonTree\SilverMoonTreeBlight_Diffuse.dds" }, imported);
+            Assert.Contains("note: StockAssets.Classic made 4 standard tree kinds Classic and added 4 texture files (", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_adds_no_blight_twin_when_the_reforged_tier_has_none()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("LTlt", "VTlt", "YTct")), Reads = Reading(Summer + ".dds", Summer + "Blight.dds"), ReforgedHolds = _ => false };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.True(File.Exists(Path.Combine(staged, Summer + "_Diffuse.dds")));
+            Assert.False(File.Exists(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
+        }
+
+        [Fact]
+        public void Classic_writes_and_imports_nothing_for_a_texture_group_with_a_kind_it_cannot_write()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("LTlt", "VTlt")), Reads = Reading(Summer + ".dds", Summer + "Blight.dds"), ReforgedHolds = _ => true };
+            var imported = new List<string>();
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock, null, imported);
+
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId is "LTlt" or "VTlt" or "YTct");
+            Assert.False(File.Exists(Path.Combine(staged, Summer + "_Diffuse.dds")));
+            Assert.False(File.Exists(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
+            Assert.DoesNotContain(imported, path => path.StartsWith(Summer, StringComparison.Ordinal));
+            Assert.Contains("LTlt VTlt YTct (the game's Classic storage lacks the Classic model)", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_leaves_a_texture_group_with_a_canopy_tree_as_reforged_for_now()
+        {
+            Assert.Equal(new[] { "BTtc", "ITtc", "NTtc", "ZTtc" }, StockTrees.Pending.OrderBy(id => id, StringComparer.Ordinal));
+            var source = @"ReplaceableTextures\BarrensTree\BarrensTree";
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("BTtw", "BTtc")), Reads = Reading(source + ".dds", source + "Blight.dds"), ReforgedHolds = _ => true };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId is "BTtw" or "BTtc");
+            Assert.False(File.Exists(Path.Combine(staged, source + "_Diffuse.dds")));
+            Assert.Contains("BTtc BTtw (a canopy tree of the group has no Classic model written yet)", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_copies_the_classic_texture_under_the_reforged_name_when_the_two_names_differ()
+        {
+            var bridge = @"ReplaceableTextures\Treebridge\LS_BridgesRamps_TreeBridge";
+            Assert.Equal(bridge + ".blp", built.Standard.Value("LTt0", "btxf", 0, null));
+            var stock = new StockAssets(null)
+            {
+                Holds = Holding(HeldModels("LTlt", "VTlt", "YTct", "LTt0", "LTt1")),
+                Reads = Reading(Summer + ".dds", Summer + "Blight.dds"),
+                ReforgedHolds = path => !path.Contains("Treebridge", StringComparison.OrdinalIgnoreCase),
+            };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.Equal("war3.w3mod:" + built.Standard.Value("LTt0", "bfil", 0, null), TextOf(Destructable(staged, "LTt0"), "bfil"));
+            Assert.Equal(Dds(Summer + ".dds"), File.ReadAllBytes(Path.Combine(staged, bridge + "_Diffuse.dds")));
+            Assert.False(File.Exists(Path.Combine(staged, bridge + "Blight_Diffuse.dds")));
+            Assert.True(File.Exists(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
+        }
+
+        [Fact]
+        public void Classic_keeps_a_texture_the_map_or_its_assets_have_of_the_same_name()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("LTlt", "VTlt", "YTct")), Reads = Reading(Summer + ".dds", Summer + "Blight.dds"), ReforgedHolds = _ => true };
+            var imported = new List<string>();
+            var own = Encoding.ASCII.GetBytes("DDS the map's own");
+            var staged = Path.Combine(folder, "staged-own");
+            Directory.CreateDirectory(Path.Combine(staged, "ReplaceableTextures", "LordaeronTree"));
+            File.WriteAllBytes(Path.Combine(staged, Summer + "_Diffuse.dds"), own);
+            Directory.CreateDirectory(Path.Combine(folder, "assets", "ReplaceableTextures", "LordaeronTree"));
+            File.WriteAllBytes(Path.Combine(folder, "assets", Summer + "Blight_Diffuse.dds"), own);
+
+            ObjectFiles.Write(MapProject.Find(folder), Array.Empty<DeclaredObject>(), new Dictionary<string, string>(), new Dictionary<string, string>(), built.Standard, staged, log, null, stock, imported);
+
+            Assert.Equal(own, File.ReadAllBytes(Path.Combine(staged, Summer + "_Diffuse.dds")));
+            Assert.False(File.Exists(Path.Combine(staged, Summer + "Blight_Diffuse.dds")));
+            Assert.DoesNotContain(imported, path => path.StartsWith(Summer, StringComparison.Ordinal));
+            Assert.Contains(@"kept the map's own " + Summer + "_Diffuse.dds, " + Summer + "Blight_Diffuse.dds", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_writes_the_underground_mushroom_tree_with_its_own_texture_name()
+        {
+            var texture = @"ReplaceableTextures\Mushroom\MushroomTree";
+            Assert.Equal(texture + ".blp", built.Standard.Value("DTsh", "btxf", 0, null));
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("DTsh")), Reads = Reading(texture + ".dds"), ReforgedHolds = _ => false };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.Equal("war3.w3mod:" + built.Standard.Value("DTsh", "bfil", 0, null), TextOf(Destructable(staged, "DTsh"), "bfil"));
+            Assert.Equal(Dds(texture + ".dds"), File.ReadAllBytes(Path.Combine(staged, texture + "_Diffuse.dds")));
+        }
+
+        [Fact]
+        public void Classic_off_adds_no_texture_to_the_map()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), null);
+
+            Assert.False(Directory.Exists(Path.Combine(staged, "ReplaceableTextures")));
+            Assert.DoesNotContain("tree kinds", log.ToString());
+        }
+
         [Fact]
         public void The_path_check_reads_a_path_inside_a_storage_as_the_path_in_it()
         {
@@ -439,11 +616,11 @@ namespace Moonwell.Build.Tests
             Assert.Equal(new[] { @"Abilities\A.mdl", @"Abilities\B.mdl", @"Abilities\C.mdx" }, paths);
         }
 
-        private string Write(IReadOnlyList<DeclaredObject> objects, StockAssets? stock, Dictionary<string, string>? ids = null)
+        private string Write(IReadOnlyList<DeclaredObject> objects, StockAssets? stock, Dictionary<string, string>? ids = null, List<string>? imported = null)
         {
             var project = MapProject.Find(folder);
             var staged = Path.Combine(folder, "staged-" + Guid.NewGuid().ToString("N"));
-            ObjectFiles.Write(project, objects, ids ?? new Dictionary<string, string>(), new Dictionary<string, string>(), built.Standard, staged, log, null, stock);
+            ObjectFiles.Write(project, objects, ids ?? new Dictionary<string, string>(), new Dictionary<string, string>(), built.Standard, staged, log, null, stock, imported);
             return staged;
         }
 

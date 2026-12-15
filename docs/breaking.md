@@ -9,6 +9,13 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.53.0
+
+- **`StockAssets.Classic` makes the standard trees and tree bridges Classic, and the map grows by about 2.4 MiB.** A map
+  that sets it now gets the Classic model of 30 of the 38 standard destructables that use the tree textures, with the
+  Classic texture files put into the map by the build (32 files, 2,539,008 bytes on the 3.0.1.24371 install); they
+  were Reforged on 0.52.0. The Barrens, Northrend, Ruins and Icecrown trees (8 kinds) stay Reforged.
+
 ## 0.52.0
 
 - **`StockAssets.Classic` also writes the Classic models of doodads with variations.** A map that sets it gets 133

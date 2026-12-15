@@ -372,12 +372,33 @@ StartHidden = true;                                            // black screen a
   garbled with the model alone. Trees are the exception: a tree takes its bark and leaves from the
   destructable's replaceable texture, and a Classic model with the Reforged texture draws garbled. The game ignores
   a changed texture on a standard destructable's entry (seen 12-14: the field in either file, with a changed id,
-  with flags and with every form of the string were tried), so the 37 standard destructables whose Classic texture
-  has no extension (the trees, the tree bridges and the underground mushroom tree) get no model and no texture, and
-  stay as Reforged draws them. The tree bridges were written with the model alone on 0.47.0 to 0.51.0 and drew
-  garbled; they are Reforged again. A map's own class that inherits one of them gets both, the model and the texture
-  (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for a class derived from Summer Tree Wall and
-  one derived from a tree bridge); its model is left out when the Classic storage lacks the texture (none today).
+  with flags and with every form of the string were tried), but a file in the map wins over the game's own. So, since
+  0.53.0, the build makes the 38 standard destructables that use the tree textures (the 28 trees, the 8 tree bridges
+  and the two mushroom trees `DTsh` and `GTsh`; the first 37 have a Classic texture with no extension, `DTsh`'s is
+  a `.blp`) Classic by writing the Classic model (`war3.w3mod:` in front, as above) and putting the Classic
+  texture into the map under the name Reforged graphics looks for: `<name>_Diffuse.dds`, where `<name>` is the
+  texture the Definitive Edition's data names, with the bytes of the Classic tier's texture, and, for ground
+  with blight, `<name>Blight_Diffuse.dds` from the Classic `...Blight.dds` where the Reforged tier has a blight twin
+  of that name (the tree bridges have none). The Silvermoon, Scorched and Icy trees, the underground mushroom tree
+  and the tree bridges are named differently in the two tiers (`SilvermoonTree\SilverMoonTree` is the Reforged name
+  of a tree whose Classic texture is `LordaeronTree\LordaeronSummerTree`), so one Classic file can go in under more
+  than one name. Seen in the game 12-15 (Reforged graphics, a picture of each kind beside classic graphics): 34
+  kinds drew as in classic graphics, 19 wall trees, the Silvermoon, Scorched and Icy trees, both mushroom trees,
+  the Ashenvale and Felwood canopies and the 8 tree bridges, also on blighted ground; a stock tree made this way
+  dies, leaves its stump, regrows and is harvested as the stock one. The files are copies of the game's own
+  texture files, put into the map by the build (not left in your folder; a file of the same name in the map or its
+  assets stays, and the log says so), and they make the map larger: 32 files, 2,539,008 bytes (2.4 MiB) on the
+  3.0.1.24371 install, 18 textures and 14 blight twins, each of 87,536 or 22,000 bytes. A texture name that
+  kinds share is made Classic for all of them or none (a Reforged mesh with the Classic texture draws broken), so
+  the Barrens, Northrend, Ruins and Icecrown trees stay as Reforged for now: the canopy tree of each (`BTtc`,
+  `NTtc`, `ZTtc`, `ITtc`) draws nothing under its Classic model's bare path and shares its texture with the wall
+  tree of its tileset, which with it are 8 kinds (4 of them among the 34 seen right). That leaves 30 kinds Classic.
+  With no game install found, or no readable texture, the trees stay as Reforged. The build log counts the kinds,
+  the files and the bytes and names the kinds left. The tree bridges were written with the model alone on 0.47.0 to
+  0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits one of them gets both, the
+  model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for a class derived from
+  Summer Tree Wall and one derived from a tree bridge); its model is left out when the Classic storage lacks the
+  texture (none today).
   The replaceable texture id is never written, as any value written draws the object white. A texture with an
   extension (`Cliff0.blp`: bridges, ramps, gates and doors) is never prefixed, as that draws the object white; those
   get the Classic model with the tileset's Reforged cliff texture, which matches the terrain's cliffs and differs
