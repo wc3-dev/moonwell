@@ -28,6 +28,9 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - A camera is read inside `Local.For`, and a read is this machine's camera whichever player's it is read from; changing
   it (`PanTo`, `SetDistance`, `Follow`, `Apply`, `Reset`) is safe anywhere and moves only that player's camera.
   `CameraSetup.Named` may sit in a field: named before the package starts, it is looked up when applied.
+- In a test, `Moonwell.Simulation` installs the package's world before any `OnGameStart`: `sim.Press(player, Key.E)`,
+  `sim.ClickGround(player, x, y)` and `sim.CameraOf(player)` send keys and clicks and read a camera, since 0.57.0
+  ([Input and cameras](simulation.md#input-and-cameras)).
 
 A map whose code names `Keyboard` or `IKeyWatch` hears every key of each person playing, with any modifiers, as synced
 events; the registrations (about 6,000 for each person) are made only for such a map, while it loads.

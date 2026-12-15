@@ -210,6 +210,10 @@ public class GuardTests
   `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
   `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
+- With the [Input](frames.md#mouse-keyboard-and-camera) package in the map, the simulation installs a fake input world
+  before any `OnGameStart` (since 0.57.0), so `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and
+  `player.Mouse()` work in a test, and a test can press a key, click the ground and read each player's camera: see
+  [Input and cameras](#input-and-cameras).
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
@@ -669,7 +673,7 @@ public class GuardTests
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
   not follow (an artillery shell), and a stun that a spell gives by its own data (a test gives the buff); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
-  evasion; units placed in World Editor; and the Terrain and Input systems, and what the Physics package takes from the game's own world (see Physics and missiles). A simulation shows how the
+  evasion; units placed in World Editor; and the Terrain system, and what the Physics package takes from the game's own world (see Physics and missiles). A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
   reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the
@@ -990,3 +994,123 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
 - Costs: a unit inside, hidden, dead or refused keeps a check running every 0.25 s; the 1/32 s step for `OnUnitStays`
   runs only while an area with a `Tick` has a unit inside. Adding an area lists every unit of every player once to find
   those already inside, so on a map of thousands of units an area made at each cast pays that at each cast.
+
+## Input and cameras
+
+With [`Moonwell.Input`](frames.md#mouse-keyboard-and-camera) in the map, a test sends keys and clicks to the map's
+reactions and reads each player's camera, since 0.57.0. Before it, `player.Camera()`, `cine.Camera()`,
+`player.Keyboard()` and `player.Mouse()` threw "not installed" in a simulation, so one camera call at a map's start
+ended its `OnGameStart` and a cinematic whose scene moved the camera ended there.
+
+```csharp compile
+using Xunit;
+
+public sealed class Dash : PlayerComponent, IKeyWatch // the map's reaction to Shift + Q
+{
+    public int Dashes;
+    public void OnKeyPressed(Keyboard keyboard, Key key) { if (key == Key.Q && keyboard.Shift) Dashes++; }
+}
+
+public sealed class Aim : GameComponent, IMouseWatch // and to a click on the ground
+{
+    public Vector2 Last;
+    public void OnMousePressed(Mouse mouse, MouseButton button) { Last = mouse.Position; }
+}
+
+public sealed class FarCamera : GameComponent // a map that sets its camera at its start
+{
+    public override void OnGameStart() { Player.One.Camera().SetDistance(2400f); }
+}
+
+public sealed class ArenaMap : Map
+{
+    public ArenaMap()
+    {
+        Slots.Add(new Slot(0, new Team("Blue"), Controller.User));
+        Components.Add(new Aim());
+        Components.Add(new FarCamera());
+        PlayerComponents.Add(() => new Dash());
+    }
+}
+
+public static class ArenaTests // each a [Fact] in the test project
+{
+    public static void KeyClickAndCamera()
+    {
+        var sim = Simulation.Start(new ArenaMap());      // the input world is in place before OnGameStart
+        sim.Press(Player.One, Key.Q, shift: true);       // Shift down, Q down and up, Shift up
+        sim.ClickGround(Player.One, 640f, -320f);        // a move, a press and a release at that place
+        Assert.Equal(1, Player.One.Get<Dash>()!.Dashes);
+        Assert.Equal(new Vector2(640f, -320f), Game.Instance.Get<Aim>()!.Last);
+        Assert.Equal(2400f, sim.CameraOf(Player.One).Distance);
+
+        Player.One.Camera().PanTo(1000f, 0f, 2f);        // a pan of two seconds glides
+        sim.Run(1f);
+        Assert.InRange(sim.CameraOf(Player.One).TargetX, 400f, 600f);
+    }
+}
+```
+
+- The simulation installs the input world by itself for a map whose assembly, or a library of its own, references
+  `Moonwell.Input` (directly or through a package that does), on .NET: before any `OnGameStart`, as the map's `Main`
+  installs the package in the game. It reads the map's code as the build does (`InputUse`, the same file): the
+  keyboard is installed only when the code names `Keyboard` or `IKeyWatch` (the build registers every key then, so a
+  key reaches the keyboard whether or not a component writes a reaction for it, and none without it), the mouse
+  listens only when it names `Mouse` or `IMouseWatch`, and the mouse's moves only when it reads a mouse's `X`, `Y`,
+  `Position` or `HasPosition` or writes `OnMouseMoved`. A key, a click or a move the game would not send for that map
+  throws `ExpectationFailed` and says why. A game started with no map, a map that does not reference the package, and
+  Lua (which cannot read the map's code) install nothing by themselves: `sim.InstallInput()` installs it all, or
+  `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it again starts afresh. An empty game's slots
+  are not seated, so seat the people first (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
+- It costs a test that does not use it a few objects: the keyboard's check, a timer every 0.25 s, only where the map's
+  code names the keyboard, and nothing for a map that does not reference the package. A map's tests that reached the
+  input package by hand (a component that installed a fake world by reflection) can drop that.
+- Keys. `sim.Press(player, Key.E)` taps a key: its press and its release come in one instant, and the key reads as not
+  held at its press, as the game's does for a quick tap. `shift: true`, `ctrl: true` and `alt: true` hold the left key
+  first, with its own press event (meta 1, 2, 4 as the game gives them), and let it go after. `sim.KeyDown(player,
+  key)` holds a key: its press, then as time passes the game's repeats (the first 0.5 s after the press, about 30 a
+  second after, until another key is pressed), which the package ignores as in the game; `sim.KeyUp` lets it go. The
+  reactions run as the game runs them, since it is the package's own code: the game's components in add order, then
+  the player's own; a key held when the game loses the keyboard (`sim.LoseFocus(player)`, as Alt+Tab does) is let go
+  with no release event, and the package's check finds it after two quarter seconds, 0.1 s of sync delay later;
+  nothing arrives until `sim.RegainFocus(player)`. Enter opens the chat box (its press arrives, its release does not)
+  and while it is open no key arrives; the Enter that closes it sends only a release (`sim.IsChatOpen`).
+  `sim.World.SetSlot(slot, SlotState.Left, ...)` makes a person leave: they hold no key from then on. A computer, an
+  empty slot and a person who left have no keys (`ExpectationFailed`), as the game sends none. A number that is no key
+  (the plain Shift, Ctrl and Alt, codes 16 to 18) is not one the build registers; the game sends the left and right
+  ones.
+- The mouse. `sim.ClickGround(player, x, y)` clicks a button (`MouseButton.Right` too) on the ground at a place: a
+  move event (when the build registers moves), the press and the release, as a click with the mouse still does in the
+  game. `sim.PressMouse`, `sim.ReleaseMouse` and `sim.MoveMouse` send them alone. The mouse's `Position` is the place
+  unless it is exactly (0, 0) or the world's top-right corner less 32, which the package keeps out. It is not
+  `sim.Click(frame, player)`, which clicks a frame. `sim.PlaceCursor(player, x, y)` and `sim.Hover(player, unit)` set
+  what `mouse.ScreenX`, `ScreenY` and `FocusUnit` read, which are this machine's own, so read inside `Local.For` for
+  the local player; `IsHeldNow` is the held button of the same machine. Not simulated: a press over the interface
+  (command card, minimap), where on the screen a place on the ground is, and the network delay.
+- Cameras. `sim.CameraOf(player)` is that player's camera as the map set it, now: `TargetX`, `TargetY`, `Distance`,
+  `AngleOfAttack`, `Rotation`, `Roll`, `FieldOfView`, `FarZ`, `ZOffset`, `Eye`, the unit it `Following` and its
+  `FollowOffset`, `Bounds`, whether the player's input still zooms, turns or tilts it, the hotkey lock, a
+  `ShakeStrength` and a camera `Model`. A change with seconds glides linearly over them, so a test reads a cinematic's
+  move half way after half the time. A read inside `Local.For`, which is what the map's code does, gives the game's
+  own: the old value in the same instant, the new one by the next frame, and the local player's camera whichever
+  player's `Camera()` it is read from (`sim.World.LocalSlot`, 0 unless set). Each player has a camera of their own
+  here, so `cine.Camera()` moves each watcher's.
+- A machine-local read outside `Local.For` (a camera's distance, the cursor, a key held now), which the analyzer
+  refuses (MW0002), is reported in a simulation, in every build, and gives the local player's value as the game does.
+- Measured in the game (game-facts, 3.0.1.24371): a held key's repeats and their start (10-01), that a quick tap's
+  press and release come in one instant and the key reads not held (11-03), the modifier bits in a key's meta (11-03),
+  that no release comes for a key let go while the game takes no keyboard input, and the chat box's Enter (11-03), a
+  click's move, press and release (10-25), a sync message's 0.105 s (11-03), that a camera's target reads the old
+  place until the next frame (10-25), the camera numbers at the start (distance 2000, far Z 5300, near Z 16, Z offset
+  10; 10-25), the bounds' margins (512 and 256; 12-03), that the lock keeps the target's z at the Z offset (11-09),
+  that a pan at the camera's own target ends a lock (10-26), and the arcs of the eye (11-09 and 11-11).
+- Assumed, not measured: the start numbers for the angles (attack 304, field of view 70, roll 0; rotation 90 was
+  seen); the start place (the player's start location); that fields glide linearly with their seconds (a setup's move
+  and the rotate mode were seen to move at a constant rate); that a pan with no seconds takes no time; that bounds
+  hold the target; the target's z away from a lock and the eye's z; that `Reset` glides every field back to the start
+  numbers and leaves the target and a lock; that Esc does not close the chat box; that the second repeat of a held key
+  comes every 1/30 s where the game sends them in batches of two to six; a camera setup's type.
+- Left out: World Editor's cameras (`CameraSetup.Named` finds none; make one with `CameraSetup.Create`), a press over
+  the interface, the screen place of a ground place, the camera's field of view on what is seen, the game's own camera
+  keys (the arrows, Ctrl+C), the Windows key's Start menu, the language switch (Alt+Shift) that makes the game forget
+  the keys held, and online delay, loss and order of the events.
