@@ -1250,13 +1250,13 @@ public static class ArenaTests // each a [Fact] in the test project
   keyboard is installed only when the code names `Keyboard` or `IKeyWatch` (the build registers every key then, so a
   key reaches the keyboard whether or not a component writes a reaction for it, and none without it), the mouse
   listens only when it names `Mouse` or `IMouseWatch`, and the mouse's moves only when it reads a mouse's `X`, `Y`,
-  `Position` or `HasPosition` or writes `OnMouseMoved` and calls no `TrackMoves` (with one, `sim.MoveMouse` works
-  while that player's tracker is held and throws when none is). A key, a click or a move the game would not send for
-  that map throws `ExpectationFailed` and says why. A game started with no map, a map that does not reference the
-  package, and Lua (which cannot read the map's code) install nothing by themselves: `sim.InstallInput()` installs it
-  all, or
-  `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it again starts afresh. An empty game's slots
-  are not seated, so seat the people first (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
+  `Position` or `HasPosition` or writes `OnMouseMoved` in an assembly that calls no `TrackMoves` (one that does has
+  `sim.MoveMouse` work while that player's tracker is held and throw when none is). A key, a click or a move the game
+  would not send for that map throws `ExpectationFailed` and says why. A game started with no map, a map that does
+  not reference the package, and Lua (which cannot read the map's code) install nothing by themselves:
+  `sim.InstallInput()` installs it all, or `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it
+  again starts afresh. An empty game's slots are not seated, so seat the people first
+  (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
 - It costs a test that does not use it a few objects: the keyboard's check, a timer every 0.25 s, only where the map's
   code names the keyboard, and nothing for a map that does not reference the package. A map's tests that reached the
   input package by hand (a component that installed a fake world by reflection) can drop that.
