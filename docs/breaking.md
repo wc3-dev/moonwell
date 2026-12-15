@@ -9,6 +9,15 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.58.0
+
+- **The stats package adds to `hit.Blocked` and `hit.Absorbed` where it set them.** A map's own reaction that wrote
+  either before the package's steps (a shield in a unit's `OnTaken`) had its amount lost from the number as soon as a
+  block or a barrier took a part; the number is the sum now, so a text or a bar that read it sees the shield's part
+  too, and a map that added the shield's part back by hand counts it twice. A shield that should take only what the
+  package's resistance, block and barriers leave goes on a game component added after the package, in `OnUnitTaken`
+  ([Stats](guide/stats.md#ready-made-stats)).
+
 ## 0.57.0
 
 - **A simulation gives a player the start location their slot sets.** `Player.StartX`, `Player.StartY` and the native

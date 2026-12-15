@@ -164,11 +164,11 @@ namespace Moonwell
         [LocalSafe]
         public bool IsCrit { get; set; }
 
-        /// <summary>How much of the hit a block took, 0 unless a reaction writes it: a plain amount for texts and bars.</summary>
+        /// <summary>How much of the hit a block took, 0 unless a reaction writes it: a plain amount for texts and bars. The stats package's block adds to what a reaction wrote.</summary>
         [LocalSafe]
         public float Blocked { get; set; } = 0.0f;
 
-        /// <summary>How much of the hit a barrier took, 0 unless a reaction writes it: a plain amount for texts and bars.</summary>
+        /// <summary>How much of the hit a barrier took, 0 unless a reaction writes it: a plain amount for texts and bars. The stats package's barriers add to what a reaction wrote.</summary>
         [LocalSafe]
         public float Absorbed { get; set; } = 0.0f;
 

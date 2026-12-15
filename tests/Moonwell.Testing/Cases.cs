@@ -3235,6 +3235,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.barrier-absorbs", Run = StatEffectCases.BarrierAbsorbs });
             list.Add(new Case { Name = "stats-package.barrier-ends", Run = StatEffectCases.BarrierEnds });
             list.Add(new Case { Name = "stats-package.barrier-order", Run = StatEffectCases.BarrierOrder });
+            list.Add(new Case { Name = "stats-package.marks-add", Run = StatEffectCases.MarksAdd });
+            list.Add(new Case { Name = "stats-package.own-shield-after-package", Run = StatEffectCases.OwnShieldAfterPackage });
             list.Add(new Case { Name = "stats-package.stagger", Run = StatEffectCases.Stagger });
             list.Add(new Case { Name = "stats-package.stagger-ticks", Run = StatEffectCases.StaggerTicks });
             list.Add(new Case { Name = "stats-package.stagger-tick-attack-type", Run = StatEffectCases.StaggerTickAttackType });

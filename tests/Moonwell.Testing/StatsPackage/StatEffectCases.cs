@@ -20,6 +20,39 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A unit component that takes part of each hit before the package's steps, as a map's own shield does, and writes what it took to Absorbed and a share of it to Blocked.</summary>
+    public sealed class OwnShield : UnitComponent, IDamageTarget
+    {
+        /// <summary>How much of a hit it absorbs.</summary>
+        public float Take;
+
+        /// <summary>How much of a hit it blocks.</summary>
+        public float Block;
+
+        /// <summary>Takes its parts.</summary>
+        public void OnTaken(Hit hit)
+        {
+            hit.Amount -= Take + Block;
+            hit.Absorbed += Take;
+            hit.Blocked += Block;
+        }
+    }
+
+    /// <summary>A game component added after the package that absorbs part of what its steps left, as a map's own shield does.</summary>
+    public sealed class LastShield : GameComponent, IDamageWatch
+    {
+        /// <summary>How much of a hit it absorbs at most.</summary>
+        public float Take;
+
+        /// <summary>Takes what is left, up to its amount.</summary>
+        public void OnUnitTaken(Hit hit)
+        {
+            var taken = hit.Amount < Take ? hit.Amount : Take;
+            hit.Amount -= taken;
+            hit.Absorbed += taken;
+        }
+    }
+
     /// <summary>
     /// Cases for the stats package's effects on hits and heals, run on the damage package's fake: each ready-made stat alone with a
     /// chance of 0 or 100 or a seeded generator, the order of the steps, what the package's own hits and heals miss, and barriers.
@@ -415,6 +448,34 @@ namespace Moonwell.Testing
             Expect.Near(70.0f, target.Get(Stat.Barrier), "Stat.Barrier");
             Expect.Near(0.0f, Lost(target), "nothing landed");
             Expect.Equal("Barrier 120 to 70", log.Lines[log.Lines.Count - 1], "the last change heard");
+        }
+
+        /// <summary>What a map's own reaction wrote to Blocked and Absorbed before the package's steps stays in the number: block and the barriers add to it.</summary>
+        public static void MarksAdd(FakeWorld world)
+        {
+            Arena(world, out var source, out var target);
+            var holder = Game.Instance.Add(new StatHolder());
+            target.Add(new OwnShield { Take = 25.0f, Block = 5.0f });
+            target.SetBase(Stat.BlockChance, 100.0f);
+            target.SetBase(Stat.BlockAmount, 10.0f);
+            target.AddBarrier(30.0f, holder);
+            var hit = Attack(source, target, 100.0f, DamageKind.Fire);
+            Expect.Near(15.0f, hit.Blocked, "5 of the map's own, 10 of the package's");
+            Expect.Near(55.0f, hit.Absorbed, "25 of the map's own, 30 of the barrier");
+            Expect.Near(30.0f, Lost(target), "what neither took landed");
+        }
+
+        /// <summary>A game component added after the package reacts after its resistance, block and barriers, so a shield of the map's own there takes only what is left.</summary>
+        public static void OwnShieldAfterPackage(FakeWorld world)
+        {
+            Arena(world, out var source, out var target);
+            var holder = Game.Instance.Add(new StatHolder());
+            Game.Instance.Add(new LastShield { Take = 25.0f });
+            target.SetBase(Stat.Resistance(DamageKind.Fire), 50.0f);
+            target.AddBarrier(20.0f, holder);
+            var hit = Spell(source, target, 100.0f, DamageKind.Fire);
+            Expect.Near(45.0f, hit.Absorbed, "20 of the barrier, then 25 of the map's own");
+            Expect.Near(5.0f, Lost(target), "50 after resistance, 30 after the barrier, 5 after the shield");
         }
 
         /// <summary>Stagger takes a share of what is left after resistance, block and barriers and deals it in even ticks every half second, the last taking the rest; the ticks are no one's crit, resistance or life steal.</summary>

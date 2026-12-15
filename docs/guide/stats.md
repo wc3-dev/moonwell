@@ -432,6 +432,24 @@ left after armor and block, the one ending soonest first and one with no end las
 so `OnStatChanged` and a bar follow. Do not set that base yourself. A holder that has ended gives a barrier that has ended, with
 nothing raised and no change reaction, reported in development builds.
 
+`hit.Blocked` and `hit.Absorbed` are added to, not set: what a map's own reaction wrote to them before the package's
+steps stays in the number, and the block and the barriers add theirs. A shield of the map's own that writes `Absorbed`
+in a unit's `OnTaken` runs before the package, so it takes its part of the hit before resistance, block and the
+barriers. One that should take only what is left goes on a game component added after the package (the order of
+`Components` is the order they run in), in `OnUnitTaken`:
+
+```csharp compile
+public sealed class Ward : GameComponent, IDamageWatch
+{
+    public void OnUnitTaken(Hit hit)                     // after the package's resistance, block and barriers
+    {
+        var taken = hit.Amount < 25f ? hit.Amount : 25f;
+        hit.Amount -= taken;
+        hit.Absorbed += taken;
+    }
+}
+```
+
 The package shows texts, in the game's red. "miss", "parry" and a crit's landed amount (a whole number with "!", shown
 when the hit lands) start over the attacker and low, where the game starts its own miss and crit text: the words a little
 right of the unit, the crit's number at its x. A hit with no source shows them over the target. "block", shown when a
