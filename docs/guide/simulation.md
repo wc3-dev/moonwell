@@ -536,10 +536,10 @@ public class GuardTests
   wherever the unit stands, where the game walks it into the cast range first and gives the channel event in the
   order's call when it is in range; a stun in the cast point does not interrupt the cast (the unit waits and goes on).
   In the channel of a Channel class with Disable Other Abilities on, which is the default, a played unit does what the
-  game's does: its stop is answered true and changes nothing, its move is refused, and the channel runs its Follow
-  Through Time to the finish (`RanToEnd` true); with the field off a stop or a move ends it with no finish. Other
-  orders were not tried in the game, and the cast point of a locked channel is not held. Call `StartCasting` and
-  `TakeEffect` yourself when a test depends on other timing.
+  game's does: its stop is answered true and changes nothing, every other order is refused (a move, hold position,
+  attack, smart and another ability's), and the channel runs its Follow Through Time to the finish (`RanToEnd` true);
+  with the field off any order ends it with no finish. The cast point of a locked channel is not held. Call
+  `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
@@ -1072,17 +1072,17 @@ public sealed class Firebolt : Bolt
   an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
 - `PulseChannel` locks its caster while it channels. It is a Channel ability, and the game's Channel has
   `DisableOtherAbilities` on, so for the cast point and the Follow Through Time (5 s unless set) the game refuses the
-  unit's orders to cast any other ability, and `unit.CanCast<T>()` still answers true, as it asks only about
-  learning, cooldown and mana. No order stops the channel either: `unit.Order(Orders.Stop)` is answered true and
-  changes nothing, `OrderAt(Orders.Move, ...)` is refused, the order stays the spell's, and the channel runs its
-  whole time and finishes (`RanToEnd` true). Seen in the game on 3.0.1.24371 for a Channel class with a Follow Through
-  Time, with any base order or target; other orders were not tried. Seen on 0.46.0, in both graphics modes: a
-  `PulseChannel` with a Follow Through Time of 1.6 s on a Paladin-based hero refused `Order<OtherChannel>()` at 1.0 s
-  and 1.8 s and took it at 2.6 s. A pulse that need not lock, or that a player should be able to break off, sets
-  `Default.DisableOtherAbilities = Levels(false, false, false)` in its constructor, and a stop then ends it at once,
-  with no finish and no more pulses; otherwise a map waits out the cast point and the follow through before ordering
-  another spell. The other templates have a Follow Through Time of 0, and whether the lock matters for them was not
-  seen.
+  unit's orders to cast any other ability, and `unit.CanCast<T>()` still answers true, as it asks only about learning,
+  cooldown and mana. No order stops the channel either: `unit.Order(Orders.Stop)` is answered true and changes
+  nothing, every other order is refused (answers false: a move, hold position, attack, smart and another channel's),
+  the order stays the spell's, and the channel runs its whole time and finishes (`RanToEnd` true). Seen in the game on
+  3.0.1.24371 for a Channel class with a Follow Through Time of 4 s, with no target, a point and a unit target. Seen
+  on 0.46.0, in both graphics modes: a `PulseChannel` with a Follow Through Time of 1.6 s on a Paladin-based hero
+  refused `Order<OtherChannel>()` at 1.0 s and 1.8 s and took it at 2.6 s. A pulse that need not lock, or that a
+  player should be able to break off, sets `Default.DisableOtherAbilities = Levels(false, false, false)` in its
+  constructor, and a stop then ends it at once, with no finish and no more pulses; otherwise a map waits out the cast
+  point and the follow through before ordering another spell. The other templates have a Follow Through Time of 0, and
+  whether the lock matters for them was not seen.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
 - A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,

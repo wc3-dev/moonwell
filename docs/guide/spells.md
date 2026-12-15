@@ -33,13 +33,13 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - A cast stopped before it takes effect ends with no `OnCast`. `OnFinished` runs before the cast ends, when a channel
   ran its whole time or another spell its casting animation; one stopped early, by a stun, an order or a death, ends
   without it.
-- A class on Channel with a Follow Through Time takes no stop or move order while its field `DisableOtherAbilities`
-  is on, which is the default: `unit.Order(Orders.Stop)` answers true, the order stays the spell's, the channel runs
-  its whole time and `OnFinished` runs with `RanToEnd` true, and `OrderAt(Orders.Move, ...)` answers false (seen in
-  the game, 3.0.1.24371, with any base order and with or without a unit target). A channel that a stop should end sets
-  `Default.DisableOtherAbilities = Levels(false, false, false)` in its constructor: the stop then ends the cast at
-  once, with no finish and `RanToEnd` false. `PulseChannel` keeps the default
-  ([Spell templates](simulation.md#spell-templates)), and a simulation with `PlaySpellEvents` on plays both.
+- A class on Channel with a Follow Through Time takes no stop or move order while its field `DisableOtherAbilities` is
+  on, which is the default: `unit.Order(Orders.Stop)` answers true, the order stays the spell's, the channel runs its
+  whole time and `OnFinished` runs with `RanToEnd` true, and every other order answers false: a move, hold position,
+  attack, smart and the order of another ability (seen in the game, 3.0.1.24371, with no target, a point and a unit
+  target). A channel that a stop should end sets `Default.DisableOtherAbilities = Levels(false, false, false)` in its
+  constructor: the stop then ends the cast at once, with no finish and `RanToEnd` false. `PulseChannel` keeps the
+  default ([Spell templates](simulation.md#spell-templates)), and a simulation with `PlaySpellEvents` on plays both.
 - A cast says how it went: `cast.Ended += c => ...` runs once as it ends, with the cast, at the spell's end, at the
   caster's next cast, at a refusal or when the caster leaves. There `TookEffect` is false for a cast stopped before its
   effect, which spent nothing, and `RanToEnd` is true for one that reached its finish, as `OnFinished` did. A spell
