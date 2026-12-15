@@ -99,7 +99,7 @@ namespace Moonwell
         }
 
         /// <summary>Whether anything can react to a hit between two units: a unit the runtime holds, a dummy casting for one, or a map-wide reaction.</summary>
-        private static bool Wanted(unit target, unit? source)
+        private static bool Wanted(unit? target, unit? source)
         {
             var knownSource = source != null && (Dummies.IsDummy(source) ? Dummies.CastFor(source) != null : KnownUnits.Find(source) != null);
             return KnownUnits.Find(target) != null || knownSource || Watched || Events.Wants(Hook.OnUnitDamaged);
@@ -137,8 +137,10 @@ namespace Moonwell
         {
             var targetHandle = World.EventTarget();
             var sourceHandle = World.EventSource();
+
+            // An event with no target, or one Moonwell cannot take in, has no hit.
             var target = Unit.Of(targetHandle);
-            if (target == null)
+            if (targetHandle == null || target == null)
             {
                 return null;
             }
@@ -285,6 +287,11 @@ namespace Moonwell
         {
             var targetHandle = World.EventTarget();
             Hit? hit = null;
+            if (targetHandle == null)
+            {
+                // The game gave no unit to this event: there is no hit to run.
+                return;
+            }
 
             // The newest open hit on this target: a hit inside it whose after-armor event never comes stays above it until the 0 s timer.
             var index = open.Count - 1;

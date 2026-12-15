@@ -118,6 +118,25 @@ namespace Moonwell.Testing
         }
 
         /// <summary>Runs the pending 0 s action; returns false when none was pending.</summary>
+        /// <summary>Plays a damage event the game gave no target, both stages, as one for a unit gone from the game could read.</summary>
+        public void HitWithNoTarget(unit? source, float amount)
+        {
+            var current = new FakeEvent { Source = source, Target = null, Amount = amount };
+            events.Add(current);
+            try
+            {
+                if (Listening)
+                {
+                    damaging();
+                    damaged();
+                }
+            }
+            finally
+            {
+                events.RemoveAt(events.Count - 1);
+            }
+        }
+
         public bool RunZero()
         {
             var action = Zero;
@@ -143,7 +162,7 @@ namespace Moonwell.Testing
         public unit? EventSource() => events[events.Count - 1].Source;
 
         /// <summary>The current event's target.</summary>
-        public unit EventTarget() => events[events.Count - 1].Target;
+        public unit? EventTarget() => events[events.Count - 1].Target;
 
         /// <summary>The current event's amount.</summary>
         public float EventAmount() => events[events.Count - 1].Amount;
@@ -258,7 +277,7 @@ namespace Moonwell.Testing
         public unit? Source;
 
         /// <summary>The target.</summary>
-        public unit Target = null!;
+        public unit? Target;
 
         /// <summary>The amount: before armor, then after.</summary>
         public float Amount;

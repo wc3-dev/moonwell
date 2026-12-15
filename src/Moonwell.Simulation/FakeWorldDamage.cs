@@ -139,7 +139,7 @@ namespace Moonwell
 
         unit? IDamageWorld.EventSource() => Current().Source;
 
-        unit IDamageWorld.EventTarget() => Current().Target;
+        unit? IDamageWorld.EventTarget() => Current().Target;
 
         float IDamageWorld.EventAmount() => Current().Amount;
 
@@ -196,7 +196,7 @@ namespace Moonwell
         {
             public unit? Source;
 
-            public unit Target = null!;
+            public unit? Target;
 
             /// <summary>The amount: before armor, then after.</summary>
             public float Amount;
