@@ -1,3 +1,6 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System.Collections.Concurrent;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
@@ -147,7 +150,47 @@ namespace Moonwell.Build
             }
         }
 
-        /// <summary>The names of the Moonwell packages a map's code or a library of its own references, and the packages those reference in turn: a package the map reaches only through another (the terrain through the spell templates) is used too, though the compiler keeps no reference to it in the map's assembly.</summary>
+        // The packages the code the Lua build compiles names, by the map's built assembly: dotnet build compiles without MOONWELL_LUA, so its assembly does not show them.
+        private static readonly ConcurrentDictionary<string, HashSet<string>> LuaNamedPackages = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Reads which Moonwell packages the code the Lua build compiles names, and keeps them for <see cref="UsedPackages"/>: the
+        /// assembly <c>dotnet build</c> made is compiled without MOONWELL_LUA, so a package named only inside <c>#if MOONWELL_LUA</c>
+        /// has no reference in it, though the script calls it.
+        /// </summary>
+        /// <param name="project">The map project, built by <see cref="DotnetBuild.Run"/>.</param>
+        /// <param name="assemblyPath">The map's built assembly, with the packages' assemblies beside it.</param>
+        public static void NoteLuaPackages(MapProject project, string assemblyPath)
+        {
+            var named = new HashSet<string>(StringComparer.Ordinal);
+            LuaNamedPackages[Path.GetFullPath(assemblyPath)] = named;
+            var sources = Sources(project, project.BuildFolder).ToList();
+
+            // Only a map with code for the Lua build alone can name what its assembly does not show.
+            if (!sources.Select(ReadSource).Any(text => text.Contains("MOONWELL_LUA", StringComparison.Ordinal) || text.Contains("__CSharpLua__", StringComparison.Ordinal)))
+            {
+                return;
+            }
+
+            var assembly = Path.GetFullPath(assemblyPath);
+            var libraries = LibrariesBeside(assemblyPath).ToList();
+            foreach (var (tree, model) in SourceModels.Of(sources, sources, Path.GetFileNameWithoutExtension(assembly), libraries, LuaSymbols(project)))
+            {
+                foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>())
+                {
+                    var info = model.GetSymbolInfo(name);
+                    foreach (var symbol in info.Symbol is { } one ? new[] { one } : info.CandidateSymbols.ToArray())
+                    {
+                        if (symbol.Kind != SymbolKind.Namespace && symbol.ContainingAssembly?.Name is { } package && package.StartsWith("Moonwell.", StringComparison.Ordinal))
+                        {
+                            named.Add(package);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>The names of the Moonwell packages a map's code or a library of its own references, and the packages those reference in turn: a package the map reaches only through another (the terrain through the spell templates) is used too, though the compiler keeps no reference to it in the map's assembly. So are those the code of the Lua build names (<see cref="NoteLuaPackages"/>).</summary>
         /// <param name="assemblyPath">The map's built assembly, with the packages' assemblies beside it.</param>
         /// <returns>The names, such as <c>Moonwell.Terrain</c>.</returns>
         public static HashSet<string> UsedPackages(string assemblyPath)
@@ -155,6 +198,14 @@ namespace Moonwell.Build
             var folder = Path.GetDirectoryName(Path.GetFullPath(assemblyPath))!;
             var used = new HashSet<string>(StringComparer.Ordinal);
             var waiting = new Queue<string>(MapAssemblies(assemblyPath).SelectMany(ReferencedAssemblies));
+            if (LuaNamedPackages.TryGetValue(Path.GetFullPath(assemblyPath), out var named))
+            {
+                foreach (var name in named)
+                {
+                    waiting.Enqueue(name);
+                }
+            }
+
             while (waiting.TryDequeue(out var name))
             {
                 var package = Path.Combine(folder, name + ".dll");

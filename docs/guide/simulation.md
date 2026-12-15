@@ -689,6 +689,9 @@ public class GuardTests
       }
   }
   ```
+
+  A Moonwell package the map names only inside that block (`Terrain.Blight(...)`) is installed all the same: the build
+  reads what the script's code names as well as what the assembly references.
 - The game's runtime is one per process, so one simulation runs at a time: the `CollectionBehavior` line keeps xunit
   from running tests side by side.
 

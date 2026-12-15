@@ -90,6 +90,7 @@ namespace Moonwell.Build
 
             options.Step?.Invoke("Compile C#");
             var targetPath = DotnetBuild.Run(project, options.Release, log);
+            CompiledFiles.NoteLuaPackages(project, targetPath);
             PackageSources.Check(project, options.PackageVersion ?? PackageSources.ToolVersion);
             var settings = MapSettingsReader.Read(targetPath, project);
             var map = SourceMap.Open(project, settings, log);
@@ -457,7 +458,8 @@ namespace Moonwell.Build
             {
                 if (settings.KeepPathing)
                 {
-                    log.WriteLine("note: the map class sets KeepPathing, but the map does not reference Moonwell.Terrain, which reads the kept pathing: none is written");
+                    var why = Declarations.Depends(targetPath, TerrainAssemblyName) ? "no code of the map names a type of Moonwell.Terrain" : "the map does not reference Moonwell.Terrain";
+                    log.WriteLine($"note: the map class sets KeepPathing, but {why}, which reads the kept pathing: none is written");
                 }
 
                 TerrainWriter.Delete(project);
