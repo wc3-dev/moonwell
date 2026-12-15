@@ -368,7 +368,10 @@ read it; whether a button already on a card moves at once, and whether the chang
 inside `Local.For` for one player, are not checked in the game. Nothing of the ability is lost while it is disabled, and `CanCast` reads false. The game forgets the disable when
 the ability leaves the unit (seen 12-09): `RemoveAbility` sets `Disabled` back to false, but a native that takes the ability
 away leaves it reading true. In a simulation `LiveLevelCount` reads the count the world was
-given (`SetLevelCount`), else the level the ability has, and a disabled spell is not played.
+given (`SetLevelCount`), else, on .NET, the ability's object data (a declared `LevelCount`, a standard ability's own),
+else the level the ability has, and a disabled spell is not played. An ability whose object data has `HeroAbility`
+is a hero skill there with nothing marked (since 0.55.0), so `hero.AddAbility<T>()` and `Level = 3` run `OnLearned`
+at levels 1, 2 and 3, and `RemoveAbility` runs `OnLost`, as the game does.
 
 `OnOrdered(Order order)` on a unit's class and its components, and `OnUnitOrdered(Order order)` on game and player
 components, hear each order a player or code gives (code's inside the call), before the unit carries it out:

@@ -405,7 +405,7 @@ namespace Moonwell
             var manaCost = Value(declared, "ManaCost");
             var range = Value(declared, "Range");
             var targets = Value(declared, "TargetsAllowed");
-            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], Targets = new int[targets == null ? 0 : levels] };
+            var numbers = new SpellNumbers { Order = ChannelOrders.TryGetValue(abilityId, out var channel) ? channel : Value(declared, "Order") as string ?? "", Cooldowns = new float[levels], ManaCosts = new int[levels], Ranges = new float[levels], HeroAbility = Value(declared, "HeroAbility") is true, Targets = new int[targets == null ? 0 : levels] };
             for (var level = 1; level <= levels; level++)
             {
                 numbers.Cooldowns[level - 1] = Convert.ToSingle(At(cooldown, level));
@@ -540,6 +540,9 @@ namespace Moonwell
     {
         /// <summary>The order string it is cast with.</summary>
         internal string Order = "";
+
+        /// <summary>Whether its object data makes it a hero ability (Hero Ability), which a hero learns level by level.</summary>
+        internal bool HeroAbility;
 
         /// <summary>The full cooldown at each level, from level 1.</summary>
         internal float[] Cooldowns = Array.Empty<float>();

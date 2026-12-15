@@ -74,7 +74,7 @@ namespace Moonwell
             }
 
             var given = level < 1 ? 1 : level;
-            if (levelCounts.TryGetValue(abilityId, out var count) && given > count)
+            if (LevelCountOf(abilityId, out var count) && given > count)
             {
                 given = count;
             }
@@ -185,7 +185,7 @@ namespace Moonwell
         /// <summary>Whether an ability the unit has was marked a hero skill.</summary>
         public bool IsHeroAbility(unit unit, int abilityId)
         {
-            return AbilityLevel(unit, abilityId) > 0 && heroAbilities.Contains(abilityId);
+            return AbilityLevel(unit, abilityId) > 0 && IsHeroSkill(abilityId);
         }
 
         /// <summary>Records a hide-ability call.</summary>

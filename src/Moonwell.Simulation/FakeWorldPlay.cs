@@ -783,6 +783,41 @@ namespace Moonwell
             return 0.0f;
         }
 
+        /// <summary>The number of levels an ability has: the count a case gave (SetLevelCount), else on .NET while a Simulation plays the Level Count of its object data (a map's class, or the standard ability of its id); false for none.</summary>
+        private bool LevelCountOf(int abilityId, out int count)
+        {
+            if (levelCounts.TryGetValue(abilityId, out count))
+            {
+                return true;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            if (numbers != null)
+            {
+                count = numbers.Cooldowns.Length;
+                return true;
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>Whether an ability is a hero skill: marked so by a case (MarkHeroAbility), else on .NET while a Simulation plays its object data's Hero Ability.</summary>
+        private bool IsHeroSkill(int abilityId)
+        {
+            if (heroAbilities.Contains(abilityId))
+            {
+                return true;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            return numbers != null && numbers.HeroAbility;
+#else
+            return false;
+#endif
+        }
+
 #if !MOONWELL_LUA
         /// <summary>An ability type's numbers from its object data, looked up once; null for none.</summary>
         private SpellNumbers? SpellOf(int abilityId)
