@@ -23,9 +23,11 @@ the notes of each release and from the guide's "since" remarks.
   (and at each step of `ScaleTo`), so a frame that was scaled and placed against it moves: a map that divides a
   frame's offset by its `Scale` itself should stop. `Offset` still reads as set, and the size is still scaled.
 - **A development build says when an order by class is of the wrong kind.** `hero.OrderAt<T>(x, y)` for a Channel
-  class with no target or a unit target, and `hero.Order<T>()` for one that takes a target, answer false as before
-  and now also report once for each class and call, naming the call that fits, so a test that counts a simulation's
-  reported errors sees them. A map that gave such an order on purpose, to see it refused, changes the call.
+  class with no target or a unit target, and `hero.OrderOn<T>(target)` for one with no target, are refused by the
+  game and answer false, as before; `hero.Order<T>()` for one that takes a target answers true and casts nothing. A
+  development build now reports each of these once for each class and call, naming the call that fits, so a test
+  that counts a simulation's reported errors sees them. A simulation answers false to the refused ones as well, where
+  it answered true. A map that gave such an order on purpose, to see it refused, changes the call.
 - **A file read twice in one game gives what the map last wrote to it.** `Load`, `ReadFile` and `PlayerFile.Read`
   of a path the game had read before gave the text it held at the first read, also after the map wrote it with
   `PlayerFile.Write`, `WriteAs` or `SaveGame.Save`; they give the last write now, plain or encrypted, and the answer
