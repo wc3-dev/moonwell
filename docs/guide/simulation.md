@@ -636,8 +636,8 @@ public class GuardTests
   their neighbours; a Burrow with no peons, which the game's
   attack did not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's
   range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition
-  range above its attack range, a chase beyond 1100, whether a new hit during the chase that answers a hit restarts
-  its 9 s, and an attack-move's own range, which was seen to acquire as an idle unit does (the largest distance 638
+  range above its attack range, a chase beyond 1100, and an attack-move's own range, which was seen to acquire as an
+  idle unit does (the largest distance 638
   for an edge of 639), as the simulation plays it. The range buffer's edge was measured 12-15 at +250 beyond the
   swing's edge, a hit there and a miss at +252, for a footman and a rifleman alike, by a scan 2 apart.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass

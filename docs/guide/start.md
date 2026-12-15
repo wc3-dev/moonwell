@@ -351,7 +351,7 @@ StartHidden = true;                                            // black screen a
   3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
   models, 25 destructable models, 66 unit models, 329 item models and 211 doodad models (203 of the doodads have no
   Classic file at all, being Reforged only), and writes 4,045 model paths of the kinds of 0.50.0, 3,905 icons and
-  560 doodad models, 130 of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has
+  494 doodad models, some of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has
   no number). The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Seen in the
   game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden pictures of each prefixed object beside the stock
   one and beside the same object in classic graphics): the prefix in front of the stock path gives the Classic art
@@ -369,7 +369,7 @@ StartHidden = true;                                            // black screen a
   doodads `EMt0`, `ET00` and `EW00` (main tower, tower and wall) hold only `...0.mdx` and `...1.mdx` there, and drew
   nothing in either graphics mode when written (seen 12-15), so they stay as Reforged draws them; 0.52.0 and 0.53.0
   wrote them. With more than one variation and only the bare file held, the path is written: seen 12-15, the game
-  falls back to the bare file when a numbered one is missing, so such kinds (`LOth`, `LOtz`, `NOal`, `NOfl`, `YPtp`,
+  falls back to the bare file when a numbered one is missing, so such kinds (`NOal`, `NOfl`, `YPtp`,
   `YSw5`, `WD00`) draw the one Classic mesh at every variation in both graphics modes. A destructable with
   variations takes the same rule on its variation count: 21 destructables whose Classic files are numbered (walls,
   the barricade, crates, rock chunks, the clear ice rock, the Dalaran Building, the egg sack and a shroom kind) are
@@ -408,17 +408,17 @@ StartHidden = true;                                            // black screen a
   storage prefix, and writes the Classic variation count (`bvar`, 3) on the entry beside it, in the same file. Seen
   12-15 in both graphics modes: all four draw the Classic shape and, with their tileset's texture imported, the
   Classic texture. With no count Reforged graphics asks for the bare-named file only, so every variation drew the
-  shape of variation 0; with the count written by hand on a built map it asked for `...0.mdx` to `2.mdx` and drew
-  the three Classic shapes, and the picture in classic graphics was unchanged (the picture of a build that writes
-  the count itself is still to come). The bare-named copy stays as a guard. In classic graphics the picture is the
-  stock one. A canopy left stock is not broken by the texture import (its Reforged mesh uses its own texture). That
+  shape of variation 0; with the count the build writes (seen 12-15 on a map built by the build) it asked for
+  `...0.mdx` to `2.mdx` and drew the three Classic shapes, and the picture in classic graphics was unchanged. The
+  bare-named copy stays as a guard. In classic graphics the picture is the stock one. A canopy left stock is not
+  broken by the texture import (its Reforged mesh uses its own texture). That
   makes all 38 kinds Classic. With no game install found, or no readable texture, the trees stay as Reforged. The
   build log counts the kinds, the files and the bytes and names the kinds left. The tree bridges were written with
   the model alone on 0.47.0 to 0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits
   one of them gets both, the model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen
   right for a class derived from Summer Tree Wall and one derived from a tree bridge); its model is left out when
   the Classic storage lacks the texture (none today). A class based on a canopy tree gets the model carried in the
-  map (seen 12-15: it drew the Classic canopy, before the count was written); it gets the count on its entry too,
+  map (seen 12-15 on a map built by the build: it drew the Classic canopy); it gets the count on its entry too,
   unless the class sets its own variation count, which then wins. The replaceable texture id is never written, as
   any value written draws the object white. A texture with an extension (`Cliff0.blp`: bridges, ramps, gates and
   doors) is never prefixed, as that draws the object white; those get the Classic model with the tileset's Reforged
@@ -428,9 +428,9 @@ StartHidden = true;                                            // black screen a
   entry's texture id and file, which the Definitive Edition's values leave empty for them. The build now writes the
   Classic texture id (11) and file (`Cliff1.blp`) beside their model, and a class based on one gets both unless it
   sets them, so they draw with the tileset's Reforged cliff texture like the other cliff-textured kinds (seen 12-15
-  with both written by hand on a built map; no picture of the built code yet). This is done for a kind whose
+  on a map built by the build, also for a class based on one). This is done for a kind whose
   Definitive Edition texture is empty and whose Classic model is another file than the Definitive Edition's, and no
-  file is imported. Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off Two kinds of
+  file is imported. Two kinds of
   Classic model are left as Reforged, found by reading each written model's Classic file when the build runs (about
   0.8 s on the 3.0.1.24371 install, nothing kept on disk): 22 objects whose model holds a light node, and 50 doodads
   whose model has a replaceable texture other than team colour and team glow. Seen 12-15 in Reforged graphics:
@@ -443,6 +443,7 @@ StartHidden = true;                                            // black screen a
   drew white and garbled with the Classic model, where their Reforged models draw right. For a kind with variations
   every file the game may read is checked. A file that cannot be read as a model also leaves its kind out. The build
   log counts the kinds left, and the 72 take the doodad models written from 560 to 494.
+  Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
   and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
   from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
   the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with a storage in
