@@ -224,6 +224,44 @@ public class GuardTests
   gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
   lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
   over this. A game started with no map seats nothing.
+- A test chooses who plays on the map class it tests, without reflection (since 0.57.0):
+  `Simulation.Start<Settings>(options: new StartOptions { People = 3 })` seats the first three persons the map lists,
+  keeps its computers and leaves its other person slots empty; asking for more than the map lists throws
+  `ArgumentException`, and `Slots = new List<Slot> { ... }` gives slots of the test's own in place of the map's
+  (`People` cuts those too). A map that lists no slots gets its persons in slots 0 up, each alone on a team of its
+  own: what the game does for the teams of such a map is not measured.
+- Components in front of the map's own: `StartOptions.ComponentsBefore = map => new List<GameComponent> { new Probe()
+  }` makes them after the map's constructor and starts them before the map's components, which stay. The rule for a
+  static `Current`: of the components of one class made in a start, the last made owns it. `components:` are made
+  before the map, so a map's constructor that makes one of the same class leaves `Current` on the map's discarded one
+  (no error, and the seats stay empty): put it in `ComponentsBefore`, or make the map first (`Start(new Settings(),
+  components: ...)`).
+- `sim.Leave(player)` makes a person leave in one call: their slot turns `Left` (the input package lets go of their
+  keys and camera), then the game's leave event runs `OnLeave` of the game's components and of the leaver's own, with
+  the slot reading `Left` there, so `Player.Users` no longer holds them; a sharing request still waiting on them
+  (`Load`, `ReadFile`) answers null. `sim.World.SetSlot(slot, SlotState.Left, ...)` alone does the slot and the input
+  world and no event. Not measured: a person's leave in an online game. The order (state, then event) is assumed, and
+  units, alliances and resources stay as they were, as the game left them for a computer taken out with
+  `RemovePlayer`; what happens to the leaver's units is the map's own code.
+- Files before the first instant, one set for each person: `StartOptions.Files = new Dictionary<int,
+  Dictionary<string, string>> { [1] = new() { ["save.txt"] = text } }` puts the file in front of the person in slot 1
+  as `PlayerFile.Write` would have written it (the path is under the map's save folder). Each person's `Load` and
+  `ReadFile` reads their own, as their machine does in the game: for a person other than `sim.World.LocalSlot` the
+  read runs with that slot as the local one and its answer arrives as that person's sync messages a step later. A
+  person's own `PlayerFile.Write` writes only on their machine, so for another person than the local one it writes
+  nothing here: `sim.WriteFile(player, path, text)` puts the file there, `sim.ReadFile(player, path)` gives the text
+  of a written file as the map wrote it (unescaped and joined; an encrypted file reads as its letters), and the raw
+  pieces are `sim.World.FilesOf(slot)` (`sim.World.Files` is the local player's). Only one person's machine was seen
+  in the game; that each person's file is read and shared by that person's machine, with the answer to everyone, is
+  Moonwell's design (decision 179) and was not seen with more than one person.
+- `sim.Errors` keeps every error and refusal the map's game reported (since 0.57.0), in order and whole, in every
+  build: the red line on the screen shows each at its first time and every power of ten, and a release build's leaves
+  the message out, where `sim.Errors[i]` has the `Label`, `Message`, the `Exception`, `Where` it came from,
+  `IsRefusal` for a call Moonwell refused and the `Time`. `sim.Errors.ExpectNone()` at a test's end throws
+  `ExpectationFailed` with every line, `sim.Errors.From("Label.")` picks those of a label, and `Clear()` forgets them.
+  `new StartOptions { FailOnError = true }` makes the start, `Run` or `RunUntil` that an error came in throw at once;
+  it is off by default, as a map's tests may pass over errors they never looked at. The checks only a development
+  build makes (`Dev.Report`) do not run in a release build, so a release run keeps none of those.
 - A removed unit's handle stays queued in `FakeWorld` until the next clock advance and is forgotten by the 0.25 s sweep
   (and development builds track ended objects weakly for leak checks), so `WeakReference` collection tests after `Remove()`
   should advance time (such as `sim.Run(1f)` or `sim.Run(5f)`) inside a non-inlined helper before triggering GC.
@@ -1075,10 +1113,10 @@ public static class ArenaTests // each a [Fact] in the test project
   with no release event, and the package's check finds it after two quarter seconds, 0.1 s of sync delay later;
   nothing arrives until `sim.RegainFocus(player)`. Enter opens the chat box (its press arrives, its release does not)
   and while it is open no key arrives; the Enter that closes it sends only a release (`sim.IsChatOpen`).
-  `sim.World.SetSlot(slot, SlotState.Left, ...)` makes a person leave: they hold no key from then on. A computer, an
-  empty slot and a person who left have no keys (`ExpectationFailed`), as the game sends none. A number that is no key
-  (the plain Shift, Ctrl and Alt, codes 16 to 18) is not one the build registers; the game sends the left and right
-  ones.
+  `sim.Leave(player)` makes a person leave (`sim.World.SetSlot(slot, SlotState.Left, ...)` does the same without the
+  leave event): they hold no key from then on. A computer, an empty slot and a person who left have no keys
+  (`ExpectationFailed`), as the game sends none. A number that is no key (the plain Shift, Ctrl and Alt, codes 16 to
+  18) is not one the build registers; the game sends the left and right ones.
 - The mouse. `sim.ClickGround(player, x, y)` clicks a button (`MouseButton.Right` too) on the ground at a place: a
   move event (when the build registers moves), the press and the release, as a click with the mouse still does in the
   game. `sim.PressMouse`, `sim.ReleaseMouse` and `sim.MoveMouse` send them alone. The mouse's `Position` is the place
@@ -1097,7 +1135,7 @@ public static class ArenaTests // each a [Fact] in the test project
   here, so `cine.Camera()` moves each watcher's.
 - A machine-local read outside `Local.For` (a camera's distance, the cursor, a key held now), which the analyzer
   refuses (MW0002), is reported in a simulation, in every build, and gives the local player's value as the game does.
-- Measured in the game (game-facts, 3.0.1.24371): a held key's repeats and their start (10-01), that a quick tap's
+- Measured in the game (3.0.1.24371): a held key's repeats and their start (10-01), that a quick tap's
   press and release come in one instant and the key reads not held (11-03), the modifier bits in a key's meta (11-03),
   that no release comes for a key let go while the game takes no keyboard input, and the chat box's Enter (11-03), a
   click's move, press and release (10-25), a sync message's 0.105 s (11-03), that a camera's target reads the old

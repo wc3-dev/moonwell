@@ -29,6 +29,7 @@ namespace Moonwell
         internal static void Reset()
         {
             made = 0;
+            OtherMachine = null;
             waiting = new OrderedMap<int, Pending>();
             listened = new bool[Player.MaxSlots];
         }
@@ -59,29 +60,37 @@ namespace Moonwell
             Events.Need(Hook.OnLeave);
             if (!Runtime.World.IsLocal(player.Handle))
             {
+                OtherMachine?.Invoke(player, request.Number, () => ReadHere(read));
                 return;
             }
 
-            string? text;
-            Local.Depth++;
-            try
-            {
-                text = read();
-            }
-            catch (Exception error)
-            {
-                Errors.Report("Moonwell.Share", error);
-                text = null;
-            }
-            finally
-            {
-                Local.Depth--;
-            }
-
+            var text = ReadHere(read);
             var messages = Messages(request.Number, text);
             for (var i = 0; i < messages.Count; i++)
             {
                 Runtime.World.SendSync(messages[i]);
+            }
+        }
+
+        /// <summary>What a simulation does for a request whose player is on another machine: it runs the read as that player's machine (the player, the request's number, the read there) and delivers the answer as that player's messages. Null in the game, where the player's own machine does it.</summary>
+        internal static Action<Player, int, Func<string?>>? OtherMachine;
+
+        /// <summary>The read of a request, on the machine it runs on: inside Local, an error in it reported and answered with null.</summary>
+        private static string? ReadHere(Func<string?> read)
+        {
+            Local.Depth++;
+            try
+            {
+                return read();
+            }
+            catch (Exception error)
+            {
+                Errors.Report("Moonwell.Share", error);
+                return null;
+            }
+            finally
+            {
+                Local.Depth--;
             }
         }
 

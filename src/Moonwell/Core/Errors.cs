@@ -18,10 +18,8 @@ namespace Moonwell
         [InStep("only decides whether this machine prints and logs an error again, as counts does")]
         private static int unremembered;
 
-#if !MOONWELL_LUA
-        /// <summary>Told of every error reported, before it is shown, on .NET only: a Simulation sets it to catch a raw native's failure in the map's code. Reset clears it.</summary>
-        internal static Action<string, Exception>? Reported;
-#endif
+        /// <summary>Told of every error reported, before it is shown or throttled: the label, the error, and whether Moonwell itself saw the mistake (a refusal) rather than code throwing. A Simulation sets it, to keep what the map reported and to catch a raw native's failure in the map's code. Reset clears it.</summary>
+        internal static Action<string, Exception, bool>? Reported;
 
         /// <summary>Reports an error from a hook, shown at its first time and then at every power of ten. An error past the hundred remembered is shown, with no count, at the first time and every power of ten of the count of all such errors.</summary>
         internal static void Report(string label, Exception error)
@@ -54,9 +52,7 @@ namespace Moonwell
 #else
             const bool release = true;
 #endif
-#if !MOONWELL_LUA
-            Reported?.Invoke(label, error);
-#endif
+            Reported?.Invoke(label, error, !halts);
             var where = Where(error);
             var key = label + "\n" + error.Message + "\n" + First(where);
             var times = 1;
@@ -103,9 +99,7 @@ namespace Moonwell
 #else
             const bool release = true;
 #endif
-#if !MOONWELL_LUA
-            Reported?.Invoke(label, error);
-#endif
+            Reported?.Invoke(label, error, false);
             var where = Where(error);
             Runtime.World.Log(LogLine(label, error.Message, 1, where));
             var line = ScreenLine(label, error.Message, 1, release, where);
@@ -154,9 +148,7 @@ namespace Moonwell
         {
             counts.Clear();
             unremembered = 0;
-#if !MOONWELL_LUA
             Reported = null;
-#endif
         }
 
         /// <summary>

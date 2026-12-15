@@ -959,16 +959,55 @@ namespace Moonwell
             return RealOffset;
         }
 
-        /// <summary>This machine's player files, by their path in CustomMapData: the pieces written.</summary>
-        public Dictionary<string, List<string>> Files = new Dictionary<string, List<string>>();
+        /// <summary>The player files of each slot's machine, by slot.</summary>
+        private readonly Dictionary<int, Dictionary<string, List<string>>> filesBySlot = new Dictionary<int, Dictionary<string, List<string>>>();
+
+        /// <summary>The files written with <see cref="WritePreloadTexts"/> on each slot's machine, by slot.</summary>
+        private readonly Dictionary<int, Dictionary<string, List<string>>> rawFilesBySlot = new Dictionary<int, Dictionary<string, List<string>>>();
+
+        /// <summary>This machine's player files, by their path in CustomMapData: the pieces written. The machine is the local player's (LocalSlot); the other seated people's are in <see cref="FilesOf"/>, and what the map's code reads on this machine is these.</summary>
+        public Dictionary<string, List<string>> Files
+        {
+            get => FilesOf(LocalSlot + MachineShift);
+            set => filesBySlot[LocalSlot + MachineShift] = value;
+        }
 
         /// <summary>This machine's files written with <see cref="WritePreloadTexts"/>, by their path in CustomMapData: the Preload texts as written.</summary>
-        public Dictionary<string, List<string>> RawFiles = new Dictionary<string, List<string>>();
+        public Dictionary<string, List<string>> RawFiles
+        {
+            get => RawFilesOf(LocalSlot + MachineShift);
+            set => rawFilesBySlot[LocalSlot + MachineShift] = value;
+        }
+
+        /// <summary>The player files on the machine of the person in a slot, by their path in CustomMapData: the pieces written, as <see cref="Files"/> has them for the local player. A person's file is read on their machine and shared with the others (<c>Load</c>, <c>ReadFile</c>), so a test puts a file in front of each person that has one.</summary>
+        public Dictionary<string, List<string>> FilesOf(int slot)
+        {
+            if (!filesBySlot.TryGetValue(slot, out var files))
+            {
+                files = new Dictionary<string, List<string>>();
+                filesBySlot[slot] = files;
+            }
+
+            return files;
+        }
+
+        /// <summary>The files written with <see cref="WritePreloadTexts"/> on the machine of the person in a slot, as <see cref="RawFiles"/> has them for the local player.</summary>
+        public Dictionary<string, List<string>> RawFilesOf(int slot)
+        {
+            if (!rawFilesBySlot.TryGetValue(slot, out var files))
+            {
+                files = new Dictionary<string, List<string>>();
+                rawFilesBySlot[slot] = files;
+            }
+
+            return files;
+        }
 
         /// <summary>Drops this machine's messages not yet delivered, as a replay does: there the recorded ones arrive instead.</summary>
         public void DropPendingSync()
         {
             pendingSync.Clear();
+            pendingSyncSlots.Clear();
         }
 
         /// <summary>The sharing messages this machine sent, in order.</summary>
@@ -979,6 +1018,9 @@ namespace Moonwell
 
         /// <summary>This machine's messages, delivered at the next Advance, as the game delivers them a moment later.</summary>
         private readonly List<string> pendingSync = new List<string>();
+
+        /// <summary>The slot whose machine sent each of <see cref="pendingSync"/>, in the same order.</summary>
+        private readonly List<int> pendingSyncSlots = new List<int>();
 
         /// <summary>The slots whose chat lines are listened for.</summary>
         public List<int> ListenedChat = new List<int>();
@@ -1014,11 +1056,12 @@ namespace Moonwell
             }
 
             var waiting = new List<string>(pendingSync);
+            var senders = new List<int>(pendingSyncSlots);
             pendingSync.Clear();
-            var local = Player.Get(LocalSlot + MachineShift);
-            foreach (var text in waiting)
+            pendingSyncSlots.Clear();
+            for (var i = 0; i < waiting.Count; i++)
             {
-                DeliverSync(local, text);
+                DeliverSync(Player.Get(senders[i]), waiting[i]);
             }
         }
 

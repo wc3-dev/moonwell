@@ -20,6 +20,15 @@ namespace Moonwell
             World = world;
         }
 
+        /// <summary>Every error and refusal the map's game reported, kept whole and in order, whatever the build; empty for a game with no map. <c>sim.Errors.ExpectNone()</c> at a test's end fails it when the map reported any, and <see cref="StartOptions.FailOnError"/> fails it at once.</summary>
+        public SimulatedErrors Errors { get; } = new SimulatedErrors();
+
+        /// <summary>Whether a report fails the step it came in; the options' FailOnError.</summary>
+        private bool failOnError;
+
+        /// <summary>How many of the errors were thrown already.</summary>
+        private int errorsThrown;
+
 #if !MOONWELL_LUA
         /// <summary>The first raw native's failure reported in the map's reactions and not yet thrown, with the native's name and the reaction; null for none.</summary>
         private Exception? nativeFailure;
@@ -65,15 +74,15 @@ namespace Moonwell
         /// build wrote into its assembly, as the build reads them, so a hero starts with the life its strength gives; a map not
         /// built yet has none, and they read their base fields. A hero's attributes add no damage or armor. Components given
         /// start in place of the map's own starting components, in list order, each hearing OnGameStart, for a test of a part of
-        /// the map its start leaves out; the map's slots, classes and player components stay. An empty list starts none.
+        /// the map its start leaves out; the map's slots, classes and player components stay. An empty list starts none. Such components are made before the map, so a static <c>Current</c> a component's constructor sets is the map's own discarded one when the map's constructor makes another of the class: <see cref="StartOptions.ComponentsBefore"/> is for that. The options also choose who plays (<see cref="StartOptions.People"/>, <see cref="StartOptions.Slots"/>), the files in front of each person (<see cref="StartOptions.Files"/>) and whether an error fails the test at once (<see cref="StartOptions.FailOnError"/>).
         /// On .NET, a map whose assembly names RealTime has the date shared before its start, as a built map's start does, so that RealTime.Now reads
         /// realSeconds (seconds since 1970; 0 reads 1970-01-01) from the first OnGameStart on, with no report; sim.World.RealSeconds set later gives the date from then on.
         /// names gives slots their names before the map starts, by slot (0 is player one), where the others read "Player 1", "Player 2" and so on: the name a save is sealed with (<c>Player.StartName</c>)
         /// is read at the start, so <c>names: new Dictionary&lt;int, string&gt; { [0] = "Local Player" }</c> makes player one's code the one a single-player game makes; sim.World.Rename after the start does not change it.
         /// </summary>
-        public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null, int realSeconds = 0, Dictionary<int, string>? names = null)
+        public static Simulation Start(Map map, int seed = 1, List<GameComponent>? components = null, int realSeconds = 0, Dictionary<int, string>? names = null, StartOptions? options = null)
         {
-            return Start(() => map, seed, components, realSeconds, names);
+            return Start(() => map, seed, components, realSeconds, names, options);
         }
 
         /// <summary>
@@ -83,7 +92,7 @@ namespace Moonwell
         /// class its constructor makes or first touches, throws here as it does there; a map made before the call
         /// (<c>Start(new Settings())</c>) is made before the fresh game, when an earlier start's classes may still be registered, and passes.
         /// </summary>
-        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null, int realSeconds = 0, Dictionary<int, string>? names = null)
+        public static Simulation Start<TMap>(int seed = 1, List<GameComponent>? components = null, int realSeconds = 0, Dictionary<int, string>? names = null, StartOptions? options = null)
             where TMap : Map, new()
         {
             return Start(
@@ -98,19 +107,22 @@ namespace Moonwell
                 seed,
                 components,
                 realSeconds,
-                names);
+                names,
+                options);
         }
 
         /// <summary>Starts a game, makes the map on it with the function, and registers the map's classes and starts it.</summary>
-        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components, int realSeconds, Dictionary<int, string>? names)
+        private static Simulation Start(Func<Map> make, int seed, List<GameComponent>? components, int realSeconds, Dictionary<int, string>? names, StartOptions? options)
         {
             var simulation = Begin(seed);
+            simulation.failOnError = options != null && options.FailOnError;
             var map = make();
 #if !MOONWELL_LUA
             ObjectNumbers.UseHeroBonus(map);
             simulation.builtStart = map.GetType().Assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
 #endif
-            Seat(simulation.World, map.StartSlots);
+            var slots = SlotsFor(map, options);
+            Seat(simulation.World, slots);
             if (names != null)
             {
                 foreach (var pair in names)
@@ -122,8 +134,16 @@ namespace Moonwell
             simulation.World.RealSeconds = realSeconds;
             simulation.InstallFrames();
             Runtime.InstallSaveFolder(FolderOf(map));
+            simulation.PutFiles(options);
+            if (options != null && options.ComponentsBefore != null)
+            {
+                var before = new List<GameComponent>(options.ComponentsBefore(map));
+                before.AddRange(components ?? map.StartComponents);
+                components = before;
+            }
+
 #if MOONWELL_LUA
-            Runtime.Begin(() => Runtime.Install(map, () => { }, components));
+            Runtime.Begin(() => Runtime.Install(map, () => { }, components, slots));
 #else
             // What the built map's register step does with SaveData.Register; here before the step, which reports a throw and goes on, so that a member's type the build refuses stops the start.
             SaveCodecs.Register(map);
@@ -133,9 +153,10 @@ namespace Moonwell
                 simulation.InstallInputFor(map);
                 Registry.Register(map);
                 Registry.RegisterStandard();
-            }, components));
+            }, components, slots));
             simulation.ThrowNative();
 #endif
+            simulation.ThrowErrors();
             return simulation;
         }
 
@@ -155,9 +176,8 @@ namespace Moonwell
             // An earlier game's input world is let go, so no later game reads one gone by.
             InputSystem.Uninstall();
             var simulation = new Simulation(world);
-#if !MOONWELL_LUA
-            Errors.Reported = simulation.Noted;
-#endif
+            Sharing.OtherMachine = simulation.ReadOnMachineOf;
+            Moonwell.Errors.Reported = simulation.Noted;
             return simulation;
         }
 
@@ -243,6 +263,7 @@ namespace Moonwell
         {
 #if MOONWELL_LUA
             World.PlayOneStep();
+            ThrowErrors();
 #else
             try
             {
@@ -254,6 +275,7 @@ namespace Moonwell
             }
 
             ThrowNative();
+            ThrowErrors();
 #endif
         }
 
@@ -274,10 +296,11 @@ namespace Moonwell
 #endif
         }
 
-#if !MOONWELL_LUA
-        /// <summary>Keeps the first raw native's failure among the errors the runtime reports, which it shows and goes on from, for the next ThrowNative.</summary>
-        private void Noted(string label, Exception error)
+        /// <summary>Keeps each error the runtime reports, which it shows and goes on from; on .NET the first raw native's failure too, for the next ThrowNative.</summary>
+        private void Noted(string label, Exception error, bool isRefusal)
         {
+            Errors.Add(new SimulatedError(label, error, WhereOf(error), isRefusal, World.Time));
+#if !MOONWELL_LUA
             if (unregisteredCast == null && error is MoonwellException && (label.EndsWith(".CastAt", StringComparison.Ordinal) || label.EndsWith(".CastOn", StringComparison.Ordinal)))
             {
                 var registered = error.Message.StartsWith("no dummy type is registered", StringComparison.Ordinal) || error.Message.StartsWith("no order is known for", StringComparison.Ordinal);
@@ -299,7 +322,56 @@ namespace Moonwell
                 nativeName = name;
                 nativeWhere = label;
             }
+#endif
         }
+
+        /// <summary>Where an error came from: in Lua what its traceback recorded, on .NET the methods running when it was reported, innermost first, those of the runtime's error reporting left out.</summary>
+        private static string WhereOf(Exception error)
+        {
+#if MOONWELL_LUA
+            return Moonwell.Errors.Where(error);
+#else
+            var frames = new System.Diagnostics.StackTrace(2, false).GetFrames();
+            var text = new StringBuilder();
+            for (var i = 0; i < frames.Length && i < 12; i++)
+            {
+                var method = frames[i].GetMethod();
+                var type = method?.DeclaringType;
+                if (method == null || type == null || type == typeof(Moonwell.Errors) || type == typeof(Dev) || type == typeof(Simulation))
+                {
+                    continue;
+                }
+
+                text.Append(text.Length == 0 ? string.Empty : "\n").Append(type.Name).Append('.').Append(method.Name);
+            }
+
+            return text.ToString();
+#endif
+        }
+
+        /// <summary>After a call that may have run the map's code: throws a raw native's failure and, when the options asked, the errors it reported.</summary>
+        private void Settle()
+        {
+#if !MOONWELL_LUA
+            ThrowNative();
+#endif
+            ThrowErrors();
+        }
+
+        /// <summary>Throws the errors reported since the last throw, with every line, when the options asked for a test to fail at once.</summary>
+        private void ThrowErrors()
+        {
+            if (!failOnError || Errors.Count <= errorsThrown)
+            {
+                return;
+            }
+
+            var from = errorsThrown;
+            errorsThrown = Errors.Count;
+            throw new ExpectationFailed(Errors.Describe(from) + "\nStartOptions.FailOnError makes a test fail at the first report; sim.Errors keeps them without it.");
+        }
+
+#if !MOONWELL_LUA
 
         /// <summary>Throws the raw native's failure kept since the last, with the native's name, the reaction it failed in and the way round it; first a cast that found no dummy type or order registered, and what to register.</summary>
         private void ThrowNative()
