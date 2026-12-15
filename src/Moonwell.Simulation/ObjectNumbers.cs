@@ -426,10 +426,10 @@ namespace Moonwell
             return At(Value(ability, "BaseOrderID"), 1) as string ?? "";
         }
 
-        /// <summary>The order string a standard ability object starts with; "" for none.</summary>
+        /// <summary>The order string an ability object, a standard one or a declared class on a standard base, is used with: the one it puts or starts with, else a toggle's Activate string (Mana Shield); "" for none.</summary>
         internal static string OrderOf(object ability)
         {
-            return Value(ability, "Order") as string ?? "";
+            return Value(ability, "Order") as string is { Length: > 0 } order ? order : Value(ability, "OrderStringActivate") as string ?? "";
         }
 
         /// <summary>An ability type's object: the map's class registered for the id when it is a standard ability, else a new object of the Moonwell.Objects standard class of the id; null with neither.</summary>

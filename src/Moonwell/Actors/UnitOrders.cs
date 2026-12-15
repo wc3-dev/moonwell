@@ -120,8 +120,8 @@ namespace Moonwell
 
         /// <summary>
         /// Gives the unit the order of its own ability <typeparamref name="T"/>, with no place and no target, and returns the game's answer: the
-        /// order registered for the class (a Channel class of the map has a Base Order ID of its own, given by the build when it sets none), or a
-        /// stock ability's own. False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build
+        /// order registered for the class (a Channel class of the map has a Base Order ID of its own, given by the build when it sets none), a
+        /// class on a stock ability has the order string it sets, else its base's, and a stock ability has its own. False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build
         /// says which). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
         /// </summary>
         public bool Order<T>()
@@ -163,7 +163,7 @@ namespace Moonwell
             var order = ObjectTypes.OrderFor(id);
             if (order == null)
             {
-                Dev.Report(label, "no order is known for " + ObjectTypes.NameOfId(id) + ": the build registers the map's own abilities and, when its code orders by class, the standard ones it names");
+                Dev.Report(label, "no order is known for " + ObjectTypes.NameOfId(id) + ": the ability has no order string (Order String - Use/Turn On), or it is a standard ability the map's code never names as a class (Human.Abilities.StormBolt)");
             }
 
             return order;

@@ -179,10 +179,26 @@ namespace Moonwell.Build
 
             if (orders)
             {
+                // A declared class on another base than Channel has the order string it sets, else its base's.
+                foreach (var one in declared.Where(one => one.Kind == "ability" && one.StandardRoot != Channel))
+                {
+                    if (ids.TryGetValue(one.ClassName, out var id) && UseOrder(standard, set, one, one.StandardRoot) is { Length: > 0 } order)
+                    {
+                        lines.TryAdd(id, order);
+                    }
+                }
+
+                foreach (var one in mapAbilities.Where(one => one.StandardRoot != Channel))
+                {
+                    if (UseOrder(standard, set, one, one.StandardRoot) is { Length: > 0 } order)
+                    {
+                        lines.TryAdd(one.PinnedId ?? one.StandardRoot, order);
+                    }
+                }
+
                 foreach (var one in used.Where(one => one.Kind == "ability" && one.StandardId != null && one.StandardId != Channel))
                 {
-                    var order = standard.Value(one.StandardId!, "aord", 0, set);
-                    if (!string.IsNullOrEmpty(order))
+                    if (UseOrder(standard, set, null, one.StandardId!) is { Length: > 0 } order)
                     {
                         lines.TryAdd(one.StandardId!, order);
                     }
@@ -190,6 +206,15 @@ namespace Moonwell.Build
             }
 
             return lines.Select(line => $"{Types}.AbilityOrder({FourCC(line.Key)}, {ObjectLua.Quote(line.Value)});").ToList();
+        }
+
+        // The order a unit is given to use an ability by its class: the Order String - Use/Turn On the object puts, else its root's; a
+        // toggle that has none (Mana Shield) takes its Activate string. Empty for an ability with no order, as a passive.
+        private static string UseOrder(StandardData standard, string? set, DeclaredObject? mine, string root)
+        {
+            string Field(string field) => mine != null && mine.Changed.TryGetValue(field, out var put) ? Convert.ToString(put, CultureInfo.InvariantCulture) ?? string.Empty : standard.Value(root, field, 0, set) ?? string.Empty;
+            var order = Field("aord");
+            return order.Length > 0 ? order : Field("aoro");
         }
 
         // A Channel object's base order at its first level: the one it puts, else Channel's own.
@@ -272,7 +297,7 @@ namespace Moonwell.Build
                         changes[id] = changed;
                     }
 
-                    foreach (var mod in entry.Mods.Where(mod => mod.Field == "Ncl6" || mod.Field == "areq" || mod.Field == "arqa" || mod.Field == "atar" || mod.Field == "alev"))
+                    foreach (var mod in entry.Mods.Where(mod => mod.Field == "Ncl6" || mod.Field == "aord" || mod.Field == "aoro" || mod.Field == "areq" || mod.Field == "arqa" || mod.Field == "atar" || mod.Field == "alev"))
                     {
                         var key = mod.Level > 0 ? mod.Field + ":" + mod.Level.ToString(CultureInfo.InvariantCulture) : mod.Field;
                         changed[key] = Convert.ToString(SourceObjectFile.ValueOf(mod), CultureInfo.InvariantCulture);
