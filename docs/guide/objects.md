@@ -126,7 +126,8 @@ each unit of the class.
   Not checked in the game.
 - A reference to one object (`Mil1`, a unit type) takes `Set<T>()`, `Set("tec1")` for an object no class names, and
   `Clear()` for none (`Set("tec1")`, `Clear()`, `Is<T>()`, `Is("tec1")` and `IsNone()` are since 0.36.0), where the standard object has one and the map's has not (a summoning ability that summons nothing
-  at a level, an item with no cooldown group); `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
+  at a level, an item with no cooldown group). The object file holds it as the empty text, as World Editor writes it,
+  which overrides the standard object's, and the script reads it as no object. `Is<T>()`, `Is("tec1")` and `IsNone()` read it. Not checked in the game. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
   `Default.SummonedUnitType[2].Set<Boss>()` or `Default.SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
   Levels count from 1. Read it with `Default.SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
