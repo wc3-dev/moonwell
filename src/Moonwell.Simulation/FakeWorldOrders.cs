@@ -5,6 +5,25 @@ namespace Moonwell
     /// <summary>The fake world's orders, as IWorldOrders declares them.</summary>
     public sealed partial class FakeWorld
     {
+        /// <summary>Whether the game refuses every immediate order to a unit (seen 12-15): a dead one, and a paused one but for a stop (PausedStop). Nothing is given, stored or heard.</summary>
+        private bool RefusesImmediate(unit unit) => dead.Contains(unit) || PausedUnits.Contains(unit);
+
+        /// <summary>A stop to a paused unit, which the game takes (seen 12-15): the answer is true and the order's event comes, but the unit's current order stays what it was and nothing happens after. False for a dead unit, and when OrderAnswer is false.</summary>
+        private bool PausedStop(unit unit)
+        {
+            if (dead.Contains(unit) || !OrderAnswer)
+            {
+                return false;
+            }
+
+            if (Listening.Contains(GameEvent.Order))
+            {
+                Inbound.Ordered(unit, 851972, OrderKind.None, 0f, 0f, null, null, null, 1);
+            }
+
+            return true;
+        }
+
         /// <summary>Whether an order string is one the game has no order for: "cancel" reads 0 there, so an order by that name is refused and never issued (seen 12-14); the cancel button's order is by its id, 851976.</summary>
         private static bool IsNoOrder(string order) => order.ToLowerInvariant() == "cancel";
 
@@ -14,9 +33,9 @@ namespace Moonwell
             NoteGone(unit);
             Orders.Add("immediate " + order);
             OrderUnits.Add(unit);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit))
             {
-                return false;
+                return order == "stop" && PausedStop(unit);
             }
 
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
@@ -57,7 +76,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit))
             {
                 return false;
             }
@@ -86,7 +105,7 @@ namespace Moonwell
             Orders.Add("target " + order);
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit))
             {
                 return false;
             }
@@ -121,7 +140,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit) || IsStunnedByBuff(unit))
             {
                 return false;
             }
@@ -152,9 +171,9 @@ namespace Moonwell
             NoteGone(unit);
             Orders.Add(IdOrderText(id));
             OrderUnits.Add(unit);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit))
             {
-                return false;
+                return id == 851972 && PausedStop(unit);
             }
 
             if (id < FirstTypeId)
@@ -186,7 +205,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit))
             {
                 return false;
             }
@@ -206,7 +225,7 @@ namespace Moonwell
             Orders.Add("target " + IdOrderText(id));
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
-            if (PausedUnits.Contains(unit))
+            if (RefusesImmediate(unit))
             {
                 return false;
             }

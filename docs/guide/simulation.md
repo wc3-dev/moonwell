@@ -394,10 +394,15 @@ public class GuardTests
   A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
   spell a played unit has no ability for, has on cooldown or lacks the mana for. Other refusals, a move on a building
   among them, are not modelled: set `OrderAnswer` to false.
-- A paused unit refuses an immediate order as it refuses a queued one (since 0.55.0): `Order`, `OrderAt`, `OrderOn`
-  and the same by id, and a build order, answer false with no order given and no event, and the unit goes on as it was
-  (seen 10-21: the game answers false to an order on a paused unit and it stays). A dead unit's order is still taken,
-  as the fake took it before: the game's answer for one is not recorded.
+- A paused or dead unit refuses an immediate order (since 0.55.0): `Order`, `OrderAt`, `OrderOn` and the same by id,
+  and a build order, answer false with no order given and no event, and the unit goes on as it was (seen 12-15). A
+  paused unit takes `stop`, by name and by id: true, with its event, and its current order stays what it was. A dead
+  unit refuses that too. A stunned unit (a `BPSE` or `BSTN` buff) takes every order with its event and does nothing
+  until the stun ends, then carries out the last order given (seen 12-15); a build order to it is refused. Where the
+  simulation differs from the game: a stunned or paused unit's `CurrentOrder` reads its last order, not 851973; a
+  stunned unit that was last given `holdposition` holds its position afterwards, where the game's stands idle; and
+  `smart` at a place answers true here, where the game answers false though the order is taken and its event fires
+  (seen 12-15, an ordinary unit; a building's rally `smart` is another case).
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a Channel class's is its Base Order ID, the one the build gives it when it sets none; a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of
