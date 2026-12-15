@@ -77,6 +77,7 @@ a member its package does not have (CS0103, CS1061).
   - <a id="physics-and-missiles"></a>[Physics and missiles](guide/simulation.md#physics-and-missiles)
   - <a id="spell-templates"></a>[Spell templates](guide/simulation.md#spell-templates)
   - <a id="areas"></a>[Areas](guide/simulation.md#areas)
+  - <a id="input-and-cameras"></a>[Input and cameras](guide/simulation.md#input-and-cameras)
 - [Input and frames](guide/frames.md)
   - <a id="mouse-keyboard-and-camera"></a>[Mouse, keyboard and camera](guide/frames.md#mouse-keyboard-and-camera)
   - <a id="frames"></a>[Frames](guide/frames.md#frames)

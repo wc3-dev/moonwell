@@ -40,7 +40,8 @@ a member declared in `IWorld<Subject>.cs` is in `FakeWorld<Subject>.cs`, and `Fa
 has a world of its own: an interface in its `Hosting` folder, a native in its `Engine` folder, and a scripted fake for
 the cases in `tests/Moonwell.Testing` (named `Fake...World`). Some also have a simulated world in
 `src/Moonwell.Simulation`, which `Simulation.Begin` installs (areas, damage, interactions and physics) or a call asks
-for (`InstallPathing`; `InstallFrames` is made in every simulation). A world interface is `internal`.
+for (`InstallPathing`; `InstallFrames` is made in every simulation; `InstallInput` is made by `Simulation.Start` for a
+map that references the input package, and called by a test for the rest). A world interface is `internal`.
 
 | World | Interface | Native (the game) | Test fake | Simulated side |
 |---|---|---|---|---|
@@ -48,8 +49,8 @@ for (`InstallPathing`; `InstallFrames` is made in every simulation). A world int
 | `IAreaWorld` | `Moonwell.Areas/Hosting/IAreaWorld.cs` | `NativeAreaWorld` | `FakeAreaWorld` | `SimulatedAreaWorld` |
 | `IDamageWorld` | `Moonwell.Damage/Hosting/IDamageWorld.cs` | `NativeDamageWorld` | `FakeDamageWorld` | `FakeWorld` (`FakeWorldDamage.cs`) |
 | `IFramesWorld` | `Moonwell.Frames/Hosting/IFramesWorld.cs` | `NativeFramesWorld` | `FakeFramesWorld`, which lives in the simulation and has no other fake | `FakeFramesWorld` |
-| `IInputWorld` | `Moonwell.Input/Hosting/IInputWorld.cs` | `NativeInputWorld` | `FakeInputWorld` | none |
-| `IKeyWorld` | `Moonwell.Input/Hosting/IKeyWorld.cs` | `NativeKeyWorld` | `FakeKeyWorld` | none |
+| `IInputWorld` | `Moonwell.Input/Hosting/IInputWorld.cs` | `NativeInputWorld` | `FakeInputWorld` | `SimulatedInputWorld`, which also is the keyboard's |
+| `IKeyWorld` | `Moonwell.Input/Hosting/IKeyWorld.cs` | `NativeKeyWorld` | `FakeKeyWorld` | `SimulatedInputWorld` |
 | `IInteractionWorld` | `Moonwell.Interactions/Hosting/IInteractionWorld.cs` | `NativeInteractionWorld` | `FakeInteractionWorld` | `SimulatedInteractionWorld` |
 | `IPathingWorld` | `Moonwell.Pathing/Hosting/IPathingWorld.cs` | `NativePathingWorld` | `FakePathingWorld` | `SimulatedGround`, which also is the terrain's |
 | `IPhysicsWorld` | `Moonwell.Physics/Hosting/IPhysicsWorld.cs` | `NativePhysicsWorld` | `FakePhysicsWorld` | `SimulatedPhysicsWorld` |

@@ -9,6 +9,19 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.57.0
+
+- **A simulation of a map that uses `Moonwell.Input` installs a fake input world before any `OnGameStart`.**
+  `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and `player.Mouse()` no longer throw "Moonwell.Input is not
+  installed" there: a camera call at a map's start works, and a cinematic whose scene moves the camera plays to its
+  end. A test that caught that throw, or expected it, changes; a component that installed a fake world by hand
+  (`InputSystem.Install` by reflection) can go, and one that does so after the start replaces the simulation's. Where
+  the map's code names `Keyboard` or `IKeyWatch` the keyboard's check runs as in the game, a timer every 0.25 s, so a
+  test that counts a game's timers sees one more. A key that no code of the map hears throws `ExpectationFailed` from
+  `sim.Press`, as a click does from `sim.ClickGround`, and says why. `Moonwell.Simulation` now depends on
+  `Moonwell.Input`, so a test project gets it with the package. See
+  [Input and cameras](guide/simulation.md#input-and-cameras).
+
 ## 0.56.0
 
 - **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens
