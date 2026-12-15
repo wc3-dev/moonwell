@@ -56,7 +56,7 @@ namespace Moonwell
             set { Size(width, value, false, true); }
         }
 
-        /// <summary>The frame's scale, with its children's; 1 unless set.</summary>
+        /// <summary>The frame's scale, with its children's; 1 unless set. It sizes the frame and leaves its place alone: the game multiplies the frame's offset by it, so Offset and the offsets of ties are given to the game divided by it, and read as set.</summary>
         [LocalSafe]
         public float Scale
         {
@@ -72,11 +72,7 @@ namespace Moonwell
                 if (handle != null)
                 {
                     FramesSystem.World.ScaleFrame(handle, value);
-                    if (this is Label)
-                    {
-                        Replace();
-                    }
-
+                    Replace();
                     Rescaled();
                 }
             }
