@@ -66,8 +66,7 @@ namespace Moonwell
         /// heroes of the killer's player and its allies within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
         /// <c>HeroFactorXP</c> for the hero's level (see KillGain for a share that takes the hero over a level) and rounded, and given with the levels that come with it, before the death event
         /// (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none,
-        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). Not measured: a kill of
-        /// another player's unit, a summoned unit's (<c>SummonedKillFactor</c>), allies' heroes, a hero killed whose Stats - Level is not the standard one, a hero whose
+        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). Not measured: a summoned unit's (<c>SummonedKillFactor</c>), allies' heroes, a hero killed whose Stats - Level is not the standard one, a hero whose
         /// experience is suspended (SuspendHeroXP is not played), and a kill with no killer (it gives none here). A hero's kill by its hero level, a building's none and the
         /// formula's unit levels 1 to 7 and 9 to 11 were read from one hero's run.
         /// </summary>
