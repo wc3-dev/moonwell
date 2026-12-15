@@ -1233,9 +1233,11 @@ public static class ArenaTests // each a [Fact] in the test project
   keyboard is installed only when the code names `Keyboard` or `IKeyWatch` (the build registers every key then, so a
   key reaches the keyboard whether or not a component writes a reaction for it, and none without it), the mouse
   listens only when it names `Mouse` or `IMouseWatch`, and the mouse's moves only when it reads a mouse's `X`, `Y`,
-  `Position` or `HasPosition` or writes `OnMouseMoved`. A key, a click or a move the game would not send for that map
-  throws `ExpectationFailed` and says why. A game started with no map, a map that does not reference the package, and
-  Lua (which cannot read the map's code) install nothing by themselves: `sim.InstallInput()` installs it all, or
+  `Position` or `HasPosition` or writes `OnMouseMoved` and calls no `TrackMoves` (with one, `sim.MoveMouse` works
+  while that player's tracker is held and throws when none is). A key, a click or a move the game would not send for
+  that map throws `ExpectationFailed` and says why. A game started with no map, a map that does not reference the
+  package, and Lua (which cannot read the map's code) install nothing by themselves: `sim.InstallInput()` installs it
+  all, or
   `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it again starts afresh. An empty game's slots
   are not seated, so seat the people first (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
 - It costs a test that does not use it a few objects: the keyboard's check, a timer every 0.25 s, only where the map's

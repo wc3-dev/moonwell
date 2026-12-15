@@ -24,7 +24,8 @@ namespace Moonwell.Build.Tests
         [InlineData("class A { bool F(Player player) { return player.Mouse().IsDown(MouseButton.Left); } }")]
         [InlineData("class A { void F(Player player) { Local.For(player, () => { var x = player.Mouse().ScreenX; var u = player.Mouse().FocusUnit; var h = player.Mouse().IsHeldNow(MouseButton.Right); }); } }")]
         [InlineData("class A { void F(Player player) { player.Camera().Reset(); } }")]
-        public void a_map_that_reads_no_position_needs_no_moves(string source)
+        [InlineData("class A { float F(Player player, Scope scope) { player.Mouse().TrackMoves(scope); return player.Mouse().X; } }")]
+        public void a_map_that_reads_no_position_or_tracks_it_needs_no_moves(string source)
         {
             Assert.False(MapBuild.NeedsMouseMoves(Compile(source)));
         }

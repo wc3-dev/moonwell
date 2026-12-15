@@ -242,6 +242,35 @@ namespace Moonwell.Testing
             Listens.Add(one);
         }
 
+        /// <summary>How many times ListenMoves and StopMoves were called, in order, as "listen slot" and "stop slot".</summary>
+        public List<string> MoveCalls = new List<string>();
+
+        /// <summary>Starts a player's move events: its Listened entry now has the action.</summary>
+        public void ListenMoves(player p, Action moved)
+        {
+            MoveCalls.Add("listen " + Player.Of(p)!.Slot);
+            for (var i = 0; i < Listens.Count; i++)
+            {
+                if (Listens[i].Player == p)
+                {
+                    Listens[i].Moved = moved;
+                }
+            }
+        }
+
+        /// <summary>Stops a player's move events: its Listened entry has no move action.</summary>
+        public void StopMoves(player p)
+        {
+            MoveCalls.Add("stop " + Player.Of(p)!.Slot);
+            for (var i = 0; i < Listens.Count; i++)
+            {
+                if (Listens[i].Player == p)
+                {
+                    Listens[i].Moved = null;
+                }
+            }
+        }
+
         /// <summary>The player of the event being delivered.</summary>
         public player EventPlayer() => eventPlayer!;
 

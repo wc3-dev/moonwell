@@ -37,6 +37,53 @@ namespace Moonwell.Testing
             Expect.True(!Player.Two.Mouse().HasPosition, "another player's mouse is not moved");
         }
 
+        /// <summary>TrackMoves starts a player's move events while it is held and ends them with the last of its holders; where the package listens for moves all through it starts nothing, and a player who is not a person gets none.</summary>
+        public static void TrackMoves(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            world.SetSlot(2, SlotState.Playing, Controller.Computer);
+            var fake = new FakeInputWorld();
+            InputSystem.Install(fake, true, false, new string[0], new float[0]);
+            var mouse = Player.One.Mouse();
+            Expect.True(fake.Listens[0].Moved == null, "no moves before");
+            var first = mouse.TrackMoves(Game.Instance);
+            Expect.Equal("listen 0", string.Join(",", fake.MoveCalls.ToArray()), "started for the player alone");
+            fake.Move(Player.One, 100f, 200f);
+            Expect.Near(100f, mouse.X, "X follows the move");
+            Expect.Near(200f, mouse.Y, "Y follows the move");
+            var second = mouse.TrackMoves(Game.Instance);
+            Expect.Equal(1, fake.MoveCalls.Count, "a second tracker listens to the same events");
+            first.End();
+            Expect.Equal(1, fake.MoveCalls.Count, "one tracker is left");
+            second.End();
+            Expect.Equal("listen 0,stop 0", string.Join(",", fake.MoveCalls.ToArray()), "the last ends them");
+            fake.Move(Player.One, 300f, 400f);
+            Expect.Near(100f, mouse.X, "no move arrives after");
+            Player.Two.Mouse().TrackMoves(Game.Instance).End();
+            Expect.Equal("listen 0,stop 0,listen 1,stop 1", string.Join(",", fake.MoveCalls.ToArray()), "each player's own");
+            var holder = Game.Instance.Add(new TrackHolder());
+            var held = mouse.TrackMoves(holder);
+            Expect.True(!held.HasEnded, "held");
+            Expect.Equal(5, fake.MoveCalls.Count, "listens again for the holder's");
+            holder.End();
+            Expect.True(held.HasEnded, "ended with its scope");
+            Expect.Equal("stop 0", fake.MoveCalls[fake.MoveCalls.Count - 1], "the scope's end ends the moves");
+            var computers = Player.Three.Mouse().TrackMoves(Game.Instance);
+            Expect.Equal(6, fake.MoveCalls.Count, "a computer's slot is refused, nothing listened for");
+            computers.End();
+            InputSystem.Install(fake, true, true, new string[0], new float[0]);
+            fake.MoveCalls.Clear();
+            mouse = Player.One.Mouse();
+            mouse.TrackMoves(Game.Instance).End();
+            Expect.Equal(0, fake.MoveCalls.Count, "moves listened for all through need no tracker");
+        }
+
+        /// <summary>A component that holds a tracker, ended by the case.</summary>
+        private sealed class TrackHolder : GameComponent
+        {
+        }
+
         /// <summary>A reading of (0, 0) or of the world's top-right corner less 32 is not a place: the position is kept. Both coordinates must match, and the corner less 31 is a place.</summary>
         public static void NotAPlace(FakeWorld world)
         {
