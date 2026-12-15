@@ -11,6 +11,11 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.56.0
 
+- **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens
+  such a map in classic graphics and runs none of its script, with no message, so the map never worked there. The
+  build now fails in its first step and names the tile (`Tile.LordaeronCapitalBlueMarble`, or its id when it comes
+  from `war3map.w3e`). The 46 are the ones whose summary says so. Set `SupportedGraphics = GraphicsModes.Reforged`
+  in the map class (World Editor: turn off SD in Supported Modes), or use another tile.
 - **A simulation starts the neutral players' alliances as the game has them, and a spell template leaves out more.**
   `Player.One.IsEnemy(Player.NeutralPassive)` is false in a simulation, as in the game: Neutral Passive and each
   player give each other the passive alliance. Neutral Victim is an ally of the players but is given none by them. A
