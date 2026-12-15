@@ -19,7 +19,9 @@ namespace Moonwell
         private const string Kind = "file";
 
         /// <summary>
-        /// Writes a text to a file on the player's computer, replacing what it held; nothing happens on other machines. A file
+        /// Writes a text to a file on the player's computer, replacing what it held; nothing happens on other machines. The game reads a
+        /// path once a game, so a read of one it read before would give the text it held then; Moonwell hands back this text instead,
+        /// from the write on, to <see cref="Read"/>, <c>ReadFile</c> and <c>Load</c>. A file
         /// holds about 40,000 characters; a longer text is reported in development builds and not written. With
         /// <paramref name="encrypted"/> the text is sealed under the map's SaveKey and the player's name (decision 398): it
         /// cannot be read or changed without the key, it holds about 29,000 characters, and it is read back with
@@ -43,12 +45,13 @@ namespace Moonwell
             }
 
             var full = Folder + "\\" + path;
+            FileMemory.Wrote(full, FileText.StoreId, pieces);
             ReplayGuard.WhenWritable(() => Runtime.World.WritePreload(full, pieces));
         }
 
         /// <summary>
-        /// The text of a file on this machine's computer, null when there is none; it differs between machines, so it is read
-        /// inside Local.For. With <paramref name="encrypted"/> it reads a file written with <c>encrypted: true</c>: one that
+        /// The text of a file on this machine's computer, null when there is none, or the last text written to it in this game when
+        /// it was read before; it differs between machines, so it is read inside Local.For. With <paramref name="encrypted"/> it reads a file written with <c>encrypted: true</c>: one that
         /// fails its check, as a plain or changed file does, gives null and a line in the log.
         /// </summary>
         [MachineLocal]
@@ -104,6 +107,7 @@ namespace Moonwell
                 }
             }
 
+            FileMemory.WroteTexts(path);
             ReplayGuard.WhenWritable(() => Runtime.World.WritePreloadTexts(path, texts));
         }
 
@@ -125,7 +129,7 @@ namespace Moonwell
                 return null;
             }
 
-            return Runtime.World.ReadPreload(path, ability);
+            return FileMemory.Pieces(path, ability);
         }
 
         /// <summary>
@@ -157,6 +161,7 @@ namespace Moonwell
                 texts.Add(FileText.Line(ability, i, pieces[i]));
             }
 
+            FileMemory.Wrote(path, ability, pieces);
             ReplayGuard.WhenWritable(() => Runtime.World.WritePreloadTexts(path, texts));
         }
 
@@ -187,7 +192,7 @@ namespace Moonwell
                 return null;
             }
 
-            var pieces = Runtime.World.ReadPreload(Folder + "\\" + path);
+            var pieces = FileMemory.Pieces(Folder + "\\" + path, FileText.StoreId);
             return pieces == null ? null : FileText.Unescape(Joined(pieces));
         }
 

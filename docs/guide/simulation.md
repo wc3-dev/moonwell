@@ -282,6 +282,10 @@ public class GuardTests
   pieces are `sim.World.FilesOf(slot)` (`sim.World.Files` is the local player's). Only one person's machine was seen
   in the game; that each person's file is read by that person's machine and shared with everyone is how Moonwell
   shares it, and was not seen with more than one person.
+  A simulation reads a path once a game, as the game's `Preloader` does (`sim.World.PreloaderReadsOnce`, true
+  unless set false): a file put in place with `sim.WriteFile` or `sim.World.Files` after the map read that path is
+  not seen by a later read, and what the map writes itself with `PlayerFile.Write`, `WriteAs` or `Save` reads back
+  as last written, as in the game since 0.58.0.
 - `sim.Errors` keeps every error and refusal the map's game reported (since 0.57.0), in order and whole, in every
   build: the red line on the screen shows each at its first time and every power of ten, and a release build's leaves
   the message out, where `sim.Errors[i]` has the `Label`, `Message`, the `Exception`, `Where` it came from,

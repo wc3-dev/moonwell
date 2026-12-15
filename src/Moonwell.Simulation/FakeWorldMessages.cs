@@ -51,6 +51,19 @@ namespace Moonwell
             Logged.Add(text);
         }
 
+        /// <summary>Whether a path is read once a game, as the game's Preloader reads it: the first read of a path on a machine keeps what it found, and a later read of that path gives the same whatever was written to the path since, by the map or by a test (<c>sim.WriteFile</c>, <c>Files</c>). True until set. Moonwell's own reads of its files give what the map last wrote, so this shows in a read through <c>PlayerFile.WriteTexts</c> and <c>ReadPieces</c> and in a file a test puts in place after a read.</summary>
+        public bool PreloaderReadsOnce { get; set; } = true;
+
+        /// <summary>What a machine's first read of a path found: the pieces and the texts as they were then.</summary>
+        private sealed class PreloadedFile
+        {
+            internal Dictionary<string, List<string>> Files = new Dictionary<string, List<string>>();
+            internal Dictionary<string, List<string>> RawFiles = new Dictionary<string, List<string>>();
+        }
+
+        /// <summary>The first reads, by the machine's slot and the path in lower case.</summary>
+        private readonly Dictionary<string, PreloadedFile> preloaded = new Dictionary<string, PreloadedFile>();
+
         /// <summary>Keeps a player file's pieces, replacing the file: the game has one file at a path, whichever call wrote it last.</summary>
         public void WritePreload(string path, IReadOnlyList<string> pieces)
         {
@@ -141,19 +154,55 @@ namespace Moonwell
                 return null;
             }
 
-            var writtenKey = KeyOf(Files, path);
-            if (writtenKey != null)
+            var files = Files;
+            var raws = RawFiles;
+            if (PreloaderReadsOnce)
             {
-                return ability == "AMWf" ? new List<string>(Files[writtenKey]) : null;
+                // A path is read once a game: what the first read found is what every read of it finds, whatever is written after it.
+                var seen = (LocalSlot + MachineShift) + "|" + path.Replace('/', '\\').ToLower();
+                if (!preloaded.TryGetValue(seen, out var first))
+                {
+                    var writtenFirst = KeyOf(Files, path);
+                    var rawFirst = KeyOf(RawFiles, path);
+                    if (writtenFirst != null || rawFirst != null)
+                    {
+                        first = new PreloadedFile();
+                        first.Files = new Dictionary<string, List<string>>();
+                        first.RawFiles = new Dictionary<string, List<string>>();
+                        if (writtenFirst != null)
+                        {
+                            first.Files[writtenFirst] = new List<string>(Files[writtenFirst]);
+                        }
+
+                        if (rawFirst != null)
+                        {
+                            first.RawFiles[rawFirst] = new List<string>(RawFiles[rawFirst]);
+                        }
+
+                        preloaded[seen] = first;
+                    }
+                }
+
+                if (first != null)
+                {
+                    files = first.Files;
+                    raws = first.RawFiles;
+                }
             }
 
-            var rawKey = KeyOf(RawFiles, path);
+            var writtenKey = KeyOf(files, path);
+            if (writtenKey != null)
+            {
+                return ability == "AMWf" ? new List<string>(files[writtenKey]) : null;
+            }
+
+            var rawKey = KeyOf(raws, path);
             if (rawKey == null)
             {
                 return null;
             }
 
-            var texts = RawFiles[rawKey];
+            var texts = raws[rawKey];
 
             var set = new Dictionary<int, string>();
             foreach (var text in texts)
