@@ -696,6 +696,20 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_comma_in_a_buffs_extended_tooltip_fails_when_the_objects_are_read_naming_class_and_property()
+        {
+            AssertFails(
+                "BuffComma",
+                "BuffComma.Chill.TooltipExtended: fube (the extended tooltip) holds a comma, and the game shows a buff's extended tooltip only up to its first comma; a placeholder such as <A000,Dur1> holds one too; write \u201A (U+201A) for a comma, which the game shows as one");
+        }
+
+        [Fact]
+        public void a_nul_in_a_text_fails_when_the_objects_are_read_naming_class_and_property()
+        {
+            AssertFails("TextNul", "TextNul.Torch.Description: ides holds a NUL character, which an object file cannot store");
+        }
+
+        [Fact]
         public void a_maps_gameplay_constants_count_in_a_heros_total_and_its_base()
         {
             // 10 life a point of strength: the Paladin's total is 100 + 22 * 10, the Champion's 420, and his 30 strength give 300 of it.

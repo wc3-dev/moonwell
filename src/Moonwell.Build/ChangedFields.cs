@@ -121,6 +121,72 @@ namespace Moonwell.Build
             return changed;
         }
 
+        /// <summary>
+        /// Checks each value the class changed as the packing of the object files would write it, so that a value the files cannot hold
+        /// fails here, in the first step, naming the class and the property: a number that is none, a choice that is none of its values,
+        /// a text with a NUL or half of a surrogate pair, and a comma in a buff's extended tooltip (<c>fube</c>), which the game
+        /// shows only up to. A class and its property are named as <c>Arthas.TooltipExtended</c>; a field no property of the class's
+        /// kind has (a raw put by id) is named by its id.
+        /// </summary>
+        /// <param name="type">The declared class, whose kind base's fields name the properties.</param>
+        /// <param name="className">The declared class, for messages.</param>
+        /// <param name="kind">The object's kind.</param>
+        /// <param name="changed">The values that differ from the standard object, as <see cref="Compute"/> gives them.</param>
+        /// <exception cref="BuildException">A value cannot be written to the object file, or is one the game would show wrongly.</exception>
+        public void CheckStored(Type type, string className, string kind, IReadOnlyDictionary<string, object?> changed)
+        {
+            var fields = new Dictionary<string, StandardData.ObjectField>(StringComparer.Ordinal);
+            foreach (var field in standard.Fields(kind))
+            {
+                fields[field.Id] = field;
+            }
+
+            var properties = Declarations.KindBaseOf(type)?.GetNestedType("Fields", BindingFlags.Public)?.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+            foreach (var key in changed.Keys)
+            {
+                var value = changed[key];
+                var colon = key.IndexOf(':');
+                var id = colon < 0 ? key : key.Substring(0, colon);
+                if (value == null || !fields.TryGetValue(id, out var field))
+                {
+                    continue;
+                }
+
+                var property = properties?.FirstOrDefault(one => one.GetCustomAttributesData().Any(data => data.AttributeType.FullName == FieldAttributeName && (string?)data.ConstructorArguments[0].Value == id))?.Name;
+                var owner = property == null ? className : className + "." + property;
+
+                // The ids of lists and references are given by the build later; here a name stands for its own id.
+                var (_, stored) = StoredValues.Of(owner, field, value, name => name);
+                if (stored is not string text)
+                {
+                    continue;
+                }
+
+                if (kind == "buff" && id == "fube" && text.Contains(','))
+                {
+                    throw new BuildException($"{owner}: fube (the extended tooltip) holds a comma, and the game shows a buff's extended tooltip only up to its first comma; a placeholder such as <A000,Dur1> holds one too; write \u201A (U+201A) for a comma, which the game shows as one");
+                }
+
+                // An object file stores a text NUL-terminated as UTF-8: no NUL, no half of a surrogate pair.
+                if (text.Contains('\0'))
+                {
+                    throw new BuildException($"{owner}: {id} holds a NUL character, which an object file cannot store");
+                }
+
+                for (var i = 0; i < text.Length; i++)
+                {
+                    if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                    {
+                        i++;
+                    }
+                    else if (char.IsSurrogate(text[i]))
+                    {
+                        throw new BuildException($"{owner}: {id} holds text that is not valid Unicode (half of a surrogate pair)");
+                    }
+                }
+            }
+        }
+
         // A field the class put must be one of its kind's: a raw put of an id the metadata does not have is an error naming it.
         private static StandardData.ObjectField Known(string className, string kind, IReadOnlyDictionary<string, StandardData.ObjectField> fields, string id)
         {
