@@ -855,6 +855,11 @@ var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find
   again once it says yes, so `FireAura` stops burning a unit that changes sides (Charm, a new owner). Set
   `RecheckAccepts = false` in the constructor to ask only before a meeting, a call less per pair at each tick. Units
   with Locust pair like any other, so a map filters its dummies here.
+- Two things that each hold the same interaction and are in range of each other make two pairs, one from each end:
+  `a`'s aura with `b` as `Other` and `b`'s with `a`, each with its own `OnMeet`, `OnTick` and `OnPart`. What should
+  happen once for the two (a bolt drawn between them, a link) is done by one end only, the one with the lower serial:
+  `if (Holder.Serial < pair.Other.Serial) { ... }` in `OnMeet`. A pair whose other holds none has no twin, so such a
+  rule is for holders of one kind that all hold it.
 - A thing moved far in one jump (a teleport, a unit unloaded or revived, an item dropped far from where it was picked
   up) is found at its new place within `CellCheck` (0.1 s). A pair whose holder and other moved together stays paired.
 - From the first interaction or `Find` that asks for units, Moonwell takes in every unit in the game, and each one
