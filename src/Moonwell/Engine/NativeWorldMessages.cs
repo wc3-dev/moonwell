@@ -114,6 +114,11 @@ namespace Moonwell.Engine
         /// </summary>
         public void OpenLog(string mapName)
         {
+            if (log.Slot > 0)
+            {
+                return;
+            }
+
             Natives.Preloader(LogFile.IndexPath);
             var stored = Natives.GetStoredInteger(Natives.InitGameCache(LogFile.CacheName), "log", "next");
             if (stored == 0)
