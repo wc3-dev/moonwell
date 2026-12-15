@@ -117,12 +117,14 @@ namespace Moonwell.Testing
             Expect.Equal(3, sim.Errors.Count, "and for another call on a class");
             unit.Order<SpellKept>();
             Expect.True(sim.Errors[3].Message.Contains("use OrderOn<SpellKept>(target) or OrderAt<SpellKept>(x, y)"), "a unit or a point with none: " + sim.Errors[3].Message);
+            unit.OrderOn<SpellOne>(unit);
+            Expect.Equal(5, sim.Errors.Count, "a unit for a class with no target is said as well");
+            Expect.True(sim.Errors[4].Message.Contains("takes no target, so the game refuses an order on a unit") && sim.Errors[4].Message.Contains("use Order<SpellOne>()"), "and which call fits: " + sim.Errors[4].Message);
             var fine = sim.Errors.Count;
             unit.Order<SpellOne>();
             unit.OrderAt<SpellKept>(300.0f, 0.0f);
             unit.OrderOn<SpellKept>(unit);
             unit.OrderOn<SpellTwo>(unit);
-            unit.OrderOn<SpellOne>(unit);
             Expect.Equal(fine, sim.Errors.Count, "an order the game takes, or was not seen to refuse, is not said");
         }
 

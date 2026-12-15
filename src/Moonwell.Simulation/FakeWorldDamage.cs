@@ -226,9 +226,9 @@ namespace Moonwell
             }
 
             var hurt = Hurt(source, target, amount, false, attackType, damageType, weaponType);
-            if (playing && source != null && hitLanded)
+            if (playing && source != null && (hitLanded || (amount > 0.0f && IsInvulnerable(target))))
             {
-                // A played unit that cannot fight the source back runs from it (seen 12-15), when the hit landed: a hit of 0 left, on an invulnerable unit, is not measured to.
+                // A played unit that cannot fight the source back runs from it (seen 12-15), when the hit landed or was of more than 0 on an invulnerable unit (seen 12-15, which ran); a hit of 0 does not.
                 AnswerHit(source, target, true);
             }
 

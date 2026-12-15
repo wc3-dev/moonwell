@@ -124,7 +124,7 @@ namespace Moonwell
         /// class on a stock ability has its base's order, as the game ignores an Order String the class sets, and a stock ability has its own;
         /// of two abilities with the same order on one unit the one added last casts, so build one on Channel with a Base Order ID of its own.
         /// False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build says which).
-        /// A development build also says, once for each class, when a Channel class of the map takes a target and the call gives none (the game refuses it; the answer is false). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
+        /// A development build also says, once for each class, when a Channel class of the map takes a target and the call gives none (the game answers true and casts nothing). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
         /// </summary>
         public bool Order<T>()
             where T : Ability
@@ -175,7 +175,7 @@ namespace Moonwell
             return order;
         }
 
-        /// <summary>Says, in a development build and once for each class and call, that a Channel class takes another kind of order than the call gives, and which call fits. An order the game takes is never reported (a unit or a point takes both), nor one it was not seen to refuse (an order on a unit for a class with no target or a point, an order at a place for one that takes a unit or a point).</summary>
+        /// <summary>Says, in a development build and once for each class and call, that a Channel class takes another kind of order than the call gives, and which call fits. An order the game takes is never reported (a unit or a point takes both), nor one it was not seen to refuse (an order at a place for a class that takes a unit or a point).</summary>
         [System.Diagnostics.Conditional("DEBUG")]
         private static void ReportWrongKind(int id, string label)
         {
@@ -193,19 +193,24 @@ namespace Moonwell
                 why = "takes a unit target, so the game refuses an order at a place";
                 use = "OrderOn<" + name + ">(target)";
             }
+            else if (label == "OrderOn" && shape == 0)
+            {
+                why = "takes no target, so the game refuses an order on a unit";
+                use = "Order<" + name + ">()";
+            }
             else if (label == "Order" && shape == 1)
             {
-                why = "takes a unit target, so the game refuses an order with none";
+                why = "takes a unit target, so an order with none casts nothing";
                 use = "OrderOn<" + name + ">(target)";
             }
             else if (label == "Order" && shape == 2)
             {
-                why = "takes a point target, so the game refuses an order with none";
+                why = "takes a point target, so an order with none casts nothing";
                 use = "OrderAt<" + name + ">(x, y)";
             }
             else if (label == "Order" && shape == 3)
             {
-                why = "takes a unit or a point target, so the game refuses an order with none";
+                why = "takes a unit or a point target, so an order with none casts nothing";
                 use = "OrderOn<" + name + ">(target) or OrderAt<" + name + ">(x, y)";
             }
 

@@ -50,6 +50,26 @@ namespace Moonwell.Tests
             }
         }
 
+        /// <summary>A channel that takes a point.</summary>
+        [ObjectId("A0Q9")]
+        private sealed class Pointing : Creeps.Abilities.Channel
+        {
+            public Pointing()
+            {
+                Default.TargetType = ChannelType.PointTarget;
+            }
+        }
+
+        /// <summary>A channel that takes a unit.</summary>
+        [ObjectId("A0QA")]
+        private sealed class Unitary : Creeps.Abilities.Channel
+        {
+            public Unitary()
+            {
+                Default.TargetType = ChannelType.UnitTarget;
+            }
+        }
+
         private static Unit Caster(out Simulation sim)
         {
             sim = Simulation.Start(new EmptyMap());
@@ -88,6 +108,26 @@ namespace Moonwell.Tests
             Assert.True(unit.Order(Orders.Stop));
             sim.Run(3.0f);
             Assert.Equal(0, Breakable.Finished);
+        }
+
+        /// <summary>The game refuses an order at a place for a class with no target or a unit target, and an order on a unit for one with no target; an order with none for a class that takes a target is taken, and an order of the right kind is too (seen 12-15).</summary>
+        [Fact]
+        public void AnOrderOfTheWrongKindIsRefusedAsTheGameRefusesIt()
+        {
+            var unit = Caster(out var sim);
+            var point = unit.AddAbility<Pointing>();
+            var other = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Two, 400.0f, 0.0f, Game.Instance);
+            unit.AddAbility<Unitary>();
+            Assert.False(unit.OrderAt<Locking>(300.0f, 0.0f));
+            Assert.False(unit.OrderOn<Locking>(other));
+            Assert.False(unit.OrderAt<Unitary>(300.0f, 0.0f));
+            Assert.True(unit.OrderOn<Unitary>(other));
+            Assert.True(unit.Order<Unitary>());
+            Assert.True(unit.Order<Pointing>());
+            Assert.True(unit.OrderAt<Pointing>(300.0f, 0.0f));
+            Assert.True(unit.OrderOn<Pointing>(other));
+            Assert.NotNull(point);
+            Assert.True(unit.Order<Breakable>());
         }
     }
 }

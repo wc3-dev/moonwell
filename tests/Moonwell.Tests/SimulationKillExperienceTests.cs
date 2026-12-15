@@ -5,6 +5,19 @@ namespace Moonwell.Tests
     /// <summary>The experience a kill gives a hero, as the game gave it (12-15, 3.0.1.24371): the base of the dead unit's level split equally among the heroes in range, then each share by the hero's level (80, 70, 60, 50 and 0 percent), also with a higher top level.</summary>
     public class SimulationKillExperienceTests
     {
+        /// <summary>Players one and three are on a team, as a map's slots set.</summary>
+        private sealed class AlliedMap : Map
+        {
+            public AlliedMap()
+            {
+                var team = new Team("A");
+                Slots.Add(
+                    new Slot(0, team, Controller.User, Race.Human),
+                    new Slot(1, new Team("B"), Controller.Computer, Race.Orc),
+                    new Slot(2, team, Controller.Computer, Race.Human));
+            }
+        }
+
         private static Hero MakeHero(float x, int level)
         {
             var hero = (Hero)Unit.Create<Moonwell.Objects.Human.Units.Paladin>(Player.One, x, 0f, Game.Instance);
@@ -120,6 +133,30 @@ namespace Moonwell.Tests
 
             Assert.Equal(29, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
             Assert.Equal(2, hero.Level);
+        }
+
+        /// <summary>A unit with a timed life, as a summon has, gave half (seen 12-15: 20 of a footman's 40 at HeroFactorXP 100, and 42 of a water elemental's 85, the half cut to a whole number); at the standard 80 percent, 16.</summary>
+        [Fact]
+        public void AUnitWithATimedLifeGivesHalf()
+        {
+            Simulation.Start();
+            var hero = MakeHero(0f, 1);
+            var footman = Unit.Create<Human.Units.Footman>(Player.Two, 150f, 0f, Game.Instance);
+            footman.Expire(60f);
+
+            Assert.Equal(16, KillBy(hero, footman));
+        }
+
+        /// <summary>A hero of an ally in range got none and took no share (seen 12-15: the killer got 40 whole at HeroFactorXP 100 and the ally 0).</summary>
+        [Fact]
+        public void AnAlliesHeroGetsNoneAndTakesNoShare()
+        {
+            Simulation.Start(new AlliedMap());
+            Assert.True(Player.One.IsAlly(Player.Three));
+            var hero = MakeHero(0f, 1);
+            var friend = (Hero)MakeHeroOf(Player.Three, 100f, 1);
+            Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(0, friend.Experience);
         }
 
         /// <summary>The switch turns it off, for a map whose tests give the experience by hand.</summary>
