@@ -267,7 +267,7 @@ namespace Moonwell
 
         /// <summary>Runs when a hero in the map gains a level, once for each level gained, for the game's components, then the components of the hero's player.</summary>
         /// <param name="leveledHero">The hero that gained the level.</param>
-        /// <param name="reachedLevel">The level gained. In a jump of several levels (the game fires one event for it) the hero's Level already reads the last.</param>
+        /// <param name="reachedLevel">The level gained. In a jump of several levels (the game fires one event for it, and this runs once for each level) the hero's Level already reads the last: <c>if (reachedLevel == leveledHero.Level)</c> acts once for the jump.</param>
         public virtual void OnHeroLevelUp(Hero leveledHero, int reachedLevel)
         {
         }
