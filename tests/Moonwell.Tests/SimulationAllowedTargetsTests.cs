@@ -177,6 +177,61 @@ namespace Moonwell.Tests
             Assert.True(TakesFar<Human.Units.Footman, Orc.Units.SerpentWard, Human.Units.Farm>());
         }
 
+        /// <summary>A held rifleman at the origin with a near candidate 150 to the left and a far one 400 to the right, run for a second: whether the far one was hurt, and the near one.</summary>
+        private static (bool Far, bool Near) HeldPicks<TNear, TFar>()
+            where TNear : Unit, new()
+            where TFar : Unit, new()
+        {
+            var sim = Simulation.Start();
+            var acquirer = Unit.Create<Human.Units.Rifleman>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var near = Unit.Create<TNear>(Player.Two, -150.0f, 0.0f, Game.Instance);
+            var far = Unit.Create<TFar>(Player.Two, 400.0f, 0.0f, Game.Instance);
+            acquirer.Order("holdposition");
+            near.Order("holdposition");
+            far.Order("holdposition");
+            sim.Run(1.0f);
+            return (far.Life < far.MaxLife, near.Life < near.MaxLife);
+        }
+
+        /// <summary>A held rifleman swings at a footman at 400 over a peasant at 150, and at a peasant over a farm (seen 12-15). It took the nearest before.</summary>
+        [Fact]
+        public void AHeldUnitPicksByTheTiers()
+        {
+            var fighter = HeldPicks<Human.Units.Peasant, Human.Units.Footman>();
+            Assert.True(fighter.Far);
+            Assert.False(fighter.Near);
+
+            var worker = HeldPicks<Human.Units.Farm, Human.Units.Peasant>();
+            Assert.True(worker.Far);
+            Assert.False(worker.Near);
+        }
+
+        /// <summary>A held rifleman takes the nearer of two footmen.</summary>
+        [Fact]
+        public void AHeldUnitTakesTheNearestWithinATier()
+        {
+            var picked = HeldPicks<Human.Units.Footman, Human.Units.Footman>();
+            Assert.True(picked.Near);
+            Assert.False(picked.Far);
+        }
+
+        /// <summary>A hostile creep takes an idle unit of a player within its acquisition range, not beyond (seen 12-15: at 300 and 500, not 700). It walks up to it and hurts it.</summary>
+        [Fact]
+        public void ACreepTakesAnIdleUnitOfAPlayerInItsAcquisitionRange()
+        {
+            Assert.True(CreepHurts(500.0f));
+            Assert.False(CreepHurts(700.0f));
+        }
+
+        private static bool CreepHurts(float distance)
+        {
+            var sim = Simulation.Start();
+            var creep = Unit.Create<Creeps.Units.Gnoll>(Player.NeutralAggressive, 0.0f, 0.0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.One, distance, 0.0f, Game.Instance);
+            sim.Run(15.0f);
+            return footman.Life < footman.MaxLife;
+        }
+
         /// <summary>A hippogryph (air only) cannot hit a rifleman's ground, so a footman at 500 is taken over it at 100; a footman with its attacks off, near, loses to a Guard Tower at 500. Without the tiers the nearer was taken.</summary>
         [Fact]
         public void AUnitThatCannotHitTheAcquirerOrIsUnarmedComesAfterAFighter()
