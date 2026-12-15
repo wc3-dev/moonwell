@@ -422,7 +422,7 @@ public class GuardTests
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
-  unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
+  unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the enemy
   it acquires, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. It acquires an
   enemy whose centre is at most its acquisition range plus its own collision size plus the enemy's away (edge to edge
   within the range), and only one its owner sees (below). Of several it takes the best tier (below), the one with the
