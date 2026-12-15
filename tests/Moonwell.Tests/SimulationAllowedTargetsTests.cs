@@ -1,3 +1,4 @@
+using System;
 using Moonwell.Objects;
 using Moonwell.Testing;
 
@@ -119,6 +120,73 @@ namespace Moonwell.Tests
         public void AttackMoveWalksPastAFlyerAFootmanMayNotAttack()
         {
             Assert.Equal(Crossing(false), Crossing(true));
+        }
+
+        /// <summary>Whether an acquirer at the origin took the far candidate (500 away, to the right) over the near one (100 away, to the left), by which way it went in 0.3 s; the near one may be set up first, and the acquirer attack-moves up the road when asked. Both candidates hold their position.</summary>
+        private static bool TakesFar<TAcquirer, TNear, TFar>(Action<Simulation, Unit>? setUp = null, bool attackMove = false)
+            where TAcquirer : Unit, new()
+            where TNear : Unit, new()
+            where TFar : Unit, new()
+        {
+            var sim = Simulation.Start();
+            var acquirer = Unit.Create<TAcquirer>(Player.One, 0.0f, 0.0f, Game.Instance);
+            var near = Unit.Create<TNear>(Player.Two, -100.0f, 0.0f, Game.Instance);
+            var far = Unit.Create<TFar>(Player.Two, 500.0f, 0.0f, Game.Instance);
+            setUp?.Invoke(sim, near);
+            if (attackMove)
+            {
+                acquirer.OrderAt("attack", 0.0f, 1000.0f);
+            }
+
+            sim.Run(0.3f);
+            return acquirer.X > 0.0f;
+        }
+
+        /// <summary>A footman takes a footman 500 away over a peasant, a Guard Tower, a farm or a Serpent Ward 100 away (seen 12-15: the tiers fighters, workers, buildings, wards). Without the tiers it took the nearer.</summary>
+        [Fact]
+        public void AFighterIsTakenOverANearerWorkerBuildingOrWard()
+        {
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.Peasant, Human.Units.Footman>());
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.GuardTower, Human.Units.Footman>());
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.Farm, Human.Units.Footman>());
+            Assert.True(TakesFar<Human.Units.Footman, Orc.Units.SerpentWard, Human.Units.Footman>());
+        }
+
+        /// <summary>An attack-move takes the fighter over the nearer peasant as an idle unit does.</summary>
+        [Fact]
+        public void AnAttackMoveTakesAFighterOverANearerWorker()
+        {
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.Peasant, Human.Units.Footman>(null, true));
+        }
+
+        /// <summary>Within a tier the nearest wins: a rifleman takes a footman at 100 over one at 500, and a footman a gnoll (priority 1) at 100 over a footman (priority 6) at 500, so priority plays no part. Both held before the tiers; this pins them.</summary>
+        [Fact]
+        public void WithinATierTheNearestWins()
+        {
+            Assert.False(TakesFar<Human.Units.Rifleman, Human.Units.Footman, Human.Units.Footman>());
+            Assert.False(TakesFar<Human.Units.Footman, Creeps.Units.Gnoll, Human.Units.Footman>());
+        }
+
+        /// <summary>The lower tiers in order: a peasant at 500 over a Guard Tower and a farm at 100; a Guard Tower over a farm; a farm over a Serpent Ward. Without the tiers the nearer was taken each time.</summary>
+        [Fact]
+        public void WorkersComeBeforeBuildingsAndBuildingsBeforeWards()
+        {
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.GuardTower, Human.Units.Peasant>());
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.Farm, Human.Units.Peasant>());
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.Farm, Human.Units.GuardTower>());
+            Assert.True(TakesFar<Human.Units.Footman, Orc.Units.SerpentWard, Human.Units.Farm>());
+        }
+
+        /// <summary>A hippogryph (air only) cannot hit a rifleman's ground, so a footman at 500 is taken over it at 100; a footman with its attacks off, near, loses to a Guard Tower at 500. Without the tiers the nearer was taken.</summary>
+        [Fact]
+        public void AUnitThatCannotHitTheAcquirerOrIsUnarmedComesAfterAFighter()
+        {
+            Assert.True(TakesFar<Human.Units.Rifleman, NightElf.Units.Hippogryph, Human.Units.Footman>());
+            Assert.True(TakesFar<Human.Units.Footman, Human.Units.Footman, Human.Units.GuardTower>((sim, near) =>
+            {
+                sim.World.DisableWeapon(near.Handle, 0);
+                sim.World.DisableWeapon(near.Handle, 1);
+            }));
         }
 
         /// <summary>An attacker of a type at the origin, ordered to attack a target of another type 600 away that cannot hurt it: whether the order was taken, the attacker, the target, the simulation.</summary>

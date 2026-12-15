@@ -35,6 +35,11 @@ the notes of each release and from the guide's "since" remarks.
   at a hit (a footman hit from outside its acquisition range, a creep too) gives up 9.0 s after the hit, even in
   melee, and walks back to where it stood (order `move`, then idle), where it fought on. A fight the unit acquired
   itself has no limit. A test that let such a fight run past 9 s now sees the unit go home.
+- **An idle or attack-moving simulated unit picks a fighter over a nearer worker, building or ward.** Of several
+  enemies in range it takes the best tier (a fighter that can move and may hit it, then a worker or an enemy that
+  cannot hit it, then a tower, an unarmed unit, a building, a ward) and the nearest within a tier, where it took the
+  nearest. A test that put a peasant, a farm or a tower nearer than the enemy it expected to be fought must move
+  them or expect the fighter. Hold position still takes the nearest.
 - **An idle unit of a player no longer acquires a hostile creep.** A unit of Neutral Aggressive is skipped by an idle
   unit of a player, as the game's was, awake or asleep; the creep still acquires the player's unit, and an attack-move
   or a held unit still takes it. A test that waited for an idle unit to start a fight with a creep must order the
