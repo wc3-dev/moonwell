@@ -93,9 +93,10 @@ public class GuardTests
 - A start gets what the map's last `moonwell build` worked out, from `build/generated/SimulatedStart.g.cs`, which the
   test project compiles with the map: the casting dummy's type and each spell's order, requirements and targets
   (`ObjectTypes.DummyType`, `CastOrder`, `Requires`, `StandardTargets`, `TargetsAllowed`), the Channel abilities and
-  the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table and the
-  day's hours of the map's gameplay constants, so `CastOn` and `CastAt` reach their effect once the test gives the
-  spell one with `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
+  the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table, the
+  constants of a kill's experience (below) and the day's hours of the map's gameplay constants, so `CastOn` and
+  `CastAt` reach their effect once the test gives the spell one with
+  `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
   a hero levels past 10 when the map's constants allow it (`Hero.MaxLevel` and `Hero.ExperienceFor(level)` read the
   top level and the table, since 0.57.0), and dawn and dusk are the map's. The file is written after
   the build's compile, so a simulation is one build behind: build the map with `moonwell build`, then compile the
@@ -105,6 +106,25 @@ public class GuardTests
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
   the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
+- A kill gives the heroes in range its experience, since 0.58.0 (seen 12-15, 3.0.1.24371, a Neutral Aggressive Forest
+  Troll and Ogre Warrior killed by heroes of each level), where a simulation gave none before. The base is the dead
+  unit's level in the map's gameplay constants (`GrantNormalXP` and its formula: 25 for level 1, 40 for level 2, 60
+  for level 3, 85 for level 4), split equally among the living heroes of the killer's player within `HeroExpRange`
+  (1200) of the dead unit, then each share is cut to the percent of `HeroFactorXP` for the hero's level (80, 70, 60,
+  50 and 0) and rounded, and given with the levels that come with it inside the kill, before the death reactions
+  run. The game
+  gave a Forest Troll's 40 as 32, 28, 24 and 20 to heroes of level 1 to 4 and none from level 5, an Ogre Warrior's 60
+  as 48, 42, 36 and 30 and none; two heroes of level 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16, and a higher
+  `MaxHeroLevel` changed none of it. The constants are the map's own (`war3mapMisc.txt` in the map or its assets,
+  else the data set's), written by the last build like the hero table, so a test sees a changed `HeroFactorXP` after
+  a build and a compile. Measured only for those two creeps and the factors. Not measured: the base of a unit of
+  level 4 and up (the formula's here, and part of a reading of such kills did not fit it), the rounding of a
+  fraction, the kill of another player's unit, a killed hero's experience (which goes here by its hero level, where
+  the game's also depends on its Stats - Level), a summoned unit's (half, as `SummonedKillFactor` says), a
+  building's (none, as `BuildingKillsGiveExp` says), the heroes of an ally of the killer, the share when no hero is
+  in range (none), a dead hero and a kill with no killer (none). `sim.World.KillsGiveExperience = false` turns it
+  off for a map whose tests give the experience of a kill by hand; the map's own code that does so now sees the
+  game's experience on top of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game

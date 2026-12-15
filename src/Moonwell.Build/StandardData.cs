@@ -19,6 +19,7 @@ namespace Moonwell.Build
         private readonly Dictionary<string, StandardObject> objects;
         private readonly Dictionary<string, HeroBonus> misc;
         private readonly Dictionary<string, HeroExperience> experience;
+        private readonly Dictionary<string, KillExperience> kills;
         private readonly Dictionary<string, IReadOnlyList<string>> namedBy;
         private readonly Dictionary<string, IReadOnlyList<string>> slotFields;
 
@@ -28,6 +29,7 @@ namespace Moonwell.Build
             Dictionary<string, StandardObject> objects,
             Dictionary<string, HeroBonus> misc,
             Dictionary<string, HeroExperience> experience,
+            Dictionary<string, KillExperience> kills,
             Dictionary<string, IReadOnlyList<string>>? namedBy = null,
             Dictionary<string, IReadOnlyList<string>>? slotFields = null)
         {
@@ -36,6 +38,7 @@ namespace Moonwell.Build
             this.objects = objects;
             this.misc = misc;
             this.experience = experience;
+            this.kills = kills;
             this.namedBy = namedBy ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             this.slotFields = slotFields ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         }
@@ -46,7 +49,8 @@ namespace Moonwell.Build
             KindFiles.ToDictionary(kind => kind, kind => (IReadOnlySet<string>)new HashSet<string>(), StringComparer.Ordinal),
             new Dictionary<string, StandardObject>(StringComparer.Ordinal),
             new Dictionary<string, HeroBonus>(StringComparer.Ordinal),
-            new Dictionary<string, HeroExperience>(StringComparer.Ordinal));
+            new Dictionary<string, HeroExperience>(StringComparer.Ordinal),
+            new Dictionary<string, KillExperience>(StringComparer.Ordinal));
 
         /// <summary>Standard data with only the objects of a Values JSON's <c>objects</c> property (as <c>unit.json</c> writes them), for a test of what the data says of an object.</summary>
         /// <param name="json">A JSON object with an <c>objects</c> property.</param>
@@ -65,7 +69,8 @@ namespace Moonwell.Build
                 KindFiles.ToDictionary(kind => kind, kind => (IReadOnlySet<string>)new HashSet<string>(objects.Keys), StringComparer.Ordinal),
                 objects,
                 new Dictionary<string, HeroBonus>(StringComparer.Ordinal),
-                new Dictionary<string, HeroExperience>(StringComparer.Ordinal));
+                new Dictionary<string, HeroExperience>(StringComparer.Ordinal),
+            new Dictionary<string, KillExperience>(StringComparer.Ordinal));
         }
 
         /// <summary>A field of an object kind, as the metadata describes it.</summary>
@@ -237,6 +242,17 @@ namespace Moonwell.Build
                 : throw new BuildException($"the standard data holds no gameplay constants for {set ?? BaseSet}");
         }
 
+        /// <summary>The constants of a kill's experience of the gameplay constants (<c>units/miscgame.txt</c>) of a set of tables.</summary>
+        /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
+        /// <returns>The lists, formulas, factors and range of a kill's experience; the standard ones for a data file written before they were kept.</returns>
+        /// <exception cref="BuildException">The data holds no gameplay constants for the set.</exception>
+        public KillExperience Kills(string? set)
+        {
+            return kills.TryGetValue(set ?? BaseSet, out var constants)
+                ? constants
+                : throw new BuildException($"the standard data holds no gameplay constants for {set ?? BaseSet}");
+        }
+
         /// <summary>Whether a standard object does not exist in the game under a set of tables (<see cref="GameData.ExistenceSet"/>).</summary>
         /// <param name="standardId">The id of the standard object.</param>
         /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>.</param>
@@ -342,11 +358,11 @@ namespace Moonwell.Build
                 ids[kind] = kindIds;
             }
 
-            var (misc, experience) = ReadMisc(assembly, objectsDll);
-            return new StandardData(fields, ids, objects, misc, experience, namedBy, slotFields);
+            var (misc, experience, kills) = ReadMisc(assembly, objectsDll);
+            return new StandardData(fields, ids, objects, misc, experience, kills, namedBy, slotFields);
         }
 
-        private static (Dictionary<string, HeroBonus> Misc, Dictionary<string, HeroExperience> Experience) ReadMisc(Assembly assembly, string objectsDll)
+        private static (Dictionary<string, HeroBonus> Misc, Dictionary<string, HeroExperience> Experience, Dictionary<string, KillExperience> Kills) ReadMisc(Assembly assembly, string objectsDll)
         {
             const string resource = "Moonwell.Objects.Values.misc.json";
             using var stream = assembly.GetManifestResourceStream(resource)
@@ -354,9 +370,15 @@ namespace Moonwell.Build
             using var document = JsonDocument.Parse(stream);
             var misc = new Dictionary<string, HeroBonus>(StringComparer.Ordinal);
             var experience = new Dictionary<string, HeroExperience>(StringComparer.Ordinal);
+            var kills = new Dictionary<string, KillExperience>(StringComparer.Ordinal);
             foreach (var set in document.RootElement.EnumerateObject())
             {
                 float Number(string key) => float.Parse(set.Value.GetProperty(key).GetString()!, CultureInfo.InvariantCulture);
+                float Kept(string key, float standard) => set.Value.TryGetProperty(key, out var held) ? float.Parse(held.GetString()!, CultureInfo.InvariantCulture) : standard;
+                IReadOnlyList<float> Listed(string key, IReadOnlyList<float> standard) => set.Value.TryGetProperty(key, out var held)
+                    ? held.GetString()!.Split(',').Select(part => float.Parse(part.Trim(), CultureInfo.InvariantCulture)).ToList()
+                    : standard;
+                var standardKills = KillExperience.Standard;
                 misc[set.Name] = new HeroBonus(Number("StrHitPointBonus"), Number("IntManaBonus"));
                 experience[set.Name] = new HeroExperience(
                     int.Parse(set.Value.GetProperty("MaxHeroLevel").GetString()!, CultureInfo.InvariantCulture),
@@ -364,9 +386,23 @@ namespace Moonwell.Build
                     Number("NeedHeroXPFormulaA"),
                     Number("NeedHeroXPFormulaB"),
                     Number("NeedHeroXPFormulaC"));
+                kills[set.Name] = new KillExperience(
+                    (int)Kept("MaxUnitLevel", standardKills.MaxUnitLevel),
+                    Listed("GrantNormalXP", standardKills.Normal),
+                    Kept("GrantNormalXPFormulaA", standardKills.NormalFactor),
+                    Kept("GrantNormalXPFormulaB", standardKills.NormalLevelFactor),
+                    Kept("GrantNormalXPFormulaC", standardKills.NormalConstant),
+                    Listed("GrantHeroXP", standardKills.Hero),
+                    Kept("GrantHeroXPFormulaA", standardKills.HeroFactor),
+                    Kept("GrantHeroXPFormulaB", standardKills.HeroLevelFactor),
+                    Kept("GrantHeroXPFormulaC", standardKills.HeroConstant),
+                    Listed("HeroFactorXP", standardKills.Factors),
+                    Kept("HeroExpRange", standardKills.Range),
+                    Kept("BuildingKillsGiveExp", standardKills.BuildingsGive ? 1f : 0f) != 0f,
+                    Kept("SummonedKillFactor", standardKills.SummonedFactor));
             }
 
-            return (misc, experience);
+            return (misc, experience, kills);
         }
 
         private static Dictionary<string, IReadOnlyList<string>> ReadLists(JsonElement element)

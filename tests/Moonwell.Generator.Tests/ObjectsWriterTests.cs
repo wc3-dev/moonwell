@@ -884,7 +884,12 @@ public class ObjectsWriterTests
         foreach (var set in document.RootElement.EnumerateObject())
         {
             Assert.Equal(
-                new[] { "IntManaBonus", "MaxHeroLevel", "NeedHeroXP", "NeedHeroXPFormulaA", "NeedHeroXPFormulaB", "NeedHeroXPFormulaC", "StrHitPointBonus" },
+                new[]
+                {
+                    "BuildingKillsGiveExp", "GrantHeroXP", "GrantHeroXPFormulaA", "GrantHeroXPFormulaB", "GrantHeroXPFormulaC", "GrantNormalXP", "GrantNormalXPFormulaA",
+                    "GrantNormalXPFormulaB", "GrantNormalXPFormulaC", "HeroExpRange", "HeroFactorXP", "IntManaBonus", "MaxHeroLevel", "MaxUnitLevel", "NeedHeroXP",
+                    "NeedHeroXPFormulaA", "NeedHeroXPFormulaB", "NeedHeroXPFormulaC", "StrHitPointBonus", "SummonedKillFactor",
+                },
                 set.Value.EnumerateObject().Select(p => p.Name));
             Assert.Equal("25", set.Value.GetProperty("StrHitPointBonus").GetString());
             Assert.Equal("15", set.Value.GetProperty("IntManaBonus").GetString());
@@ -893,7 +898,14 @@ public class ObjectsWriterTests
             Assert.Equal("1", set.Value.GetProperty("NeedHeroXPFormulaA").GetString());
             Assert.Equal("100", set.Value.GetProperty("NeedHeroXPFormulaB").GetString());
             Assert.Equal("0", set.Value.GetProperty("NeedHeroXPFormulaC").GetString());
+            Assert.Equal("25", set.Value.GetProperty("GrantNormalXP").GetString());
+            Assert.Equal("100,120,160,220,300", set.Value.GetProperty("GrantHeroXP").GetString());
+            Assert.Equal("1200", set.Value.GetProperty("HeroExpRange").GetString());
         }
+
+        // The kill factors are the one value the fixture's sets differ in, as the game's melee sets leave a hero's share whole.
+        Assert.Equal("80,70,60,50,0", document.RootElement.GetProperty("base").GetProperty("HeroFactorXP").GetString());
+        Assert.Equal("100", document.RootElement.GetProperty("melee_v0").GetProperty("HeroFactorXP").GetString());
     }
 
     [Fact]

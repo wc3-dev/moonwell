@@ -3178,6 +3178,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "heroes.installed-experience", Run = HeroCases.InstalledExperience });
             list.Add(new Case { Name = "heroes.experience-gone", Run = HeroCases.ExperienceGone });
             list.Add(new Case { Name = "heroes.experience-without-handle", Run = HeroCases.ExperienceWithoutHandle });
+            list.Add(new Case { Name = "heroes.kill-experience-by-hero-level", Run = HeroCases.KillExperienceByHeroLevel });
+            list.Add(new Case { Name = "heroes.kill-experience-is-split-among-heroes-in-range", Run = HeroCases.KillExperienceIsSplitAmongHeroesInRange });
+            list.Add(new Case { Name = "heroes.kill-experience-follows-installed-constants", Run = HeroCases.KillExperienceFollowsInstalledConstants });
             list.Add(new Case { Name = "heroes.experience-gives-levels", Run = HeroCases.ExperienceGivesLevels });
             list.Add(new Case { Name = "heroes.level-gives-experience", Run = HeroCases.LevelGivesExperience });
             list.Add(new Case { Name = "heroes.installed-experience-gives-levels", Run = HeroCases.InstalledExperienceGivesLevels });

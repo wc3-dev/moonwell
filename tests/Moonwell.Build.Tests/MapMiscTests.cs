@@ -92,6 +92,43 @@ namespace Moonwell.Build.Tests
             Assert.Equal($"{path}: NeedHeroXP is '100,lots', not a list of numbers", list.Message);
         }
 
+        [Fact]
+        public void a_maps_misc_file_sets_the_kill_constants_it_names_and_keeps_the_others()
+        {
+            var folder = folders.TemporaryFolderOutsideRepository();
+            File.WriteAllText(Path.Combine(folder, "war3mapMisc.txt"), "[Misc]\r\nHeroFactorXP=100, 50\r\nBuildingKillsGiveExp=1\r\nGrantNormalXPFormulaB=7\r\nheroexprange=900\r\n");
+
+            var kills = MapMisc.ReadKillExperience(folder, KillExperience.Standard);
+
+            Assert.Equal(new[] { 100f, 50f }, kills.Factors);
+            Assert.True(kills.BuildingsGive);
+            Assert.Equal(7f, kills.NormalLevelFactor);
+            Assert.Equal(900f, kills.Range);
+            Assert.Equal(new[] { 25f }, kills.Normal);
+            Assert.Equal(0.5f, kills.SummonedFactor);
+            Assert.Equal(20, kills.MaxUnitLevel);
+        }
+
+        [Fact]
+        public void no_file_gives_the_standard_kill_constants()
+        {
+            var folder = folders.TemporaryFolderOutsideRepository();
+
+            Assert.Same(KillExperience.Standard, MapMisc.ReadKillExperience(folder, KillExperience.Standard));
+        }
+
+        [Fact]
+        public void a_kill_list_that_is_no_list_of_numbers_fails_naming_the_file_and_key()
+        {
+            var folder = folders.TemporaryFolderOutsideRepository();
+            var path = Path.Combine(folder, "war3mapMisc.txt");
+            File.WriteAllText(path, "[Misc]\nHeroFactorXP=80,all\n");
+
+            var error = Assert.Throws<BuildException>(() => MapMisc.ReadKillExperience(folder, KillExperience.Standard));
+
+            Assert.Equal($"{path}: HeroFactorXP is '80,all', not a list of numbers", error.Message);
+        }
+
         public void Dispose()
         {
             folders.Dispose();

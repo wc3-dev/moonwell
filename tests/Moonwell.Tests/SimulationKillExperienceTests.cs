@@ -1,0 +1,117 @@
+using Moonwell.Objects;
+
+namespace Moonwell.Tests
+{
+    /// <summary>The experience a kill gives a hero, as the game gave it (12-15, 3.0.1.24371): the base of the dead unit's level split equally among the heroes in range, then each share by the hero's level (80, 70, 60, 50 and 0 percent), also with a higher top level.</summary>
+    public class SimulationKillExperienceTests
+    {
+        private static Hero MakeHero(float x, int level)
+        {
+            var hero = (Hero)Unit.Create<Moonwell.Objects.Human.Units.Paladin>(Player.One, x, 0f, Game.Instance);
+            hero.SetLevel(level);
+            return hero;
+        }
+
+        private static int KillBy(Hero hero, Unit creep)
+        {
+            var before = hero.Experience;
+            hero.Damage(creep, 99999f);
+            return hero.Experience - before;
+        }
+
+        /// <summary>A Forest Troll (level 2, base 40) gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none; an Ogre Warrior (level 3, base 60) gave 48, 42, 36, 30 and none (seen 12-15). Before 0.58.0 a simulation gave none.</summary>
+        [Theory]
+        [InlineData(1, 32, 48)]
+        [InlineData(2, 28, 42)]
+        [InlineData(3, 24, 36)]
+        [InlineData(4, 20, 30)]
+        [InlineData(5, 0, 0)]
+        [InlineData(8, 0, 0)]
+        public void AKillGivesAHeroThePercentOfItsLevel(int level, int troll, int ogre)
+        {
+            Simulation.Start();
+            var hero = MakeHero(0f, level);
+
+            Assert.Equal(troll, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(ogre, KillBy(hero, Unit.Create<Creeps.Units.OgreWarrior>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+        }
+
+        /// <summary>A top level of 20 in the map's gameplay constants changes nothing: a hero of level 5 still got none (seen 12-15).</summary>
+        [Fact]
+        public void ARaisedTopLevelChangesNothing()
+        {
+            Simulation.Start();
+            Runtime.InstallHeroExperience(new int[] { 0, 200, 500, 900, 1400, 2000, 2700, 3500, 4400, 5400, 6500, 7700, 8900, 10200, 11600, 13100, 14700, 16400, 18200, 20100 });
+            var hero = MakeHero(0f, 5);
+
+            Assert.Equal(20, Hero.MaxLevel);
+            Assert.Equal(0, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+        }
+
+        /// <summary>Two heroes in range split the base first, then each share is cut by the hero's level: levels 5 and 4 got 0 and 10 (seen 12-15). A third hero 1,500 away does not share.</summary>
+        [Fact]
+        public void TheBaseIsSplitAmongTheHeroesInRangeBeforeTheirLevelsCutIt()
+        {
+            Simulation.Start();
+            var five = MakeHero(0f, 5);
+            var four = MakeHero(80f, 4);
+            var far = MakeHero(-2000f, 1);
+
+            Assert.Equal(10, KillBy(four, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(1400, five.Experience);
+            Assert.Equal(0, far.Experience);
+        }
+
+        /// <summary>Levels 4 and 1 got 10 and 16 (seen 12-15).</summary>
+        [Fact]
+        public void TheShareOfTheLowerHeroIsLarger()
+        {
+            Simulation.Start();
+            var four = MakeHero(0f, 4);
+            var one = MakeHero(80f, 1);
+            var before = four.Experience;
+
+            Assert.Equal(16, KillBy(one, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(before + 10, four.Experience);
+        }
+
+        /// <summary>The kill's level-ups come with the experience, inside the kill.</summary>
+        [Fact]
+        public void TheLevelsThatComeWithTheExperienceAreGivenInTheKill()
+        {
+            Simulation.Start();
+            var hero = MakeHero(0f, 1);
+            hero.Experience = 190;
+
+            Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(2, hero.Level);
+        }
+
+        /// <summary>The switch turns it off, for a map whose tests give the experience by hand.</summary>
+        [Fact]
+        public void TheSwitchTurnsItOff()
+        {
+            var sim = Simulation.Start();
+            sim.World.KillsGiveExperience = false;
+            var hero = MakeHero(0f, 1);
+
+            Assert.Equal(0, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+        }
+
+        /// <summary>A unit of the hero's own player and a unit killed with no killer give none; a building gives none, as the standard constants have it (not measured).</summary>
+        [Fact]
+        public void OnlyAnEnemysKillByAKillerGives()
+        {
+            var sim = Simulation.Start();
+            var hero = MakeHero(0f, 1);
+            var own = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.One, 100f, 0f, Game.Instance);
+            var troll = Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance);
+
+            Assert.Equal(0, KillBy(hero, own));
+            troll.Kill();
+            Assert.Equal(0, hero.Experience);
+            var farm = Unit.Create<Moonwell.Objects.Human.Units.Farm>(Player.Two, 200f, 0f, Game.Instance);
+            Assert.Equal(0, KillBy(hero, farm));
+        }
+    }
+}

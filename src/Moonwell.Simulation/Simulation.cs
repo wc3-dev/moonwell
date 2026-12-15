@@ -164,6 +164,7 @@ namespace Moonwell
         {
             var world = FakeWorld.Install();
             world.StartPlay(seed);
+            world.KillsGiveExperience = true;
             world.InstallDamage();
             SimulatedInteractionWorld.Install(world);
             SimulatedPhysicsWorld.Install(world);

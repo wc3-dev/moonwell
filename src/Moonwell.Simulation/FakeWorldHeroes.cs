@@ -60,6 +60,86 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// Whether a kill gives experience, as the game does (false until set; a Simulation turns it on): the base of the dying unit's level
+        /// (the gameplay constants' <c>GrantNormalXP</c> and its formula, <c>GrantHeroXP</c> for a hero) is split equally among the living
+        /// heroes of the killer's player and its allies within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
+        /// <c>HeroFactorXP</c> for the hero's level and rounded, and given with the levels that come with it, before the death event
+        /// (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none,
+        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). Not measured: a kill of
+        /// another player's unit, a hero's, a summoned unit's (<c>SummonedKillFactor</c>) or a building's (<c>BuildingKillsGiveExp</c>), a kill
+        /// with no killer (it gives none here), allies' heroes, a hero out of range, and the rounding of a fraction.
+        /// </summary>
+        public bool KillsGiveExperience;
+
+        /// <summary>Gives the heroes in range the experience of a kill; see <see cref="KillsGiveExperience"/>.</summary>
+        private void GiveKillExperience(unit dying, unit? killer)
+        {
+            if (!KillsGiveExperience || killer == null)
+            {
+                return;
+            }
+
+            var killerSlot = UnitSlot(killer);
+            var owner = PlayerAt(killerSlot);
+            if (killerSlot >= NeutralAggressive || !IsEnemyOf(owner, PlayerAt(UnitSlot(dying))))
+            {
+                return;
+            }
+
+            var dyingHero = heroes.TryGetValue(dying, out var wasHero) && wasHero;
+            if (!dyingHero && !KillTable.BuildingsGive && structures.Contains(dying))
+            {
+                return;
+            }
+
+            var experience = dyingHero ? KillTable.OfHero(LevelOf(dying)) : KillTable.OfUnit(KillLevelOf(dying));
+            if (kinds.TryGetValue(dying, out var held) && held.Contains(UnitKind.Summoned))
+            {
+                experience *= KillTable.SummonedFactor;
+            }
+
+            var range = KillTable.Range;
+            var receivers = new List<unit>();
+            for (var i = 0; i < madeUnits.Count; i++)
+            {
+                var other = madeUnits[i];
+                if (!heroes.TryGetValue(other, out var isHero) || !isHero || Gone(other))
+                {
+                    continue;
+                }
+
+                var slot = UnitSlot(other);
+                var dx = XOf(other) - XOf(dying);
+                var dy = YOf(other) - YOf(dying);
+                if ((slot == killerSlot || (slot < NeutralAggressive && IsAllyOf(owner, PlayerAt(slot)))) && dx * dx + dy * dy <= range * range)
+                {
+                    receivers.Add(other);
+                }
+            }
+
+            foreach (var hero in receivers)
+            {
+                var gain = (int)(experience / receivers.Count * KillTable.FactorOf(LevelOf(hero)) / 100.0f + 0.5f);
+                if (gain > 0 && LevelOf(hero) < HeroTable.Experience.Length)
+                {
+                    GiveExperience(hero, ExperienceOf(hero) + gain);
+                }
+            }
+        }
+
+        /// <summary>The level the experience of a kill of a unit goes by: the level set for it, else on .NET its type's object data's, else 1.</summary>
+        private int KillLevelOf(unit unit)
+        {
+            if (levels.TryGetValue(unit, out var set))
+            {
+                return set;
+            }
+
+            var numbers = unitTypes.TryGetValue(unit, out var typeId) ? NumbersOf(typeId) : null;
+            return numbers == null ? 1 : numbers.Level;
+        }
+
         /// <summary>Gives a hero the level and that level's experience, and records a "level". It only raises and stops at the top level, as SetHeroLevel (seen 10-21 and 11-02): a lower level changes nothing.</summary>
         public void LevelHero(unit hero, int level, bool showEffect)
         {

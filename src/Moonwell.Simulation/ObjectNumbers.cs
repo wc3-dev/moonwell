@@ -98,6 +98,7 @@ namespace Moonwell
                 Life = Convert.ToSingle(Value(declared, "MaxLife")),
                 MoveSpeed = Convert.ToSingle(Value(declared, "Speed")),
                 Armor = Convert.ToSingle(Value(declared, "Armor")),
+                Level = Convert.ToInt32(Value(declared, "Level") ?? 1),
                 DefenseType = Value(declared, "DefenseType") is DefenseType defense ? defense : DefenseType.Normal,
                 AttackRange = Convert.ToSingle(Value(declared, "AttackRange")),
                 AttackCooldown = Convert.ToSingle(Value(declared, "AttackCooldown")),

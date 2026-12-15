@@ -100,6 +100,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.GameRunScreenshotTests"] = 1,
             ["Moonwell.Build.Tests.GameRunTests"] = 1,
             ["Moonwell.Build.Tests.HeroExperienceTests"] = 1,
+            ["Moonwell.Build.Tests.KillExperienceTests"] = 1,
             ["Moonwell.Build.Tests.LeftOutClassesTests"] = 1,
             ["Moonwell.Build.Tests.LineMarksTests"] = 1,
             ["Moonwell.Build.Tests.LineTableTests"] = 1,
