@@ -35,6 +35,10 @@ the notes of each release and from the guide's "since" remarks.
 - **A simulation reads a path once a game.** `sim.World.PreloaderReadsOnce` is true unless set, so a file a test puts
   in place with `sim.WriteFile` or `sim.World.Files` after the map read that path is not seen by a later read, as in
   the game; a test that changes a file between two reads of it puts it under another path, or sets the property false.
+- **A dummy casts a class on a stock ability by its base's order, and a simulation casts the ability added last.** The
+  game ignores the Order String a class sets, so `CastOn` and `CastAt` of such a class gave an order the game refused;
+  they use the base's now. Where a unit has two abilities with one order, a simulation's order casts the one added
+  last, as the game does, where it took the first.
 
 ## 0.57.0
 

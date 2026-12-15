@@ -185,6 +185,15 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_declared_class_that_sets_an_order_string_is_cast_by_its_bases_order()
+        {
+            var lines = Lines(Ability("Map.MendingEcho", "Ahea", new Dictionary<string, object?> { ["aord"] = "mend" }), "A0M1");
+
+            Assert.Contains(Order("A0M1", "heal", false), lines);
+            Assert.DoesNotContain(lines, line => line.Contains("\"mend\"", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void a_declared_class_is_not_ordered_when_the_code_orders_by_no_class()
         {
             var declared = new[] { Ability("Map.MendingEcho", "Ahea") };

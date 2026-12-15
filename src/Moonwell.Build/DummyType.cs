@@ -386,7 +386,8 @@ namespace Moonwell.Build
                     return;
                 }
 
-                var order = root == Channel ? Text(mine, root, "Ncl6", 1) : Text(mine, root, "aord", 0);
+                // A class on another base than Channel is cast by its base's order: the game ignores the Order String a class sets.
+                var order = root == Channel ? Text(mine, root, "Ncl6", 1) : Text(null, root, "aord", 0);
                 if (string.IsNullOrEmpty(order))
                 {
                     return;
