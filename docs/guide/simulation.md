@@ -551,8 +551,8 @@ public class GuardTests
     cooldown not spent. The next swing begins 5 steps, 0.1 s, after the buff is gone (the game's stun at 0.25 s and 0.45 s
     into a footman's swing, at 0.15 s and 0.81 s into an archer's did so, and its next swing began 0.1 s after the stun's
     end, 0.18 s after a pause's; seen 12-13, 3.0.1.24371). Not known: which buff Storm Bolt gives (it is not `BSTN`, so
-    `BPSE` is the one seen), and what a stun does to a unit's orders given or queued during it; the simulation neither
-    stuns by a spell's own data nor refuses orders to a stunned unit. A hidden attacker's swing lands: the game's did.
+    `BPSE` is the one seen), and what a stun does to an order queued during it; the simulation does not
+    stun by a spell's own data. A hidden attacker's swing lands: the game's did.
   - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
     when the target is dead, hidden, loaded, invulnerable, or farther than the attack range plus the buffer
     (`AttackRangeBuffer`, the object data's Range Motion Buffer, 250 for a footman and 300 for a knight) plus both units'
@@ -565,8 +565,8 @@ public class GuardTests
     a pause, a hiding, a death or a removal. A dead attacker's arrow lands with the dead unit as the source and the
     killer; a removed attacker's lands with no source and no killer. Its target hidden, loaded or dead in the air makes it
     fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 (its damaging event reads the roll).
-    A missile that
-    follows is the only kind played: an artillery shell (which the game sends to where the target stood) follows here too;
+    A missile that follows is the only kind played:
+    an artillery shell (which the game sends to where the target stood) follows here too;
     not checked in the game: a target put away while the missile flies. A stun or a pause of the archer in the air
     changes nothing, as in the game: the arrow landed 1.09 and 1.10 s after the swing with the archer as its source
     (seen 12-13).
