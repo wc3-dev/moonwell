@@ -148,6 +148,10 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   graphics draw a listed tile of another tileset than the map's as the map's own ground without that mark (Winter snow
   on a Summer map as dirt), while classic graphics draw it either way (3.0.1.24371). The game draws up to 64 (16 in a
   map saved before patch 2.0.3); past that the build fails.
+  A tile that needs Reforged graphics (its summary says so: 46 of Lordaeron Capital, Lordaeron Capital Ruins,
+  Undercity, Cityscape Ruins and Misc) in the list keeps the map from starting in classic graphics: the game opens it,
+  runs none of its script and says nothing (3.0.1.24371). The build fails on one in a map that supports classic
+  graphics; set `SupportedGraphics = GraphicsModes.Reforged` (World Editor: Supported Modes), or use another tile.
 - The core reads and paints tiles with no package and no scope: `GroundTiles.At(x, y)` and `GroundTiles.VariationAt(x, y)`
   read the corner nearest a point, and `GroundTiles.Paint(x, y, tile, variation: -1, area: 1, shape: TileShape.Square)`
   paints it for good. `area` 1 paints the one corner and area n the corners within n - 1 corners of it, `TileShape.Circle`

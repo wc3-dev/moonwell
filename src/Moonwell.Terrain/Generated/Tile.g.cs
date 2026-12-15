@@ -539,142 +539,142 @@ namespace Moonwell
         /// <summary>Misc: Alpha Tile (<c>Maph</c>).</summary>
         public const int MiscAlphaTile = 1298231400;
 
-        /// <summary>Misc: Charred Earth (<c>Mcha</c>).</summary>
+        /// <summary>Misc: Charred Earth (<c>Mcha</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int MiscCharredEarth = 1298360417;
 
-        /// <summary>Misc: Scorched Earth (<c>Msco</c>).</summary>
+        /// <summary>Misc: Scorched Earth (<c>Msco</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int MiscScorchedEarth = 1299407727;
 
-        /// <summary>Lordaeron Capital: Dirt (<c>eC13</c>).</summary>
+        /// <summary>Lordaeron Capital: Dirt (<c>eC13</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalDirt = 1698902323;
 
-        /// <summary>Lordaeron Capital: Rough Dirt (<c>eCt3</c>).</summary>
+        /// <summary>Lordaeron Capital: Rough Dirt (<c>eCt3</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRoughDirt = 1698919475;
 
-        /// <summary>Lordaeron Capital: Slab Bricks (<c>eC12</c>).</summary>
+        /// <summary>Lordaeron Capital: Slab Bricks (<c>eC12</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalSlabBricks = 1698902322;
 
-        /// <summary>Lordaeron Capital: Round Tiles (<c>eCt2</c>).</summary>
+        /// <summary>Lordaeron Capital: Round Tiles (<c>eCt2</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRoundTiles = 1698919474;
 
-        /// <summary>Lordaeron Capital: Blue Marble (<c>eCt4</c>).</summary>
+        /// <summary>Lordaeron Capital: Blue Marble (<c>eCt4</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalBlueMarble = 1698919476;
 
-        /// <summary>Lordaeron Capital: Grass (<c>eCt5</c>).</summary>
+        /// <summary>Lordaeron Capital: Grass (<c>eCt5</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalGrass = 1698919477;
 
-        /// <summary>Lordaeron Capital: Red Marble (<c>eCt6</c>).</summary>
+        /// <summary>Lordaeron Capital: Red Marble (<c>eCt6</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRedMarble = 1698919478;
 
-        /// <summary>Lordaeron Capital: Square Tiles (<c>eCt7</c>).</summary>
+        /// <summary>Lordaeron Capital: Square Tiles (<c>eCt7</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalSquareTiles = 1698919479;
 
-        /// <summary>Lordaeron Capital: Brick Tiles (<c>eCt1</c>).</summary>
+        /// <summary>Lordaeron Capital: Brick Tiles (<c>eCt1</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalBrickTiles = 1698919473;
 
-        /// <summary>Lordaeron Capital: Cobble Tiles (<c>eCt8</c>).</summary>
+        /// <summary>Lordaeron Capital: Cobble Tiles (<c>eCt8</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalCobbleTiles = 1698919480;
 
-        /// <summary>Lordaeron Capital: Grass Trim (<c>eCt9</c>).</summary>
+        /// <summary>Lordaeron Capital: Grass Trim (<c>eCt9</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalGrassTrim = 1698919481;
 
-        /// <summary>Lordaeron Capital: White Marble (<c>eCt0</c>).</summary>
+        /// <summary>Lordaeron Capital: White Marble (<c>eCt0</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalWhiteMarble = 1698919472;
 
-        /// <summary>Lordaeron Capital: Diamond Tiles (<c>eC11</c>).</summary>
+        /// <summary>Lordaeron Capital: Diamond Tiles (<c>eC11</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalDiamondTiles = 1698902321;
 
-        /// <summary>Undercity: Dirt (<c>uCc1</c>).</summary>
+        /// <summary>Undercity: Dirt (<c>uCc1</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityDirt = 1967350577;
 
-        /// <summary>Undercity: Rough Dirt (<c>uCc3</c>).</summary>
+        /// <summary>Undercity: Rough Dirt (<c>uCc3</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityRoughDirt = 1967350579;
 
-        /// <summary>Undercity: Brick (<c>uCc2</c>).</summary>
+        /// <summary>Undercity: Brick (<c>uCc2</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityBrick = 1967350578;
 
-        /// <summary>Undercity: Glyph Bricks (<c>uCc4</c>).</summary>
+        /// <summary>Undercity: Glyph Bricks (<c>uCc4</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityGlyphBricks = 1967350580;
 
-        /// <summary>Undercity: Broken Marble (<c>uCc5</c>).</summary>
+        /// <summary>Undercity: Broken Marble (<c>uCc5</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityBrokenMarble = 1967350581;
 
-        /// <summary>Undercity: Sewer Bricks (<c>uCc6</c>).</summary>
+        /// <summary>Undercity: Sewer Bricks (<c>uCc6</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercitySewerBricks = 1967350582;
 
-        /// <summary>Undercity: Circular Tiles (<c>uCc7</c>).</summary>
+        /// <summary>Undercity: Circular Tiles (<c>uCc7</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityCircularTiles = 1967350583;
 
-        /// <summary>Undercity: Nax Bricks (<c>uCc8</c>).</summary>
+        /// <summary>Undercity: Nax Bricks (<c>uCc8</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityNaxBricks = 1967350584;
 
-        /// <summary>Undercity: Nax Metal (<c>uCc9</c>).</summary>
+        /// <summary>Undercity: Nax Metal (<c>uCc9</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int UndercityNaxMetal = 1967350585;
 
-        /// <summary>Cityscape Ruins: Dirt (<c>Pdrt</c>).</summary>
+        /// <summary>Cityscape Ruins: Dirt (<c>Pdrt</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsDirt = 1348760180;
 
-        /// <summary>Cityscape Ruins: Rough Dirt (<c>Pdtr</c>).</summary>
+        /// <summary>Cityscape Ruins: Rough Dirt (<c>Pdtr</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsRoughDirt = 1348760690;
 
-        /// <summary>Cityscape Ruins: Black Marble (<c>Pblm</c>).</summary>
+        /// <summary>Cityscape Ruins: Black Marble (<c>Pblm</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsBlackMarble = 1348627565;
 
-        /// <summary>Cityscape Ruins: Brick (<c>Pbtl</c>).</summary>
+        /// <summary>Cityscape Ruins: Brick (<c>Pbtl</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsBrick = 1348629612;
 
-        /// <summary>Cityscape Ruins: Square Tiles (<c>Psqd</c>).</summary>
+        /// <summary>Cityscape Ruins: Square Tiles (<c>Psqd</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsSquareTiles = 1349742948;
 
-        /// <summary>Cityscape Ruins: Round Tiles (<c>Prtl</c>).</summary>
+        /// <summary>Cityscape Ruins: Round Tiles (<c>Prtl</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsRoundTiles = 1349678188;
 
-        /// <summary>Cityscape Ruins: Grass (<c>Pgsb</c>).</summary>
+        /// <summary>Cityscape Ruins: Grass (<c>Pgsb</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsGrass = 1348957026;
 
-        /// <summary>Cityscape Ruins: Grass Trim (<c>Phdg</c>).</summary>
+        /// <summary>Cityscape Ruins: Grass Trim (<c>Phdg</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsGrassTrim = 1349018727;
 
-        /// <summary>Cityscape Ruins: White Marble (<c>Pwmb</c>).</summary>
+        /// <summary>Cityscape Ruins: White Marble (<c>Pwmb</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int CityscapeRuinsWhiteMarble = 1350004066;
 
-        /// <summary>Lordaeron Capital Ruins: Dirt (<c>RC13</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Dirt (<c>RC13</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsDirt = 1380135219;
 
-        /// <summary>Lordaeron Capital Ruins: Rough Dirt (<c>RCt3</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Rough Dirt (<c>RCt3</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsRoughDirt = 1380152371;
 
-        /// <summary>Lordaeron Capital Ruins: Slab Bricks (<c>RC12</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Slab Bricks (<c>RC12</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsSlabBricks = 1380135218;
 
-        /// <summary>Lordaeron Capital Ruins: Round Tiles (<c>RCt2</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Round Tiles (<c>RCt2</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsRoundTiles = 1380152370;
 
-        /// <summary>Lordaeron Capital Ruins: Blue Marble (<c>RCt4</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Blue Marble (<c>RCt4</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsBlueMarble = 1380152372;
 
-        /// <summary>Lordaeron Capital Ruins: Grass (<c>RCt5</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Grass (<c>RCt5</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsGrass = 1380152373;
 
-        /// <summary>Lordaeron Capital Ruins: Red Marble (<c>RCt6</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Red Marble (<c>RCt6</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsRedMarble = 1380152374;
 
-        /// <summary>Lordaeron Capital Ruins: Square Tiles (<c>RCt7</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Square Tiles (<c>RCt7</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsSquareTiles = 1380152375;
 
-        /// <summary>Lordaeron Capital Ruins: Brick Tiles (<c>RCt1</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Brick Tiles (<c>RCt1</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsBrickTiles = 1380152369;
 
-        /// <summary>Lordaeron Capital Ruins: Cobble Tiles (<c>RCt8</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Cobble Tiles (<c>RCt8</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsCobbleTiles = 1380152376;
 
-        /// <summary>Lordaeron Capital Ruins: Grass Trim (<c>RCt9</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Grass Trim (<c>RCt9</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsGrassTrim = 1380152377;
 
-        /// <summary>Lordaeron Capital Ruins: White Marble (<c>RCt0</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: White Marble (<c>RCt0</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsWhiteMarble = 1380152368;
 
-        /// <summary>Lordaeron Capital Ruins: Diamond Tiles (<c>RC11</c>).</summary>
+        /// <summary>Lordaeron Capital Ruins: Diamond Tiles (<c>RC11</c>). Needs Reforged graphics: a map that lists it does not start in classic graphics.</summary>
         public const int LordaeronCapitalRuinsDiamondTiles = 1380135217;
     }
 }
