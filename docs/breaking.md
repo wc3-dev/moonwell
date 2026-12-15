@@ -27,6 +27,11 @@ the notes of each release and from the guide's "since" remarks.
   flag as well, and `Level` is kept to that count (a test that set a higher level on a one-level ability reads the
   last level now).
   A count or a flag a test gives by hand still wins.
+- **`DestructablesInWorld()` and `ItemsInWorld()` list what the map made at run time.** The placed ones came first
+  and alone before; now each `Destructable.Create` and `Item.Create` follows in the order made (a dead or hidden
+  destructable too, and a dropped item; not a removed one, nor a made item a unit carries), so `Moonwell.Interactions`
+  tracks a destructable or item made before its first `Find` or missile contact, as it does in the game. A test that
+  counted only the placed ones from the world's lists, or that never found a thing made early, changes.
 
 ## 0.54.0
 

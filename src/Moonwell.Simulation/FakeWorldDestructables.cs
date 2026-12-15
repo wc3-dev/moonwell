@@ -55,6 +55,7 @@ namespace Moonwell
             }
 
             var created = NewDestructable(typeId);
+            spawnedDestructables.Add(created);
             PlaceDestructable(created, 64f * (int)(x / 64f), 64f * (int)(y / 64f));
             return created;
         }
