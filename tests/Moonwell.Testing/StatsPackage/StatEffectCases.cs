@@ -428,6 +428,55 @@ namespace Moonwell.Testing
             Expect.Near(0.0f, target.Get(Stat.Barrier), "and the stat stays 0");
         }
 
+        /// <summary>A barrier that stands is refilled up to its capacity, which is the amount it was given until set; Stat.Barrier follows, and a barrier that ended takes nothing.</summary>
+        public static void BarrierRefills(FakeWorld world)
+        {
+            Arena(world, out var source, out var target);
+            var holder = Game.Instance.Add(new StatHolder());
+            var log = target.Add(new StatChangeLog());
+            var barrier = target.AddBarrier(100.0f, holder);
+            Expect.Near(100.0f, barrier.Capacity, "the capacity is the amount given");
+            Spell(source, target, 60.0f);
+            Expect.Near(40.0f, barrier.Left, "60 taken");
+            var changes = log.Lines.Count;
+            Expect.Near(30.0f, barrier.Refill(30.0f), "it took in 30");
+            Expect.Near(70.0f, barrier.Left, "Left");
+            Expect.Near(70.0f, target.Get(Stat.Barrier), "Stat.Barrier follows");
+            Expect.True(log.Lines.Count > changes, "the change reaction heard it");
+            Expect.Near(30.0f, barrier.Refill(500.0f), "past the capacity it takes what fits");
+            Expect.Near(100.0f, barrier.Left, "full");
+            Expect.Near(0.0f, barrier.Refill(10.0f), "nothing fits in a full one");
+            Expect.Near(0.0f, barrier.Refill(-5.0f), "nor a negative amount");
+            Expect.Near(100.0f, target.Get(Stat.Barrier), "Stat.Barrier");
+            Spell(source, target, 500.0f);
+            Expect.True(barrier.HasEnded, "used up, it ended");
+            Expect.Near(0.0f, barrier.Refill(50.0f), "an ended barrier takes nothing");
+            Expect.Near(0.0f, target.Get(Stat.Barrier), "and Stat.Barrier stays 0");
+        }
+
+        /// <summary>A barrier's capacity is set higher to grow it, which leaves Left, or lower, which takes Left down to it; 0 ends it; an ended barrier ignores it.</summary>
+        public static void BarrierResizes(FakeWorld world)
+        {
+            Arena(world, out _, out var target);
+            var holder = Game.Instance.Add(new StatHolder());
+            var barrier = target.AddBarrier(100.0f, holder);
+            barrier.Capacity = 150.0f;
+            Expect.Near(100.0f, barrier.Left, "growing leaves what is left");
+            Expect.Near(50.0f, barrier.Refill(80.0f), "and room to fill");
+            Expect.Near(150.0f, target.Get(Stat.Barrier), "Stat.Barrier");
+            barrier.Capacity = 40.0f;
+            Expect.Near(40.0f, barrier.Left, "shrinking takes Left down");
+            Expect.Near(40.0f, target.Get(Stat.Barrier), "Stat.Barrier follows");
+            var other = target.AddBarrier(20.0f, holder, seconds: 5.0f);
+            barrier.Capacity = 0.0f;
+            Expect.True(barrier.HasEnded, "a capacity of 0 ends it");
+            Expect.Near(20.0f, target.Get(Stat.Barrier), "the other stands");
+            barrier.Capacity = 90.0f;
+            Expect.Near(0.0f, barrier.Capacity, "an ended one keeps what it ended with");
+            Expect.Near(20.0f, target.Get(Stat.Barrier), "Stat.Barrier is untouched");
+            Expect.True(!other.HasEnded, "the other barrier stands");
+        }
+
         /// <summary>Barriers of one unit absorb in order, those that end by themselves soonest first and the rest oldest first, and the unit's change reaction hears the total move.</summary>
         public static void BarrierOrder(FakeWorld world)
         {
