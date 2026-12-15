@@ -13,6 +13,12 @@ namespace Moonwell
         [LocalSafe]
         public float Duration { get; protected set; } = 0.0f;
 
+        /// <summary>Sets the length the one who applies the buff gives, before it starts.</summary>
+        internal void LastFor(float seconds)
+        {
+            Duration = seconds;
+        }
+
         /// <summary>The seconds between ticks; 0 for no ticks.</summary>
         [LocalSafe]
         public float Tick { get; protected set; } = 0.0f;

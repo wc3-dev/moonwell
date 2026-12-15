@@ -131,6 +131,18 @@ namespace SpellsFixture
         }
     }
 
+    [ObjectId("B0B1", Carrier = "A0BB")]
+    public sealed class Warded : Other.Buffs.SharedVision
+    {
+        public Warded()
+        {
+            Default.Name = "Warded";
+            Default.Icon = @"ReplaceableTextures\CommandButtons\BTNDefend.blp";
+            Default.Tooltip = "Warded";
+            Default.TooltipExtended = "This unit is warded.";
+        }
+    }
+
     /// <summary>Orders a unit's abilities by their classes, so the build registers what each takes as its target.</summary>
     public static class Orders
     {
@@ -138,6 +150,7 @@ namespace SpellsFixture
         {
             unit.OrderAt<Quake>(0.0f, 0.0f);
             unit.Order<Storm>();
+            unit.Apply(new Warded(), seconds: 2.0f);
         }
     }
 }

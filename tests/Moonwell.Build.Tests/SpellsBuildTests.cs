@@ -163,6 +163,18 @@ namespace Moonwell.Build.Tests
             Assert.Equal(7.0, Convert.ToDouble(smite.Modifications.Single(one => one.Id == Rawcodes.IdOf("acdn")).Value));
         }
 
+        [Fact]
+        public void a_buff_on_a_buff_with_no_look_of_its_own_builds_with_its_icon_and_no_model()
+        {
+            var folder = fixtures.Of("Spells").Folder;
+            using var reader = new BinaryReader(File.OpenRead(Path.Combine(folder, "build", "Spells", "war3mapSkin.w3h")), Encoding.UTF8);
+            var buff = Assert.Single(reader.ReadBuffObjectData().NewBuffs, one => one.NewId == Rawcodes.IdOf("B0B1"));
+            Assert.Equal(Rawcodes.IdOf("Bsha"), buff.OldId);
+            Assert.Equal("Warded", Assert.Single(buff.Modifications, one => one.Id == Rawcodes.IdOf("fnam")).Value);
+            Assert.Contains(buff.Modifications, one => one.Id == Rawcodes.IdOf("fart") && ((string)one.Value).EndsWith("BTNDefend.blp", StringComparison.Ordinal));
+            Assert.DoesNotContain(buff.Modifications, one => one.Id == Rawcodes.IdOf("ftat") || one.Id == Rawcodes.IdOf("feat") || one.Id == Rawcodes.IdOf("fmat"));
+        }
+
         private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a", string map = "Spells")
         {
             using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", map, file)), Encoding.UTF8);

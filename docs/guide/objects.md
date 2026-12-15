@@ -199,6 +199,10 @@ each unit of the class.
   as `[ObjectId(Carrier = "A002")]` with `[Replaces]`; without it, that buff has its effect and no icon. An id is four ASCII
   characters, none of them a comma (the game splits a list field that names the object at a comma), and only a hero's
   starts with an upper-case letter (MW0014).
+  A buff the map applies itself, with no look of a game buff to keep, inherits one whose data has no model or icon of
+  its own: `Other.Buffs.SharedVision` has only a name and a race, so the class sets what its icon shows
+  (`Default.Icon`, `Default.Tooltip`, `Default.TooltipExtended`) and nothing else shows. Whether a copy of it shows
+  nothing in the game, as its data says, was not seen.
 - `[Replaces]` makes the class the game's object itself: every unit of that type is made as the class.
 - A library project of the map's own can name, make and inherit the standard classes, as an abstract base the map's
   classes inherit. An object class itself is declared in the map's own project: one in a library fails the build.

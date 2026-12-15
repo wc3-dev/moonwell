@@ -38,6 +38,7 @@ namespace Moonwell.Testing
             AddLast2(list);
             AddLast3(list);
             AddLast4(list);
+            AddAtApply(list);
             AddHitsAndHeals(list);
             AddStatsPackage(list);
             AddStatsReview(list);
@@ -3571,6 +3572,14 @@ namespace Moonwell.Testing
         }
 
         /// <summary>Adds the cases for 0.10's live destructables and doodads, apart from AddLast, which is at Lua's 200 locals.</summary>
+        private static void AddAtApply(List<Case> list)
+        {
+            list.Add(new Case { Name = "buff.apply-seconds-give-a-length", Run = ApplySecondsCases.GivesALengthToAClassWithNone });
+            list.Add(new Case { Name = "buff.apply-seconds-replace-the-duration", Run = ApplySecondsCases.ReplacesTheClassDuration });
+            list.Add(new Case { Name = "buff.apply-seconds-refresh", Run = ApplySecondsCases.RefreshTakesTheNewSeconds });
+            list.Add(new Case { Name = "buff.apply-seconds-strongest", Run = ApplySecondsCases.StrongestTakesTheSeconds });
+        }
+
         private static void AddLiveDestructables(List<Case> list)
         {
             list.Add(new Case { Name = "destructables.gate-open-close", Run = DestructableLiveCases.GateOpenClose });
