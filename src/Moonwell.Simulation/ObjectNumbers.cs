@@ -354,7 +354,7 @@ namespace Moonwell
             return declared == null ? Array.Empty<int>() : IdsOf(Value(declared, "Abilities"));
         }
 
-        /// <summary>How an item type heals when used, from the standard class its abilities derive from: 1 for the life-healing family (Item Healing), 2 for Item Heal/Mana Regain, 0 for any other item, one with no ability known or one with another ability beside the healing.</summary>
+        /// <summary>What an item type restores when used, from the standard classes its abilities derive from, as bits: 1 for life (the Item Healing family), 2 for mana (the Item Mana Regain family), 3 for both (Item Heal/Mana Regain, or one of each in the list). 0 for any other item, one with no ability known or one with an ability beside them that restores neither.</summary>
         internal static int HealingOfItem(int typeId)
         {
             var ids = AbilitiesOfItem(typeId);
@@ -364,7 +364,7 @@ namespace Moonwell
                 var found = 0;
                 for (var type = AbilityObject(ids[i])?.GetType(); type != null && found == 0; type = type.BaseType)
                 {
-                    found = type.Name == "ItemHealManaRegain" ? 2 : type.Name.StartsWith("ItemHealing", StringComparison.Ordinal) ? 1 : 0;
+                    found = type.Name == "ItemHealManaRegain" ? 3 : type.Name.StartsWith("ItemHealing", StringComparison.Ordinal) ? 1 : type.Name.StartsWith("ItemManaRegain", StringComparison.Ordinal) ? 2 : 0;
                 }
 
                 if (found == 0)
@@ -372,7 +372,7 @@ namespace Moonwell
                     return 0;
                 }
 
-                kind = found > kind ? found : kind;
+                kind |= found;
             }
 
             return kind;
