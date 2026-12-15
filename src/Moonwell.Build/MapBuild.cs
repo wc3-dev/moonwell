@@ -274,7 +274,7 @@ namespace Moonwell.Build
             using var classicFiles = stock == null ? null : OpenClassicFiles(log);
             if (stock != null && classicFiles != null)
             {
-                stock = stock with { Holds = StockAssets.ClassicHolds(classicFiles) };
+                stock = stock with { Holds = StockAssets.ClassicHolds(classicFiles), Reads = StockAssets.ClassicReads(classicFiles), ReforgedHolds = StockAssets.ReforgedHoldsOf(classicFiles) };
             }
 
             if (written.Count == 0 && stock == null)

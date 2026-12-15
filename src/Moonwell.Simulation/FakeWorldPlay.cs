@@ -368,6 +368,8 @@ namespace Moonwell
             unitPlay.Target = target;
             unitPlay.TargetIsEnemy = false;
             unitPlay.Acquired = false;
+            unitPlay.Runs = false;
+            unitPlay.AnswerEnds = 0;
             unitPlay.HasPoint = kind == OrderKind.Place;
             unitPlay.PointX = x;
             unitPlay.PointY = y;
@@ -383,6 +385,25 @@ namespace Moonwell
         /// <summary>A ready unit's step, by its current order. A cast goes off at the unit's first ready step and ends there, leaving it idle, as the game leaves it at the cast's end (seen 11-14); any other order the play does not carry out (attackground, one on an item) ends there too; patrol stands. Hold position reads 0, as the game's does (seen 11-14), so the play keeps it apart from idle.</summary>
         private void Act(unit made, PlayedUnit unitPlay, int k)
         {
+            if (unitPlay.AnswerEnds > 0 && k >= unitPlay.AnswerEnds)
+            {
+                // The chase that answers a hit ends 9.0 s after the hit, even in melee with the attacker (seen 12-15): the unit walks back to where it stood.
+                unitPlay.AnswerEnds = 0;
+                if (CurrentOrderOf(made) == 851983 && unitPlay.Acquired && unitPlay.CastStage == 0)
+                {
+                    DropSwing(unitPlay, true);
+                    currentOrders[made] = 851986;
+                    unitPlay.Target = null;
+                    unitPlay.TargetIsEnemy = false;
+                    unitPlay.Acquired = false;
+                    unitPlay.HasPoint = true;
+                    unitPlay.PointX = unitPlay.HomeX;
+                    unitPlay.PointY = unitPlay.HomeY;
+                    unitPlay.Walking = false;
+                    return;
+                }
+            }
+
             if (unitPlay.Swinging)
             {
                 // A unit stands through its swing until the damage point.
@@ -440,6 +461,15 @@ namespace Moonwell
                     }
 
                     Fight(made, unitPlay, unitPlay.Target, k);
+                }
+                else if (unitPlay.HasPoint && unitPlay.Runs)
+                {
+                    // The run from an attacker the unit may not attack (seen 12-15): it reads attack and walks on, whatever it meets.
+                    Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
+                    if (CurrentOrderOf(made) == 0)
+                    {
+                        unitPlay.Runs = false;
+                    }
                 }
                 else if (unitPlay.HasPoint)
                 {
@@ -781,7 +811,7 @@ namespace Moonwell
                 return;
             }
 
-            var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true);
+            var found = Nearest(made, AcquiringRange(made, unitPlay), 0.0f, true, true);
             if (found == null)
             {
                 return;
@@ -794,6 +824,7 @@ namespace Moonwell
                 return;
             }
 
+            unitPlay.AnswerEnds = 0;
             currentOrders[made] = 851983;
             unitPlay.Target = found;
             unitPlay.TargetIsEnemy = true;
@@ -903,6 +934,9 @@ namespace Moonwell
             TellPlace(made);
         }
 
+        /// <summary>How near the centres a unit walks to a target it was ordered to attack and may not (seen 12-15: a footman and a flying machine ordered at a gryphon rider came to 8 and read idle).</summary>
+        private const float ArrivalAtUnattackable = 8.0f;
+
         /// <summary>An attack on a unit: ended when the target is dead or gone; in range of a hidden, loaded or invulnerable one, ended with no swing (seen 12-12, 12-13); in range, a swing when the cooldown is over; else a chase of speed / 50, stopping at the range.</summary>
         private void Fight(unit made, PlayedUnit unitPlay, unit target, int k)
         {
@@ -919,6 +953,19 @@ namespace Moonwell
             var dx = targetX - x;
             var dy = targetY - y;
             var squared = dx * dx + dy * dy;
+            if (!MayAttack(made, target))
+            {
+                // An order to attack what no enabled weapon may attack walks all the way to it and ends there, idle, with no swing (seen 12-15, to within 8).
+                if (squared <= ArrivalAtUnattackable * ArrivalAtUnattackable + 1.0f)
+                {
+                    currentOrders[made] = 0;
+                    return;
+                }
+
+                Approach(made, unitPlay, targetX, targetY, ArrivalAtUnattackable);
+                return;
+            }
+
             // A swing starts where the centres are as far apart as the attack range and both collision sizes (seen 12-14, melee and ranged alike).
             var range = unitPlay.AttackRange + CollisionSizeOf(made) + CollisionSizeOf(target);
             // The 1 is a margin for float: a chase stopped at the range must read as in range.
@@ -1119,9 +1166,9 @@ namespace Moonwell
         /// tauren turned, walked straight to the attacker at their own speed and attacked it, with no leash seen to 1100, and a peasant
         /// fled, moving directly away 285 and stopping, never attacking back. The play does the same, silently as an acquire does: a
         /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
-        /// and attack takes the attacker as its target, as an acquired attack. Only a unit with no order answers, so a unit already
-        /// fighting, walking, casting or on hold position (not measured) goes on; a structure never does, and spell damage is not an
-        /// attack (not measured).
+        /// and attack takes the attacker as its target, as an acquired attack, or runs 292 straight away from an attacker it may not
+        /// attack (see MayAttack; seen 12-15). Only a unit with no order answers, so a unit already fighting, walking or casting goes
+        /// on, and one on hold position stands (seen 12-15); a structure never answers, and spell damage is not an attack (not measured).
         /// </summary>
         private void AnswerHit(unit attacker, unit victim)
         {
@@ -1158,13 +1205,40 @@ namespace Moonwell
                 return;
             }
 
+            if (!MayAttack(victim, attacker))
+            {
+                // An attacker it may not attack is not taken as a target: the unit runs straight away from it and stops, once for each hit (seen 12-15), its order reading attack.
+                var awayDx = XOf(victim) - XOf(attacker);
+                var awayDy = YOf(victim) - YOf(attacker);
+                var away = Maths.Sqrt(awayDx * awayDx + awayDy * awayDy);
+                currentOrders[victim] = 851983;
+                unitPlay.Target = null;
+                unitPlay.TargetIsEnemy = false;
+                unitPlay.Acquired = false;
+                unitPlay.HasPoint = true;
+                unitPlay.Runs = true;
+                unitPlay.PointX = XOf(victim) + (away > 0.0f ? awayDx / away : 1.0f) * HitRunDistance;
+                unitPlay.PointY = YOf(victim) + (away > 0.0f ? awayDy / away : 0.0f) * HitRunDistance;
+                unitPlay.Walking = false;
+                return;
+            }
+
             currentOrders[victim] = 851983;
             unitPlay.Target = attacker;
             unitPlay.TargetIsEnemy = true;
             unitPlay.Acquired = true;
             unitPlay.HasPoint = false;
             unitPlay.Walking = false;
+            unitPlay.AnswerEnds = playStep + AnswerSteps;
+            unitPlay.HomeX = XOf(victim);
+            unitPlay.HomeY = YOf(victim);
         }
+
+        /// <summary>The steps a chase that answers a hit lasts: 9.0 s (seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over four cases, in melee too); the unit then walks back to where it stood.</summary>
+        private const int AnswerSteps = 450;
+
+        /// <summary>How far a unit that may not attack its attacker runs from it when hit while idle (seen 12-15: about 292, one run for each hit).</summary>
+        private const float HitRunDistance = 292.0f;
 
         /// <summary>A swing's hit: a hit with no missile, or one whose way (the distance less the launch Y) is short, lands now; else the missile leaves, from the launch Y in front of the attacker, and turns after its target all the way (seen 11-19).</summary>
         private void Release(unit made, PlayedUnit unitPlay, unit target, float amount)
@@ -1231,14 +1305,15 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a range, centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
-        private unit? Nearest(unit made, float range, float margin, bool acquiring)
+        /// <summary>The best living enemy of the unit within a range (an acquiring unit: the best tier, TierOf, then the nearest; a held unit's swing: the nearest), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        private unit? Nearest(unit made, float range, float margin, bool acquiring, bool idle = false)
         {
             var x = XOf(made);
             var y = YOf(made);
             var owner = PlayerAt(UnitSlot(made));
             unit? nearest = null;
             var nearestSquared = 0.0f;
+            var nearestTier = 0;
             var size = CollisionSizeOf(made);
             for (var i = 0; i < madeUnits.Count; i++)
             {
@@ -1254,6 +1329,18 @@ namespace Moonwell
                     continue;
                 }
 
+                // An idle unit of a player never acquires a hostile creep, awake or asleep (seen 12-15); one that walks to a point, or holds, does.
+                if (idle && slot == NeutralAggressive && UnitSlot(made) < NeutralAggressive)
+                {
+                    continue;
+                }
+
+                // Only what an enabled weapon may attack is a target: a candidate that is not is skipped, and does not block a farther one (seen 12-15).
+                if (!MayAttack(made, other))
+                {
+                    continue;
+                }
+
                 // An acquirer sees an enemy whose edge is within the range: the centres' distance is at most the range and both sizes (seen 12-14), and the enemy must be visible to the acquirer's owner (at night, seen 12-14). A held unit's swing starts by the same sum (seen 12-14).
                 var reach = range + size + CollisionSizeOf(other);
                 if (acquiring && !Dummies.Sees(owner, other))
@@ -1264,14 +1351,50 @@ namespace Moonwell
                 var dx = XOf(other) - x;
                 var dy = YOf(other) - y;
                 var squared = dx * dx + dy * dy;
-                if (squared <= reach * reach + margin && (nearest == null || squared < nearestSquared))
+                if (squared > reach * reach + margin)
+                {
+                    continue;
+                }
+
+                // An acquirer takes the best tier in range and the nearest within it (seen 12-15); a held unit's swing takes the nearest.
+                var tier = acquiring ? TierOf(made, other) : 0;
+                if (nearest == null || tier < nearestTier || (tier == nearestTier && squared < nearestSquared))
                 {
                     nearest = other;
                     nearestSquared = squared;
+                    nearestTier = tier;
                 }
             }
 
             return nearest;
+        }
+
+        /// <summary>
+        /// How an acquirer ranks a candidate, 0 the best (seen 12-15: a candidate of a better tier in range is taken over a nearer one of
+        /// a worse tier, the object data's priority plays no part). Armed is an enabled weapon and a damage; can move is a speed. 0: can
+        /// move, armed with a weapon that may hit the acquirer, no worker. 1: a worker, or armed with no weapon that may hit the acquirer.
+        /// 2: armed, cannot move. 3: unarmed, can move. 4: unarmed, cannot move. 5 and 6: targeted as a ward, armed before unarmed. The
+        /// simulation lumps what the game splits (see the guide); a unit with numbers a test made is armed by its damage and its first weapon.
+        /// </summary>
+        private int TierOf(unit acquirer, unit candidate)
+        {
+            var armed = played.TryGetValue(candidate, out var candidatePlay) && candidatePlay.Damage + candidatePlay.DamageDice > 0 && weapons.TryGetValue(candidate, out var held) && (held.Enabled[0] || held.Enabled[1]);
+            if ((TargetKindsOf(candidate) & TargetLists.Ward) != 0)
+            {
+                return armed ? 5 : 6;
+            }
+
+            if (!armed)
+            {
+                return SpeedOf(candidate) > 0.0f ? 3 : 4;
+            }
+
+            if ((kinds.TryGetValue(candidate, out var kindsHeld) && kindsHeld.Contains(UnitKind.Worker)) || !MayAttack(candidate, acquirer))
+            {
+                return 1;
+            }
+
+            return SpeedOf(candidate) > 0.0f ? 0 : 2;
         }
 
         /// <summary>Whether a unit is hidden or loaded into a transport: it acquires nothing and is acquired or hit by nothing, and an attack order on it walks up and ends with no swing (seen 12-12).</summary>
@@ -1399,6 +1522,18 @@ namespace Moonwell
 
         /// <summary>Whether Target was an enemy when ordered, or acquired.</summary>
         public bool TargetIsEnemy;
+
+        /// <summary>Whether the unit is on a run from an attacker it may not attack: an attack order with a point it walks to, whatever it meets.</summary>
+        public bool Runs;
+
+        /// <summary>The step the chase that answers a hit ends at; 0 when the unit is on no such chase.</summary>
+        public int AnswerEnds;
+
+        /// <summary>The x the unit stood at when the hit came, which it walks back to.</summary>
+        public float HomeX;
+
+        /// <summary>The y the unit stood at when the hit came.</summary>
+        public float HomeY;
 
         /// <summary>Whether the unit took its attack on Target on its own, with no order; it ends when Target is no longer an enemy, which an ordered attack's does not.</summary>
         public bool Acquired;

@@ -372,25 +372,54 @@ StartHidden = true;                                            // black screen a
   garbled with the model alone. Trees are the exception: a tree takes its bark and leaves from the
   destructable's replaceable texture, and a Classic model with the Reforged texture draws garbled. The game ignores
   a changed texture on a standard destructable's entry (seen 12-14: the field in either file, with a changed id,
-  with flags and with every form of the string were tried), so the 37 standard destructables whose Classic texture
-  has no extension (the trees, the tree bridges and the underground mushroom tree) get no model and no texture, and
-  stay as Reforged draws them. The tree bridges were written with the model alone on 0.47.0 to 0.51.0 and drew
-  garbled; they are Reforged again. A map's own class that inherits one of them gets both, the model and the texture
-  (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for a class derived from Summer Tree Wall and
-  one derived from a tree bridge); its model is left out when the Classic storage lacks the texture (none today).
-  The replaceable texture id is never written, as any value written draws the object white. A texture with an
-  extension (`Cliff0.blp`: bridges, ramps, gates and doors) is never prefixed, as that draws the object white; those
-  get the Classic model with the tileset's Reforged cliff texture, which matches the terrain's cliffs and differs
-  from classic graphics (a rock bridge is rock-textured where classic graphics shows dirt).
-  Taken alike and not seen: a buff's and an upgrade's icon, an
-  ability's turn-off and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which
-  the game derives from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids,
-  not paths) and the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a
-  value with a storage in front of it, keeps exactly the path it was given, so a path of your own wants
-  `war3.w3mod:` written by hand to read the Classic file. Whether the game reads `war3.w3mod:` before a model
-  path without an extension (the units' own), or before each path of a list, and whether a new object keeps its
-  base's value as a map's own is not checked in the game. The prefix is the form a map has used by hand
-  (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
+  with flags and with every form of the string were tried), but a file in the map wins over the game's own. So, since
+  0.53.0, the build makes the 38 standard destructables that use the tree textures (the 28 trees, the 8 tree bridges
+  and the two mushroom trees `DTsh` and `GTsh`; the first 37 have a Classic texture with no extension, `DTsh`'s is
+  a `.blp`) Classic by writing the Classic model (`war3.w3mod:` in front, as above) and putting the Classic
+  texture into the map under the name Reforged graphics looks for: `<name>_Diffuse.dds`, where `<name>` is the
+  texture the Definitive Edition's data names, with the bytes of the Classic tier's texture, and, for ground
+  with blight, `<name>Blight_Diffuse.dds` from the Classic `...Blight.dds` where the Reforged tier has a blight twin
+  of that name (the tree bridges have none). The Silvermoon, Scorched and Icy trees, the underground mushroom tree
+  and the tree bridges are named differently in the two tiers (`SilvermoonTree\SilverMoonTree` is the Reforged name
+  of a tree whose Classic texture is `LordaeronTree\LordaeronSummerTree`), so one Classic file can go in under more
+  than one name. Seen in the game 12-15 (Reforged graphics, a picture of each kind beside classic graphics; a map
+  built by the build was pictured 12-15: all 38 kinds, blight, harvest, own classes, run-time and preplaced trees): 34
+  kinds drew as in classic graphics, 19 wall trees, the Silvermoon, Scorched and Icy trees, both mushroom trees, the
+  Ashenvale and Felwood canopies and the 8 tree bridges, also on blighted ground; a stock tree made this way dies,
+  leaves its stump, regrows and is harvested as the stock one. The files are copies of the game's own texture files,
+  put into the map by the build (not left in your folder; a file of the same name in the map or its assets stays, and
+  the log says so), and they make the map larger: 44 files, 3,265,664 bytes (3.1 MiB) on the 3.0.1.24371 install, 22
+  textures and 18 blight twins of 87,536 or 22,000 bytes each and 4 model files of 26,368 bytes in all. A texture name
+  that kinds share is made Classic for all of them or none (a Reforged mesh with the Classic texture draws broken), so
+  a group whose Classic model or texture the storage lacks stays as Reforged and the log names it; on this install no
+  group does. The four canopy trees (`BTtc`, `NTtc`, `ZTtc`, `ITtc`) need another route, which the build takes for a
+  tree kind whose Classic variation count differs from the Definitive Edition's (`BTtc`: 3 and 0): Reforged graphics
+  asks for their model by the bare name, with no variation number, which the Classic tier does not hold (it holds
+  `AshenCanopyTree0.mdx` to `2.mdx`), so the prefixed path draws nothing. The build puts those three files into the
+  map as `moonwell\classic\AshenCanopyTree0.mdx` to `2.mdx`, with a copy of the first as
+  `moonwell\classic\AshenCanopyTree.mdx`, and writes the entry's model as `moonwell\classic\AshenCanopyTree` with no
+  storage prefix. Seen 12-15 in both graphics modes: all four draw the Classic shape and, with their tileset's texture
+  imported, the Classic texture; in Reforged graphics every variation draws the shape of variation 0 (the bare-named
+  file is the only one it asks for) where classic graphics draws three, and in classic graphics the picture is the
+  stock one. A canopy left stock is not broken by the texture import (its Reforged mesh uses its own texture). That
+  makes all 38 kinds Classic. With no game install found, or no readable texture, the trees stay as Reforged. The
+  build log counts the kinds, the files and the bytes and names the kinds left. The tree bridges were written with the
+  model alone on 0.47.0 to 0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits one
+  of them gets both, the model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for
+  a class derived from Summer Tree Wall and one derived from a tree bridge); its model is left out when the Classic
+  storage lacks the texture (none today). A class based on a canopy tree gets the model carried in the map (seen
+  12-15: it draws the Classic canopy, with the same loss of variations). The replaceable texture id is never written,
+  as any value written draws the object white. A texture with an extension (`Cliff0.blp`: bridges, ramps, gates and
+  doors) is never prefixed, as that draws the object white; those get the Classic model with the tileset's Reforged
+  cliff texture, which matches the terrain's cliffs and differs from classic graphics (a rock bridge is rock-textured
+  where classic graphics shows dirt). Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
+  and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
+  from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
+  the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with a storage in
+  front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written by hand to read
+  the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension (the units' own), or
+  before each path of a list, and whether a new object keeps its base's value as a map's own is not checked in the
+  game. The prefix is the form a map has used by hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
 

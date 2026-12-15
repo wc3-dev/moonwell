@@ -422,14 +422,15 @@ public class GuardTests
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
-  unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
+  unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the enemy
   it acquires, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. It acquires an
   enemy whose centre is at most its acquisition range plus its own collision size plus the enemy's away (edge to edge
-  within the range), and only one its owner sees (below). Of several it takes the one with the nearest centre, the one
-  made first among equals, whatever their sizes. A swing starts, and a chase ends, where the centres are at most the
-  attack range plus both collision sizes apart, a ranged unit's as a melee one's: it does not stand still first, it
-  walks until it is that near and swings there. The sizes are the object data's Collision Size on .NET (a peasant 16,
-  a footman 31, a knight, a rifleman and a huntress 32, a tauren 48, a dragonhawk rider 8, a farm 72);
+  within the range), and only one its owner sees (below). Of several it takes the best tier (below), the one with the
+  nearest centre within a tier, the one made first among equals, whatever their sizes. A swing starts, and a chase
+  ends, where the centres are at most the attack range plus both collision sizes apart, a ranged unit's as a melee
+  one's: it does not stand still first, it walks until it is that near and swings there. The sizes are the object
+  data's Collision Size on .NET (a peasant 16, a footman 31, a knight, a rifleman and a huntress 32, a tauren 48, a
+  dragonhawk rider 8, a farm 72);
   `sim.World.CollisionSizes[unit.Handle]` gives a unit another, and a unit with numbers from `SetNumbers` has 31
   unless it is given one. Seen 12-14 (3.0.1.24371, hidden runs, scans 3 apart in both directions): a footman of range
   500 acquired a peasant up to 547.00 and not at
@@ -450,11 +451,55 @@ public class GuardTests
   Scout Tower, with no attack, never acquired. An Orc Burrow with peons inside acted as a Guard Tower. The simulation
   plays a structure as one by the object data's building flag (`UnitKind.Structure`, which `MakeKind` gives a unit of
   numbers a test made) and takes its range as the less of the two; a unit that is no structure keeps its acquisition
-  range whatever its speed. Every unit the play plays is a target, a building too, whatever the attack's targets
-  allowed in the object data say (they are read, `AttackTargetsOf`, and not asked by the play), so an idle footman
-  takes an enemy farm as it takes a footman; not measured in the game. Not measured: a Burrow with no peons, a Cannon
-  Tower with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full
-  control is put on hold position at that moment instead, as in the game.
+  range whatever its speed. An Orc Burrow with no peons neither acquired nor attacked (seen 12-15); the simulation has
+  no cargo and plays it as a Guard Tower, as its object data reads its attack enabled. Not measured: a Cannon Tower
+  with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full control
+  is put on hold position at that moment instead, as in the game.
+- A unit takes only what its attack may attack, since 0.53.0 (seen 12-15, 3.0.1.24371, hidden runs). A unit acquires
+  an enemy only if a weapon that is enabled (the object data's attacks enabled, `AttackEnabledOf`) has the enemy's
+  kind in its allowed targets (`AttackTargetsOf`): ground, air, structure or ward, as the enemy is targeted as
+  (`TargetedAsOf`). A footman and a knight never acquired a gryphon rider or a dragonhawk rider in range, a cannon
+  tower no flyer, a siege engine (structures and debris) ignored a footman 156 away and took a farm and a guard
+  tower, a flying machine (its first weapon, flyers only, is the only one on) ignored a footman and a farm and took a
+  gryphon rider, and a rifleman, an archer, a guard tower and a dragonhawk rider took all four kinds. A candidate it
+  may not attack is skipped and does not block: a footman with a gryphon rider at 200 and a footman at 400 took the
+  footman. Attack-move ignores such an enemy entirely, and arrives when it would on an empty road. Hold position
+  swings only at what the unit may attack. Never acquired by an idle unit: an invulnerable enemy, an ally, a neutral
+  passive unit, and a hostile creep (a unit of Neutral Aggressive) by a unit of a player, awake or asleep; an
+  attack-move or a held unit still takes a creep (not measured). The simulation plays all of it, the creep rule
+  since 0.53.0 (an idle unit took a creep before). A unit with numbers a test made (`SetNumbers`) takes every kind, as
+  before; a test sets what a unit may attack with `sim.World.SetWeapon` (a weapon's allowed targets as the object data
+  writes them), `SetAttackEnabled` and `DisableWeapon`, and what an enemy is with `SetTargetedAs` and `MakeFlying`.
+  - Which of several allowed enemies is taken, since 0.53.0 (seen 12-15, a rifleman as acquirer with a 24 by 23
+    matrix of pairs both ways round, near at 100 and far at 500; a footman and a Guard Tower for the informative
+    pairs): a ladder of tiers. An enemy of a better tier in range is taken over a nearer one of a worse tier, and
+    within a tier the nearest wins. The object data's priority plays no part (footman types of priority 0 to 9: the
+    nearest every time; a gnoll of priority 1 at 100 beat a footman of priority 6 at 500). The game's tiers, best
+    first: a unit that can move, is armed with a weapon that may hit the acquirer and is no worker (footman, rifleman,
+    archer, knight, paladin, gryphon rider, a gnoll and the rest tie; flying, summoned, hero and mechanical change
+    nothing); a worker, or an armed unit whose weapon cannot hit the acquirer (a hippogryph for a ground acquirer); an
+    armed unit that cannot move (a Guard Tower; a footman with speed 0 ties it); the Siege Engine; the Cannon Tower;
+    an unarmed unit that can move (a sheep, a zeppelin, a footman with its attacks off); the Scout Tower; the farm;
+    an armed ward (Serpent Ward); the unarmed wards. Whether the candidate fought the acquirer or its ally made no
+    difference.
+  - The simulation plays idle acquisition and attack-move by six tiers: 1 can move, armed (an enabled weapon and a
+    damage), with a weapon that may hit the acquirer, and no worker; 2 a worker, or one no enabled weapon of which may
+    hit the acquirer; 3 armed and cannot move (speed 0); 4 unarmed and can move; 5 unarmed and cannot move; 6 targeted
+    as a ward, armed before unarmed. A unit with numbers a test made is armed by its damage and its first weapon, so
+    it counts as the first tier when it can move. It lumps what the game splits: the Siege Engine (below the Guard
+    Tower in the game; tier 2 here, with the Guard Tower), the Cannon Tower (below the Guard Tower; the same tier
+    here), the Scout Tower (above the farm; the same tier here), and an armed mobile ward above an immobile one are
+    not told apart, and no unit type is special-cased. Hold position takes the nearest: the matrix was idle
+    acquisition and hold position and attack-move were not measured, so attack-move is played as an idle unit and
+    hold position keeps the nearest. Not explained: with 10 units between two candidates of one tier the farther was
+    taken twice; from 30 apart the nearest always.
+  - Orders on what a unit may not attack, since 0.53.0 (seen 12-15): an attack order on it answers true for a unit
+    that can walk, which walks all the way to it (to within 8 of its centre, following it), reads idle there, and
+    never swings: a footman on a gryphon rider, a siege engine or a flying machine on a footman, a peasant on a
+    gryphon rider. A unit that cannot walk answers false (a cannon tower ordered at a gryphon rider). A smart order on
+    such an enemy answers false and gives no order. An attack order on an ally answers true and the unit attacks it,
+    and one on an invulnerable enemy answers true and the unit walks up and does no damage; both as the simulation
+    played them before.
 - A swing has a damage point and a missile has a flight, since 0.43.0 (seen 12-13, 3.0.1.24371). The attacked event, and
   the cooldown, come at the swing's start. The hit comes the unit type's damage point later (`Attack1AnimationDamagePoint`:
   a footman's 0.50 s, an archer's 0.72 s, a rifleman's 0.17 s), divided by 1 + the attack speed bonus as the cooldown is,
@@ -540,9 +585,20 @@ public class GuardTests
   (the classification the object data gives a peasant or a peon, `UnitKind.Worker`, which `MakeKind` gives a unit of
   numbers a test made) moves directly away from the attacker by 285 and stops there with a move order, never attacking
   back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
-  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); hold position
-  is left standing (not measured); a worker that stopped and is hit again moves another 285. A hit by a
-  missile answers when it lands, as a melee hit does.
+  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); a worker that
+  stopped and is hit again moves another 285. A hit by a missile answers when it lands, as a melee hit does.
+  - The chase that answers a hit ends 9.0 s after the hit (since 0.53.0, seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over
+    four cases), even in melee with the attacker: the unit gives up and walks back to where it stood (its order reads
+    move, then idle). It has no leash by distance (one walked 2,329 toward an attacker that was moved away), and a
+    neutral hostile creep does the same. A fight a unit acquired itself has no such limit (16 s were seen). Not
+    measured: whether a new hit during the chase restarts the 9 s; the simulation does not restart it.
+  - Hold position is left standing (measured 12-15, a footman and a peasant hit from outside their range: no move, no
+    turn, no event; the simulation did so already).
+  - An attacker the unit may not attack (since 0.53.0, seen 12-15): an idle footman hit by a gryphon rider from 459
+    or a dragonhawk rider from 309 did not acquire it but ran about 292 straight away from it, its order reading
+    attack during the run, and stood idle there; once for each hit. A peasant runs about 285 with a move order
+    whoever hit it. The simulation does so for any unit that is no worker and may not attack the attacker, and a unit
+    that may attack it takes it as its target as above.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
@@ -561,12 +617,14 @@ public class GuardTests
   night (seen 12-14) happened exactly where `IsUnitVisible(target, owner)` was true, an edge that did not depend on
   the target's size and fell at multiples of 128 (896 for a night sight of 800, 1024 for 900), not at the sight field
   itself; why the fog's edge is where it is is not known, and nothing of it is built. Also not played as the game's:
-  an enemy at the edge is chosen by the nearest centre, as the game's choice among several was not measured; an item's
-  use walks to the item's range from the aim's centre, with no collision sizes. Not measured in the game: a Burrow
-  with no peons as an acquirer, a Cannon Tower with an acquisition range above its attack range, a chase beyond 1100,
-  the edge of the range buffer between 250 and 260 (the first swing's hit landed at +250 and not at +260), hold
-  position's answer to a hit, and an attack-move's own range, which was seen to acquire as an idle unit does (the
-  largest distance 638 for an edge of 639), as the simulation plays it.
+  the pick among several enemies (the tiers above) lumps the Siege Engine, the Cannon Tower and the Scout Tower with
+  their neighbours, and hold position takes the nearest, not measured; a Burrow with no peons, which the game's
+  attack did not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's
+  range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition
+  range above its attack range, a chase beyond 1100, whether a new hit during the chase that answers a hit restarts
+  its 9 s, and an attack-move's own range, which was seen to acquire as an idle unit does (the largest distance 638
+  for an edge of 639), as the simulation plays it. The range buffer's edge was measured 12-15 at +250 beyond the
+  swing's edge, a hit there and a miss at +252, for a footman and a rifleman alike, by a scan 2 apart.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does

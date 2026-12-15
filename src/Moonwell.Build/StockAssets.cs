@@ -19,6 +19,19 @@ namespace Moonwell.Build
         /// </summary>
         public Func<string, bool>? Holds { get; init; }
 
+        /// <summary>
+        /// The bytes of a file of the game's Classic storage by its path as the data writes it (<c>ReplaceableTextures\LordaeronTree\LordaeronSummerTree.dds</c>),
+        /// null for none: the texture files a standard tree needs are copied into the map from here. Null makes every standard tree
+        /// stay as Reforged, as a build does when no game install is found.
+        /// </summary>
+        public Func<string, byte[]?>? Reads { get; init; }
+
+        /// <summary>
+        /// Whether the Reforged tier holds a file by its path as the data writes it: the test for a tree's blight twin
+        /// (<c>&lt;name&gt;Blight_Diffuse.dds</c>), which the tree bridges have none of. Null holds none.
+        /// </summary>
+        public Func<string, bool>? ReforgedHolds { get; init; }
+
         // The kinds of object files whose standard objects get their model and icon paths written; the others have none.
         private static readonly string[] Covered = { "unit", "ability", "buff", "item", "destructable", "doodad", "upgrade" };
 
@@ -28,6 +41,22 @@ namespace Moonwell.Build
         public static Func<string, bool> ClassicHolds(Moonwell.GameData.GameFiles game)
         {
             return path => AssetChecks.Swapped(path).Any(other => game.Find(other, "sd", true) != null);
+        }
+
+        /// <summary>The Classic storage's files, for <see cref="Reads"/>: a path as the game reads it there.</summary>
+        /// <param name="game">The game's files.</param>
+        /// <returns>The bytes of the file; null when the Classic storage lacks it.</returns>
+        public static Func<string, byte[]?> ClassicReads(Moonwell.GameData.GameFiles game)
+        {
+            return path => game.Read(path, "sd", true);
+        }
+
+        /// <summary>What the Reforged tier holds, for <see cref="ReforgedHolds"/>.</summary>
+        /// <param name="game">The game's files.</param>
+        /// <returns>Whether a Reforged tier holds the path.</returns>
+        public static Func<string, bool> ReforgedHoldsOf(Moonwell.GameData.GameFiles game)
+        {
+            return path => game.Find(path, "hd") != null;
         }
 
         /// <summary>The setting of the map class's <c>StockAssets</c> number, or null for <c>None</c>.</summary>
@@ -58,7 +87,8 @@ namespace Moonwell.Build
         /// <param name="main">The main file of the kind, edited in place.</param>
         /// <param name="skin">The skin file of the kind, edited in place.</param>
         /// <returns>The number of values written, for the log.</returns>
-        internal int Write(Kind fileKind, StandardData standard, SourceObjectFile main, SourceObjectFile skin)
+        /// <param name="trees">The plan for the standard trees (<see cref="Trees"/>); null makes it here.</param>
+        internal int Write(Kind fileKind, StandardData standard, SourceObjectFile main, SourceObjectFile skin, StockTrees? trees = null)
         {
             var kind = Moonwell.MapFiles.Kinds.Key(fileKind);
             if (!Covered.Contains(kind))
@@ -72,6 +102,7 @@ namespace Moonwell.Build
                 return 0;
             }
 
+            trees ??= kind == "destructable" ? Trees(standard) : null;
             var texField = kind == "destructable" ? standard.Fields(kind).FirstOrDefault(field => field.Id == "btxf") : null;
             var written = 0;
             var mainEntries = OriginalsOf(main);
@@ -91,14 +122,16 @@ namespace Moonwell.Build
                     var entries = field.Skin ? skinEntries : mainEntries;
                     foreach (var level in LevelsOf(field, standard.Value(id, "glvl", 0, Set)))
                     {
-                        // The game ignores a changed texture (btxf) on a standard destructable's entry (seen 12-14), so a tree, whose
-                        // Classic mesh needs the Classic texture, stays as Reforged draws it: no model, no texture.
-                        if ((texture.Text != null || texture.Lacking) && field.Id == "bfil")
+                        // The game ignores a changed texture (btxf) on a standard destructable's entry (seen 12-14), so a tree's Classic
+                        // mesh gets its Classic texture as a file in the map under the name Reforged reads (ImportTrees): the kinds of a
+                        // texture name the plan writes get the model, the others stay as Reforged draws them.
+                        if (field.Id == "bfil" && (trees != null && trees.IsTree(id) ? !trees.Writes(id) : texture.Text != null || texture.Lacking))
                         {
                             continue;
                         }
 
-                        var text = Prefixed(standard.ClassicValue(id, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
+                        // A canopy tree's Classic model is read from the map, with no storage prefix (StockTrees.Carried).
+                        var text = field.Id == "bfil" && trees?.CarriedOf(id) is { } carried ? carried.Path : Prefixed(standard.ClassicValue(id, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                         if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, level) != null))
                         {
                             continue;
@@ -127,7 +160,8 @@ namespace Moonwell.Build
                     {
                         foreach (var level in LevelsOf(field, own ?? standard.Value(entry.BaseId, "glvl", 0, Set)))
                         {
-                            var text = texture.Lacking && field.Id == "bfil" ? null : Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
+                            // A class based on a canopy tree reads the model carried in the map, as the standard canopy does (not seen in the game).
+                            var text = field.Id == "bfil" && trees?.CarriedOf(entry.BaseId) is { } carried ? carried.Path : texture.Lacking && field.Id == "bfil" ? null : Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                             if (text != null && entry.Find(field.Id, level) == null)
                             {
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
@@ -180,7 +214,7 @@ namespace Moonwell.Build
         }
 
         // The number of variations of a doodad or a destructable (at least 1); 1 for any other kind.
-        private static int CountOf(string kind, string? text)
+        internal static int CountOf(string kind, string? text)
         {
             return (kind == "doodad" || kind == "destructable") && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(count, 1) : 1;
         }
@@ -188,7 +222,7 @@ namespace Moonwell.Build
         // What a field's path must satisfy to be written. A doodad's or destructable's model is also held when the Classic storage lacks the bare path
         // but holds a file for each variation, the path with the number of the variation after it (Obelisk0, Obelisk1, ...): the game
         // appends the number itself, so the bare path is written (seen 12-14). A count above the files the storage holds leaves it out.
-        private Func<string, bool>? HoldsFor(string kind, string field, int variations)
+        internal Func<string, bool>? HoldsFor(string kind, string field, int variations)
         {
             var holds = Holds;
             if (holds == null || !((kind == "doodad" && field == "dfil") || (kind == "destructable" && field == "bfil")))
@@ -210,6 +244,61 @@ namespace Moonwell.Build
             }
 
             return Enumerable.Range(1, int.TryParse(levels, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? Math.Max(count, 1) : 1);
+        }
+
+        /// <summary>Which of the standard tree kinds are made Classic: the kinds of one texture name together, or none of them (<see cref="StockTrees"/>).</summary>
+        /// <param name="standard">The standard data.</param>
+        /// <returns>The plan.</returns>
+        internal StockTrees Trees(StandardData standard)
+        {
+            return StockTrees.Plan(this, standard);
+        }
+
+        /// <summary>
+        /// Puts the texture files of the written tree kinds into the staged map, once for each texture name, as <c>&lt;H&gt;_Diffuse.dds</c> and
+        /// its blight twin: a file of that name the map has already, in its folder or its assets, stays. Writes the build log's note.
+        /// </summary>
+        /// <param name="trees">The plan.</param>
+        /// <param name="stagedFolder">The staged map folder.</param>
+        /// <param name="assetsFolder">The map's assets folder.</param>
+        /// <param name="log">The build log.</param>
+        /// <param name="imported">Where the paths of the files added go, for the map's import list.</param>
+        internal static void ImportTrees(StockTrees trees, string stagedFolder, string assetsFolder, TextWriter log, ICollection<string>? imported)
+        {
+            var assets = AssetFiles.Find(assetsFolder);
+            var added = new List<(string Path, int Size)>();
+            var kept = new List<string>();
+            var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var group in trees.Groups.Where(group => group.Written))
+            {
+                var files = new List<(string Path, byte[]? Bytes)> { (group.PlainPath, group.Plain), (group.BlightPath, group.Blight) };
+                files.AddRange(group.Models.SelectMany(model => model.Files).Select(file => (file.Path, (byte[]?)file.Bytes)));
+                foreach (var (path, bytes) in files)
+                {
+                    if (bytes == null || !done.Add(path))
+                    {
+                        continue;
+                    }
+
+                    var target = Path.Combine(stagedFolder, path);
+                    if (File.Exists(target) || assets.Contains(path, StringComparer.OrdinalIgnoreCase))
+                    {
+                        kept.Add(path);
+                        continue;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.WriteAllBytes(target, bytes);
+                    imported?.Add(path);
+                    added.Add((path, bytes.Length));
+                }
+            }
+
+            var note = trees.Note(added, kept);
+            if (note != null)
+            {
+                log.WriteLine(note);
+            }
         }
 
         /// <summary>The line of the build log that says how many values the setting wrote.</summary>
