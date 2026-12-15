@@ -1887,6 +1887,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "maths.scalars.inverse-lerp", Run = ScalarCases.InverseLerp });
             list.Add(new Case { Name = "maths.scalars.remap", Run = ScalarCases.Remap });
             list.Add(new Case { Name = "maths.scalars.clamp-and-wrap", Run = ScalarCases.ClampAndWrap });
+            list.Add(new Case { Name = "maths.scalars.negative-zero-formats", Run = ScalarCases.NegativeZeroFormats });
+            list.Add(new Case { Name = "maths.scalars.angle-of-negative-zero-formats", Run = ScalarCases.AngleOfNegativeZeroFormats });
             list.Add(new Case { Name = "maths.scalars.move-toward", Run = ScalarCases.MoveToward });
             list.Add(new Case { Name = "maths.scalars.sign-and-near", Run = ScalarCases.SignAndNear });
             list.Add(new Case { Name = "maths.scalars.near-grows", Run = ScalarCases.NearGrows });
