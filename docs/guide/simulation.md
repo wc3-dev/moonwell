@@ -466,9 +466,11 @@ public class GuardTests
   footman. Attack-move ignores such an enemy entirely, and arrives when it would on an empty road. Hold position
   swings only at what the unit may attack. Never acquired by an idle unit: an invulnerable enemy, an ally, a neutral
   passive unit, and a hostile creep (a unit of Neutral Aggressive) by a unit of a player, awake or asleep; an
-  attack-move or a held unit still takes a creep (not measured). The simulation plays all of it, the creep rule
-  since 0.53.0 (an idle unit took a creep before). A unit with numbers a test made (`SetNumbers`) takes every kind, as
-  before; a test sets what a unit may attack with `sim.World.SetWeapon` (a weapon's allowed targets as the object data
+  attack-move takes a creep near its road by day (seen 12-15, at about 500) and a held unit swings at one in range at
+  once, awake or asleep; a creep takes an idle unit of a player at 300 and 500, not at 700 (day and night). The
+  simulation plays all of it, the creep rule since 0.53.0 (an idle unit took a creep before), and has no night. A
+  unit with numbers a test made (`SetNumbers`) takes every kind, as before; a test sets what a unit may attack with
+  `sim.World.SetWeapon` (a weapon's allowed targets as the object data
   writes them), `SetAttackEnabled` and `DisableWeapon`, and what an enemy is with `SetTargetedAs` and `MakeFlying`.
   - Which of several allowed enemies is taken, since 0.53.0 (seen 12-15, a rifleman as acquirer with a 24 by 23
     matrix of pairs both ways round, near at 100 and far at 500; a footman and a Guard Tower for the informative
@@ -489,9 +491,10 @@ public class GuardTests
     it counts as the first tier when it can move. It lumps what the game splits: the Siege Engine (below the Guard
     Tower in the game; tier 2 here, with the Guard Tower), the Cannon Tower (below the Guard Tower; the same tier
     here), the Scout Tower (above the farm; the same tier here), and an armed mobile ward above an immobile one are
-    not told apart, and no unit type is special-cased. Hold position takes the nearest: the matrix was idle
-    acquisition and hold position and attack-move were not measured, so attack-move is played as an idle unit and
-    hold position keeps the nearest. Not explained: with 10 units between two candidates of one tier the farther was
+    not told apart, and no unit type is special-cased. Hold position picks by the same tiers (seen 12-15, a
+    rifleman and an archer on hold with candidates at 150 and 400, both ways round: footman over a nearer peasant or
+    farm, peasant over a nearer farm, the nearest among equals), still never moving; a Mortar Team on hold always took
+    the far one, not explained. Not explained: with 10 units between two candidates of one tier the farther was
     taken twice; from 30 apart the nearest always.
   - Orders on what a unit may not attack, since 0.53.0 (seen 12-15): an attack order on it answers true for a unit
     that can walk, which walks all the way to it (to within 8 of its centre, following it), reads idle there, and
@@ -612,13 +615,14 @@ public class GuardTests
   point or when its missile arrives (since 0.43.0). A death runs `OnDeath` and `OnKill` with the attacker as the killer. A map with no
   reaction to damage plays as it did before, apart from damage from code: a hit of damage type normal now loses armor,
   where magic, the default, never did.
-- Where a simulation still differs from the game in a fight, since 0.52.0: no day or night and no sight range, so a
-  unit acquires every enemy within its acquisition range whose owner is not told to miss it. The game's acquisition at
+- Where a simulation still differs from the game in a fight, since 0.52.0: no day or night (so no sleeping creeps:
+  at night the game's attack-moving unit walks past one) and no sight range, so a unit acquires every enemy within
+  its acquisition range whose owner is not told to miss it. The game's acquisition at
   night (seen 12-14) happened exactly where `IsUnitVisible(target, owner)` was true, an edge that did not depend on
   the target's size and fell at multiples of 128 (896 for a night sight of 800, 1024 for 900), not at the sight field
   itself; why the fog's edge is where it is is not known, and nothing of it is built. Also not played as the game's:
   the pick among several enemies (the tiers above) lumps the Siege Engine, the Cannon Tower and the Scout Tower with
-  their neighbours, and hold position takes the nearest, not measured; a Burrow with no peons, which the game's
+  their neighbours; a Burrow with no peons, which the game's
   attack did not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's
   range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition
   range above its attack range, a chase beyond 1100, whether a new hit during the chase that answers a hit restarts

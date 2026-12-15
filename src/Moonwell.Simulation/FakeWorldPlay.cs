@@ -858,7 +858,7 @@ namespace Moonwell
             Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
         }
 
-        /// <summary>Hold position: never moves, and starts a swing at the nearest enemy whose centre is within the attack range and both collision sizes when its cooldown is over (seen 12-14: a held unit swung at a target that stood still at that distance and not 3 farther, for the first swing and each later one).</summary>
+        /// <summary>Hold position: never moves, and starts a swing at the best-tiered, then nearest, enemy whose centre is within the attack range and both collision sizes when its cooldown is over (seen 12-14: a held unit swung at a target that stood still at that distance and not 3 farther, for the first swing and each later one).</summary>
         private void Hold(unit made, PlayedUnit unitPlay, int k)
         {
             if (unitPlay.Damage + unitPlay.DamageDice <= 0 || k < unitPlay.NextSwing)
@@ -1305,7 +1305,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The best living enemy of the unit within a range (an acquiring unit: the best tier, TierOf, then the nearest; a held unit's swing: the nearest), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        /// <summary>The best living enemy of the unit within a range (the best tier, TierOf, then the nearest, for an acquiring unit and a held unit's swing alike), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float range, float margin, bool acquiring, bool idle = false)
         {
             var x = XOf(made);
@@ -1356,8 +1356,8 @@ namespace Moonwell
                     continue;
                 }
 
-                // An acquirer takes the best tier in range and the nearest within it (seen 12-15); a held unit's swing takes the nearest.
-                var tier = acquiring ? TierOf(made, other) : 0;
+                // An acquirer takes the best tier in range and the nearest within it, and a held unit's swing picks the same way (seen 12-15).
+                var tier = TierOf(made, other);
                 if (nearest == null || tier < nearestTier || (tier == nearestTier && squared < nearestSquared))
                 {
                     nearest = other;

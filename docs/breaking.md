@@ -11,6 +11,8 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.54.0
 
+- **A simulated unit on hold position picks a fighter over a nearer worker or building.** It ranks the enemies in
+  range by the tiers an idle unit uses, then the nearest, where it took the nearest; it still never moves.
 - **A Classic canopy tree draws its three variations in Reforged graphics.** A map that sets `StockAssets.Classic`
   gets `BTtc`, `NTtc`, `ZTtc` and `ITtc` (and a class of its own based on one) with their variation count on the
   entry, so Reforged graphics draws the three Classic shapes instead of the first one three times.
