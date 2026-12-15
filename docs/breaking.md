@@ -31,6 +31,10 @@ the notes of each release and from the guide's "since" remarks.
   is hit by an attacker none of its enabled weapons may attack (a footman hit by a gryphon rider) no longer walks to
   it to attack: it runs 292 straight away from it, its order reading `attack`, and stands idle, once for each hit. A
   test that expected such a unit to close in on its attacker now sees it run.
+- **The chase that answers a hit ends after 9.0 s.** In a simulation an idle unit that took its attacker as its target
+  at a hit (a footman hit from outside its acquisition range, a creep too) gives up 9.0 s after the hit, even in
+  melee, and walks back to where it stood (order `move`, then idle), where it fought on. A fight the unit acquired
+  itself has no limit. A test that let such a fight run past 9 s now sees the unit go home.
 - **An idle unit of a player no longer acquires a hostile creep.** A unit of Neutral Aggressive is skipped by an idle
   unit of a player, as the game's was, awake or asleep; the creep still acquires the player's unit, and an attack-move
   or a held unit still takes it. A test that waited for an idle unit to start a fight with a creep must order the
