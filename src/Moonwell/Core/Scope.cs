@@ -80,7 +80,7 @@ namespace Moonwell
 
         /// <summary>
         /// Reads a file on a player's computer, on their machine, and hands its text to every machine once it has arrived, as a
-        /// child of this scope: nothing runs if the scope ends first. Null when there is no file, when the player leaves first,
+        /// child of this scope: nothing runs if the scope ends first. A file written in this game and read before gives the text last written, not the one it held at the first read. Null when there is no file, when the player leaves first,
         /// or when they are not a person playing. With <paramref name="encrypted"/> it reads a file written with
         /// <c>encrypted: true</c>: the file is shared as it is kept and opened on every machine, and one that fails its check,
         /// as a plain or changed file does, gives null and a line in the log.

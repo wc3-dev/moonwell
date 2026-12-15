@@ -65,6 +65,7 @@ namespace Moonwell
             RealClock.Reset();
             ReplayGuard.Reset();
             SaveGame.Reset();
+            FileMemory.Reset();
             Seal.Reset();
             PlayerFile.Folder = "Map";
             KnownUnits.Reset();

@@ -744,6 +744,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "file.no-letter-start", Run = FileCases.NoLetterStart });
             list.Add(new Case { Name = "file.longest-line-fits", Run = FileCases.LongestLineFits });
             list.Add(new Case { Name = "file.write-then-read", Run = FileCases.WriteThenRead });
+            list.Add(new Case { Name = "file.rewrite-after-read", Run = FileCases.RewriteAfterRead });
+            list.Add(new Case { Name = "file.rewrite-while-writes-wait", Run = FileCases.RewriteWhileWritesWait });
+            list.Add(new Case { Name = "file.raw-rewrite-after-read", Run = FileCases.RawRewriteAfterRead });
             list.Add(new Case { Name = "file.installed-folder", Run = FileCases.InstalledFolder });
             list.Add(new Case { Name = "file.other-players-file", Run = FileCases.OtherPlayersFile });
             list.Add(new Case { Name = "file.missing-file", Run = FileCases.MissingFile });
@@ -825,6 +828,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "save.parts-in-chat", Run = SaveCases.PartsInChat });
             list.Add(new Case { Name = "save.before-seals-loads", Run = SaveCases.BeforeSealsLoads });
             list.Add(new Case { Name = "save.load-from-file", Run = SaveCases.LoadFromFile });
+            list.Add(new Case { Name = "save.load-after-save-after-load", Run = SaveCases.LoadAfterSaveAfterLoad });
             list.Add(new Case { Name = "save.load-missing", Run = SaveCases.LoadMissing });
             list.Add(new Case { Name = "save.load-edited", Run = SaveCases.LoadEdited });
             list.Add(new Case { Name = "save.slots", Run = SaveCases.Slots });

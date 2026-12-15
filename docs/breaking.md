@@ -26,6 +26,15 @@ the notes of each release and from the guide's "since" remarks.
   class with no target or a unit target, and `hero.Order<T>()` for one that takes a target, answer false as before
   and now also report once for each class and call, naming the call that fits, so a test that counts a simulation's
   reported errors sees them. A map that gave such an order on purpose, to see it refused, changes the call.
+- **A file read twice in one game gives what the map last wrote to it.** `Load`, `ReadFile` and `PlayerFile.Read`
+  of a path the game had read before gave the text it held at the first read, also after the map wrote it with
+  `PlayerFile.Write`, `WriteAs` or `SaveGame.Save`; they give the last write now, plain or encrypted, and the answer
+  to a `Load` or `ReadFile` still comes through the sync messages at the same time. A map that kept its own copy of
+  each save it wrote, or read each file at the start only, to get round it can stop. Not changed: `ReadPieces` of a
+  path written with `WriteTexts`, which still gives the first texts after a read.
+- **A simulation reads a path once a game.** `sim.World.PreloaderReadsOnce` is true unless set, so a file a test puts
+  in place with `sim.WriteFile` or `sim.World.Files` after the map read that path is not seen by a later read, as in
+  the game; a test that changes a file between two reads of it puts it under another path, or sets the property false.
 
 ## 0.57.0
 

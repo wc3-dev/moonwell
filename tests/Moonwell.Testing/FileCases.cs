@@ -113,6 +113,79 @@ namespace Moonwell.Testing
             Expect.Equal(Awkward, got, "the text read back");
         }
 
+        /// <summary>A file read, then written again, reads as it was last written, in any case of its name, sealed or plain, and through a scope's ReadFile; the game's Preloader alone would give the first text (the world's read still does).</summary>
+        public static void RewriteAfterRead(FakeWorld world)
+        {
+            People(world, 1);
+            SaveGame.Key = "the case key";
+            PlayerFile.Write(Player.One, "slot.txt", "one");
+            PlayerFile.Write(Player.One, "slot.txt", "one again");
+            string? got = null;
+            Local.For(Player.One, () => { got = PlayerFile.Read("slot.txt"); });
+            Expect.Equal("one again", got, "the first read finds the file as written");
+            PlayerFile.Write(Player.One, "slot.txt", "two");
+            Local.For(Player.One, () => { got = PlayerFile.Read("slot.txt"); });
+            Expect.Equal("two", got, "a read after a read gives the last write");
+            Expect.Equal("one again", Preloaded(world, "Map\\slot.txt"), "where the world's Preloader gives the first text");
+            PlayerFile.Write(Player.One, "SLOT.txt", "three");
+            PlayerFile.Write(Player.One, "slot.txt", "four");
+            string? shared = "not yet";
+            Game.Instance.ReadFile(Player.One, "slot.txt", text => shared = text);
+            Expect.Equal("not yet", shared, "a shared read comes back after the message goes round, as before");
+            world.Advance(0.1f);
+            Expect.Equal("four", shared, "the last write, shared");
+
+            PlayerFile.Write(Player.One, "sealed.txt", "a", encrypted: true);
+            Local.For(Player.One, () => { got = PlayerFile.Read("sealed.txt", encrypted: true); });
+            Expect.Equal("a", got, "a sealed file, first");
+            PlayerFile.Write(Player.One, "sealed.txt", "b", encrypted: true);
+            Local.For(Player.One, () => { got = PlayerFile.Read("sealed.txt", encrypted: true); });
+            Expect.Equal("b", got, "and again");
+            Game.Instance.ReadFile(Player.One, "sealed.txt", text => shared = text, encrypted: true);
+            world.Advance(0.1f);
+            Expect.Equal("b", shared, "shared sealed");
+        }
+
+        /// <summary>What the world's Preloader gives for a path, the pieces joined and unescaped; "none" when there is no file.</summary>
+        private static string Preloaded(FakeWorld world, string path)
+        {
+            var pieces = world.ReadPreload(path);
+            return pieces == null ? "none" : FileText.Unescape(string.Join("", pieces));
+        }
+
+        /// <summary>A write that waits for the replay guard is what a read gives at once, and the file is written when the guard lets it; in a replay the read gives it too, and no file is written.</summary>
+        public static void RewriteWhileWritesWait(FakeWorld world)
+        {
+            People(world, 1);
+            ReplayGuard.Start();
+            PlayerFile.Write(Player.One, "settings.txt", "first");
+            string? got = null;
+            Local.For(Player.One, () => { got = PlayerFile.Read("settings.txt"); });
+            Expect.Equal("first", got, "read before the guard knows");
+            PlayerFile.Write(Player.One, "settings.txt", "second");
+            world.Advance(0.1f);
+            Expect.Equal("second", world.Files.ContainsKey("Map\\settings.txt") ? FileText.Unescape(string.Join("", world.Files["Map\\settings.txt"])) : "none", "the file holds the last write once the guard let it");
+            PlayerFile.Write(Player.One, "settings.txt", "third");
+            Local.For(Player.One, () => { got = PlayerFile.Read("settings.txt"); });
+            Expect.Equal("third", got, "after the guard");
+        }
+
+        /// <summary>Texts written as they are are not pieces Moonwell knows: a read of the path after a read gives what the game's Preloader does, the first texts' pieces, and a world that reads fresh gives the new.</summary>
+        public static void RawRewriteAfterRead(FakeWorld world)
+        {
+            People(world, 1);
+            PlayerFile.WriteTexts(Player.One, "my-rpg\\a.txt", new List<string> { FileText.Line("A0P1", 0, "first") });
+            List<string>? got = null;
+            Local.For(Player.One, () => { got = PlayerFile.ReadPieces("my-rpg\\a.txt", "A0P1"); });
+            Expect.Equal("first", (got == null ? "none" : got[0]), "the first read");
+            PlayerFile.WriteTexts(Player.One, "my-rpg\\a.txt", new List<string> { FileText.Line("A0P1", 0, "second") });
+            Local.For(Player.One, () => { got = PlayerFile.ReadPieces("my-rpg\\a.txt", "A0P1"); });
+            Expect.Equal("first", (got == null ? "none" : got[0]), "the second read, as the game's Preloader gives it");
+            world.PreloaderReadsOnce = false;
+            Local.For(Player.One, () => { got = PlayerFile.ReadPieces("my-rpg\\a.txt", "A0P1"); });
+            Expect.Equal("second", (got == null ? "none" : got[0]), "a world that reads a path fresh each time");
+        }
+
         /// <summary>The folder the build installs is the one files go in.</summary>
         public static void InstalledFolder(FakeWorld world)
         {
