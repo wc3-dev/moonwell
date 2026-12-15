@@ -255,8 +255,8 @@ namespace Moonwell
         }
 
         /// <summary>
-        /// How a smart or an attack order on a destructable that IsTreeType knows is taken, by a unit with none of the harvest abilities (Harvest,
-        /// Lumber Harvest, Wisp Harvest): a smart order is refused and an attack order is one to the tree's place (a hero's, seen 12-15; other
+        /// How a smart or an attack order on a destructable that IsTreeType knows is taken, by a unit whose abilities are known and none of them
+        /// derives from a standard harvest ability (Harvest, Harvest Ahr3, Harvest Ahar, Gather, whatever the ability's id): a smart order is refused and an attack order is one to the tree's place (a hero's, seen 12-15; other
         /// units that cannot harvest are assumed to be treated alike). Any other order, destructable or unit gives the normal.
         /// </summary>
         private TreeOrder TreeOrderOf(unit unit, int id, destructable? target)
@@ -266,15 +266,28 @@ namespace Moonwell
                 return TreeOrder.Normal;
             }
 
-            foreach (var harvest in new[] { "Ahar", "Ahrl", "Awha" })
+#if MOONWELL_LUA
+            return TreeOrder.Normal;
+#else
+            // A unit whose abilities the simulation does not know takes the order as any other.
+            if (!abilitiesKnown.Contains(unit))
             {
-                if (AbilityLevel(unit, ObjectTypes.FourCC(harvest)) > 0)
+                return TreeOrder.Normal;
+            }
+
+            if (abilityLevels.TryGetValue(unit, out var levels))
+            {
+                foreach (var pair in levels)
                 {
-                    return TreeOrder.Normal;
+                    if (pair.Value > 0 && ObjectNumbers.IsHarvest(pair.Key))
+                    {
+                        return TreeOrder.Normal;
+                    }
                 }
             }
 
             return id == 851971 ? TreeOrder.Refused : TreeOrder.AtThePlace;
+#endif
         }
 
         /// <summary>Delivers an order on a widget the unit took: a target order, or for a tree a unit cannot harvest an order to the tree's place.</summary>

@@ -1,3 +1,5 @@
+using Moonwell.Objects;
+
 namespace Moonwell.Tests
 {
     /// <summary>The orders on a tree a unit that cannot harvest gives, as the game takes them (seen 12-15 with a Paladin, a Peasant and a gate).</summary>
@@ -15,6 +17,22 @@ namespace Moonwell.Tests
             public override void OnUnitOrdered(Order order)
             {
                 Lines.Add(order.Id + " " + order.Kind + " " + (order.Target == null ? "none" : "target") + " " + order.X + "," + order.Y);
+            }
+        }
+
+        /// <summary>A harvest ability of the map's own, under an id no standard one has.</summary>
+        [ObjectId("A0h1")]
+        private sealed class OwnHarvest : Other.Abilities.HarvestAhar
+        {
+        }
+
+        /// <summary>A worker of the map's own: a footman that harvests by the map's own ability.</summary>
+        [ObjectId("h0w1")]
+        private sealed class OwnWorker : Human.Units.Footman
+        {
+            public OwnWorker()
+            {
+                Default.Abilities.Add<OwnHarvest>();
             }
         }
 
@@ -66,6 +84,32 @@ namespace Moonwell.Tests
             var gate = Destructable.Create(ObjectTypes.FourCC("LTg1"), 300f, 300f, Game.Instance);
 
             Assert.True(hero.OrderOn(Orders.Smart, gate));
+            Assert.StartsWith("851971 Target target", log.Lines[0]);
+        }
+
+        /// <summary>A worker of the map's own built on a harvest ability takes the smart order as a target order, as a Peasant does.</summary>
+        [Fact]
+        public void AWorkerOfTheMapsOwnHarvestsATree()
+        {
+            var log = new OrderLog();
+            Start(log);
+            var worker = Unit.Create<OwnWorker>(Player.One, 0f, 0f, Game.Instance);
+            var tree = Destructable.Create(ObjectTypes.FourCC("LTlt"), 300f, 300f, Game.Instance);
+
+            Assert.True(worker.OrderOn(Orders.Smart, tree));
+            Assert.StartsWith("851971 Target target", log.Lines[0]);
+        }
+
+        /// <summary>A unit whose type the simulation has no numbers for takes the order on a tree as before.</summary>
+        [Fact]
+        public void AUnitWithNoKnownAbilitiesIsNotRefusedATree()
+        {
+            var log = new OrderLog();
+            Start(log);
+            var stranger = Unit.Create(ObjectTypes.FourCC("h0zz"), Player.One, 0f, 0f, Game.Instance);
+            var tree = Destructable.Create(ObjectTypes.FourCC("LTlt"), 300f, 300f, Game.Instance);
+
+            Assert.True(stranger.OrderOn(Orders.Smart, tree));
             Assert.StartsWith("851971 Target target", log.Lines[0]);
         }
     }

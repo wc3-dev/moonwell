@@ -351,7 +351,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.destructable-target", Run = SimulationPlayersCases.DestructableTarget });
             list.Add(new Case { Name = "simulation.ground-tiles-and-blight", Run = SimulationPlayersCases.GroundTilesAndBlight });
             list.Add(new Case { Name = "simulation.round-blight-is-a-square-of-tiles", Run = SimulationPlayersCases.RoundBlightIsASquareOfTiles });
-            list.Add(new Case { Name = "simulation.extra-people-and-neutrals-are-empty", Run = SimulationPlayersCases.ExtraPeopleAndNeutralsAreEmpty });
+            list.Add(new Case { Name = "simulation.empty-slots-keep-their-controller", Run = SimulationPlayersCases.EmptySlotsKeepTheirController });
             list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
             list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
             list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });

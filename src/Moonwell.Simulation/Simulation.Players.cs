@@ -111,7 +111,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The slots a start seats: the options' own, else the map's with the first person only (a second person's slot and a neutral player's read Empty, as when a game is started on its own); with People set, the first that many persons of them and every other slot (computers and the like). <paramref name="listed" /> is every slot listed, whose teams the game numbers whoever fills the slots.</summary>
+        /// <summary>The slots a start seats: the options' own, else the map's; with People set, the first that many persons of them and every other slot (computers and the like). <paramref name="listed" /> is every slot listed, whose teams the game numbers whoever fills the slots.</summary>
         private static List<Slot> SlotsFor(Map map, StartOptions? options, out List<Slot> listed)
         {
             listed = options != null && options.Slots != null ? options.Slots : map.StartSlots;
@@ -123,26 +123,7 @@ namespace Moonwell
 
             if (people == 0)
             {
-                if (options != null && options.Slots != null)
-                {
-                    return listed;
-                }
-
-                // A game started on its own seats the first person only: another person's slot and a neutral player's read Empty, in no list of the playing (seen 12-15).
-                var alone = new List<Slot>();
-                var first = false;
-                for (var i = 0; i < listed.Count; i++)
-                {
-                    if (listed[i].Controller == Controller.Neutral || (listed[i].Controller == Controller.User && first))
-                    {
-                        continue;
-                    }
-
-                    first |= listed[i].Controller == Controller.User;
-                    alone.Add(listed[i]);
-                }
-
-                return alone;
+                return listed;
             }
 
             if (people > Player.PlayableSlots)

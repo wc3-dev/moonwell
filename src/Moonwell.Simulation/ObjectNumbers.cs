@@ -378,6 +378,20 @@ namespace Moonwell
             return kind;
         }
 
+        /// <summary>Whether an ability derives from a standard harvest ability (the Harvest classes of Creeps, Other and Undead, and Night Elf's Gather), by the classes in its chain; false for one the simulation has no object for.</summary>
+        internal static bool IsHarvest(int abilityId)
+        {
+            for (var type = AbilityObject(abilityId)?.GetType(); type != null; type = type.BaseType)
+            {
+                if (type.Name == "Harvest" || type.Name == "Gather" || type.Name.StartsWith("HarvestAh", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Whether an item of the type is perishable (a use that takes its last charge removes it), read as ChargesOf reads; null when the type has no object data.</summary>
         internal static bool? PerishableOf(int typeId)
         {

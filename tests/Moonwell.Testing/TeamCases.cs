@@ -366,7 +366,7 @@ namespace Moonwell.Testing
         /// <summary>Simulation.Start gives teammates what their team gives, as the built map's config does: Allied, with shared vision and control when the team has them, both ways; players on different teams stay enemies.</summary>
         public static void SimulationSeatsTeamAlliances(FakeWorld world)
         {
-            Simulation.Start(new SharingTeams(), 1, null, 0, null, new StartOptions { People = 2 });
+            Simulation.Start(new SharingTeams());
 
             Expect.True(Player.One.AllianceWith(Player.Two) == (Alliance.Allied | Alliance.SharedVision | Alliance.SharedControl), "one gives two");
             Expect.True(Player.Two.AllianceWith(Player.One) == (Alliance.Allied | Alliance.SharedVision | Alliance.SharedControl), "two gives one");
