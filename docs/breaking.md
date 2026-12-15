@@ -20,6 +20,13 @@ the notes of each release and from the guide's "since" remarks.
   a missile on a unit with `IsInvulnerable` set took the life before; they leave it whole now, with the damaged event
   reading 0 and the call answering a hit of 0 (the game's `UnitDamageTarget` answers true and DAMAGED reads 0). A test
   that expected the loss, or a kill by damage, of an invulnerable unit changes; `Kill()` and a set `Life` still apply.
+- **A declared hero ability's levels and reactions come from its object data in a simulation, on .NET.** An ability
+  with `Default.HeroAbility = true` and `Default.LevelCount = 3` reads `LiveLevelCount` 3 with no `SetLevelCount`,
+  is a hero skill with no `MarkHeroAbility`, runs `OnLearned` at each level that `AddAbility` and `Level = 3` give,
+  and runs `OnLost` on `RemoveAbility`, where it read 1 and ran neither. A standard ability reads its own count and
+  flag as well, and `Level` is kept to that count (a test that set a higher level on a one-level ability reads the
+  last level now).
+  A count or a flag a test gives by hand still wins.
 
 ## 0.54.0
 

@@ -47,7 +47,7 @@ namespace Moonwell
                 return 0;
             }
 
-            return levelCounts.TryGetValue(abilityId, out var count) ? count : level;
+            return LevelCountOf(abilityId, out var count) ? count : level;
         }
 
         /// <summary>Disables an ability of a unit, or enables it again.</summary>
