@@ -29,7 +29,7 @@ public static class ObjectsWriter
         ["umvr"] = "How soon the unit sets off toward a place it doesn't face: higher is sooner (about 0.66 s at 0.1, 0.14 s at 0.6 and 0.06 s at 3 for a place behind it). How fast the model comes round is Orientation Interpolation's.",
         ["uori"] = "How fast the unit's facing and model come round, and not a ramp: a half turn takes 0.5 s at 6 (the fastest start) and 0, 0.7 s at 2, about 1 s at 1, 5 and 4, 1.6 s at 3, 2 s at 7 and 3.3 s at 8.",
         ["uprw"] = "How far off its heading the unit may be and still walk: with a wider window a slow-turning unit sets off sooner, turning as it goes.",
-        ["Ncl5"] = "While on, no order stops the channel of a Channel ability that has a Follow Through Time: a stop is answered true and changes nothing, a move is refused, and the channel runs its whole time and finishes; off, a stop ends the cast at once.",
+        ["Ncl5"] = "While on, no order stops the channel of a Channel ability that has a Follow Through Time: a stop is answered true and changes nothing, every other order is refused, and the channel runs its whole time and finishes; off, a stop ends the cast at once.",
         ["uble"] = "The time the model takes to blend from one animation into the next, as from walking into standing; looks only.",
     };
     private const string Runtime = "global::Moonwell";

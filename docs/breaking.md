@@ -55,14 +55,14 @@ the notes of each release and from the guide's "since" remarks.
   components that hang from a held object are named with it
   (`held by Roster.units 24 with 78 held through them`). A test that matches the old words changes them.
 - **A simulation plays a Channel class's channel to its Follow Through Time, and no stop or move ends it while its
-  field `DisableOtherAbilities` is on.** With `sim.World.PlaySpellEvents` on, a played cast of a class on Channel with
-  a Follow Through Time finished a backswing after its effect and now finishes that time after it (read from the class
-  on .NET; `sim.World.SetAbilityChannel(abilityId, levelIndex, followThrough, disablesOtherAbilities)` gives it where
-  there is no object data). While it runs and the field is on, which is the default, `Order(Orders.Stop)` is answered
-  true and changes nothing, `OrderAt(Orders.Move, ...)` is false, the order stays the spell's, and the cast ends with
-  `OnFinished` and `RanToEnd` true, as the game's does. A test that stopped such a channel to end the cast sees it run
-  on; the class sets `Default.DisableOtherAbilities = Levels(false, false, false)` for a stop to end it, which is the
-  same in the game.
+  field `DisableOtherAbilities` is on.** With `sim.World.PlaySpellEvents` on, a played cast of a class on Channel
+  with a Follow Through Time finished a backswing after its effect and now finishes that time after it (read from
+  the class on .NET; `sim.World.SetAbilityChannel(abilityId, levelIndex, followThrough, disablesOtherAbilities)`
+  gives it where there is no object data). While it runs and the field is on, which is the default,
+  `Order(Orders.Stop)` is answered true and changes nothing, every other order is false (a move, hold position,
+  attack, smart, another ability's), the order stays the spell's, and the cast ends with `OnFinished` and `RanToEnd`
+  true, as the game's does. A test that stopped such a channel to end the cast sees it run on; the class sets
+  `Default.DisableOtherAbilities = Levels(false, false, false)` for a stop to end it, which is the same in the game.
 - **A kill gives the heroes in range experience in a simulation.** It gave none before; it follows the map's gameplay
   constants now, as the game does (`HeroFactorXP`: a hero of level 5 and up gets nothing from a kill, also
   with a higher `MaxHeroLevel`). A test that kills a unit near a hero and checks the hero's experience or
@@ -78,6 +78,9 @@ the notes of each release and from the guide's "since" remarks.
   a unit and then checks its place or its order sees the move: a target dummy that must stay is a building, or has
   its `Life` lowered instead of damaged
   ([Units](guide/components.md#a-unit-that-walks-away-when-it-is-hurt)).
+- **A simulation answers false to a smart order at a place, as the game does.** `OrderAt(Orders.Smart, x, y)` gave
+  true and the unit walked; the unit still takes the order and walks, and the answer is false, so a test that
+  checked the answer changes it (the guide said the game's answer differs).
 
 ## 0.57.0
 
