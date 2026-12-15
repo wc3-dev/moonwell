@@ -174,6 +174,7 @@ namespace Moonwell.Build
             installs.AddRange(FileStore.Installs(targetPath, settings, project));
             installs.AddRange(SaveCodecWriter.Write(targetPath, project, settings));
             var pathing = Declarations.Needs(targetPath, PathingAssemblyName);
+            var simulatedOnly = new List<string>();
             if (pathing)
             {
                 installs.Add(PathingTypes.Install);
@@ -182,6 +183,11 @@ namespace Moonwell.Build
                 if (PathingTypes.TypesUsedBy(targetPath))
                 {
                     installs.Add(PathingTypes.TypesInstall(PathingTypes.Table(standard, data, project.MapFolder, declarations.Objects, ids)));
+                }
+                else
+                {
+                    // A simulation answers a route for any unit, as the game does from the native's size: it gets the table without the game's Lua having it.
+                    simulatedOnly.Add(PathingTypes.TypesInstall(PathingTypes.Table(standard, data, project.MapFolder, declarations.Objects, ids)));
                 }
 
                 // A map that asks where a building fits gets the buildings' cells and placement rules (J60).
@@ -194,7 +200,7 @@ namespace Moonwell.Build
             var named = PlacedIds(map).Concat(declarations.StandardClassIds.Values).Concat(declarations.Used.Select(used => used.StandardId).OfType<string>());
             var rounds = Rounds(project, declarations.Objects, named, log);
             installs.AddRange(LookFiles.Installs(rounds));
-            EntryWriter.Write(project, settings, true, installs, Loading(targetPath));
+            EntryWriter.Write(project, settings, true, installs, Loading(targetPath), CameraBoundsText(map));
 
             // A map whose code casts with a dummy gets the dummy's type in its object files, kept free of its own ids; one whose
             // code uses player files gets the store ability that reads them back.
@@ -266,7 +272,7 @@ namespace Moonwell.Build
             }
 
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
-            SimulatedStartWriter.Write(project, installs, watch);
+            SimulatedStartWriter.Write(project, installs.Concat(simulatedOnly).ToList(), watch);
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log, settings.OrderedDictionaries);
             options.Step?.Invoke("Pack the map");
@@ -362,12 +368,24 @@ namespace Moonwell.Build
             var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, settings, log);
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
-            EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
+            EntryWriter.Write(project, settings, false, installs, Loading(targetPath), CameraBoundsText(map));
             SimulatedStartWriter.Write(project, installs, Array.Empty<string>());
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, log, settings.OrderedDictionaries);
             options.Step?.Invoke("Pack the map");
             StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
+        }
+
+        // The camera bounds the map's script sets (the info's, as the script's main takes them), as the text the simulation reads; null for a map with no info.
+        private static string? CameraBoundsText(War3Net.Build.Map map)
+        {
+            if (map.Info == null)
+            {
+                return null;
+            }
+
+            var bounds = map.Info.CameraBounds;
+            return string.Join(",", new[] { bounds.BottomLeft.X, bounds.BottomLeft.Y, bounds.TopRight.X, bounds.TopRight.Y }.Select(value => value.ToString("R", CultureInfo.InvariantCulture)));
         }
 
         // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for
@@ -399,7 +417,7 @@ namespace Moonwell.Build
         // Whether the map's code names the keyboard, which only then listens to the keys.
         private static bool NamesKeyboard(string targetPath)
         {
-            return Declarations.ReferencesType(targetPath, "Moonwell", "Keyboard") || Declarations.ReferencesType(targetPath, "Moonwell", "IKeyWatch");
+            return InputUse.NamesKeyboard(CompiledFiles.MapAssemblies(targetPath));
         }
 
         // What the map's Main installs before anything registers: the hero experience table and the day's hours when the map's gameplay constants change them, then each package the map or a library of its own references, in this order. The terrain's grid, the
@@ -445,7 +463,7 @@ namespace Moonwell.Build
                 // The fork's W2 fix refuses a map without a war3map.w3e, so there is always one here.
                 // The map class's KeepPathing keeps the cells of war3map.wpm as they are after the map class's Cliffs.
                 var kept = settings.KeepPathing ? TerrainWriter.ReadPathing(project, map) : null;
-                TerrainWriter.Write(project, map.Environment!, kept);
+                TerrainWriter.Write(project, map.Environment!, kept, map.Info);
                 const string Data = "global::Moonwell.Generated.TerrainData";
                 installs.Add($"global::Moonwell.Terrain.Install({Data}.Columns, {Data}.Rows, {Data}.Left, {Data}.Bottom, {Data}.Corners());");
                 installs.Add($"global::Moonwell.Terrain.InstallTiles({Data}.Tiles());");
@@ -483,7 +501,7 @@ namespace Moonwell.Build
                 // only when asked. One that names them listens to presses and releases, and to the moves, synced events 120 to 240 a
                 // second for each player moving the mouse, only when its code needs them (NeedsMouseMoves). A map with no war3map.w3c
                 // has no cameras: Cameras is null, and the arrays are empty.
-                var mouse = Declarations.ReferencesType(targetPath, "Moonwell", "Mouse") || Declarations.ReferencesType(targetPath, "Moonwell", "IMouseWatch");
+                var mouse = InputUse.NamesMouse(CompiledFiles.MapAssemblies(targetPath));
                 var moves = mouse && NeedsMouseMoves(targetPath);
                 PlaceWriter.WriteInput(project, map.Cameras, mouse);
                 PlaceNames.Check(project, "CameraSetup.Named", map.Cameras?.Cameras.Select(camera => camera.Name).ToList() ?? new List<string>(), "camera");
@@ -535,45 +553,7 @@ namespace Moonwell.Build
         /// <param name="assemblyPath">The map's built assembly.</param>
         internal static bool NeedsMouseMoves(string assemblyPath)
         {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(ReadsMouseMoves);
-        }
-
-        private static bool ReadsMouseMoves(string assemblyPath)
-        {
-            using var stream = File.OpenRead(assemblyPath);
-            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
-            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
-            foreach (var handle in metadata.MemberReferences)
-            {
-                var member = metadata.GetMemberReference(handle);
-                if (member.Parent.Kind != System.Reflection.Metadata.HandleKind.TypeReference)
-                {
-                    continue;
-                }
-
-                var type = metadata.GetTypeReference((System.Reflection.Metadata.TypeReferenceHandle)member.Parent);
-                if (metadata.GetString(type.Name) != "Mouse" || metadata.GetString(type.Namespace) != "Moonwell")
-                {
-                    continue;
-                }
-
-                var name = metadata.GetString(member.Name);
-                if (name == "get_X" || name == "get_Y" || name == "get_Position" || name == "get_HasPosition")
-                {
-                    return true;
-                }
-            }
-
-            foreach (var handle in metadata.MethodDefinitions)
-            {
-                var name = metadata.GetString(metadata.GetMethodDefinition(handle).Name);
-                if (name == "OnMouseMoved" || name.EndsWith(".OnMouseMoved", StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return InputUse.NeedsMouseMoves(CompiledFiles.MapAssemblies(assemblyPath));
         }
 
         /// <summary>

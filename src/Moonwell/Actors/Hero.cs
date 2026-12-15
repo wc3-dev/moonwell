@@ -163,6 +163,19 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The highest level a hero reaches: the map's <c>MaxHeroLevel</c>, 10 with the standard gameplay constants. In a simulation it is what the map's last <c>moonwell build</c> wrote, so it reads 10 until the map is built and the tests compiled again after the constants changed.</summary>
+        [LocalSafe]
+        public static int MaxLevel => HeroTable.Experience.Length;
+
+        /// <summary>The total experience a hero has when it reaches a level, from the experience table of the map's gameplay constants (<c>NeedHeroXP</c> and its formula): 0 for level 1 or below, and the top level's for a level above <see cref="MaxLevel"/>.</summary>
+        /// <param name="level">The level.</param>
+        [LocalSafe]
+        public static int ExperienceFor(int level)
+        {
+            var table = HeroTable.Experience;
+            return level <= 1 ? 0 : table[level > table.Length ? table.Length - 1 : level - 1];
+        }
+
         /// <summary>The experience the hero still needs for its next level, from the experience table of the map's gameplay constants; 0 at the top level. Once the game has removed the hero, from the last level and experience read or set; with no handle (in a declared class's constructor, on a default object), a new hero's: what level 2 needs.</summary>
         [LocalSafe]
         public int ExperienceToNextLevel

@@ -96,9 +96,11 @@ public class GuardTests
   the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table and the
   day's hours of the map's gameplay constants, so `CastOn` and `CastAt` reach their effect once the test gives the
   spell one with `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
-  a hero levels past 10 when the map's constants allow it, and dawn and dusk are the map's. The file is written after
+  a hero levels past 10 when the map's constants allow it (`Hero.MaxLevel` and `Hero.ExperienceFor(level)` read the
+  top level and the table, since 0.57.0), and dawn and dusk are the map's. The file is written after
   the build's compile, so a simulation is one build behind: build the map with `moonwell build`, then compile the
-  tests again, whenever the object data, the spells or the constants change. A map never built, or built before
+  tests again, whenever the object data, the spells or the constants change; a hero given a level past the top says
+  so once in a development build, as that is the sign of a build behind. A map never built, or built before
   0.49.0, has none of it; in a development build a cast with no dummy type registered stops the next `sim.Run` with a
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
@@ -157,6 +159,30 @@ public class GuardTests
   reads and its `Charges` read 0, `IsGone` false; after the `UseItem` call (no target) it reads gone, and after a cast
   a tick later, when its `OnLeave` runs (since 0.50.0). Whether the game fires a drop for it is not seen; the
   simulation fires none that a reaction hears.
+- An item is refused when everything its abilities restore is full (since 0.57.0), as the game refuses it:
+  `unit.UseItem(item)` answers false, with no order, no use event and the charge kept. A Potion of Healing is refused
+  at full life, a Potion of Mana at full mana, and an item of Item Heal/Mana Regain, or of an Item Healing and an Item
+  Mana Regain ability in its list, only when life and mana are both full: at full life with mana missing it is taken,
+  as in the game (seen 3.0.1.24371). A map's own item based on those abilities is refused the same way; one based on
+  another ability is not, as in the game.
+- A use with no place and no target is an order of the slot's own, as the game gives it (since 0.57.0): 852008 plus
+  the slot, nameless, `Order.Kind` None, at the unit's place, heard by `OnOrdered` before the use event. It is
+  measured with potions and an item of a heal and a mana ability, not with other kinds of item, and a use at a place
+  or on a target gives no order event here. Only the first ability of an item acts in the game (an item of a heal and
+  a mana ability heals life and gives no mana, though the use is taken at full life), and a simulation takes the
+  charge and runs the use event but restores nothing at all.
+- Not refused, because not measured: an item with an ability beside those that restore life or mana, one whose
+  abilities the test gave by `SetItemAbilityData`, and a unit with no life numbers.
+- A smart order on a tree by a unit with none of the harvest abilities (a hero) answers false with no order event, and
+  an attack order on it is an order to the tree's place with no target (since 0.57.0, seen with a Paladin; other units
+  that cannot harvest are assumed to be treated alike). A unit counts as harvesting when one of its abilities derives
+  from a standard harvest ability (Harvest, Harvest Ahr3, Harvest Ahar or Gather), so a worker of the map's own built
+  on one is not refused. A unit whose abilities the simulation does not know (a type with no object data, and every
+  unit in Lua) takes the order as before. A Peasant's smart order, and a smart order on a gate, are target orders,
+  `Order.Target` the destructable. This holds for the types in `sim.World.TreeTypes`. Where the game gives a plain
+  `Destructable` in `Order.Target`, a simulation gives the class the map registered for the type or Moonwell's
+  standard one, so `order.Target is SummerTreeWall` is true there and false in the game, where a destructable made
+  with `Destructable.Create(typeId, ...)` has no class of its own.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -173,15 +199,16 @@ public class GuardTests
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
-- A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by itself, so code that
-  calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them:
-  `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is open: flat at height 0
-  over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
-  `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
-  `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
-  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game started with a map whose last `moonwell build`
-  wrote the pathing tables (its code asks a unit type's size or where a building fits) has those types already, since
-  0.49.0: `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
+- A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by
+  itself, so code that calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the
+  test installs them: `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is
+  open: flat at height 0 over the whole world (the map's own size, below), walkable, flyable and buildable everywhere
+  and with no water. Shape it with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)`
+  (`GroundKinds.Fly` and `Float` too), `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the
+  rect touches; and give the types the code asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
+  started with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0,
+  whether or not its code asks a type's size) and its building types when its code asks where a building fits (since
+  0.49.0): `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
   `CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test
   gives by `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a
   build (an empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three
@@ -190,13 +217,12 @@ public class GuardTests
   (`avoid`, by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
   `BuildingGround.Blighted` for an Undead building) and its `kind` (`BuildingKind.TakesGold` for a hall, refused
   within 768 of a gold mine; `GoldMine`). A footprint of only some cells of its rectangle cannot be given by hand.
-  Units stand in the way as the package sees them in
-  the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
-  square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
-  buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are
-  not kept, and the ground does not read the map's own pathing, so a map's walls are the ones the test blocks. The
-  answers are the packages' own code on a fake ground, not the game's: not checked in the game, so check a route's exact
-  points there.
+  Units stand in the way as the package sees them in the game: a living, shown unit on the ground, a building too,
+  takes the square its collision size gives, and a unit's own square does not count against it; paths, as in the game,
+  see the ground and what is set on it, destructables and buildings, not units. Left out: a unit's movement reads as
+  `Ground` unless it flies, deformations are not kept, and the ground does not read the map's own pathing, so a map's
+  walls are the ones the test blocks. The answers are the packages' own code on a fake ground, not the game's: not
+  checked in the game, so check a route's exact points there.
 - With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
@@ -210,6 +236,10 @@ public class GuardTests
   `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
   `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
+- With the [Input](frames.md#mouse-keyboard-and-camera) package in the map, the simulation installs a fake input world
+  before any `OnGameStart` (since 0.57.0), so `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and
+  `player.Mouse()` work in a test, and a test can press a key, click the ground and read each player's camera: see
+  [Input and cameras](#input-and-cameras).
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
@@ -217,9 +247,49 @@ public class GuardTests
   game shows the person's own name.
 - With a map, each slot the map does not list is seated as the game has it: slots 0 to 23 are `Empty` with
   `Controller.None`, and slots 24 to 27 `Playing` as `Controller.Creep`; a listed slot has the controller its `Slot`
-  gives (a `Controller.None` one is `Empty`). So a wait for every `Player.Users` slot counts only the slots the map
-  lists for a person. A test that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins
-  over this. A game started with no map seats nothing.
+  gives (a `Controller.None` one is `Empty`). Every person the map lists plays unless `People` cuts them. A
+  `Controller.Neutral` slot reads `Neutral` and `Empty` (since 0.57.0, seen in the game), also when `Slots` lists it,
+  and a person `People` leaves out reads `User` and `Empty`: neither is in `Player.Playing` or `Player.Users`. A test
+  that seats a slot itself, `sim.World.SetSlot(5, SlotState.Playing, Controller.User)`, wins over this. A game started
+  with no map seats nothing.
+- A test chooses who plays on the map class it tests, without reflection (since 0.57.0):
+  `Simulation.Start<Settings>(options: new StartOptions { People = 3 })` seats the first three persons the map lists,
+  keeps its computers and leaves its other person slots empty; asking for more than the map lists throws
+  `ArgumentException`, and `Slots = new List<Slot> { ... }` gives slots of the test's own in place of the map's
+  (`People` cuts those too). A map that lists no slots gets its persons in slots 0 up, each alone on a team of its
+  own: what the game does for the teams of such a map is not measured.
+- Components in front of the map's own: `StartOptions.ComponentsBefore = map => new List<GameComponent> { new Probe()
+  }` makes them after the map's constructor and starts them before the map's components, which stay. The rule for a
+  static `Current`: of the components of one class made in a start, the last made owns it. `components:` are made
+  before the map, so a map's constructor that makes one of the same class leaves `Current` on the map's discarded one
+  (no error, and the seats stay empty): put it in `ComponentsBefore`, or make the map first (`Start(new Settings(),
+  components: ...)`).
+- `sim.Leave(player)` makes a person leave in one call: their slot turns `Left` (the input package lets go of their
+  keys and camera), then the game's leave event runs `OnLeave` of the game's components and of the leaver's own, with
+  the slot reading `Left` there, so `Player.Users` no longer holds them; a sharing request still waiting on them
+  (`Load`, `ReadFile`) answers null. `sim.World.SetSlot(slot, SlotState.Left, ...)` alone does the slot and the input
+  world and no event. Not measured: a person's leave in an online game. The order (state, then event) is assumed, and
+  units, alliances and resources stay as they were, as the game left them for a computer taken out with
+  `RemovePlayer`; what happens to the leaver's units is the map's own code.
+- Files before the first instant, one set for each person: `StartOptions.Files = new Dictionary<int,
+  Dictionary<string, string>> { [1] = new() { ["save.txt"] = text } }` puts the file in front of the person in slot 1
+  as `PlayerFile.Write` would have written it (the path is under the map's save folder). Each person's `Load` and
+  `ReadFile` reads their own, as their machine does in the game: for a person other than `sim.World.LocalSlot` the
+  read runs with that slot as the local one and its answer arrives as that person's sync messages a step later. A
+  person's own `PlayerFile.Write` writes only on their machine, so for another person than the local one it writes
+  nothing here: `sim.WriteFile(player, path, text)` puts the file there, `sim.ReadFile(player, path)` gives the text
+  of a written file as the map wrote it (unescaped and joined; an encrypted file reads as its letters), and the raw
+  pieces are `sim.World.FilesOf(slot)` (`sim.World.Files` is the local player's). Only one person's machine was seen
+  in the game; that each person's file is read by that person's machine and shared with everyone is how Moonwell
+  shares it, and was not seen with more than one person.
+- `sim.Errors` keeps every error and refusal the map's game reported (since 0.57.0), in order and whole, in every
+  build: the red line on the screen shows each at its first time and every power of ten, and a release build's leaves
+  the message out, where `sim.Errors[i]` has the `Label`, `Message`, the `Exception`, `Where` it came from,
+  `IsRefusal` for a call Moonwell refused and the `Time`. `sim.Errors.ExpectNone()` at a test's end throws
+  `ExpectationFailed` with every line, `sim.Errors.From("Label.")` picks those of a label, and `Clear()` forgets them.
+  `new StartOptions { FailOnError = true }` makes the start, `Run` or `RunUntil` that an error came in throw at once;
+  it is off by default, as a map's tests may pass over errors they never looked at. The checks only a development
+  build makes (`Dev.Report`) do not run in a release build, so a release run keeps none of those.
 - A removed unit's handle stays queued in `FakeWorld` until the next clock advance and is forgotten by the 0.25 s sweep
   (and development builds track ended objects weakly for leak checks), so `WeakReference` collection tests after `Remove()`
   should advance time (such as `sim.Run(1f)` or `sim.Run(5f)`) inside a non-inlined helper before triggering GC.
@@ -669,7 +739,7 @@ public class GuardTests
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
   not follow (an artillery shell), and a stun that a spell gives by its own data (a test gives the buff); what heroes' attributes add to damage, armor and attack speed; the game's own miss, crit and
-  evasion; units placed in World Editor; and the Terrain and Input systems, and what the Physics package takes from the game's own world (see Physics and missiles). A simulation shows how the
+  evasion; units placed in World Editor; and the Terrain system, and what the Physics package takes from the game's own world (see Physics and missiles). A simulation shows how the
   map's own logic decides, not exactly how a fight goes in the game.
 - A raw native (`Natives.X`) is the game's own and has no body on .NET: a call throws there, so the map's code must not
   reach one in a simulation. `Start`, `Run` and `RunUntil` throw it again as an `InvalidOperationException` naming the
@@ -813,6 +883,42 @@ public sealed class Shell : Missile // a mortar shell that arcs to a point and b
 target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
 ```
 
+- A played unit's cast of an ability class of the map spends the mana and starts the cooldown and runs none of
+  `OnCasting`, `OnCast` and `OnFinished` while `sim.World.PlaySpellEvents` is off, which it is unless the test turns
+  it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
+  `cast.Refuse` in `OnCasting` stops the cast and spends nothing. A spell whose effect a test gave through
+  `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not measured.
+- A missile, `Push` or `Knockback` with no `sim.InstallPathing()` reports "Moonwell.Terrain is not installed" on every
+  step, and `sim.Errors` keeps each; since 0.57.0 the message names the call. `Terrain.IsInstalled` tells in code that
+  makes ground at its start whether the package is there.
+- Both are off by default: `PlaySpellEvents` on moves each cast's effect to its cast point and changes when mana and
+  cooldown are taken, and `InstallPathing()` takes memory and time for the ground (see the cost below).
+- `unit.FindPath`, `CanStand` and `NearestSpot` throw for a unit whose type has no pathing row, as
+  `Paths.CollisionOf(typeId)` and the building calls do. A built map has a row for each of its unit types without a
+  call of those in its code (the build writes them for the simulation alone); the throw names `ground.UnitType(id,
+  size)` for a type the map's files do not hold.
+- The world is the map's own size, since 0.57.0, when the map references `Moonwell.Terrain` and has been built: the
+  build writes the map's corners into the map's assembly, and `Game.WorldBounds`, the keyboard's and mouse's limits,
+  the interactions', the physics' and `sim.InstallPathing()`'s ground run on them, where they ran on -4096 to 4096.
+  The build writes them for the next compile, as it does the rest of `SimulatedStart`: build, then compile the tests.
+  A map with no terrain data, or one not built since, keeps -4096 to 4096.
+- `new StartOptions { TilesAcross = 96, TilesUp = 64 }` gives a size of tiles of 128 either way, from half of it below
+  0 to half above. Both are given, and 1 or more, or `Start` throws `ArgumentException`. A query of the ground outside
+  it prints one line with the edges.
+- `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground: blight in squares of 64,
+  tiles painted corner by corner from the map's file. A round `Blight` of a radius from 16 to 160 is the 2 by 2 tiles
+  of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0; seen with radius 100 and
+  assumed for the rest of that range, where a radius of 150 was seen to reach 112 to 128 along one line, which fits).
+  A larger radius is the squares of 64 whose centres lie in the circle, which is not what the game gives: a radius of
+  192 at (0, 0) was seen as a disc of squares of 64 reaching from x -320 to 256, wider than that rule.
+  `Terrain.Playable` is the map's playable area (the ground less the margins of its info) as the game's start reads
+  it.
+- `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,
+  `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground: open, dry and walkable
+  everywhere the test does not block, and `LocalHeight` is 0, so a unit's height is flat where `Terrain.Height` reads
+  the hills. The file's own pathing, a tile's variation and deformations are not applied.
+- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of
+  64 by 64 and holds about 2 MB more; a large map's own file text was not measured.
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
@@ -990,3 +1096,133 @@ public sealed class ShopFloor : Area // a game component: Components.Add(new Sho
 - Costs: a unit inside, hidden, dead or refused keeps a check running every 0.25 s; the 1/32 s step for `OnUnitStays`
   runs only while an area with a `Tick` has a unit inside. Adding an area lists every unit of every player once to find
   those already inside, so on a map of thousands of units an area made at each cast pays that at each cast.
+
+## Input and cameras
+
+With [`Moonwell.Input`](frames.md#mouse-keyboard-and-camera) in the map, a test sends keys and clicks to the map's
+reactions and reads each player's camera, since 0.57.0. Before it, `player.Camera()`, `cine.Camera()`,
+`player.Keyboard()` and `player.Mouse()` threw "not installed" in a simulation, so one camera call at a map's start
+ended its `OnGameStart` and a cinematic whose scene moved the camera ended there.
+
+```csharp compile
+using Xunit;
+
+public sealed class Dash : PlayerComponent, IKeyWatch // the map's reaction to Shift + Q
+{
+    public int Dashes;
+    public void OnKeyPressed(Keyboard keyboard, Key key) { if (key == Key.Q && keyboard.Shift) Dashes++; }
+}
+
+public sealed class Aim : GameComponent, IMouseWatch // and to a click on the ground
+{
+    public Vector2 Last;
+    public void OnMousePressed(Mouse mouse, MouseButton button) { Last = mouse.Position; }
+}
+
+public sealed class FarCamera : GameComponent // a map that sets its camera at its start
+{
+    public override void OnGameStart() { Player.One.Camera().SetDistance(2400f); }
+}
+
+public sealed class ArenaMap : Map
+{
+    public ArenaMap()
+    {
+        Slots.Add(new Slot(0, new Team("Blue"), Controller.User));
+        Components.Add(new Aim());
+        Components.Add(new FarCamera());
+        PlayerComponents.Add(() => new Dash());
+    }
+}
+
+public static class ArenaTests // each a [Fact] in the test project
+{
+    public static void KeyClickAndCamera()
+    {
+        var sim = Simulation.Start(new ArenaMap());      // the input world is in place before OnGameStart
+        sim.Press(Player.One, Key.Q, shift: true);       // Shift down, Q down and up, Shift up
+        sim.ClickGround(Player.One, 640f, -320f);        // a move, a press and a release at that place
+        Assert.Equal(1, Player.One.Get<Dash>()!.Dashes);
+        Assert.Equal(new Vector2(640f, -320f), Game.Instance.Get<Aim>()!.Last);
+        Assert.Equal(2400f, sim.CameraOf(Player.One).Distance);
+
+        Player.One.Camera().PanTo(1000f, 0f, 2f);        // a pan of two seconds glides
+        sim.Run(1f);
+        Assert.InRange(sim.CameraOf(Player.One).TargetX, 400f, 600f);
+    }
+}
+```
+
+- The simulation installs the input world by itself for a map whose assembly, or a library of its own, references
+  `Moonwell.Input` (directly or through a package that does), on .NET: before any `OnGameStart`, as the map's `Main`
+  installs the package in the game. It reads the map's code as the build does (`InputUse`, the same file): the
+  keyboard is installed only when the code names `Keyboard` or `IKeyWatch` (the build registers every key then, so a
+  key reaches the keyboard whether or not a component writes a reaction for it, and none without it), the mouse
+  listens only when it names `Mouse` or `IMouseWatch`, and the mouse's moves only when it reads a mouse's `X`, `Y`,
+  `Position` or `HasPosition` or writes `OnMouseMoved`. A key, a click or a move the game would not send for that map
+  throws `ExpectationFailed` and says why. A game started with no map, a map that does not reference the package, and
+  Lua (which cannot read the map's code) install nothing by themselves: `sim.InstallInput()` installs it all, or
+  `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it again starts afresh. An empty game's slots
+  are not seated, so seat the people first (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
+- It costs a test that does not use it a few objects: the keyboard's check, a timer every 0.25 s, only where the map's
+  code names the keyboard, and nothing for a map that does not reference the package. A map's tests that reached the
+  input package by hand (a component that installed a fake world by reflection) can drop that.
+- Keys. `sim.Press(player, Key.E)` taps a key: its press and its release come in one instant, and the key reads as not
+  held at its press, as the game's does for a quick tap. `shift: true`, `ctrl: true` and `alt: true` hold the left key
+  first, with its own press event (meta 1, 2, 4 as the game gives them), and let it go after. `sim.KeyDown(player,
+  key)` holds a key: its press, then as time passes the game's repeats (the first 0.5 s after the press, about 30 a
+  second after, until another key is pressed), which the package ignores as in the game; `sim.KeyUp` lets it go. The
+  reactions run as the game runs them, since it is the package's own code: the game's components in add order, then
+  the player's own; a key held when the game loses the keyboard (`sim.LoseFocus(player)`, as Alt+Tab does) is let go
+  with no release event, and the package's check finds it after two quarter seconds, 0.1 s of sync delay later;
+  nothing arrives until `sim.RegainFocus(player)`. Enter opens the chat box (its press arrives, its release does not)
+  and while it is open no key arrives; the Enter that closes it sends only a release (`sim.IsChatOpen`).
+  `sim.Leave(player)` makes a person leave (`sim.World.SetSlot(slot, SlotState.Left, ...)` does the same without the
+  leave event): they hold no key from then on. A computer, an empty slot and a person who left have no keys
+  (`ExpectationFailed`), as the game sends none. A number that is no key (the plain Shift, Ctrl and Alt, codes 16 to
+  18) is not one the build registers; the game sends the left and right ones.
+- The mouse. `sim.ClickGround(player, x, y)` clicks a button (`MouseButton.Right` too) on the ground at a place: a
+  move event (when the build registers moves), the press and the release, as a click with the mouse still does in the
+  game. `sim.PressMouse`, `sim.ReleaseMouse` and `sim.MoveMouse` send them alone. The mouse's `Position` is the place
+  unless it is exactly (0, 0) or the world's top-right corner less 32, which the package keeps out. It is not
+  `sim.Click(frame, player)`, which clicks a frame. `sim.PlaceCursor(player, x, y)` and `sim.Hover(player, unit)` set
+  what `mouse.ScreenX`, `ScreenY` and `FocusUnit` read, which are this machine's own, so read inside `Local.For` for
+  the local player; `IsHeldNow` is the held button of the same machine. Not simulated: a press over the interface
+  (command card, minimap), where on the screen a place on the ground is, and the network delay.
+- Cameras. `sim.CameraOf(player)` is that player's camera as the map set it, now: `TargetX`, `TargetY`, `Distance`,
+  `AngleOfAttack`, `Rotation`, `Roll`, `FieldOfView`, `FarZ`, `ZOffset`, `Eye`, the unit it `Following` and its
+  `FollowOffset`, `Bounds`, whether the player's input still zooms, turns or tilts it, the hotkey lock, a
+  `ShakeStrength` and a camera `Model`. A change with seconds glides linearly over them, so a test reads a cinematic's
+  move half way after half the time. A read inside `Local.For`, which is what the map's code does, gives the game's
+  own: a field set with no seconds is new in the same call, the target's place is the old one until the next frame,
+  and it is the local player's camera whichever player's `Camera()` it is read from (`sim.World.LocalSlot`, 0 unless
+  set). Each player has a camera of their own here, so `cine.Camera()` moves each watcher's.
+- A camera starts looking at its slot's `Start` location (the middle for a slot with none). Its bounds are the ones
+  the map's script sets, which the build writes for the simulation (a map built before 0.57.0 has none), else the
+  world less 512 at the sides and 256 above and below. A pan with seconds goes towards the place it was given and is
+  held inside the bounds at each read, so `PanTo(4000, 0, 4)` against a bound at 2816 is there after 2.8 s, not 4.
+  `Reset` glides every field back to the start numbers, ends a lock on a unit and leaves the target where it was.
+  `Apply` of a setup glides the fields it names and gives each one it does not name the number a new setup has (angle
+  of attack 304, rotation 90, roll 0, field of view 70, far clip 5400, height offset 0), the distance excepted, which
+  stays. The numbers are the Reforged ones: the target's height and the height offset are 10 and the far clip 5300 at
+  the start; in classic graphics they are 0 and 5000 (and a setup's far clip 5000), which a simulation does not know.
+- A machine-local read outside `Local.For` (a camera's distance, the cursor, a key held now), which the analyzer
+  refuses (MW0002), is reported in a simulation, in every build, and gives the local player's value as the game does.
+- Measured in the game (3.0.1.24371): a held key's repeats and their start (10-01), that a quick tap's press and
+  release come in one instant and the key reads not held (11-03), the modifier bits in a key's meta (11-03), that no
+  release comes for a key let go while the game takes no keyboard input, and the chat box's Enter (11-03), a click's
+  move, press and release (10-25), a sync message's 0.105 s (11-03), that a camera's target reads the old place until
+  the next frame and a field set with no seconds the new one at once (10-25, 12-15), the camera numbers at the start
+  (distance 2000, angle of attack 304, rotation 90, roll 0, field of view 70, far Z 5300, near Z 16, Z offset 10, the
+  target on the start location; 10-25, 12-15), the bounds' margins (512 and 256; 12-03), that the lock keeps the
+  target's z at the Z offset (11-09), that a pan at the camera's own target ends a lock (10-26), the arcs of the eye
+  (11-09 and 11-11), that fields, a pan and a setup glide linearly (12-15), that a pan with seconds is held in the
+  bounds at each frame (12-15), that `Reset` ends a lock and leaves the target (12-15) and what a setup gives the
+  fields it does not name (12-15).
+- Assumed, not measured: that a pan with no seconds takes no time (the game's target is new by the next frame, within
+  1/32 s); the eye's z and its read in the same call; that Esc does not close the chat box; that the second repeat of
+  a held key comes every 1/30 s where the game sends them in batches of two to six; a camera setup's type.
+- Left out: World Editor's cameras (`CameraSetup.Named` finds none; make one with `CameraSetup.Create`), a press over
+  the interface, the screen place of a ground place, the camera's field of view on what is seen, the game's own camera
+  keys (the arrows, Ctrl+C), the Windows key's Start menu, the language switch (Alt+Shift) that makes the game forget
+  the keys held, and online delay, loss and order of the events.

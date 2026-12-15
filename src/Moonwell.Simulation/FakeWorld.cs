@@ -351,6 +351,12 @@ namespace Moonwell
         /// <summary>What a package's fake does as time moves, before the runtime's timers of that time; null for nothing.</summary>
         internal Action? Stepped;
 
+        /// <summary>What the input package's fake does for a camera pan asked for a player: the player, the place and the seconds (0 for the game's own glide, which has none here); null for nothing.</summary>
+        internal Action<player, float, float, float>? CameraPanned;
+
+        /// <summary>What the input package's fake does for a slot whose person has left (a slot that was Playing, set to Left); null for nothing.</summary>
+        internal Action<int>? SlotLeft;
+
         /// <summary>Makes a fresh world for one case and makes it the runtime's world; as the runtime does at its start, it listens for pick-ups and drops.</summary>
         public static FakeWorld Install()
         {
@@ -907,8 +913,13 @@ namespace Moonwell
         public void SetSlot(int slot, SlotState state, Controller controller)
         {
             PlayerAt(slot);
+            slotStates.TryGetValue(slot, out var before);
             slotStates[slot] = (int)state;
             controllers[slot] = (int)controller;
+            if (before == (int)SlotState.Playing && state == SlotState.Left)
+            {
+                SlotLeft?.Invoke(slot);
+            }
         }
 
         /// <summary>The chat lines shown, as "viewer slot, sender slot, channel: line", in the order shown.</summary>
@@ -948,16 +959,55 @@ namespace Moonwell
             return RealOffset;
         }
 
-        /// <summary>This machine's player files, by their path in CustomMapData: the pieces written.</summary>
-        public Dictionary<string, List<string>> Files = new Dictionary<string, List<string>>();
+        /// <summary>The player files of each slot's machine, by slot.</summary>
+        private readonly Dictionary<int, Dictionary<string, List<string>>> filesBySlot = new Dictionary<int, Dictionary<string, List<string>>>();
+
+        /// <summary>The files written with <see cref="WritePreloadTexts"/> on each slot's machine, by slot.</summary>
+        private readonly Dictionary<int, Dictionary<string, List<string>>> rawFilesBySlot = new Dictionary<int, Dictionary<string, List<string>>>();
+
+        /// <summary>This machine's player files, by their path in CustomMapData: the pieces written. The machine is the local player's (LocalSlot); the other seated people's are in <see cref="FilesOf"/>, and what the map's code reads on this machine is these.</summary>
+        public Dictionary<string, List<string>> Files
+        {
+            get => FilesOf(LocalSlot + MachineShift);
+            set => filesBySlot[LocalSlot + MachineShift] = value;
+        }
 
         /// <summary>This machine's files written with <see cref="WritePreloadTexts"/>, by their path in CustomMapData: the Preload texts as written.</summary>
-        public Dictionary<string, List<string>> RawFiles = new Dictionary<string, List<string>>();
+        public Dictionary<string, List<string>> RawFiles
+        {
+            get => RawFilesOf(LocalSlot + MachineShift);
+            set => rawFilesBySlot[LocalSlot + MachineShift] = value;
+        }
+
+        /// <summary>The player files on the machine of the person in a slot, by their path in CustomMapData: the pieces written, as <see cref="Files"/> has them for the local player. A person's file is read on their machine and shared with the others (<c>Load</c>, <c>ReadFile</c>), so a test puts a file in front of each person that has one.</summary>
+        public Dictionary<string, List<string>> FilesOf(int slot)
+        {
+            if (!filesBySlot.TryGetValue(slot, out var files))
+            {
+                files = new Dictionary<string, List<string>>();
+                filesBySlot[slot] = files;
+            }
+
+            return files;
+        }
+
+        /// <summary>The files written with <see cref="WritePreloadTexts"/> on the machine of the person in a slot, as <see cref="RawFiles"/> has them for the local player.</summary>
+        public Dictionary<string, List<string>> RawFilesOf(int slot)
+        {
+            if (!rawFilesBySlot.TryGetValue(slot, out var files))
+            {
+                files = new Dictionary<string, List<string>>();
+                rawFilesBySlot[slot] = files;
+            }
+
+            return files;
+        }
 
         /// <summary>Drops this machine's messages not yet delivered, as a replay does: there the recorded ones arrive instead.</summary>
         public void DropPendingSync()
         {
             pendingSync.Clear();
+            pendingSyncSlots.Clear();
         }
 
         /// <summary>The sharing messages this machine sent, in order.</summary>
@@ -968,6 +1018,9 @@ namespace Moonwell
 
         /// <summary>This machine's messages, delivered at the next Advance, as the game delivers them a moment later.</summary>
         private readonly List<string> pendingSync = new List<string>();
+
+        /// <summary>The slot whose machine sent each of <see cref="pendingSync"/>, in the same order.</summary>
+        private readonly List<int> pendingSyncSlots = new List<int>();
 
         /// <summary>The slots whose chat lines are listened for.</summary>
         public List<int> ListenedChat = new List<int>();
@@ -1003,11 +1056,12 @@ namespace Moonwell
             }
 
             var waiting = new List<string>(pendingSync);
+            var senders = new List<int>(pendingSyncSlots);
             pendingSync.Clear();
-            var local = Player.Get(LocalSlot + MachineShift);
-            foreach (var text in waiting)
+            pendingSyncSlots.Clear();
+            for (var i = 0; i < waiting.Count; i++)
             {
-                DeliverSync(local, text);
+                DeliverSync(Player.Get(senders[i]), waiting[i]);
             }
         }
 
@@ -1779,7 +1833,7 @@ namespace Moonwell
         /// <summary>Gives a unit an order as a player does, on a unit or an item.</summary>
         public void PlayerOrdersOn(unit unit, string order, widget target)
         {
-            DeliverOrder(unit, OrderIdOf(order), OrderKind.Target, 0f, 0f, target as unit, target as item);
+            DeliverOrder(unit, OrderIdOf(order), OrderKind.Target, 0f, 0f, target as unit, target as item, target as destructable);
         }
 
         /// <summary>Gives a unit an order as a player does, with no place and no target.</summary>
@@ -1795,24 +1849,24 @@ namespace Moonwell
         }
 
         /// <summary>Gives a unit an order that is not a queued one: it drops the orders the unit had queued, and then starts as StartOrder does.</summary>
-        private void DeliverOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
+        private void DeliverOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem, destructable? targetDestructable = null)
         {
             queues.Remove(unit);
-            StartOrder(unit, id, kind, x, y, targetUnit, targetItem);
+            StartOrder(unit, id, kind, x, y, targetUnit, targetItem, targetDestructable);
         }
 
         /// <summary>Makes an order the unit's current one and, when the runtime listens for orders, hands its event to Inbound with the queue the case set and the orders queued after it (see QueueOf); a stop leaves the unit idle after its event.</summary>
-        private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
+        private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem, destructable? targetDestructable = null)
         {
             currentOrders[unit] = id;
-            carried[unit] = OrderOf(id, kind, x, y, (widget?)targetUnit ?? targetItem);
+            carried[unit] = OrderOf(id, kind, x, y, (widget?)targetUnit ?? (widget?)targetItem ?? targetDestructable);
             PlayOrdered(unit, id, kind, x, y, targetUnit);
             Spending.UnitHeard(unit);
             var queue = 1 + (queued.TryGetValue(unit, out var count) ? count : 0) + (queues.TryGetValue(unit, out var waiting) ? waiting.Count : 0);
             queued.Remove(unit);
             if (Listening.Contains(GameEvent.Order))
             {
-                Inbound.Ordered(unit, id, kind, x, y, targetUnit, targetItem, null, queue);
+                Inbound.Ordered(unit, id, kind, x, y, targetUnit, targetItem, targetDestructable, queue);
             }
 
             // A stop leaves the unit idle, and a unit holding its position reads 0 as an idle one does (seen 11-14).

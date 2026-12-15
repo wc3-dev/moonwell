@@ -141,7 +141,7 @@ namespace Moonwell
                 list.Insert(0, carried.TryGetValue(unit, out var known) && known.Id == current ? known : OrderOf(current, OrderKind.None, 0f, 0f, null));
             }
 
-            StartOrder(unit, id, kind, x, y, target as unit, target as item);
+            StartOrder(unit, id, kind, x, y, target as unit, target as item, target as destructable);
             if (id == StopId || id == HoldId)
             {
                 StartNextQueued(unit);
@@ -184,7 +184,7 @@ namespace Moonwell
                     queues.Remove(made);
                 }
 
-                StartOrder(made, next.Id, next.Kind, next.X, next.Y, aimed, next.Target as item);
+                StartOrder(made, next.Id, next.Kind, next.X, next.Y, aimed, next.Target as item, next.Target as destructable);
                 return;
             }
 

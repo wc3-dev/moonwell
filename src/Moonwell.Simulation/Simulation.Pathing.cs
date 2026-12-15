@@ -1,7 +1,38 @@
+using System;
+
 namespace Moonwell
 {
     public sealed partial class Simulation
     {
+        /// <summary>The map's own ground from its last build, when the world takes its size from it; null for the open ground of a given or default size.</summary>
+        private MapGround? mapGround;
+
+        /// <summary>Sets the world's size before anything reads it: the options' tiles, else the map's terrain data the build wrote (the same file the game's start installs the terrain package from), else the default.</summary>
+        private void TakeInSize(Map map, StartOptions? options)
+        {
+            mapGround = null;
+            if (options != null && (options.TilesAcross != 0 || options.TilesUp != 0))
+            {
+                if (options.TilesAcross <= 0 || options.TilesUp <= 0)
+                {
+                    throw new ArgumentException("StartOptions.TilesAcross is " + options.TilesAcross + " and TilesUp " + options.TilesUp + ": give both, 1 or more, or neither for the map's own size", nameof(options));
+                }
+
+                var halfAcross = options.TilesAcross * 64f;
+                var halfUp = options.TilesUp * 64f;
+                World.SetWorldBounds(-halfAcross, -halfUp, halfAcross, halfUp);
+                return;
+            }
+
+#if !MOONWELL_LUA
+            mapGround = MapGround.Read(map.GetType().Assembly);
+            if (mapGround != null)
+            {
+                World.SetWorldBounds(mapGround.Left, mapGround.Bottom, mapGround.Left + (mapGround.Columns - 1) * 128f, mapGround.Bottom + (mapGround.Rows - 1) * 128f);
+            }
+#endif
+        }
+
         /// <summary>The ground the terrain and pathing packages run on, once <see cref="InstallPathing"/> has installed them; null before.</summary>
         public SimulatedGround? Ground { get; private set; }
 
@@ -16,7 +47,7 @@ namespace Moonwell
         /// </summary>
         public SimulatedGround InstallPathing()
         {
-            Ground = SimulatedGround.Install(World);
+            Ground = SimulatedGround.Install(World, mapGround);
 #if !MOONWELL_LUA
             // After the install, which clears the types: the map's last build's tables, before anything the test gives by hand.
             Ground.TakeInBuilt(builtStart);

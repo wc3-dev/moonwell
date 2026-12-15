@@ -63,6 +63,7 @@ namespace Moonwell.Testing
             AddHudChat(list);
             AddChatBox(list);
             AddSimulationFrames(list);
+            AddSimulationInput(list);
             AddLetterbox(list);
             AddAutoPosition(list);
             AddScaledMinimap(list);
@@ -339,6 +340,18 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.cast-refused", Run = SimulationCases.CastRefused });
             list.Add(new Case { Name = "simulation.cast-events", Run = SimulationCases.CastEvents });
             list.Add(new Case { Name = "simulation.cast-events-refused-and-off", Run = SimulationCases.CastEventsRefusedAndOff });
+            list.Add(new Case { Name = "simulation.people", Run = SimulationPlayersCases.People });
+            list.Add(new Case { Name = "simulation.options-refused", Run = SimulationPlayersCases.OptionsRefused });
+            list.Add(new Case { Name = "simulation.own-slots", Run = SimulationPlayersCases.OwnSlots });
+            list.Add(new Case { Name = "simulation.person-files", Run = SimulationPlayersCases.Files });
+            list.Add(new Case { Name = "simulation.file-written", Run = SimulationPlayersCases.FileWritten });
+            list.Add(new Case { Name = "simulation.leave", Run = SimulationPlayersCases.Leave });
+            list.Add(new Case { Name = "simulation.errors-kept", Run = SimulationPlayersCases.ErrorsKept });
+            list.Add(new Case { Name = "simulation.fail-on-error", Run = SimulationPlayersCases.FailOnError });
+            list.Add(new Case { Name = "simulation.destructable-target", Run = SimulationPlayersCases.DestructableTarget });
+            list.Add(new Case { Name = "simulation.ground-tiles-and-blight", Run = SimulationPlayersCases.GroundTilesAndBlight });
+            list.Add(new Case { Name = "simulation.round-blight-is-a-square-of-tiles", Run = SimulationPlayersCases.RoundBlightIsASquareOfTiles });
+            list.Add(new Case { Name = "simulation.empty-slots-keep-their-controller", Run = SimulationPlayersCases.EmptySlotsKeepTheirController });
             list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
             list.Add(new Case { Name = "simulation.run-until-asks-for-what-it-plays", Run = SimulationExactCases.RunUntilAsksForWhatItPlays });
             list.Add(new Case { Name = "simulation.select-raises-reactions", Run = SimulationExactCases.SelectRaisesReactions });
@@ -2258,6 +2271,34 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
             list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
             list.Add(new Case { Name = "frames.simulation-click-panel-with-clicked", Run = SimulationFramesCases.ClickPanelWithClicked });
+        }
+
+        /// <summary>Adds the cases of the input world a simulation installs.</summary>
+        private static void AddSimulationInput(List<Case> list)
+        {
+            list.Add(new Case { Name = "input.simulation.press-runs-the-reactions", Run = SimulationInputCases.PressRunsTheReactions });
+            list.Add(new Case { Name = "input.simulation.press-with-modifiers", Run = SimulationInputCases.PressWithModifiers });
+            list.Add(new Case { Name = "input.simulation.held-key-repeats", Run = SimulationInputCases.HeldKeyRepeats });
+            list.Add(new Case { Name = "input.simulation.lost-keyboard", Run = SimulationInputCases.LostKeyboard });
+            list.Add(new Case { Name = "input.simulation.chat-box-takes-the-keys", Run = SimulationInputCases.ChatBoxTakesTheKeys });
+            list.Add(new Case { Name = "input.simulation.keys-refused", Run = SimulationInputCases.KeysRefused });
+            list.Add(new Case { Name = "input.simulation.click-on-the-ground", Run = SimulationInputCases.ClickOnTheGround });
+            list.Add(new Case { Name = "input.simulation.held-button-and-moves", Run = SimulationInputCases.HeldButtonAndMoves });
+            list.Add(new Case { Name = "input.simulation.cursor-reads", Run = SimulationInputCases.CursorReads });
+            list.Add(new Case { Name = "input.simulation.camera-set-pan-and-glide", Run = SimulationInputCases.CameraSetPanAndGlide });
+            list.Add(new Case { Name = "input.simulation.cameras-per-player", Run = SimulationInputCases.CamerasPerPlayer });
+            list.Add(new Case { Name = "input.simulation.camera-follows-a-unit", Run = SimulationInputCases.CameraFollowsAUnit });
+            list.Add(new Case { Name = "input.simulation.camera-bounds", Run = SimulationInputCases.CameraBounds });
+            list.Add(new Case { Name = "input.simulation.camera-applies-a-setup", Run = SimulationInputCases.CameraAppliesASetup });
+            list.Add(new Case { Name = "input.simulation.camera-starts-at-the-start-location", Run = SimulationInputCases.CameraStartsAtTheStartLocation });
+            list.Add(new Case { Name = "input.simulation.camera-fields-are-new-at-once", Run = SimulationInputCases.CameraFieldsAreNewAtOnce });
+            list.Add(new Case { Name = "input.simulation.camera-pan-goes-towards-the-unclamped-place", Run = SimulationInputCases.CameraPanGoesTowardsTheUnclampedPlace });
+            list.Add(new Case { Name = "input.simulation.camera-reset-ends-a-follow-and-a-setup-names-every-field", Run = SimulationInputCases.CameraResetEndsAFollowAndASetupNamesEveryField });
+            list.Add(new Case { Name = "input.simulation.camera-locks-shake-and-reset", Run = SimulationInputCases.CameraLocksShakeAndReset });
+            list.Add(new Case { Name = "input.simulation.follow-camera-takes-the-input", Run = SimulationInputCases.FollowCameraTakesTheInput });
+            list.Add(new Case { Name = "input.simulation.cinematic-moves-the-watchers", Run = SimulationInputCases.CinematicMovesTheWatchers });
+            list.Add(new Case { Name = "input.simulation.install-again", Run = SimulationInputCases.InstallAgain });
+            list.Add(new Case { Name = "input.simulation.no-input-world", Run = SimulationInputCases.NoInputWorld });
         }
 
         /// <summary>Adds the frames package's cases.</summary>

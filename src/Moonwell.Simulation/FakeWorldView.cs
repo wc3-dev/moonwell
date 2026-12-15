@@ -78,12 +78,14 @@ namespace Moonwell
         public void PanCamera(player p, float x, float y)
         {
             CameraPans.Add(new FakeCameraPan { Player = p, X = x, Y = y });
+            CameraPanned?.Invoke(p, x, y, 0f);
         }
 
         /// <summary>Records a pan over some seconds.</summary>
         public void PanCameraTimed(player p, float x, float y, float seconds)
         {
             CameraPans.Add(new FakeCameraPan { Player = p, X = x, Y = y, Timed = true, Seconds = seconds });
+            CameraPanned?.Invoke(p, x, y, seconds);
         }
 
         /// <summary>A minimap icon at a place.</summary>

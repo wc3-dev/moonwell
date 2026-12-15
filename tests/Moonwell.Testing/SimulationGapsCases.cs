@@ -34,7 +34,7 @@ namespace Moonwell.Testing
             world = sim.World;
             Expect.True(Player.Get(0).Controller == Controller.User && Player.Get(0).SlotState == SlotState.Playing, "the person");
             Expect.True(Player.Get(1).Controller == Controller.Computer && Player.Get(1).SlotState == SlotState.Playing, "the computer");
-            Expect.True(Player.Get(2).Controller == Controller.Neutral && Player.Get(2).SlotState == SlotState.Playing, "the neutral slot");
+            Expect.True(Player.Get(2).Controller == Controller.Neutral && Player.Get(2).SlotState == SlotState.Empty, "a neutral slot reads Neutral and Empty, as in a game started on its own");
             Expect.True(Player.Get(3).Controller == Controller.None && Player.Get(3).SlotState == SlotState.Empty, "a slot of no one is empty");
             Expect.True(Player.Get(5).Controller == Controller.None && Player.Get(5).SlotState == SlotState.Empty, "a slot the map does not list");
             Expect.True(Player.Get(23).Controller == Controller.None, "the last slot of the people");

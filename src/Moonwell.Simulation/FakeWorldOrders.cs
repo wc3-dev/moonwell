@@ -113,10 +113,11 @@ namespace Moonwell
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
-            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit));
+            var onTree = spell == null ? TreeOrderOf(unit, id, target as destructable) : TreeOrder.Normal;
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused);
             if (answer)
             {
-                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+                DeliverTargetOrder(unit, id, target, onTree);
                 if (boardsOn != null && OwnerOf(boardsOn) != OwnerOf(unit) && currentOrders.TryGetValue(unit, out var now) && now == id)
                 {
                     currentOrders[unit] = 0;
@@ -230,13 +231,76 @@ namespace Moonwell
                 return false;
             }
 
-            var answer = OrderAnswer && !RefusesAttackOn(unit, id, target as unit);
+            var onTree = TreeOrderOf(unit, id, target as destructable);
+            var answer = OrderAnswer && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused;
             if (answer)
             {
-                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+                DeliverTargetOrder(unit, id, target, onTree);
             }
 
             return answer;
+        }
+
+        /// <summary>What the game does with a smart or an attack order on a tree by a unit that cannot harvest it (seen 12-15, a hero on a Summer Tree Wall).</summary>
+        private enum TreeOrder
+        {
+            /// <summary>The order is taken as any other on a widget.</summary>
+            Normal,
+
+            /// <summary>A smart order is refused: the answer is false and there is no order event.</summary>
+            Refused,
+
+            /// <summary>An attack order is taken as an order to the tree's place, with no target.</summary>
+            AtThePlace,
+        }
+
+        /// <summary>
+        /// How a smart or an attack order on a destructable that IsTreeType knows is taken, by a unit whose abilities are known and none of them
+        /// derives from a standard harvest ability (Harvest, Harvest Ahr3, Harvest Ahar, Gather, whatever the ability's id): a smart order is refused and an attack order is one to the tree's place (a hero's, seen 12-15; other
+        /// units that cannot harvest are assumed to be treated alike). Any other order, destructable or unit gives the normal.
+        /// </summary>
+        private TreeOrder TreeOrderOf(unit unit, int id, destructable? target)
+        {
+            if (target == null || (id != 851971 && id != 851983) || !destructableTypes.TryGetValue(target, out var typeId) || !IsTreeType(typeId))
+            {
+                return TreeOrder.Normal;
+            }
+
+#if MOONWELL_LUA
+            return TreeOrder.Normal;
+#else
+            // A unit whose abilities the simulation does not know takes the order as any other.
+            if (!abilitiesKnown.Contains(unit))
+            {
+                return TreeOrder.Normal;
+            }
+
+            if (abilityLevels.TryGetValue(unit, out var levels))
+            {
+                foreach (var pair in levels)
+                {
+                    if (pair.Value > 0 && ObjectNumbers.IsHarvest(pair.Key))
+                    {
+                        return TreeOrder.Normal;
+                    }
+                }
+            }
+
+            return id == 851971 ? TreeOrder.Refused : TreeOrder.AtThePlace;
+#endif
+        }
+
+        /// <summary>Delivers an order on a widget the unit took: a target order, or for a tree a unit cannot harvest an order to the tree's place.</summary>
+        private void DeliverTargetOrder(unit unit, int id, widget target, TreeOrder onTree)
+        {
+            if (onTree == TreeOrder.AtThePlace)
+            {
+                var place = destructablePlaces.TryGetValue((destructable)target, out var found) ? found : new float[] { 0.0f, 0.0f };
+                DeliverOrder(unit, id, OrderKind.Place, place[0], place[1], null, null);
+                return;
+            }
+
+            DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item, target as destructable);
         }
 
         /// <summary>
@@ -275,7 +339,7 @@ namespace Moonwell
             return UsedItem(unit, item, "useitem target", 0.0f, 0.0f, target);
         }
 
-        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and, assumed, one more for each slot after, with no order event; a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30); an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one that a use takes the last charge of is removed inside the call after the use event's reactions have run: inside them its type still reads and its charges read 0, after them its type reads 0 (seen 12-14). A use at a place or on a target by a unit the play plays is a cast at its times (see BeginItemUse): the unit walks into the item ability's range, the ability's channel, effect and finish events come, then the charge is taken and the use event comes, and the order ends. By a unit the play does not play it keeps the order until the unit's own SetCurrentOrder and spends no charge, as nothing walks the unit to cast it.</summary>
+        /// <summary>Records an item use in Orders and gives OrderAnswer. A use taken makes the unit's current order its slot's, 852008 for the first (seen 11-03) and one more for each slot after (seen 12-15), and a use with no place and no target is an order event of it, nameless, of kind None and at the unit's place, before the use event (seen 12-15 with potions and an item of a heal and a mana ability; a use at a place or on a target gives no order event here, which was not measured); a use with no place and no target, done inside the call, leaves the unit idle again after the use event (seen 11-30); an item outside its inventory gives false and leaves the order. A use with no aim of an item that started with its type's charges (SeedCharges) takes one off before the use event, as the game does (3 to 2, seen 12-09); an item with none left is not taken below 0, and a perishable one that a use takes the last charge of is removed inside the call after the use event's reactions have run: inside them its type still reads and its charges read 0, after them its type reads 0 (seen 12-14). A use at a place or on a target by a unit the play plays is a cast at its times (see BeginItemUse): the unit walks into the item ability's range, the ability's channel, effect and finish events come, then the charge is taken and the use event comes, and the order ends. By a unit the play does not play it keeps the order until the unit's own SetCurrentOrder and spends no charge, as nothing walks the unit to cast it.</summary>
         private bool UsedItem(unit unit, item item, string call, float x = 0.0f, float y = 0.0f, widget? target = null)
         {
             NoteGone(unit);
@@ -286,9 +350,24 @@ namespace Moonwell
             {
                 if (slots[i] == item)
                 {
+#if !MOONWELL_LUA
+                    if (OrderAnswer && RefusesHealing(unit, item))
+                    {
+                        return false;
+                    }
+#endif
                     if (OrderAnswer)
                     {
-                        currentOrders[unit] = 852008 + i;
+                        if (call == "useitem")
+                        {
+                            // The use is an order of the slot's own, nameless, with no target, at the unit's place (seen 11-03 and, as an event of the order, 12-15).
+                            DeliverOrder(unit, 852008 + i, OrderKind.None, UnitX(unit), UnitY(unit), null, null);
+                        }
+                        else
+                        {
+                            currentOrders[unit] = 852008 + i;
+                        }
+
                         if (call != "useitem" && played.TryGetValue(unit, out var unitPlay))
                         {
                             BeginItemUse(unit, unitPlay, item, i, x, y, target);
@@ -305,6 +384,38 @@ namespace Moonwell
 
             return false;
         }
+
+#if !MOONWELL_LUA
+        /// <summary>
+        /// Whether the game refuses a use of a healing item now (seen 11-10 and 12-15): an item is refused, with no order, no event and its
+        /// charge kept, when everything its abilities restore is full: the Potion of Healing's life, the Potion of Mana's mana, and for an item
+        /// of Item Heal/Mana Regain or of one ability of each, both (a use at full life with mana missing is taken, seen 12-15). Not seen, so
+        /// not refused: an item that has an ability beside those that restores neither, and a healing item the map gave abilities of its own.
+        /// </summary>
+        private bool RefusesHealing(unit unit, item item)
+        {
+            if (itemAbilities.ContainsKey(item) || !itemTypes.TryGetValue(item, out var typeId))
+            {
+                return false;
+            }
+
+            var kind = ObjectNumbers.HealingOfItem(typeId);
+            if (kind == 0)
+            {
+                return false;
+            }
+
+            // A unit with no life numbers (a fake unit no case gave any) is not refused: nothing says it is at full life.
+            if (MaxLifeOf(unit) <= 0.0f)
+            {
+                return false;
+            }
+
+            var lifeFull = (kind & 1) == 0 || LifeOf(unit) >= MaxLifeOf(unit);
+            var manaFull = (kind & 2) == 0 || ManaOf(unit) >= MaxManaOf(unit);
+            return lifeFull && manaFull;
+        }
+#endif
 
         /// <summary>A use of an item is done: with takesCharge, one charge comes off an item that started with its type's charges before the use event (a wand of 3 reads 2 in it, a potion of 1 reads 0, seen 12-09), a perishable item whose last charge it took is removed as the use takes it (seen 12-14), the use event comes, and the unit is idle again unless a reaction gave it another order (seen 11-30).</summary>
         private void FinishItemUse(unit unit, item item, int slot, bool takesCharge)

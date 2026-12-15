@@ -45,6 +45,7 @@ internal static class ResetProbe
         ["Moonwell.GameOrders.names"] = "the game's order names, read on first use from a constant table",
         ["Moonwell.ObjectNumbers.standards"] = "Moonwell.Objects' standard unit classes by id, found by reflection on first use",
         ["Moonwell.ObjectNumbers.abilityStandards"] = "Moonwell.Objects' standard ability classes by id, found by reflection on first use",
+        ["Moonwell.ObjectNumbers.itemStandards"] = "Moonwell.Objects' standard item classes by id, found by reflection on first use",
         ["Moonwell.Registry.standards"] = "Moonwell.Objects' standard classes and their makers, found by reflection on first use",
         ["Moonwell.Objects.Declared.standardPuts"] = "the puts each standard class's constructors make, counted on first use by making the class by itself; the same in every game",
 #if DEBUG

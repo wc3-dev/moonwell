@@ -65,6 +65,9 @@ namespace Moonwell
         {
 #if DEBUG
             DebugTools.MapCommand(name, help, heard);
+#else
+            // The library a map's tests get from the package is a release build, whose debug tools are left out: the command is still heard there, from a call a development build of the map makes, but not listed by -help.
+            Game.Instance.Command(name, heard);
 #endif
         }
 

@@ -14,6 +14,7 @@
     <ProjectReference Include="..\Moonwell.Interactions\Moonwell.Interactions.csproj" />
     <ProjectReference Include="..\Moonwell.Physics\Moonwell.Physics.csproj" />
     <ProjectReference Include="..\Moonwell.Frames\Moonwell.Frames.csproj" />
+    <ProjectReference Include="..\Moonwell.Input\Moonwell.Input.csproj" />
     <ProjectReference Include="..\Moonwell.Areas\Moonwell.Areas.csproj" />
     <ProjectReference Include="..\Moonwell.Terrain\Moonwell.Terrain.csproj" />
     <ProjectReference Include="..\Moonwell.Pathing\Moonwell.Pathing.csproj" />
@@ -24,6 +25,8 @@
     <Compile Include="..\Moonwell.Build\ChannelOrders.cs" Link="ChannelOrders.cs" />
     <!-- The listens a map's reads ask for: one table, so the simulation listens for what the build has the map's Main listen for. -->
     <Compile Include="..\Moonwell.Build\ListenRules.cs" Link="ListenRules.cs" />
+    <!-- What a map's code asks of the input package: one file, so the simulation installs the keyboard and the mouse for the code the build does. -->
+    <Compile Include="..\Moonwell.Build\InputUse.cs" Link="InputUse.cs" />
     <!-- The names of the class the build writes into a map's assembly for a simulation to run. -->
     <Compile Include="..\Moonwell.Build\SimulatedStartNames.cs" Link="SimulatedStartNames.cs" />
     <!-- Which classes and members of a map are saved, and as what: one file, so the simulation's save codecs follow the rules of the build's. -->

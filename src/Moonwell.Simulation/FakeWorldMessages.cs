@@ -58,6 +58,27 @@ namespace Moonwell
             Files[path] = new List<string>(pieces);
         }
 
+        /// <summary>Keeps a file's pieces on the machine of the person in a slot, replacing the file there.</summary>
+        internal void WritePreloadAs(int slot, string path, IReadOnlyList<string> pieces)
+        {
+            var here = LocalSlot;
+            LocalSlot = slot - MachineShift;
+            try
+            {
+                WritePreload(path, pieces);
+            }
+            finally
+            {
+                LocalSlot = here;
+            }
+        }
+
+        /// <summary>The key a path is kept under in a store of files, found as Windows finds a file; null when there is none.</summary>
+        internal static string? FileKey(Dictionary<string, List<string>> store, string path)
+        {
+            return KeyOf(store, path);
+        }
+
         /// <summary>A copy of a player file's pieces; null when there is none. The game reads them through Moonwell's own store ability, so a file written through another ability has none.</summary>
         public List<string>? ReadPreload(string path)
         {
@@ -169,6 +190,14 @@ namespace Moonwell
         {
             SentSync.Add(text);
             pendingSync.Add(text);
+            pendingSyncSlots.Add(LocalSlot + MachineShift);
+        }
+
+        /// <summary>Records a sharing message another person's machine sends; the next Advance delivers it as theirs, as the game delivers it a moment later. It is not in SentSync, which is this machine's.</summary>
+        public void SendSyncFrom(int slot, string text)
+        {
+            pendingSync.Add(text);
+            pendingSyncSlots.Add(slot);
         }
 
         /// <summary>Records that a player's sharing messages are listened for.</summary>

@@ -9,6 +9,70 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.57.0
+
+- **A simulation gives a player the start location their slot sets.** `Player.StartX`, `Player.StartY` and the native
+  `GetPlayerStartLocationX` and `Y` read 0 for every player before; they read the `Start` of the player's `Slot` now,
+  and 0 for a slot that sets none. A test that expected 0 for a slot with a `Start` changes.
+- **A simulation's world is the map's own size when the map has terrain data from a build.** `Game.WorldBounds`, the
+  keyboard's and mouse's limits, the interactions' and physics' bounds and the simulated ground ran on -4096 to 4096
+  for every map before; they run on the map's corners now (a map of 96 by 64 tiles from -6144 to 6144 by -4096 to
+  4096), so a test that clicked, moved or built outside the map's own edge sees it refused or clamped, and a query of
+  the ground outside prints one line naming the edges. `Terrain.Playable` is the map's playable area, the ground less
+  its margins, where it was the whole world. A test that relied on the old size gives it back with `StartOptions {
+  TilesAcross = 64, TilesUp = 64 }`. The size is written by the build, so a map built before 0.57.0 keeps the old one
+  until it is built again and the tests compiled.
+- **A simulation of a map that uses `Moonwell.Input` installs a fake input world before any `OnGameStart`.**
+  `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and `player.Mouse()` no longer throw "Moonwell.Input is not
+  installed" there: a camera call at a map's start works, and a cinematic whose scene moves the camera plays to its
+  end. A test that caught that throw, or expected it, changes; a component that installed a fake world by hand
+  (`InputSystem.Install` by reflection) can go, and one that does so after the start replaces the simulation's. Where
+  the map's code names `Keyboard` or `IKeyWatch` the keyboard's check runs as in the game, a timer every 0.25 s, so a
+  test that counts a game's timers sees one more. A key that no code of the map hears throws `ExpectationFailed` from
+  `sim.Press`, as a click does from `sim.ClickGround`, and says why. `Moonwell.Simulation` now depends on
+  `Moonwell.Input`, so a test project gets it with the package. See
+  [Input and cameras](guide/simulation.md#input-and-cameras).
+- **In a simulation, `sim.World.Files` and `RawFiles` are the local player's machine, and the other people have their
+  own.** A test that put files in `sim.World.Files` and then set `sim.World.LocalSlot` to another slot to read them as
+  that person sees none there: put them in
+  `sim.World.FilesOf(slot)`, or in `StartOptions.Files`. `Load` and `ReadFile` for a person other than the local one
+  now answer from that person's files, a step later, where they never answered before, so a map that waited for every
+  person's save no longer waits for ever. `sim.World.SetSlot(slot, SlotState.Left, ...)` still fires no leave event:
+  `sim.Leave(player)` does the slot, the input world and `OnLeave`. See
+  [Fast simulation](guide/simulation.md#fast-simulation).
+- **An order on a destructable reaches `OnOrdered` with it as `Order.Target` in a simulation.** `unit.OrderOn(order,
+  destructable)` and a player's order (`sim.World.PlayerOrdersOn`) delivered a null target there, as the unit and the
+  item were the only ones passed on; a test that called the component's own method in place of such an order can order
+  the destructable now, and one that expected a null target changes.
+- **A healing item is refused at full life in a simulation, a mana potion at full mana.** `unit.UseItem(potion)` of a
+  Potion of Healing, of a Potion of Mana, or of a map's item based on `ItemHealing`, `ItemManaRegain` or
+  `ItemHealManaRegain` (or with one of each in its list), answers false when everything it restores is full (life for
+  the first, mana for the second, both for the others), with no `OnItemUsed` and no charge taken, as the game does. A
+  test that used one with the hero at full life or mana now lowers it first (`hero.Life = hero.MaxLife / 2`). A fake
+  unit given no life numbers is not refused.
+- **A use of an item with no place and no target is an order event in a simulation.** `OnOrdered` and the map's
+  `OnUnitOrdered` hear it before `OnItemUsed`: order 852008 plus the slot, nameless, `Order.Kind` None, at the unit's
+  place, as the game gives it. A test that counted a unit's order events, or kept the last order, sees one more.
+- **A smart order on a tree by a unit that cannot harvest is refused in a simulation.** For the types in
+  `sim.World.TreeTypes`, `hero.OrderOn(Orders.Smart, tree)` answers false with no order event, and an attack order on
+  the tree is an order to its place (`Order.Kind` Place, no `Target`), as the game gives them; a Peasant's smart order
+  is a target order as before. A test that ordered a hero to a tree and expected a target order changes.
+- **A round blight is a square of tiles in a simulation.** `Terrain.Blight` of a radius from 16 to 160 blights the
+  2 by 2 tiles of 128 round the nearest tile corner (256 square), not the squares of 64 whose centres lie in the
+  circle: `IsBlighted` reads true over more ground than before.
+- **Empty slots keep their controller in a simulation.** A `Controller.Neutral` slot the map lists reads `Neutral` and
+  `Empty` (it read `Neutral` and `Playing`), and a person `People` leaves out reads `User` and `Empty` (it read
+  `None`). Neither is in `Player.Playing` or `Player.Users`; a test that waited on or counted a neutral slot as
+  playing changes, and one that seats it itself with `sim.World.SetSlot` is as before.
+- **`unit.FindPath`, `CanStand` and `NearestSpot` throw in a simulation for a unit whose type has no pathing row.**
+  They read a size of 0 before and gave a one point route that `Reaches` nothing; they throw
+  `InvalidOperationException` naming `ground.UnitType(...)` now, as `Paths.CollisionOf(typeId)` and the building calls
+  do. A built map has a row for each of its unit types, written by the build for the simulation alone (build and
+  compile the tests again to get them); a type the map's files do not hold takes `ground.UnitType("hfoo", 31f)` after
+  `sim.InstallPathing()`.
+- A played cast of an ability class of the map with `PlaySpellEvents` off prints a line once for each ability in a
+  simulation; a test that counts the printed lines sees one more.
+
 ## 0.56.0
 
 - **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens

@@ -63,13 +63,13 @@ namespace Moonwell
 
     /// <summary>
     /// The ground the terrain and pathing packages run on in a Simulation, once <see cref="Simulation.InstallPathing"/> has
-    /// installed them: open ground the whole of the fake world (-4096 to 4096), flat at height 0, where units walk and fly
+    /// installed them: open ground the whole of the fake world (the map's own size from its last build, else -4096 to 4096), flat at height 0, where units walk and fly
     /// everywhere, anything can be built, and nothing floats. A test shapes it with <see cref="Block"/> and <see cref="Water"/>.
     /// Units stand in the way as they do in the game: a living, shown unit on the ground (a building too) takes the square of
     /// cells its collision size gives (below 16 one cell, 16 to 31 two, 32 to 47 three, 48 and up four), and a unit's own square
     /// does not count against it. Paths see what the packages see in the game: the ground and what is set on it, destructables
     /// and buildings, not units. What is left out: a unit's movement is Ground unless it flies (a ship or an amphibious unit
-    /// reads as a walker), tiles, deformations and blight are not kept, and a building's death does not refresh the paths
+    /// reads as a walker), deformations are not kept (tiles and blight are, and the map's file gives the first tiles), and a building's death does not refresh the paths
     /// found before it (Moonwell's own destructable and unit calls do). The game's own pathing from the map's files is not read.
     /// </summary>
     public sealed class SimulatedGround : ITerrainWorld, IPathingWorld
@@ -78,6 +78,23 @@ namespace Moonwell
         private readonly Dictionary<long, int> cells = new Dictionary<long, int>();
 
         private readonly FakeWorld world;
+
+        /// <summary>The world's edges when the ground was installed: what a query outside them is told by.</summary>
+        private float edgeMinX, edgeMinY, edgeMaxX, edgeMaxY;
+
+        /// <summary>Whether a query outside the ground was reported already.</summary>
+        private bool reportedOutside;
+
+        /// <summary>The map's own ground; null for open ground of a size given or the default.</summary>
+        private MapGround? map;
+
+        /// <summary>The tile painted on each corner since the start, by corner, and its variation.</summary>
+        private readonly Dictionary<long, int> paintedTiles = new Dictionary<long, int>();
+
+        private readonly Dictionary<long, int> paintedVariations = new Dictionary<long, int>();
+
+        /// <summary>The 64 by 64 squares of blight, by column and row.</summary>
+        private readonly HashSet<long> blighted = new HashSet<long>();
 
         /// <summary>The building types given to the pathing package, as the rows of the build's table, by id: the map's last build's, then those given by <see cref="Building"/>.</summary>
         private readonly Dictionary<string, string> buildings = new Dictionary<string, string>();
@@ -90,10 +107,23 @@ namespace Moonwell
         }
 
         /// <summary>Installs the terrain and pathing packages on a fake world, on open ground.</summary>
-        internal static SimulatedGround Install(FakeWorld world)
+        internal static SimulatedGround Install(FakeWorld world, MapGround? map = null)
         {
             var ground = new SimulatedGround(world);
             var bounds = world.WorldBounds();
+            ground.edgeMinX = bounds[0];
+            ground.edgeMinY = bounds[1];
+            ground.edgeMaxX = bounds[2];
+            ground.edgeMaxY = bounds[3];
+            if (map != null)
+            {
+                ground.map = map;
+                Terrain.Install(ground, map.Columns, map.Rows, map.Left, map.Bottom, map.Corners);
+                Terrain.InstallTiles(map.Tiles);
+                Paths.Install(ground);
+                return ground;
+            }
+
             var across = (int)((bounds[2] - bounds[0]) / 128f) + 1;
             var up = (int)((bounds[3] - bounds[1]) / 128f) + 1;
             var flat = FlatCorner();
@@ -285,7 +315,16 @@ namespace Moonwell
 
         private int Flags(int col, int row) => cells.TryGetValue(Key(col, row), out var flags) ? flags : (int)GroundKinds.Float;
 
-        private bool Allows(float x, float y, GroundKinds kind) => (Flags(CellOf(x), CellOf(y)) & (int)kind) == 0;
+        private bool Allows(float x, float y, GroundKinds kind)
+        {
+            if (!reportedOutside && (x < edgeMinX || x > edgeMaxX || y < edgeMinY || y > edgeMaxY))
+            {
+                reportedOutside = true;
+                Errors.Note("the ground was asked about (" + x + ", " + y + "), outside the simulated ground, which runs from (" + edgeMinX + ", " + edgeMinY + ") to (" + edgeMaxX + ", " + edgeMaxY + "): it answers from its edge there. A simulation takes the map's size from its last moonwell build (the terrain data it writes for a map that references Moonwell.Terrain), or from StartOptions.TilesAcross and TilesUp");
+            }
+
+            return (Flags(CellOf(x), CellOf(y)) & (int)kind) == 0;
+        }
 
         // ITerrainWorld
 
@@ -307,6 +346,15 @@ namespace Moonwell
 
         void ITerrainWorld.PlayableArea(out float minX, out float minY, out float maxX, out float maxY)
         {
+            if (map != null && map.HasPlayable)
+            {
+                minX = map.PlayableLeft;
+                minY = map.PlayableBottom;
+                maxX = map.PlayableRight;
+                maxY = map.PlayableTop;
+                return;
+            }
+
             var bounds = world.WorldBounds();
             minX = bounds[0];
             minY = bounds[1];
@@ -334,12 +382,51 @@ namespace Moonwell
         {
         }
 
-        int ITerrainWorld.TileAt(float x, float y) => 0;
+        // The corner nearest a point, by column and row of the 128 grid from the first corner.
+        private long CornerKey(float x, float y, out int index)
+        {
+            var left = map != null ? map.Left : edgeMinX;
+            var bottom = map != null ? map.Bottom : edgeMinY;
+            var columns = map != null ? map.Columns : (int)((edgeMaxX - edgeMinX) / 128f) + 1;
+            var rows = map != null ? map.Rows : (int)((edgeMaxY - edgeMinY) / 128f) + 1;
+            var col = (int)MathF.Round((x - left) / 128f);
+            var row = (int)MathF.Round((y - bottom) / 128f);
+            col = col < 0 ? 0 : col >= columns ? columns - 1 : col;
+            row = row < 0 ? 0 : row >= rows ? rows - 1 : row;
+            index = row * columns + col;
+            return Key(col, row);
+        }
 
-        int ITerrainWorld.VariationAt(float x, float y) => 0;
+        // The tile the map's file has on the corner nearest a point, 0 for ground with none (open ground, or a map built before 0.57.0).
+        private int FileTileAt(int index)
+        {
+            if (map == null || index >= map.CornerTiles.Length)
+            {
+                return 0;
+            }
+
+            const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            var tile = alphabet.IndexOf(map.CornerTiles[index]);
+            return tile < 0 || tile * 4 + 4 > map.Tiles.Length ? 0 : ObjectTypes.FourCC(map.Tiles.Substring(tile * 4, 4));
+        }
+
+        int ITerrainWorld.TileAt(float x, float y)
+        {
+            var key = CornerKey(x, y, out var index);
+            return paintedTiles.TryGetValue(key, out var painted) ? painted : FileTileAt(index);
+        }
+
+        int ITerrainWorld.VariationAt(float x, float y)
+        {
+            var key = CornerKey(x, y, out _);
+            return paintedVariations.TryGetValue(key, out var variation) ? variation : 0;
+        }
 
         void ITerrainWorld.PaintTile(float x, float y, int tile, int variation)
         {
+            var key = CornerKey(x, y, out _);
+            paintedTiles[key] = tile;
+            paintedVariations[key] = variation;
         }
 
         void ITerrainWorld.SetPathing(float x, float y, int kind, bool on)
@@ -351,15 +438,51 @@ namespace Moonwell
             Tell(x, y, x, y);
         }
 
+        private static long BlightKey(float x, float y) => Key((int)MathF.Floor(x / 64f), (int)MathF.Floor(y / 64f));
+
+        private void SetBlight(float minX, float minY, float maxX, float maxY, float centerX, float centerY, float radius, bool on)
+        {
+            for (var col = (int)MathF.Floor(minX / 64f); col <= (int)MathF.Floor(maxX / 64f); col++)
+            {
+                for (var row = (int)MathF.Floor(minY / 64f); row <= (int)MathF.Floor(maxY / 64f); row++)
+                {
+                    var dx = col * 64f + 32f - centerX;
+                    var dy = row * 64f + 32f - centerY;
+                    if (radius < 0f || dx * dx + dy * dy <= radius * radius)
+                    {
+                        if (on)
+                        {
+                            blighted.Add(Key(col, row));
+                        }
+                        else
+                        {
+                            blighted.Remove(Key(col, row));
+                        }
+                    }
+                }
+            }
+        }
+
         void ITerrainWorld.Blight(float x, float y, float radius, bool on)
         {
+            if (radius >= 16f && radius <= 160f)
+            {
+                // A round blight of those radii is the 2 by 2 tiles of 128 round the nearest tile corner, whatever the radius: 256 square (seen with radius 100, assumed for 16 to 160).
+                var cornerX = MathF.Floor(x / 128f + 0.5f) * 128f;
+                var cornerY = MathF.Floor(y / 128f + 0.5f) * 128f;
+                SetBlight(cornerX - 128f, cornerY - 128f, cornerX + 127f, cornerY + 127f, 0f, 0f, -1f, on);
+                return;
+            }
+
+            SetBlight(x - radius, y - radius, x + radius, y + radius, x, y, radius, on);
         }
 
         void ITerrainWorld.Blight(float minX, float minY, float maxX, float maxY, bool on)
         {
+            SetBlight(Math.Min(minX, maxX), Math.Min(minY, maxY), Math.Max(minX, maxX), Math.Max(minY, maxY), 0f, 0f, -1f, on);
         }
 
-        bool ITerrainWorld.IsBlighted(float x, float y) => false;
+        bool ITerrainWorld.IsBlighted(float x, float y) => blighted.Contains(BlightKey(x, y));
 
         void ITerrainWorld.TintWater(int red, int green, int blue, int alpha)
         {
@@ -460,7 +583,22 @@ namespace Moonwell
             return true;
         }
 
-        float IPathingWorld.CollisionOf(unit handle) => world.CollisionSizeOf(handle);
+        /// <summary>A unit's collision size, from the fake's numbers; for a unit type with no pathing row, as <c>Paths.CollisionOf(typeId)</c> throws for it, an error that says how to give one, where a route for it would read a size of 0 and come back one point long.</summary>
+        float IPathingWorld.CollisionOf(unit handle)
+        {
+#if !MOONWELL_LUA
+            var typeId = world.UnitTypeId(handle);
+            try
+            {
+                Paths.CollisionOf(typeId);
+            }
+            catch (ArgumentException)
+            {
+                throw new InvalidOperationException("the unit type " + Moonwell.Names.IdText(typeId) + " has no pathing row: build the map and compile the tests again (a built map has a row for each of its unit types, written by the build since 0.57.0), or give one with ground.UnitType(\"" + Moonwell.Names.IdText(typeId) + "\", size) after sim.InstallPathing()");
+            }
+#endif
+            return world.CollisionSizeOf(handle);
+        }
 
         Movement IPathingWorld.MovementOf(unit handle) => world.CanFly(handle) ? Movement.Fly : Movement.Ground;
 

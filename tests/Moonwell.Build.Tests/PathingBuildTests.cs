@@ -114,6 +114,50 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_map_that_asks_no_unit_types_size_gets_the_rows_for_a_simulation_alone()
+        {
+            var generated = Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "generated");
+            var main = File.ReadAllText(Path.Combine(generated, "MapMain.g.cs"));
+            var start = File.ReadAllText(Path.Combine(generated, "SimulatedStart.g.cs"));
+            Assert.DoesNotContain("global::Moonwell.Paths.UnitTypes(", main);
+            Assert.Contains("public static string PathingUnitTypes()", start);
+            Assert.Contains("hfoog31", start);
+            Assert.DoesNotContain("Moonwell.Paths", start);
+            var script = File.ReadAllText(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "PathingNoTypes", "war3map.lua"));
+            Assert.DoesNotContain("hfoog31", script);
+            Assert.DoesNotContain("PathingUnitTypes", script);
+        }
+
+        [Fact]
+        public void the_terrain_data_holds_the_corner_tiles_and_the_playable_area_for_a_simulation_alone()
+        {
+            var generated = Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "generated");
+            var data = File.ReadAllText(Path.Combine(generated, "TerrainData.g.cs"));
+            Assert.Contains("#if !MOONWELL_LUA", data);
+            var guarded = data.Substring(data.IndexOf("#if !MOONWELL_LUA", StringComparison.Ordinal));
+            Assert.Contains("public static string CornerTiles()", guarded);
+            Assert.Contains("public const float PlayableLeft", data);
+            Assert.Contains("public const float PlayableTop", data);
+            Assert.True(data.IndexOf("PlayableLeft", StringComparison.Ordinal) > data.IndexOf("#if !MOONWELL_LUA", StringComparison.Ordinal));
+            var script = File.ReadAllText(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "PathingNoTypes", "war3map.lua"));
+            Assert.DoesNotContain("CornerTiles", script);
+            Assert.DoesNotContain("PlayableLeft", script);
+        }
+
+        [Fact]
+        public void the_main_holds_the_camera_bounds_the_script_sets_for_a_simulation_alone()
+        {
+            var generated = Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "generated");
+            var main = File.ReadAllText(Path.Combine(generated, "MapMain.g.cs"));
+            var found = System.Text.RegularExpressions.Regex.Match(main, "#if !MOONWELL_LUA\\n[^#]*public const string CameraBounds = \"(-?[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+)\";\\n#endif");
+            Assert.True(found.Success, main);
+            var edges = found.Groups[1].Value.Split(',').Select(edge => float.Parse(edge, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            Assert.True(edges[0] < edges[2] && edges[1] < edges[3]);
+            var script = File.ReadAllText(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "PathingNoTypes", "war3map.lua"));
+            Assert.DoesNotContain("CameraBounds = \"", script);
+        }
+
+        [Fact]
         public void a_start_for_a_simulation_holds_the_pathing_tables_as_strings_and_names_nothing_of_the_package()
         {
             var generated = Path.Combine(fixtures.Of("Pathing").Folder, "build", "generated");

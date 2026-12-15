@@ -354,6 +354,44 @@ namespace Moonwell
             return declared == null ? Array.Empty<int>() : IdsOf(Value(declared, "Abilities"));
         }
 
+        /// <summary>What an item type restores when used, from the standard classes its abilities derive from, as bits: 1 for life (the Item Healing family), 2 for mana (the Item Mana Regain family), 3 for both (Item Heal/Mana Regain, or one of each in the list). 0 for any other item, one with no ability known or one with an ability beside them that restores neither.</summary>
+        internal static int HealingOfItem(int typeId)
+        {
+            var ids = AbilitiesOfItem(typeId);
+            var kind = 0;
+            for (var i = 0; i < ids.Length; i++)
+            {
+                var found = 0;
+                for (var type = AbilityObject(ids[i])?.GetType(); type != null && found == 0; type = type.BaseType)
+                {
+                    found = type.Name == "ItemHealManaRegain" ? 3 : type.Name.StartsWith("ItemHealing", StringComparison.Ordinal) ? 1 : type.Name.StartsWith("ItemManaRegain", StringComparison.Ordinal) ? 2 : 0;
+                }
+
+                if (found == 0)
+                {
+                    return 0;
+                }
+
+                kind |= found;
+            }
+
+            return kind;
+        }
+
+        /// <summary>Whether an ability derives from a standard harvest ability (the Harvest classes of Creeps, Other and Undead, and Night Elf's Gather), by the classes in its chain; false for one the simulation has no object for.</summary>
+        internal static bool IsHarvest(int abilityId)
+        {
+            for (var type = AbilityObject(abilityId)?.GetType(); type != null; type = type.BaseType)
+            {
+                if (type.Name == "Harvest" || type.Name == "Gather" || type.Name.StartsWith("HarvestAh", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Whether an item of the type is perishable (a use that takes its last charge removes it), read as ChargesOf reads; null when the type has no object data.</summary>
         internal static bool? PerishableOf(int typeId)
         {
