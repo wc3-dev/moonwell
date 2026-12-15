@@ -14,6 +14,11 @@ namespace Moonwell
             NoteGone(unit);
             Orders.Add("immediate " + order);
             OrderUnits.Add(unit);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order));
@@ -52,6 +57,11 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
@@ -76,6 +86,11 @@ namespace Moonwell
             Orders.Add("target " + order);
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
@@ -106,6 +121,11 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             if (OrderAnswer)
             {
                 DeliverOrder(unit, typeId, OrderKind.Place, x, y, null, null);
@@ -132,6 +152,11 @@ namespace Moonwell
             NoteGone(unit);
             Orders.Add(IdOrderText(id));
             OrderUnits.Add(unit);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             if (id < FirstTypeId)
             {
                 // The cancel order (851976) leaves the building on the order it had, as the game's reads 0 on a hall whose upgrade it cancelled
@@ -161,6 +186,11 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             if (OrderAnswer)
             {
                 DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
@@ -176,6 +206,11 @@ namespace Moonwell
             Orders.Add("target " + IdOrderText(id));
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
+            if (PausedUnits.Contains(unit))
+            {
+                return false;
+            }
+
             var answer = OrderAnswer && !RefusesAttackOn(unit, id, target as unit);
             if (answer)
             {

@@ -473,6 +473,28 @@ namespace Moonwell.Testing
             Expect.Equal(0, sim.World.QueueOf(corpse.Handle).Length, "nothing queued on it");
         }
 
+        /// <summary>A paused unit answers false to an immediate order, by string and by id, to a place and on a unit: no order is given and no event comes, and once unpaused the same order is taken (seen 10-21 and 11-02 of the game).</summary>
+        public static void OrderRefusedPaused(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var unit = Make(Walker, Player.One, 0.0f, 0.0f);
+            var other = Make(Walker, Player.Two, 500.0f, 0.0f);
+            unit.IsPaused = true;
+            Expect.True(!unit.OrderAt(Orders.Move, 100.0f, 0.0f), "a place order");
+            Expect.True(!unit.Order(Orders.Stop), "an immediate order");
+            Expect.True(!unit.OrderOn(Orders.Attack, other), "a target order");
+            Expect.True(!unit.OrderAt(851986, 100.0f, 0.0f), "a place order by id");
+            Expect.True(!unit.Order(851972), "an immediate order by id");
+            Expect.True(!unit.OrderOn(851983, other), "a target order by id");
+            Expect.Equal(0, sim.OrdersOf(unit), "no order event");
+            Expect.True(unit.LastOrder == null, "no order given");
+
+            unit.IsPaused = false;
+            Expect.True(unit.OrderAt(Orders.Move, 100.0f, 0.0f), "taken once unpaused");
+            Expect.Equal(1, sim.OrdersOf(unit), "with its event");
+        }
+
         /// <summary>The simulation keeps a unit's LastOrder for every kind of order though the map never reads it: a place, a target, none, and each by id.</summary>
         public static void LastOrderKept(FakeWorld world)
         {

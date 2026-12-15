@@ -9,6 +9,14 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.55.0
+
+- **A paused unit refuses an immediate order in a simulation.** `unit.Order`, `OrderAt`, `OrderOn` (by string or
+  id) and `OrderBuild` answer false for a paused unit, with no order given and no event, as `Queue` does and as the
+  game answers. A test that paused a unit and then ordered it, and read true or an order event, now reads false;
+  unpause it first. A squad test that paused a member to make it a non-walker should give it `MoveSpeed = 0` instead,
+  as the squad now sees the refused order and counts the member as stuck.
+
 ## 0.54.0
 
 - **The chase that answers a hit ends by the unit's speed, and later hits push it out.** A simulated idle unit hit
