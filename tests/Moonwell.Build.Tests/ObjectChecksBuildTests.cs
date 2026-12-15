@@ -93,6 +93,50 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_games_own_commands_count_against_a_declared_units_buttons()
+        {
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    // The bag's button is declared at (0, 0), where Move stands.
+                    [ObjectId("H001")]
+                    public sealed class Bagger : Moonwell.Objects.Human.Units.MountainKing
+                    {
+                        public Bagger()
+                        {
+                            Default.Abilities.Add<Moonwell.Objects.Other.Abilities.ExpandedInventory>();
+                        }
+                    }
+
+                    // Nothing declared in it: the game's own overlaps are not the map's.
+                    [ObjectId("h001")]
+                    public sealed class Grunt : Moonwell.Objects.Human.Units.Footman
+                    {
+                    }
+
+                    [ObjectId("H002")]
+                    public sealed class Plain : Moonwell.Objects.Human.Units.MountainKing
+                    {
+                    }
+
+                    public static class Uses
+                    {
+                        public static System.Type[] All()
+                        {
+                            return new[] { typeof(Grunt), typeof(Plain) };
+                        }
+                    }
+                }
+                """);
+
+            Assert.Contains("warning: Sample.Bagger: Move and Moonwell.Objects.Other.Abilities.ExpandedInventory are both at button (0, 0) of its command card, so the game moves all but the first to other places ([AllowClash] keeps it quiet)", log);
+            Assert.DoesNotContain("Sample.Grunt:", log);
+            Assert.DoesNotContain("Sample.Plain:", log);
+        }
+
+        [Fact]
         public void what_a_unit_trains_builds_researches_and_sells_is_checked_as_its_abilities_are()
         {
             var log = Build("""

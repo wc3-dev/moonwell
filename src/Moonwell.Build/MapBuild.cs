@@ -168,13 +168,22 @@ namespace Moonwell.Build
                 log,
                 namedIds,
                 !options.CheckUnused && OldMapImport.OldScriptIsHidden(project));
-            var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet));
+            var standardExperience = ReferenceEquals(standard, StandardData.Empty) ? HeroExperience.Standard : standard.Experience(data.ValueSet);
+            var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), standardExperience);
+            var standardKills = ReferenceEquals(standard, StandardData.Empty) ? KillExperience.Standard : standard.Kills(data.ValueSet);
+            var kills = MapMisc.ReadKillExperience(MapMisc.FolderOf(project), standardKills);
+            KillNote(kills, experience, standardKills, standardExperience, log);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, BridgeWriter.Declared(declarations.Objects, ids), standard.AllIds(), experience, day, settings, log);
             installs.AddRange(FileStore.Installs(targetPath, settings, project));
             installs.AddRange(SaveCodecWriter.Write(targetPath, project, settings));
             var pathing = Declarations.Needs(targetPath, PathingAssemblyName);
             var simulatedOnly = new List<string>();
+            if (kills.Install() is { } killsCall)
+            {
+                simulatedOnly.Add(killsCall);
+            }
+
             if (pathing)
             {
                 installs.Add(PathingTypes.Install);
@@ -257,13 +266,15 @@ namespace Moonwell.Build
             // A map whose code asks an ability's targets gets each list, which the natives cannot read; the source map's
             // abilities are read for every map, as its copies of Channel are registered whether or not it casts.
             var targeting = AbilityTargets.UsedBy(targetPath);
+            var ordersByClass = DummyType.OrdersBy(targetPath);
             var mapAbilities = DummyType.MapAbilities(project.MapFolder);
             var watch = BuffWatch.Lines(declarations.Objects, ids, declarations.StandardClassIds, BuffWatch.StandardLists(standard, data.ValueSet, declarations.Objects))
                 .Concat(BuffWatch.IconLines(declarations.Objects, standard, data.ValueSet))
                 .Concat(DummyType.Lines(casts, declarations.Used, declarations.Objects, ids, declarations.StandardClassIds, standard, data.ValueSet, mapAbilities, casterDummy))
                 .Concat(AbilityTargets.Lines(targeting, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(DummyType.ChannelLines(declarations.Objects, ids, mapAbilities))
-                .Concat(DummyType.OrderLines(DummyType.OrdersBy(targetPath), declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
+                .Concat(DummyType.OrderLines(ordersByClass, declarations.Used, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
+                .Concat(DummyType.ShapeLines(ordersByClass && !options.Release, declarations.Objects, ids, standard, data.ValueSet, mapAbilities))
                 .Concat(UnitTrains.Lines(UnitTrains.UsedBy(targetPath), standard, data, project, declarations.Objects, ids, declarations.StandardClassIds))
                 .ToList();
             foreach (var warning in declarations.Warnings ?? Array.Empty<string>())
@@ -364,12 +375,14 @@ namespace Moonwell.Build
 
             // Without the standard data the map's own constants still count, over the standard ones the runtime has.
             var experience = MapMisc.ReadExperience(MapMisc.FolderOf(project), HeroExperience.Standard);
+            var kills = MapMisc.ReadKillExperience(MapMisc.FolderOf(project), KillExperience.Standard);
+            KillNote(kills, experience, KillExperience.Standard, HeroExperience.Standard, log);
             var day = MapMisc.ReadDay(MapMisc.FolderOf(project), GameDay.Standard);
             var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, settings, log);
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
             EntryWriter.Write(project, settings, false, installs, Loading(targetPath), CameraBoundsText(map));
-            SimulatedStartWriter.Write(project, installs, Array.Empty<string>());
+            SimulatedStartWriter.Write(project, kills.Install() is { } killsCall ? installs.Append(killsCall).ToList() : installs, Array.Empty<string>());
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, log, settings.OrderedDictionaries);
             options.Step?.Invoke("Pack the map");
@@ -420,6 +433,16 @@ namespace Moonwell.Build
             return InputUse.NamesKeyboard(CompiledFiles.MapAssemblies(targetPath));
         }
 
+        // Says once, when the map raises MaxHeroLevel and leaves HeroFactorXP, that heroes from level 5 get no experience from kills.
+        private static void KillNote(KillExperience kills, HeroExperience experience, KillExperience standardKills, HeroExperience standardExperience, TextWriter log)
+        {
+            var note = kills.NoteFor(experience.MaxLevel, standardExperience.MaxLevel, standardKills);
+            if (note != null)
+            {
+                log.WriteLine(note);
+            }
+        }
+
         // What the map's Main installs before anything registers: the hero experience table and the day's hours when the map's gameplay constants change them, then each package the map or a library of its own references, in this order. The terrain's grid, the
         // areas' regions, the input's cameras and the physics' bridges are written here too, from the map's ground, regions, cameras and
         // placed destructables (with the destructable types the map declares and the standard ids, when it uses Moonwell.Objects),
@@ -463,7 +486,7 @@ namespace Moonwell.Build
                 // The fork's W2 fix refuses a map without a war3map.w3e, so there is always one here.
                 // The map class's KeepPathing keeps the cells of war3map.wpm as they are after the map class's Cliffs.
                 var kept = settings.KeepPathing ? TerrainWriter.ReadPathing(project, map) : null;
-                TerrainWriter.Write(project, map.Environment!, kept, map.Info);
+                TerrainWriter.Write(project, map.Environment!, kept, map.Info, TerrainWriter.PathingForSimulation(project, map, log));
                 const string Data = "global::Moonwell.Generated.TerrainData";
                 installs.Add($"global::Moonwell.Terrain.Install({Data}.Columns, {Data}.Rows, {Data}.Left, {Data}.Bottom, {Data}.Corners());");
                 installs.Add($"global::Moonwell.Terrain.InstallTiles({Data}.Tiles());");

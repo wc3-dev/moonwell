@@ -686,6 +686,49 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_misc_file_that_changes_a_kills_experience_gives_it_to_a_simulation_and_not_to_the_game()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "assets", "war3mapMisc.txt"), "[Misc]\nHeroFactorXP=100,50\nHeroExpRange=900\nGrantNormalXP=30,50\n");
+            var log = new StringWriter();
+
+            MapBuild.Run(copy, new BuildOptions(), log);
+
+            var generated = Path.Combine(copy, "build", "generated");
+            var start = File.ReadAllText(Path.Combine(generated, "SimulatedStart.g.cs"));
+            Assert.Contains("global::Moonwell.Runtime.InstallKillExperience(new float[] { 30f, 50f }, new float[] { 1f, 5f, 5f }, 20, new float[] { 100f, 120f, 160f, 220f, 300f }, new float[] { 1f, 0f, 100f }, new float[] { 100f, 50f }, 900f, false, 0.5f);", start);
+            Assert.DoesNotContain("InstallKillExperience", File.ReadAllText(Path.Combine(generated, "MapMain.g.cs")));
+            Assert.DoesNotContain("HeroFactorXP", log.ToString());
+        }
+
+        [Fact]
+        public void a_misc_file_that_raises_the_top_level_and_leaves_the_kill_factors_says_so_once()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "assets", "war3mapMisc.txt"), "[Misc]\nMaxHeroLevel=20\n");
+            var log = new StringWriter();
+
+            MapBuild.Run(copy, new BuildOptions(), log);
+
+            var notes = log.ToString().Split('\n').Where(line => line.Contains("HeroFactorXP")).ToList();
+            Assert.Single(notes);
+            Assert.Equal("note: the map's war3mapMisc.txt raises MaxHeroLevel to 20 and leaves HeroFactorXP at 80,70,60,50,0, so a hero of level 5 and up gets no experience from kills; set HeroFactorXP in the file to change it", notes[0].TrimEnd('\r'));
+            Assert.DoesNotContain("InstallKillExperience", File.ReadAllText(Path.Combine(copy, "build", "generated", "SimulatedStart.g.cs")));
+        }
+
+        [Fact]
+        public void a_misc_file_that_raises_the_top_level_and_sets_the_kill_factors_says_nothing()
+        {
+            var copy = folders.TemporaryCopyOfSample();
+            File.WriteAllText(Path.Combine(copy, "assets", "war3mapMisc.txt"), "[Misc]\nMaxHeroLevel=20\nHeroFactorXP=100\n");
+            var log = new StringWriter();
+
+            MapBuild.Run(copy, new BuildOptions(), log);
+
+            Assert.DoesNotContain("HeroFactorXP", log.ToString());
+        }
+
+        [Fact]
         public void a_misc_file_that_changes_the_day_installs_it_before_anything_registers()
         {
             var copy = folders.TemporaryCopyOfSample();

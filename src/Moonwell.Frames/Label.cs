@@ -493,8 +493,8 @@ namespace Moonwell
             Write();
         }
 
-        /// <summary>A label's Scale sizes its text only: the game scales a TEXT's offset and box with it (seen 11-12), so they are given divided by it.</summary>
-        internal override float PlaceScale => scale;
+        /// <summary>A label's Scale sizes its text only: the game scales a TEXT's offset and box with it (seen 11-12), so its box is given divided by it, as its offsets are (Frame.PlaceScale).</summary>
+        internal override float SizeScale => PlaceScale;
 
         /// <summary>A label listened to takes the mouse: it is turned on for it, and Enabled reads so.</summary>
         internal override void PrepareMouse()

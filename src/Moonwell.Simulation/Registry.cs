@@ -159,6 +159,8 @@ namespace Moonwell
                     continue;
                 }
 
+                // As the build's lines do for a declared Channel class: its cast reads a follow through time.
+                ObjectTypes.Channel(ids[i]);
                 var put = (IReadOnlyDictionary<string, object?>)KindBaseOf(type)!.GetProperty("Declared", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(made)!;
                 var sets = false;
                 foreach (var key in put.Keys)

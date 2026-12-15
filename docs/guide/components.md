@@ -343,7 +343,7 @@ members here read only fields every unit, hero and building has.
 | `PlayAnimation(index)` | by the animation's index in the model, from 0: the one way to pick a variant; indices differ between models |
 | `AnimationSpeed` | read and set, 1 unless set; 0.5 plays at half speed, 0 holds the unit still mid-animation |
 | `AddAnimationTag(tag)`, `RemoveAnimationTag(tag)` | `AnimationTag.Defend`, `Alternate`, `Gold`, `Lumber`, `Slam` (since 0.48.0), `Work`, or any tag the game takes (`"upgrade first"`): the unit's animations play with it until it is removed |
-| `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`). In the game, `OrderAt("smart", ...)` / `OrderAt(Orders.Smart, ...)` can return false even though the unit takes the order, while a simulation returns true |
+| `Order(order)`, `OrderAt(order, x, y)`, `OrderOn(order, target)`, `Stop()` | orders by the game's order string, `Orders.Move` and the other constants, or a spell's (`"holybolt"`). In the game, `OrderAt("smart", ...)` / `OrderAt(Orders.Smart, ...)` returns false even though the unit takes the order, in a simulation too (seen 12-15, an idle footman) |
 | `Order(id)`, `OrderAt(id, x, y)`, `OrderOn(id, target)` | the same by the game's order id (`unit.OrderOn(852004, item)` moves a carried item to slot 3), for an order that has no order string. `Orders.NameOf(id)` gives the string of an id that has one, "" when the game has none |
 | `Order<T>()`, `OrderAt<T>(x, y)`, `OrderOn<T>(target)` | orders the unit to cast its own ability class `T` by the order registered for it ([Ordering a spell from code](spells.md#spells)); false when the unit lacks the ability or no order is known |
 | `Queue(order)`, `QueueAt(order, x, y)`, `QueueOn(order, target)`, each also by id | queue an order (`BlzQueue...OrderById`), giving the game's answer; false, with no call to the game, once the unit or the target is gone, and for an order string the game has no id for (the game's calls take ids only). **From code the game puts it in front**, not behind as a Shift-click does: it starts at once, and the order the unit was on comes back after it, each with its order event. To walk points 1, 2 and 3: `OrderAt` 3, then `QueueAt` 2, then 1. A queued attack on a living unit drops the orders behind it; an attack queued on a dead unit goes to its place. The order that comes back runs `OnOrdered` again (the game fires its event), and counts as given by code when it was, so full control does not take it for a player's |
@@ -414,7 +414,8 @@ public sealed class Border : GameComponent
   its owner change, and that one is heard.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
   spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
-  takes its place. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
+  takes its place. An order's `Target` is null once its target has ended, so a unit's last orders keep no ended unit
+  alive. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
   map listens for orders only when its code writes an order reaction or reads `LastOrder` or `Reissue`; a
   [fast simulation](simulation.md#fast-simulation) always does.
 
@@ -436,6 +437,26 @@ to 5400 for level 10. The build gives the map's own to the runtime, and `Hero.Ma
 `Hero.ExperienceFor(level)` read them (since 0.57.0). In a simulation they are what the map's last build wrote
 (see [Fast simulation](simulation.md#fast-simulation)), so `SetLevel(14)` stops at 10 in a test until the map has
 been built and the tests compiled again after `MaxHeroLevel` changed, and a development build says so.
+
+A kill gives a hero less experience the higher its level. The game's `HeroFactorXP` is 80, 70, 60, 50 and 0 percent
+for a hero of level 1, 2, 3, 4 and 5 and up, and a kill's experience goes by it, for the kill of a unit and of a
+hero alike (seen on 3.0.1.24371): a Forest Troll, a unit worth 40, gave a hero of level 1 32 and one of level 4 20,
+and a hero of level 5 or more got nothing. The experience of a kill is split equally among the heroes within 1200 of
+the dead unit first, and each share is cut by its hero's percent after, so a hero of level 5 beside one of level 4
+takes a share and gets none of it. A share that takes a hero up a level is cut by the old level's percent up to that
+level and by the new level's for the rest. A higher `MaxHeroLevel` changes none of it: with 20 a hero of level 5
+still got nothing, so a map whose heroes go on to level 20 on what they kill sets `HeroFactorXP` too, in the same
+`war3mapMisc.txt` under `[Misc]`: `HeroFactorXP=100` gives every level its whole share (a list gives one percent for
+each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
+The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
+experience with `AddExperience` can leave it. A kill of a summoned unit, or of one with a timed life, gives half
+(a footman's 40 gave 20, a water elemental's 85 gave 42), and a Forest Troll killed with `Kill()` gave none, as it has
+no killer (the death of a hero by it is not measured). A hero of an ally within the same range shares the base as the
+killer's own heroes do when the killer's player gives that ally Shared Experience (`Alliance.SharedXp`, which a `Team`
+gives): a level 1 hero and an ally's beside it got 16 each from the troll, where the hero alone got 32, and an ally's
+hero beside a footman got the 32. Only when the ally gives it, or neither does, the ally's hero gets none and takes no
+share, and nor does a dead hero. Not measured: a killed hero whose Stats - Level is not the standard one.
+A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |
 |---|---|
@@ -532,6 +553,23 @@ removes one:
 In a simulation each weapon reads what its unit type declares (the second weapon's from `Attack2Damage` and the other Attack 2
 fields, or `UnitNumbers.SecondDamage` and the like), and a played unit's swings follow its first weapon's damage, dice,
 cooldown and range; the second weapon is read and set but never swings.
+
+### A unit that walks away when it is hurt
+
+A unit that cannot fight back walks away when it is hurt by code. A unit hit by `source.Damage(...)` (the game's
+UnitDamageTarget) from an enemy it does not fight back against walks straight away from the source, 290 for each
+hit: that is a unit with its attacks off (`weapon.Enabled = false`, or `Default.AttacksEnabled = AttackBits.None` in
+its class), or any unit hit by a source with Locust, as Moonwell's dummies have. Hits while it runs do not lengthen
+the run, and a hit after it has stopped starts another (seen on 3.0.1.24371, a footman with its attacks off hit
+every 0.5 s: it ran 290, stopped, and ran again at the next hit). A footman with its attacks on went towards the
+enemy hurting it, and a farm stayed where it was.
+
+So a target dummy that stays under fire is a building, or a unit whose `Life` is lowered in place of `Damage`
+(`unit.Life -= 4` moved a unit with its attacks off not at all in eleven hits; it runs no damage reactions and no
+armor). A unit of `Default.Speed = 0`, one on hold position (`unit.Order("holdposition")`) and a paused one
+(`IsPaused`) stayed where they were and idle, and so did one hit for 0. An invulnerable unit hit for more than 0
+runs, its life unchanged. A worker (a peasant) hit by code walks about 285 away from the source whether its attacks
+are on or off, and does not fight back, nor attack the source when it stands idle again.
 
 ### Transports
 

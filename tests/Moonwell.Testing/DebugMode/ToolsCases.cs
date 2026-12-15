@@ -47,6 +47,21 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A unit component that only hangs from its unit, for what the leak report names under a held unit.</summary>
+    public sealed class LeakPart : UnitComponent
+    {
+    }
+
+    /// <summary>A unit class of the map that keeps two of its components in fields, as a map's creature keeps its brain.</summary>
+    public sealed class PartedUnit : Unit
+    {
+        /// <summary>The first component kept.</summary>
+        public LeakPart? First;
+
+        /// <summary>The second component kept.</summary>
+        public LeakPart? Second;
+    }
+
     /// <summary>A unit component whose OnAdded takes 3 ms of the fake debug world's clock, for the profiler's reactions.</summary>
     public sealed class SlowPart : UnitComponent
     {
@@ -237,8 +252,8 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
-        /// Ended units a list still holds count once a canary dropped after their end has been collected and a minute has
-        /// passed; those let go of don't; 100 are reported with their class (decision 262).
+        /// Ended units a list still holds count once two canaries dropped one after the other, the first after their end,
+        /// have been collected and a minute has passed; those let go of don't; 100 are reported with their class (decision 262).
         /// </summary>
         public static void HeldCounted(FakeWorld world)
         {
@@ -248,12 +263,50 @@ namespace Moonwell.Testing
             world.Advance(10.5f);
             Collect();
             world.Advance(10.0f);
+            Collect();
+            world.Advance(10.0f);
             Expect.Equal(0, Leaks.Held, "held before a minute");
-            world.Advance(40.0f);
+            world.Advance(30.0f);
             Expect.Equal(100, Leaks.Held, "held a minute on");
             Expect.Equal("Unit 100", HeldObjects.Summary(), "by class");
-            var holder = InLua() ? "; held by 100 untraced" : string.Empty;
+            var holder = InLua() ? "; 100 may be held where the walk cannot see" : string.Empty;
             Expect.Equal(1, Logged(world, "Moonwell: Moonwell.Leak failed: 100 objects that ended over a minute ago are still held by code (Unit 100" + holder + ")"), "the report: " + Last(world));
+            Expect.Equal(100, kept.Count, "the list still holds them");
+        }
+
+        /// <summary>One canary collected after an object's end is not enough, as Lua's incremental collector may let an object that ended after it was marked survive the collection that takes the canary: nothing counts until a canary made after that one was seen collected has been collected too.</summary>
+        public static void HeldNeedsTwoCanaries(FakeWorld world)
+        {
+            var kept = new List<Unit>();
+            MakeAndRemove(world, 100, kept);
+            world.Advance(10.5f);
+            Collect();
+            world.Advance(60.0f);
+            Expect.Equal(0, Leaks.Held, "one canary collected, and a minute gone: " + HeldObjects.Summary());
+            Expect.Equal(0, Logged(world, "Moonwell.Leak"), "no report: " + Last(world));
+            Collect();
+            world.Advance(10.0f);
+            Expect.Equal(100, Leaks.Held, "the second canary collected too");
+            Expect.Equal(100, kept.Count, "the list still holds them");
+        }
+
+        /// <summary>An object that ended after a canary was made counts only with a canary made after that one was seen collected: the canary collected after its end, as the old count took, is not enough.</summary>
+        public static void HeldEndedAfterACanary(FakeWorld world)
+        {
+            var kept = new List<Unit>();
+            world.Advance(10.5f);
+            Collect();
+            world.Advance(10.0f);
+            MakeAndRemove(world, 100, kept);
+            Collect();
+            world.Advance(10.0f);
+            Collect();
+            world.Advance(10.0f);
+            world.Advance(60.0f);
+            Expect.Equal(0, Leaks.Held, "the canaries made after the end, one collected: " + HeldObjects.Summary());
+            Collect();
+            world.Advance(10.0f);
+            Expect.Equal(100, Leaks.Held, "a canary made after one seen collected is collected too");
             Expect.Equal(100, kept.Count, "the list still holds them");
         }
 
@@ -344,11 +397,46 @@ namespace Moonwell.Testing
             MakeAndRemove(world, 100, LeakKeeper.Units);
             world.Advance(10.5f);
             Collect();
-            world.Advance(50.0f);
+            world.Advance(10.0f);
+            Collect();
+            world.Advance(40.0f);
             Expect.Equal(100, Leaks.Held, "held a minute on");
             var holder = InLua() ? "; held by Moonwell.Testing.LeakKeeper.Units 100" : string.Empty;
             Expect.Equal(1, Logged(world, "still held by code (Unit 100" + holder + "); let go of what has ended"), "the report: " + Last(world));
             LeakKeeper.Units = null;
+        }
+
+        /// <summary>Components that hang from a held unit are named under the table that holds the unit, with their count, in Lua; .NET names none.</summary>
+        public static void HeldNamesWhatHangs(FakeWorld world)
+        {
+            LeakKeeper.Units = new List<Unit>();
+            MakeAndRemoveWithParts(world, 40, LeakKeeper.Units);
+            world.Advance(10.5f);
+            Collect();
+            world.Advance(10.0f);
+            Collect();
+            world.Advance(40.0f);
+            Expect.Equal(120, Leaks.Held, "the units and their components");
+            var holder = InLua() ? "; held by Moonwell.Testing.LeakKeeper.Units 40 with 80 held through them" : string.Empty;
+            Expect.Equal(1, Logged(world, "still held by code (" + HeldObjects.Summary() + holder + "); let go of what has ended"), "the report: " + Last(world));
+            LeakKeeper.Units = null;
+        }
+
+        /// <summary>Makes units with two components each and removes them, keeping the units in a list; out of line, so .NET keeps no reference to them in the case.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void MakeAndRemoveWithParts(FakeWorld world, int count, List<Unit> kept)
+        {
+            ObjectTypes.Unit(ObjectTypes.FourCC("h0pt"), () => new PartedUnit());
+            for (var i = 0; i < count; i++)
+            {
+                var handle = world.NewUnit(ObjectTypes.FourCC("h0pt"));
+                world.PlaceUnit(handle, i * 10.0f, 0.0f);
+                var unit = (PartedUnit)Unit.Of(handle)!;
+                unit.First = unit.Add(new LeakPart());
+                unit.Second = unit.Add(new LeakPart());
+                kept.Add(unit);
+                unit.Remove();
+            }
         }
 
         /// <summary>A unit kept by a closure's upvalue (a captured list) is named by the table that holds the closure, where the Lua has a debug library; in .NET there is no holder (J510).</summary>
@@ -357,7 +445,9 @@ namespace Moonwell.Testing
             LeakKeeper.Closure = Capture(world, 100);
             world.Advance(10.5f);
             Collect();
-            world.Advance(50.0f);
+            world.Advance(10.0f);
+            Collect();
+            world.Advance(40.0f);
             Expect.Equal(100, Leaks.Held, "held a minute on");
             var holder = InLua() ? "; held by Moonwell.Testing.LeakKeeper.Closure.(upvalue " : "); let go";
             Expect.Equal(1, Logged(world, "still held by code (Unit 100" + holder), "the report: " + Last(world));

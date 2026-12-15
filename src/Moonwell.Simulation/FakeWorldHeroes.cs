@@ -60,6 +60,129 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// Whether a kill gives experience, as the game does (false until set; a Simulation turns it on): the base of the dying unit's level
+        /// (the gameplay constants' <c>GrantNormalXP</c> and its formula, <c>GrantHeroXP</c> for a hero) is split equally among the living
+        /// heroes of the killer's player, and of each player it gives Shared Experience (<c>Alliance.SharedXp</c>, which a <c>Team</c> gives), within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
+        /// <c>HeroFactorXP</c> for the hero's level (see KillGain for a share that takes the hero over a level) and rounded, and given with the levels that come with it, before the death event
+        /// (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none,
+        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). A hero of an ally in range shares the base when the killer's player gives the ally Shared Experience, and when only the ally gives it, or neither, it gets none and takes no share (seen 12-16, within the same range as the killer's own), a Forest Troll killed by Kill() gave none (a hero's death by it is not measured), and a summoned unit's (a timed life or a summon) kill gave half, the base cut to a whole number first (<c>SummonedKillFactor</c>: 85 gave 42, 40 gave 20). Not measured: a hero killed whose Stats - Level is not the standard one, and a hero whose
+        /// experience is suspended (SuspendHeroXP is not played). A hero's kill by its hero level, a building's none and the
+        /// formula's unit levels 1 to 7 and 9 to 11 were read from one hero's run.
+        /// </summary>
+        public bool KillsGiveExperience;
+
+        /// <summary>Gives the heroes in range the experience of a kill; see <see cref="KillsGiveExperience"/>.</summary>
+        private void GiveKillExperience(unit dying, unit? killer)
+        {
+            if (!KillsGiveExperience || killer == null)
+            {
+                return;
+            }
+
+            var killerSlot = UnitSlot(killer);
+            var owner = PlayerAt(killerSlot);
+            if (killerSlot >= NeutralAggressive || !IsEnemyOf(owner, PlayerAt(UnitSlot(dying))))
+            {
+                return;
+            }
+
+            var dyingHero = heroes.TryGetValue(dying, out var wasHero) && wasHero;
+            if (!dyingHero && !KillTable.BuildingsGive && structures.Contains(dying))
+            {
+                return;
+            }
+
+            var experience = dyingHero ? KillTable.OfHero(LevelOf(dying)) : KillTable.OfUnit(KillLevelOf(dying));
+            if ((kinds.TryGetValue(dying, out var held) && held.Contains(UnitKind.Summoned)) || Summoned.Contains(dying) || TimedLives.ContainsKey(dying))
+            {
+                // A summon's base is half and whole (seen 12-15: 85 gave 42, and a footman's 40 with a timed life gave 20).
+                experience = (int)(experience * KillTable.SummonedFactor);
+            }
+
+            var range = KillTable.Range;
+            var receivers = new List<unit>();
+            for (var i = 0; i < madeUnits.Count; i++)
+            {
+                var other = madeUnits[i];
+                if (!heroes.TryGetValue(other, out var isHero) || !isHero || Gone(other))
+                {
+                    continue;
+                }
+
+                var slot = UnitSlot(other);
+                var dx = XOf(other) - XOf(dying);
+                var dy = YOf(other) - YOf(dying);
+                if ((slot == killerSlot || (slot < NeutralAggressive && (AllianceOf(owner, PlayerAt(slot)) & (int)Alliance.SharedXp) != 0)) && dx * dx + dy * dy <= range * range)
+                {
+                    receivers.Add(other);
+                }
+            }
+
+            foreach (var hero in receivers)
+            {
+                var gain = KillGain(hero, experience / receivers.Count);
+                if (gain > 0)
+                {
+                    GiveExperience(hero, ExperienceOf(hero) + gain);
+                }
+            }
+        }
+
+        /// <summary>
+        /// What a hero's share of a kill's base comes to: the share at the percent of the hero's level, and a share that takes the hero over
+        /// a level is cut by the old level's percent up to that level's experience and what is left of the base by the new level's, again
+        /// at each level it reaches; a level whose percent is 0 takes the rest, and the top level takes all of it. Rounded once, at the end
+        /// (seen 12-15: a hero of level 1 got 66 where 85 at 80 percent is 68, taking it over level 2 at 200 from 152, and the rest at
+        /// 70 percent; 65.5 read 66, 80.5 read 81, and a hero of level 4 got 94 from 220 and stopped at level 5's 1400).
+        /// </summary>
+        private int KillGain(unit hero, float share)
+        {
+            var table = HeroTable.Experience;
+            var level = LevelOf(hero);
+            var have = (float)ExperienceOf(hero);
+            var total = 0.0f;
+            while (share > 0.0f && level < table.Length)
+            {
+                var percent = KillTable.FactorOf(level);
+                if (percent <= 0.0f)
+                {
+                    break;
+                }
+
+                var gain = share * percent / 100.0f;
+                var room = table[level] - (have + total);
+                if (room < 0.0f)
+                {
+                    room = 0.0f;
+                }
+
+                if (gain < room)
+                {
+                    total += gain;
+                    break;
+                }
+
+                total += room;
+                share -= room * 100.0f / percent;
+                level++;
+            }
+
+            return (int)(total + 0.5f);
+        }
+
+        /// <summary>The level the experience of a kill of a unit goes by: the level set for it, else on .NET its type's object data's, else 1.</summary>
+        private int KillLevelOf(unit unit)
+        {
+            if (levels.TryGetValue(unit, out var set))
+            {
+                return set;
+            }
+
+            var numbers = unitTypes.TryGetValue(unit, out var typeId) ? NumbersOf(typeId) : null;
+            return numbers == null ? 1 : numbers.Level;
+        }
+
         /// <summary>Gives a hero the level and that level's experience, and records a "level". It only raises and stops at the top level, as SetHeroLevel (seen 10-21 and 11-02): a lower level changes nothing.</summary>
         public void LevelHero(unit hero, int level, bool showEffect)
         {

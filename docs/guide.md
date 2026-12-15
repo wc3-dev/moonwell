@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.57.0; the guide for 0.56.0 is at the
-[`v0.56.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.56.0/docs/guide.md).
+This guide describes Moonwell 0.58.0; the guide for 0.57.0 is at the
+[`v0.57.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.57.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -26,6 +26,7 @@ a member its package does not have (CS0103, CS1061).
   - <a id="components-and-reactions"></a>[Components and reactions](guide/components.md#components-and-reactions)
   - <a id="units-heroes-and-items"></a>[Units, heroes and items](guide/components.md#units-heroes-and-items)
     - <a id="weapons"></a>[Weapons](guide/components.md#weapons)
+    - <a id="a-unit-that-walks-away-when-it-is-hurt"></a>[A unit that walks away when it is hurt](guide/components.md#a-unit-that-walks-away-when-it-is-hurt)
     - <a id="transports"></a>[Transports](guide/components.md#transports)
   - <a id="placed-things"></a>[Placed things](guide/components.md#placed-things)
 - [Stats, formulas and scores](guide/stats.md)

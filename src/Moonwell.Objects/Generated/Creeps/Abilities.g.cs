@@ -2626,7 +2626,7 @@ namespace Moonwell.Objects
                         set { Store.Put("Ncl4", value); }
                     }
 
-                    /// <summary>Disable Other Abilities (Ncl5).</summary>
+                    /// <summary>Disable Other Abilities (Ncl5). While on, no order stops the channel of a Channel ability that has a Follow Through Time: a stop is answered true and changes nothing, every other order is refused, and the channel runs its whole time and finishes; off, a stop ends the cast at once.</summary>
                     [global::Moonwell.Objects.Field("Ncl5", Label = "Disable Other Abilities")]
                     public global::Moonwell.Objects.Levels<bool> DisableOtherAbilities
                     {

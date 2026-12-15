@@ -212,6 +212,83 @@ namespace Moonwell.Testing
             Expect.Equal("4 495", hero.Level + " " + hero.Experience, "past the table's top level");
         }
 
+        /// <summary>A hero of the killer's player at a place, with a level, for the cases of a kill's experience.</summary>
+        private static unit HeroAt(FakeWorld world, float x, int level, int slot = 0)
+        {
+            var hero = world.SpawnUnit(world.PlayerAt(slot), ObjectTypes.FourCC("Hpal"), x, 0.0f, 0.0f);
+            world.LevelHero(hero, level, false);
+            return hero;
+        }
+
+        /// <summary>A creep of Neutral Aggressive at a place, of a level, killed by the hero: the experience the hero got.</summary>
+        private static int KillOne(FakeWorld world, unit killer, int level, float x = 100.0f)
+        {
+            var creep = world.SpawnUnit(world.PlayerAt(world.NeutralAggressive), ObjectTypes.FourCC("nftr"), x, 0.0f, 0.0f);
+            world.SetLevel(creep, level);
+            var before = world.ExperienceOf(killer);
+            world.KillBy(creep, killer);
+            return world.ExperienceOf(killer) - before;
+        }
+
+        /// <summary>A kill gives a hero the base of the dead unit's level by the hero's level, as the game does (seen 12-15): 80, 70, 60, 50 and 0 percent of 40 for a level 2 unit, from hero level 1 on, and nothing with the world's switch off.</summary>
+        public static void KillExperienceByHeroLevel(FakeWorld world)
+        {
+            world.KillsGiveExperience = true;
+            var expected = new[] { 32, 28, 24, 20, 0, 0 };
+            for (var level = 1; level <= 6; level++)
+            {
+                var hero = HeroAt(world, level * 10000.0f, level);
+                Expect.Equal(expected[level - 1], KillOne(world, hero, 2, level * 10000.0f + 100.0f), "hero level " + level + " kills a level 2 unit");
+            }
+
+            var third = HeroAt(world, 100000.0f, 1);
+            Expect.Equal(48, KillOne(world, third, 3, 100100.0f), "a level 3 unit is 60 at 80 percent");
+            world.KillsGiveExperience = false;
+            Expect.Equal(0, KillOne(world, third, 2, 100100.0f), "none with the switch off");
+        }
+
+        /// <summary>The base is split equally among the heroes within range first, then each share is cut by the hero's level (seen 12-15: levels 5 and 4 got 0 and 10, levels 4 and 1 got 10 and 16); a hero out of range does not share, and a kill with no killer or of the killer's own unit gives none.</summary>
+        public static void KillExperienceIsSplitAmongHeroesInRange(FakeWorld world)
+        {
+            world.KillsGiveExperience = true;
+            var five = HeroAt(world, 0.0f, 5);
+            var four = HeroAt(world, 80.0f, 4);
+            Expect.Equal(10, KillOne(world, four, 2), "levels 5 and 4: the level 4 hero's share");
+            Expect.Equal(1400, world.ExperienceOf(five), "levels 5 and 4: the level 5 hero got none");
+
+            var other = HeroAt(world, 50000.0f, 4);
+            var one = HeroAt(world, 50080.0f, 1);
+            var far = HeroAt(world, 51800.0f, 1);
+            var otherBefore = world.ExperienceOf(other);
+            Expect.Equal(16, KillOne(world, one, 2, 50100.0f), "levels 4 and 1: the level 1 hero's share, the hero 1700 away not counted");
+            Expect.Equal(10, world.ExperienceOf(other) - otherBefore, "levels 4 and 1: the level 4 hero's share");
+            Expect.Equal(0, world.ExperienceOf(far), "no experience out of range");
+
+            var creep = world.SpawnUnit(world.PlayerAt(world.NeutralAggressive), ObjectTypes.FourCC("nftr"), 50100.0f, 0.0f, 0.0f);
+            world.SetLevel(creep, 2);
+            var before = world.ExperienceOf(one);
+            world.SlayUnit(creep);
+            Expect.Equal(before, world.ExperienceOf(one), "no killer, none");
+
+            var mine = world.SpawnUnit(world.PlayerAt(0), ObjectTypes.FourCC("hfoo"), 50100.0f, 0.0f, 0.0f);
+            world.KillBy(mine, one);
+            Expect.Equal(before, world.ExperienceOf(one), "a unit of its own player gives none");
+        }
+
+        /// <summary>The map's constants a build installs are the ones a kill goes by: a list of unit experience, the factor list, the range; a level past the list follows the formula, and a level past the top unit level counts as it.</summary>
+        public static void KillExperienceFollowsInstalledConstants(FakeWorld world)
+        {
+            world.KillsGiveExperience = true;
+            Runtime.InstallKillExperience(new float[] { 30.0f, 50.0f }, new float[] { 2.0f, 1.0f, 10.0f }, 4, new float[] { 100.0f }, new float[] { 1.0f, 0.0f, 100.0f }, new float[] { 100.0f }, 900.0f, false, 0.5f);
+            var hero = HeroAt(world, 0.0f, 1);
+            Expect.Equal(30, KillOne(world, hero, 1, 800.0f), "level 1 is the list's first");
+            Expect.Equal(50, KillOne(world, hero, 2, 800.0f), "level 2 is the list's second");
+            Expect.Equal(113, KillOne(world, hero, 3, 800.0f), "level 3 is 2 * 50 + 3 + 10");
+            Expect.Equal(240, KillOne(world, hero, 4, 800.0f), "level 4 is 2 * 113 + 4 + 10");
+            Expect.Equal(240, KillOne(world, hero, 9, 800.0f), "level 9 counts as the top unit level, 4");
+            Expect.Equal(0, KillOne(world, hero, 1, 950.0f), "950 away is out of the range of 900");
+        }
+
         /// <summary>The stats are the game's base values, and With Bonus adds what items and auras give; setting changes the base for good.</summary>
         public static void Stats(FakeWorld world)
         {

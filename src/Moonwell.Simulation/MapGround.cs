@@ -29,6 +29,12 @@ namespace Moonwell
         /// <summary>The index in <see cref="Tiles"/> of the tile painted on each corner, one character each (the terrain grid's alphabet); empty for a map built before 0.57.0.</summary>
         internal string CornerTiles = string.Empty;
 
+        /// <summary>The map's pathing cells of 32 by 32 from (<see cref="Left"/>, <see cref="Bottom"/>), row by row from the bottom left, each a byte of the kinds it cannot do (<c>GroundKinds</c>); null for a map built before 0.58.0 or one with no pathing file.</summary>
+        internal byte[]? Pathing;
+
+        /// <summary>The cells across and up of <see cref="Pathing"/>.</summary>
+        internal int PathingColumns, PathingRows;
+
         /// <summary>Whether the map's info gave a playable area (its margins, from war3map.w3i).</summary>
         internal bool HasPlayable;
 
@@ -36,8 +42,25 @@ namespace Moonwell
         internal float PlayableLeft, PlayableBottom, PlayableRight, PlayableTop;
 
 #if !MOONWELL_LUA
-        /// <summary>The ground of a map's assembly; null when it has none (it does not reference the terrain package, or was never built).</summary>
+        // The ground of each assembly read so far: its constants and texts never change, and its pathing, a million cells for a large map, is unpacked once for a test run, not for each start.
+        private static readonly System.Collections.Generic.Dictionary<Assembly, MapGround?> Known = new System.Collections.Generic.Dictionary<Assembly, MapGround?>();
+
+        /// <summary>The ground of a map's assembly, read the first time it is asked for and kept; null when it has none (it does not reference the terrain package, or was never built).</summary>
         internal static MapGround? Read(Assembly assembly)
+        {
+            lock (Known)
+            {
+                if (!Known.TryGetValue(assembly, out var known))
+                {
+                    known = Make(assembly);
+                    Known[assembly] = known;
+                }
+
+                return known;
+            }
+        }
+
+        private static MapGround? Make(Assembly assembly)
         {
             var data = assembly.GetType("Moonwell.Generated.TerrainData");
             if (data == null)
@@ -58,6 +81,16 @@ namespace Moonwell
             if (tiles != null)
             {
                 made.CornerTiles = (string)tiles.Invoke(null, null)!;
+            }
+
+            var pathing = data.GetMethod("SimulatedPathing");
+            if (pathing != null)
+            {
+                var columns = Convert.ToInt32(data.GetField("SimulatedPathingColumns")!.GetRawConstantValue());
+                var rows = Convert.ToInt32(data.GetField("SimulatedPathingRows")!.GetRawConstantValue());
+                made.Pathing = Moonwell.Build.SimulatedPathingCodec.Decode((string)pathing.Invoke(null, null)!, columns * rows);
+                made.PathingColumns = columns;
+                made.PathingRows = rows;
             }
 
             var playable = data.GetField("PlayableLeft");

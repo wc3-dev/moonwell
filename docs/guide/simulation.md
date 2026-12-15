@@ -93,9 +93,10 @@ public class GuardTests
 - A start gets what the map's last `moonwell build` worked out, from `build/generated/SimulatedStart.g.cs`, which the
   test project compiles with the map: the casting dummy's type and each spell's order, requirements and targets
   (`ObjectTypes.DummyType`, `CastOrder`, `Requires`, `StandardTargets`, `TargetsAllowed`), the Channel abilities and
-  the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table and the
-  day's hours of the map's gameplay constants, so `CastOn` and `CastAt` reach their effect once the test gives the
-  spell one with `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
+  the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table, the
+  constants of a kill's experience (below) and the day's hours of the map's gameplay constants, so `CastOn` and
+  `CastAt` reach their effect once the test gives the spell one with
+  `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
   a hero levels past 10 when the map's constants allow it (`Hero.MaxLevel` and `Hero.ExperienceFor(level)` read the
   top level and the table, since 0.57.0), and dawn and dusk are the map's. The file is written after
   the build's compile, so a simulation is one build behind: build the map with `moonwell build`, then compile the
@@ -105,6 +106,27 @@ public class GuardTests
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
   the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
+- A kill gives the heroes in range its experience, since 0.58.0, where a simulation gave none before. The base is
+  the dead unit's level in the map's gameplay constants (`GrantNormalXP` and its formula: 25, 40, 60, 85, 115, 150,
+  190 for levels 1 to 7; `GrantHeroXP` by the hero level for a killed hero: 100, 120, 160, 220, 300), split equally
+  among the living heroes of the killer's player within `HeroExpRange` (1200) of the dead unit, then each share is
+  cut to the percent of `HeroFactorXP` for the hero's level (80, 70, 60, 50 and 0). A share that takes a hero over a
+  level is cut by the old level's percent up to that level's experience and the rest of the base by the new level's,
+  and the sum is rounded once, at the end, inside the kill, before the death reactions run. Seen on 3.0.1.24371:
+  units of level 2 and 3 by hero level (Neutral Aggressive, 32 to 20 and 48 to 30, none from level 5), two heroes
+  splitting (levels 5 and 4 got 0 and 10), `MaxHeroLevel` 20 changing nothing, and one hero killing units of level 1
+  to 7 and 9 to 11 and then heroes of level 2, 3 and 4 from level 1 (20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203,
+  200, then 60, 60, 80, 94); a barracks gave nothing, as `BuildingKillsGiveExp` says. The constants are the map's
+  own (`war3mapMisc.txt` in the map or its assets, else the data set's), written by the last build like the hero
+  table, so a test sees a changed `HeroFactorXP` after a build and a compile. A unit with a timed life or a summon
+  gives half, the half cut to a whole number (85 gave 42, 40 gave 20), a hero of an ally within the same range
+  shares the base when the killer's player gives that ally Shared Experience (a `Team` does) and gets none
+  otherwise, and a Forest Troll killed with `Kill()` gives none, all seen. Not measured: a killed hero whose Stats -
+  Level is not the standard one (the game gave 80, 40 and 27 for 5, 1 and 9, where this plays them all as a hero of
+  its hero level), units of level 8, the kill of a unit that is the killer's own, and a hero whose experience is
+  suspended (`SuspendHeroXP` is not played). `sim.World.KillsGiveExperience = false` turns it off for a map whose
+  tests give the experience of a kill by hand; the map's own code that does so now sees the game's experience on top
+  of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
@@ -202,10 +224,12 @@ public class GuardTests
 - A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by
   itself, so code that calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the
   test installs them: `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is
-  open: flat at height 0 over the whole world (the map's own size, below), walkable, flyable and buildable everywhere
-  and with no water. Shape it with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)`
-  (`GroundKinds.Fly` and `Float` too), `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the
-  rect touches; and give the types the code asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
+  flat at height 0 over the whole world (the map's own size, below) and, since 0.58.0, has the map's own pathing
+  (below); where a map has none it is open: walkable, flyable and buildable everywhere and with no water. Shape it
+  with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float`
+  too), `ground.Water(...)` and `ground.Clear(...)` (open ground, also where the map's pathing is a wall), each by
+  the 32 by 32 cells the rect touches; and give the types the code asks of with
+  `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
   started with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0,
   whether or not its code asks a type's size) and its building types when its code asks where a building fits (since
   0.49.0): `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
@@ -220,9 +244,9 @@ public class GuardTests
   Units stand in the way as the package sees them in the game: a living, shown unit on the ground, a building too,
   takes the square its collision size gives, and a unit's own square does not count against it; paths, as in the game,
   see the ground and what is set on it, destructables and buildings, not units. Left out: a unit's movement reads as
-  `Ground` unless it flies, deformations are not kept, and the ground does not read the map's own pathing, so a map's
-  walls are the ones the test blocks. The answers are the packages' own code on a fake ground, not the game's: not
-  checked in the game, so check a route's exact points there.
+  `Ground` unless it flies and deformations are not kept; what the pathing file does not hold (trees, buildings and
+  the starting blight) is what the map's code or the test makes. The answers are the packages' own code on a fake
+  ground, not the game's: not checked in the game, so check a route's exact points there.
 - With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
@@ -282,6 +306,10 @@ public class GuardTests
   pieces are `sim.World.FilesOf(slot)` (`sim.World.Files` is the local player's). Only one person's machine was seen
   in the game; that each person's file is read by that person's machine and shared with everyone is how Moonwell
   shares it, and was not seen with more than one person.
+  A simulation reads a path once a game, as the game's `Preloader` does (`sim.World.PreloaderReadsOnce`, true
+  unless set false): a file put in place with `sim.WriteFile` or `sim.World.Files` after the map read that path is
+  not seen by a later read, and what the map writes itself with `PlayerFile.Write`, `WriteAs` or `Save` reads back
+  as last written, as in the game since 0.58.0.
 - `sim.Errors` keeps every error and refusal the map's game reported (since 0.57.0), in order and whole, in every
   build: the red line on the screen shows each at its first time and every power of ten, and a release build's leaves
   the message out, where `sim.Errors[i]` has the `Label`, `Message`, the `Exception`, `Where` it came from,
@@ -501,17 +529,21 @@ public class GuardTests
   own, which a simulation reads from the object data's Animation - Cast Point on .NET and `SetCastPoint` and the Stats
   package's `CastSpeed` change, as they changed the game's (seen 11-21). Then the mana is spent and the cooldown
   started, the effect event comes, and the finish and the end-cast event come the ability's casting time later when it
-  has one (`SetAbilityCastTime`, not read from the object data), else the unit's backswing (`CastBackswingOf`); the
-  order reads idle from the finish on. The events have the order's target and place (a unit target's own place, a
-  point order's point, 0 and 0 for a spell with no target). A new order inside the cast point ends the cast with its
-  end-cast event, no effect and nothing spent; one inside the backswing with its end-cast event and no finish. A cast
-  point of 0 puts the effect in the step of the channel event, and a backswing of 0 the finish in the effect's:
-  `SetCastPoint(unit, 0)` and `SetCastBackswing(unit, 0)` give the earlier all-in-one-step play, and so does a unit
-  type with numbers a test gave. The cast still starts at the end of the order's 8-step hold wherever the unit stands,
-  where the game walks it into the cast range first and gives the channel event in the order's call when it is in
-  range; a stun in the cast point does not interrupt the cast (the unit waits and goes on); a channel's finish comes a
-  backswing after the effect, not at the end of the channel. Call `StartCasting` and `TakeEffect` yourself when a test
-  depends on other timing.
+  has one (`SetAbilityCastTime`, not read from the object data), the Follow Through Time of a Channel class (its
+  object data's on .NET, else the `SetAbilityChannel` or `SetAbilityFollowThrough` of a test), else the unit's
+  backswing (`CastBackswingOf`); the order reads idle from the finish on. The events have the order's target and place
+  (a unit target's own place, a point order's point, 0 and 0 for a spell with no target). A new order inside the cast
+  point ends the cast with its end-cast event, no effect and nothing spent; one inside the backswing with its end-cast
+  event and no finish. A cast point of 0 puts the effect in the step of the channel event, and a backswing of 0 the
+  finish in the effect's: `SetCastPoint(unit, 0)` and `SetCastBackswing(unit, 0)` give the earlier all-in-one-step
+  play, and so does a unit type with numbers a test gave. The cast still starts at the end of the order's 8-step hold
+  wherever the unit stands, where the game walks it into the cast range first and gives the channel event in the
+  order's call when it is in range; a stun in the cast point does not interrupt the cast (the unit waits and goes on).
+  In the channel of a Channel class with Disable Other Abilities on, which is the default, a played unit does what the
+  game's does: its stop is answered true and changes nothing, every other order is refused (a move, hold position,
+  attack, smart and another ability's), and the channel runs its Follow Through Time to the finish (`RanToEnd` true);
+  with the field off any order ends it with no finish. The cast point of a locked channel is not held. Call
+  `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
@@ -683,7 +715,7 @@ public class GuardTests
   (the classification the object data gives a peasant or a peon, `UnitKind.Worker`, which `MakeKind` gives a unit of
   numbers a test made) moves directly away from the attacker by 285 and stops there with a move order, never attacking
   back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
-  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); a worker that
+  goes on; a hit from spell damage or `Damage(...)` answers only by running (below); a worker that
   stopped and is hit again moves another 285. A hit by a missile answers when it lands, as a melee hit does.
   - The chase that answers a hit ends a time after the hit that depends on the unit's move speed (seen 12-15 for
     0.54.0, a footman with its speed set, hit once from 1,100, three runs each: 11.0 s at 150; 9.0 s at 180, 210, 240,
@@ -709,6 +741,18 @@ public class GuardTests
     attack during the run, and stood idle there; once for each hit. A peasant runs about 285 with a move order
     whoever hit it. The simulation does so for any unit that is no worker and may not attack the attacker, and a unit
     that may attack it takes it as its target as above.
+  - A hit by code (`Damage(...)`, spell damage) answers by running and by nothing else (since 0.58.0): a played unit
+    with no order, not on hold position, not casting, no structure, that has damage and can walk, hit by an enemy it
+    may not attack, or by one with Locust (Moonwell's dummies count), runs about 292 straight away and stops, once
+    for each hit, its order reading attack during the run. A hit while it runs changes nothing, and the first hit
+    after it stops starts another run. The game did so for a footman with its attacks off, and for one with them on
+    hit by a Locust unit, 290 for each hit, hits every 0.5 s (seen 12-15, 3.0.1.24371); a footman with its attacks
+    on hit by an enemy it may attack went towards it, which the simulation's acquiring already does when the enemy
+    is in range (a code hit from farther off does not turn it, not measured), and a farm and a unit whose `Life` was
+    lowered stayed. A unit with no damage, one that cannot walk, and one hit by an enemy it may attack answer
+    nothing, and so does one whose hit did not land (an invulnerable unit, an amount of 0 left; not measured). Not
+    measured with damage by code: hold position, a pause, a speed of 0 (the simulation leaves them standing), and a
+    worker.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
@@ -906,19 +950,33 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   0 to half above. Both are given, and 1 or more, or `Start` throws `ArgumentException`. A query of the ground outside
   it prints one line with the edges.
 - `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground: blight in squares of 64,
-  tiles painted corner by corner from the map's file. A round `Blight` of a radius from 16 to 160 is the 2 by 2 tiles
-  of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0; seen with radius 100 and
-  assumed for the rest of that range, where a radius of 150 was seen to reach 112 to 128 along one line, which fits).
-  A larger radius is the squares of 64 whose centres lie in the circle, which is not what the game gives: a radius of
-  192 at (0, 0) was seen as a disc of squares of 64 reaching from x -320 to 256, wider than that rule.
+  tiles painted corner by corner from the map's file. A round `Blight` and `Cleanse` take whole tiles of 128, as the
+  game does (3.0.1.24371, radii 16 to 1,000, at a centre on a corner, on a tile's middle and off both): with
+  `k` the radius over 128 rounded, at least 1, each tile corner (i, j) from the one nearest the centre (a half rounds
+  away from 0) with `i * i + j * j` up to a limit takes the four tiles round it. The limit is 0 for `k` 1 (radius
+  16 to 190: the 256 square), 4 for 2 (192 to 319) with the corner (2, 0) left out, the one two tiles to the right,
+  and 11, 19, 29, 40, 54 and 70 for 3 to 8 (4, 22, 52, 80, 120, 156, 208 and 256 tiles from 1 to 8 as the radius
+  grows). From 9 (a radius of 1,088) the limit is an assumption that goes on the same way. The centre does not matter
+  beyond its nearest corner.
+  Tiles painted near a blight read rough dirt in the game on some corners under the blight and on some beside it, and
+  some read the painted tile again after it ends; a simulation keeps what was painted
+  (see [Terrain](terrain.md#terrain)).
   `Terrain.Playable` is the map's playable area (the ground less the margins of its info) as the game's start reads
   it.
 - `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,
-  `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground: open, dry and walkable
-  everywhere the test does not block, and `LocalHeight` is 0, so a unit's height is flat where `Terrain.Height` reads
-  the hills. The file's own pathing, a tile's variation and deformations are not applied.
+  `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground, and `LocalHeight` is 0,
+  so a unit's height is flat where `Terrain.Height` reads the hills. Since 0.58.0 the ground is the map's own
+  pathing: the cells of `war3map.wpm` as the build has them (after the map class's `Cliffs`, and a `moonwell resize`),
+  each 32 by 32 walkable, flyable, buildable and water as the file says, so the border of a stock map is not
+  walkable, deep water is not walkable or buildable, and a point past the edge reads the edge's cell (what the game
+  reads there is not measured). A unit placed where the real map is unwalkable cannot stand there and a route goes
+  round it. The build writes the cells for the next compile, as the rest of the terrain data (build, then compile
+  the tests); a map with no terrain data or no `war3map.wpm`, or one not built since 0.58.0, has open ground, which
+  `new StartOptions { OpenGround = true }` gives any map. Not applied: the file's blight flag (the starting blight),
+  a tile's variation and deformations.
 - Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of
-  64 by 64 and holds about 2 MB more; a large map's own file text was not measured.
+  64 by 64 and holds about 2 MB more. The map's pathing is packed small in the generated file and read once for a
+  test run, not for each start; a large map's own file was not measured.
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
@@ -1030,14 +1088,19 @@ public sealed class Firebolt : Bolt
   (0, 2), the bottom row's left: two on one unit need a Button Position of their own.
 - What a template sends out (a missile, a jump, the next link of a chain) belongs to the ability, so it goes on after
   an instant cast has ended; `PulseChannel`'s pulses belong to the cast, and stop with the channel.
-- `PulseChannel` locks its caster's other abilities while it channels. It is a Channel ability, and the game's Channel
-  has `DisableOtherAbilities` on, so for the cast point and the Follow Through Time (5 s unless set) the game refuses
-  the unit's orders to cast any other ability, and `unit.CanCast<T>()` still answers true, as it asks only about
-  learning, cooldown and mana. Seen in the game on 0.46.0, in both graphics modes: a `PulseChannel` with a Follow Through
-  Time of 1.6 s on a Paladin-based hero refused `Order<OtherChannel>()` at 1.0 s and 1.8 s and took it at 2.6 s. Only
-  that case was seen. A pulse that need not lock sets `Default.DisableOtherAbilities = Levels(false, false, false)` in
-  its constructor; otherwise a map waits out the cast point and the follow through before ordering another spell. The
-  other templates have a Follow Through Time of 0, and whether the lock matters for them was not seen.
+- `PulseChannel` locks its caster while it channels. It is a Channel ability, and the game's Channel has
+  `DisableOtherAbilities` on, so for the cast point and the Follow Through Time (5 s unless set) the game refuses the
+  unit's orders to cast any other ability, and `unit.CanCast<T>()` still answers true, as it asks only about learning,
+  cooldown and mana. No order stops the channel either: `unit.Order(Orders.Stop)` is answered true and changes
+  nothing, every other order is refused (answers false: a move, hold position, attack, smart and another channel's),
+  the order stays the spell's, and the channel runs its whole time and finishes (`RanToEnd` true). Seen in the game on
+  3.0.1.24371 for a Channel class with a Follow Through Time of 4 s, with no target, a point and a unit target. Seen
+  on 0.46.0, in both graphics modes: a `PulseChannel` with a Follow Through Time of 1.6 s on a Paladin-based hero
+  refused `Order<OtherChannel>()` at 1.0 s and 1.8 s and took it at 2.6 s. A pulse that need not lock, or that a
+  player should be able to break off, sets `Default.DisableOtherAbilities = Levels(false, false, false)` in its
+  constructor, and a stop then ends it at once, with no finish and no more pulses; otherwise a map waits out the cast
+  point and the follow through before ordering another spell. The other templates have a Follow Through Time of 0, and
+  whether the lock matters for them was not seen.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
 - A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,

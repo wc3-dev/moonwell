@@ -97,9 +97,10 @@ namespace Moonwell.Build
         /// <param name="environment">The map's ground.</param>
         /// <param name="pathing">The map's pathing, kept as the starting pathing (<see cref="EncodePathing"/>); null keeps none.</param>
         /// <param name="info">The map's info, whose margins give the playable area a simulation starts the package with; null or one too old to say writes none.</param>
+        /// <param name="ground">The map's pathing as the build has it, which a simulation takes for its ground (<see cref="EncodeSimulatedPathing"/>); null, or one that is not the size of the ground, writes none.</param>
         /// <returns>The path of the written file.</returns>
         /// <exception cref="BuildException">See <see cref="Encode"/>.</exception>
-        public static string Write(MapProject project, MapEnvironment environment, MapPathingMap? pathing = null, MapInfo? info = null)
+        public static string Write(MapProject project, MapEnvironment environment, MapPathingMap? pathing = null, MapInfo? info = null, MapPathingMap? ground = null)
         {
             var corners = Encode(environment);
             Directory.CreateDirectory(project.GeneratedFolder);
@@ -129,6 +130,16 @@ namespace Moonwell.Build
                 lines.Add("        public const float PlayableBottom = " + Literal(environment.Bottom + (margins.Bottom * 128f)) + ";");
                 lines.Add("        public const float PlayableRight = " + Literal(environment.Right - (margins.Right * 128f)) + ";");
                 lines.Add("        public const float PlayableTop = " + Literal(environment.Top - (margins.Top * 128f)) + ";");
+                lines.Add("#endif");
+            }
+
+            if (ground != null && FitsGround(ground, environment))
+            {
+                // What a simulation takes for its ground: the cells of war3map.wpm as the build has them, packed small, for a simulation alone.
+                lines.Add("#if !MOONWELL_LUA");
+                lines.Add("        public const int SimulatedPathingColumns = " + ground.Width.ToString(CultureInfo.InvariantCulture) + ";");
+                lines.Add("        public const int SimulatedPathingRows = " + ground.Height.ToString(CultureInfo.InvariantCulture) + ";");
+                lines.Add("        public static string SimulatedPathing() => \"" + EncodeSimulatedPathing(ground) + "\";");
                 lines.Add("#endif");
             }
 
@@ -203,6 +214,68 @@ namespace Moonwell.Build
             }
 
             return pathing;
+        }
+
+        /// <summary>
+        /// The map's pathing as a simulation reads it for its ground: for each cell of 32 by 32, in the file's order from the bottom
+        /// left, a byte of what the cell cannot do, as <c>GroundKinds</c> counts them: 1 not walkable, 2 not flyable, 4 not buildable and 8
+        /// not water (the file's bits are set for "cannot", and its water bit for "not water", so the bits carry over as they are). The
+        /// file's blight bit and its unknown bit are not kept, as a simulation does not read them. The bytes are deflated and written
+        /// in base 64 (<c>SimulatedPathingCodec</c>), which is a few thousand characters for a map of a million cells.
+        /// </summary>
+        /// <param name="pathing">The map's pathing.</param>
+        /// <returns>The text.</returns>
+        public static string EncodeSimulatedPathing(MapPathingMap pathing)
+        {
+            var cells = new byte[pathing.Cells.Count];
+            for (var index = 0; index < cells.Length; index++)
+            {
+                var cell = pathing.Cells[index];
+                cells[index] = (byte)(((cell & PathingType.Walk) != 0 ? 1 : 0)
+                    | ((cell & PathingType.Fly) != 0 ? 2 : 0)
+                    | ((cell & PathingType.Build) != 0 ? 4 : 0)
+                    | ((cell & PathingType.Water) != 0 ? 8 : 0));
+            }
+
+            return SimulatedPathingCodec.Encode(cells);
+        }
+
+        /// <summary>
+        /// The map's pathing as the build has it for a simulation: the cells <c>Cliffs</c> changed when it changed any, else the map
+        /// folder's <c>war3map.wpm</c>; null when the map has none or its file is not the size of its ground (which the log says).
+        /// </summary>
+        /// <param name="project">The map project.</param>
+        /// <param name="map">The opened map.</param>
+        /// <param name="log">Where a file that is not the size of the ground is told.</param>
+        /// <returns>The pathing, or null.</returns>
+        public static MapPathingMap? PathingForSimulation(MapProject project, War3Net.Build.Map map, TextWriter log)
+        {
+            var pathing = map.PathingMap;
+            if (pathing == null)
+            {
+                var path = Path.Combine(project.MapFolder, MapPathingMap.FileName);
+                if (!File.Exists(path))
+                {
+                    return null;
+                }
+
+                using var reader = new BinaryReader(File.OpenRead(path));
+                pathing = reader.ReadMapPathingMap();
+            }
+
+            if (map.Environment == null || FitsGround(pathing, map.Environment))
+            {
+                return pathing;
+            }
+
+            log.WriteLine($@"note: {project.MapName}\war3map.wpm is {pathing.Width} by {pathing.Height} cells, which is not the size of the ground ({(int)map.Environment.Width * 4} by {(int)map.Environment.Height * 4}): a simulation keeps open ground");
+            return null;
+        }
+
+        // Whether a pathing file has the four cells across and up for each tile of the ground, as the game's does.
+        private static bool FitsGround(MapPathingMap pathing, MapEnvironment environment)
+        {
+            return pathing.Width == (int)environment.Width * 4 && pathing.Height == (int)environment.Height * 4 && pathing.Cells.Count == pathing.Width * pathing.Height;
         }
 
         // A cell's four bits.

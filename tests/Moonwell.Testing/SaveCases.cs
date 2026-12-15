@@ -439,6 +439,28 @@ namespace Moonwell.Testing
             ExpectSame(save, got);
         }
 
+        /// <summary>A save written, loaded, written again and loaded again gives the second save, not the first: the game reads a path once, and the map's own write after it is what the next load sees.</summary>
+        public static void LoadAfterSaveAfterLoad(FakeWorld world)
+        {
+            var save = Filled();
+            Register(world);
+            SaveGame.Save(Player.One, save);
+            var golds = new List<int>();
+            Game.Instance.Load<CaseSave>(Player.One, loaded => golds.Add(loaded!.Gold));
+            world.Advance(0.1f);
+            save.Gold += 100;
+            SaveGame.Save(Player.One, save);
+            Game.Instance.Load<CaseSave>(Player.One, loaded => golds.Add(loaded!.Gold));
+            world.Advance(0.1f);
+            save.Gold += 100;
+            SaveGame.Save(Player.One, save);
+            Game.Instance.Load<CaseSave>(Player.One, loaded => golds.Add(loaded!.Gold));
+            world.Advance(0.1f);
+            Expect.Equal(3, golds.Count, "three loads");
+            Expect.Equal(golds[0] + 100, golds[1], "the second load sees the second save");
+            Expect.Equal(golds[0] + 200, golds[2], "the third load sees the third");
+        }
+
         /// <summary>No file loads as null, with nothing logged.</summary>
         public static void LoadMissing(FakeWorld world)
         {

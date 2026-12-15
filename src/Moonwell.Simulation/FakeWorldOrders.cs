@@ -24,6 +24,12 @@ namespace Moonwell
             return true;
         }
 
+        /// <summary>Whether the game refuses an order by the kind of its target (seen 12-15): when the unit has abilities with the order and none of them takes the kind, an order at a place for classes that take no target or a unit only, and an order on a unit for ones that take no target. With one that takes it the order is taken and goes to the last added of those (seen 12-13). An order with none for a class that takes a target is taken, and casts nothing, so it is not refused here.</summary>
+        private bool RefusesKind(unit unit, int orderId, bool atPlace)
+        {
+            return AbilityFor(unit, orderId) != 0 && AbilityFor(unit, orderId, atPlace ? OrderKind.Place : OrderKind.Target) == 0;
+        }
+
         /// <summary>Whether an order string is one the game has no order for: "cancel" reads 0 there, so an order by that name is refused and never issued (seen 12-14); the cancel button's order is by its id, 851976.</summary>
         private static bool IsNoOrder(string order) => order.ToLowerInvariant() == "cancel";
 
@@ -38,8 +44,14 @@ namespace Moonwell
                 return order == "stop" && PausedStop(unit);
             }
 
+            // A channel with Disable Other Abilities on takes a stop and does nothing with it, and refuses every other order, a spell's too (seen 12-15): no event, the order stays the spell's.
+            if (HeldByChannel(unit))
+            {
+                return order == "stop" && OrderAnswer;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
-            var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
+            var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.None) : OrderIdOf(order);
             var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order));
             if (answer)
             {
@@ -81,8 +93,13 @@ namespace Moonwell
                 return false;
             }
 
+            if (HeldByChannel(unit) || RefusesKind(unit, OrderIdOf(order), true))
+            {
+                return false;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
-            var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
+            var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.Place) : OrderIdOf(order);
             // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
             var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && !(order == "move" && Dummies.Channels(unit)));
             if (answer)
@@ -95,7 +112,8 @@ namespace Moonwell
                 Dummies.TakeEffect(unit, order, null, x, y);
             }
 
-            return answer;
+            // The game answers false to a smart order at a place though the unit takes it and walks there (seen 12-15, an idle footman and a unit just out of a channel).
+            return answer && order.ToLowerInvariant() != "smart";
         }
 
         /// <summary>Records an order on a widget and gives the answer set in OrderAnswer, or a spell's; delivers the order event inside the call when listened for, then a spell's effect at the target and its place. A board answers as the game's does (seen 11-25): false on a transport whose set capacity has no room for the unit's size (CargoSizes), and true on another player's transport, the order then dropped at once.</summary>
@@ -110,8 +128,13 @@ namespace Moonwell
                 return false;
             }
 
+            if (HeldByChannel(unit) || RefusesKind(unit, OrderIdOf(order), false))
+            {
+                return false;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.Target, target as unit);
-            var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
+            var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.Target) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
             var onTree = spell == null ? TreeOrderOf(unit, id, target as destructable) : TreeOrder.Normal;
             var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused);
@@ -177,6 +200,11 @@ namespace Moonwell
                 return id == 851972 && PausedStop(unit);
             }
 
+            if (HeldByChannel(unit))
+            {
+                return id == 851972 && OrderAnswer;
+            }
+
             if (id < FirstTypeId)
             {
                 // The cancel order (851976) leaves the building on the order it had, as the game's reads 0 on a hall whose upgrade it cancelled
@@ -206,7 +234,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (RefusesImmediate(unit))
+            if (RefusesImmediate(unit) || HeldByChannel(unit) || RefusesKind(unit, id, true))
             {
                 return false;
             }
@@ -216,7 +244,8 @@ namespace Moonwell
                 DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
             }
 
-            return OrderAnswer;
+            // The game answers false to a smart order by id at a place too, the order taken (seen 12-15).
+            return OrderAnswer && id != 851971;
         }
 
         /// <summary>Records an order by its id on a widget as "target id" and the order's name or number, the widget in OrderTargets, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>
@@ -226,7 +255,7 @@ namespace Moonwell
             Orders.Add("target " + IdOrderText(id));
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
-            if (RefusesImmediate(unit))
+            if (RefusesImmediate(unit) || HeldByChannel(unit) || RefusesKind(unit, id, false))
             {
                 return false;
             }

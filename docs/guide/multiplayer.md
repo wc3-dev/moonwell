@@ -139,6 +139,17 @@ every machine once it has arrived, a moment later. The text is null when there i
 or when they are not a person playing. Like a timer, it belongs to its scope: nothing runs if the scope ends first.
 Inside `Local.For`, `PlayerFile.Read(path)` reads this machine's file at once.
 
+The game reads a path once a game: a second read of a path gives the text the file held at the first, also after the
+map wrote it. Moonwell hides that for what the map writes with `Write` and `WriteAs` (since 0.58.0): `Read`,
+`ReadFile` and `Load` of a path read before give the text last written to it in this game on that player's machine,
+plain or encrypted, and a path no read has met is read as it is on disk. A path read and then written is kept in
+memory from the write on, its text as it is on disk (about 40,000 characters at most, less when encrypted), until
+the game ends; a path read once and never written again, and one written before it is read, keep nothing. Texts
+written with `WriteTexts` are not kept, so `ReadPieces` of such a path after a read still gives the first
+texts, as the game does: read it once, or write it to another path. A file changed from outside the game after the
+game read it is not seen, as before. Not measured: the memory a large file takes in the game, and what a loaded
+saved game does to a path read before it.
+
 `Share(player, () => value, value => ...)` on a scope hands every machine what one machine knows, the same way: a text, a
 whole number, a float or a bool. The first lambda runs on the player's machine only and is checked as a `Local.For`
 block; the second runs on every machine. `Share(p, () => RealTime.LocalNow.Hour, hour => ...)` gives everyone that
@@ -254,6 +265,9 @@ A unit's or a player's stats are kept as a `List<float>` by a `StatSet` ([Saving
 `SaveGame.Save(player, save)` runs on every machine: it sets `save.Code`, a code the player can type, such as
 `X7KQ-M3PA-...`, and writes it to a file on the player's computer, in the map's save folder. `Load<RpgSave>(player, save
 => ...)` on a scope reads the file back and hands the save to every machine a moment later, null when there is none.
+A `Load` of a slot after a `Save` to it in the same game hands back the save last made (since 0.58.0), also when an
+earlier `Load` read the slot: the game reads a path once, and Moonwell keeps what the map saved after that read
+([Files](#files-and-sharing)).
 `SaveGame.FromCode<RpgSave>(player, text)` reads a code at once, null when it is no code. It reads lower case, spaces and
 missing dashes, O as 0 and I or L as 1.
 

@@ -44,8 +44,8 @@ namespace Moonwell.AI
         /// <summary>The place of the last order to a place.</summary>
         internal float sentY;
 
-        /// <summary>The target of the last order on a widget.</summary>
-        internal Widget? sentTarget;
+        /// <summary>The game's handle of the target of the last order on a widget, not the object, so the brain holds no ended unit.</summary>
+        internal widget? sentTarget;
 
         /// <summary>The unit's CurrentOrder read just after the last order was sent.</summary>
         internal string sentCurrent = "";
@@ -377,7 +377,7 @@ namespace Moonwell.AI
             sentKind = kind;
             sentX = x;
             sentY = y;
-            sentTarget = target;
+            sentTarget = target == null ? null : Unit.WidgetHandle(target);
             sentCurrent = unit.CurrentOrder;
             sentOwner = unit.Owner;
             return true;
@@ -406,7 +406,7 @@ namespace Moonwell.AI
         /// <summary>Whether an order repeats the last the brain sent: the same order of the same kind, on the same target or to a place within 32 of it, to the unit under the same owner.</summary>
         internal bool Repeats(string order, int kind, float x, float y, Widget? target)
         {
-            return sentOrder == order && sentKind == kind && sentTarget == target
+            return sentOrder == order && sentKind == kind && sentTarget == (target == null ? null : Unit.WidgetHandle(target))
                 && ((kind != AtPlace && kind != AtSite) || IsSamePlace(x, y, sentX, sentY))
                 && Unit.Owner == sentOwner;
         }

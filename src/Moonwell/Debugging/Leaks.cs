@@ -132,7 +132,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Runs with every sweep: every 10 s it drops a canary and counts the ended objects still held, and reports them at 100 and each doubling, with the tables that hold them when Lua's walk finds them.</summary>
+        /// <summary>Runs with every sweep: every 10 s it counts the ended objects still held and then drops a canary, and reports them at 100 and each doubling, with the tables that hold them when Lua's walk finds them.</summary>
         internal static void Swept()
         {
             sweeps++;
@@ -149,7 +149,7 @@ namespace Moonwell
                 heldReportAt = Held * 2;
                 // Only at a report: the walk over every table is slow.
                 var holders = HeldObjects.Holders();
-                Dev.Report("Moonwell.Leak", DebugPanel.Count(Held) + " objects that ended over a minute ago are still held by code (" + HeldObjects.Summary() + (holders.Length > 0 ? "; held by " + holders : string.Empty) + "); let go of what has ended");
+                Dev.Report("Moonwell.Leak", DebugPanel.Count(Held) + " objects that ended over a minute ago are still held by code (" + HeldObjects.Summary() + (holders.Length > 0 ? "; " + holders : string.Empty) + "); let go of what has ended");
             }
         }
 

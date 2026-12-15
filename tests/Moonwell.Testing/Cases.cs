@@ -164,7 +164,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.replace-hero-state-after-level-up", Run = ReplaceHeroCases.StateAfterLevelUp });
             list.Add(new Case { Name = "orders.by-class-two-spells-each-cast-their-own", Run = ChannelOrderCases.TwoSpellsEachCastTheirOwn });
             list.Add(new Case { Name = "orders.by-class-set-order-is-kept", Run = ChannelOrderCases.SetOrderIsKept });
+            list.Add(new Case { Name = "channel-order.same-order-last-added-casts", Run = ChannelOrderCases.SameOrderLastAddedCasts });
             list.Add(new Case { Name = "orders.by-class-without-the-ability", Run = ChannelOrderCases.OrderByClassWithoutTheAbility });
+            list.Add(new Case { Name = "channel-hold.locked-runs-to-its-end", Run = ChannelHoldCases.LockedChannelRunsToItsEnd });
+            list.Add(new Case { Name = "channel-hold.unlocked-stops", Run = ChannelHoldCases.UnlockedChannelStops });
+            list.Add(new Case { Name = "channel-hold.move-ends-an-unlocked-channel", Run = ChannelHoldCases.MoveEndsAnUnlockedChannel });
+            list.Add(new Case { Name = "channel-hold.smart-at-a-place-answers-false", Run = ChannelHoldCases.SmartAtAPlaceAnswersFalse });
             list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
             list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });
             list.Add(new Case { Name = "release032.player-controller-and-team-number", Run = Release032GapCases.ControllerAndTeamNumber });
@@ -350,6 +355,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.fail-on-error", Run = SimulationPlayersCases.FailOnError });
             list.Add(new Case { Name = "simulation.destructable-target", Run = SimulationPlayersCases.DestructableTarget });
             list.Add(new Case { Name = "simulation.ground-tiles-and-blight", Run = SimulationPlayersCases.GroundTilesAndBlight });
+            list.Add(new Case { Name = "simulation.ground-clear-and-open-ground", Run = SimulationPlayersCases.GroundClearAndOpenGround });
             list.Add(new Case { Name = "simulation.round-blight-is-a-square-of-tiles", Run = SimulationPlayersCases.RoundBlightIsASquareOfTiles });
             list.Add(new Case { Name = "simulation.empty-slots-keep-their-controller", Run = SimulationPlayersCases.EmptySlotsKeepTheirController });
             list.Add(new Case { Name = "simulation.run-adds-up", Run = SimulationExactCases.RunAddsUp });
@@ -744,6 +750,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "file.no-letter-start", Run = FileCases.NoLetterStart });
             list.Add(new Case { Name = "file.longest-line-fits", Run = FileCases.LongestLineFits });
             list.Add(new Case { Name = "file.write-then-read", Run = FileCases.WriteThenRead });
+            list.Add(new Case { Name = "file.rewrite-after-read", Run = FileCases.RewriteAfterRead });
+            list.Add(new Case { Name = "file.rewrite-while-writes-wait", Run = FileCases.RewriteWhileWritesWait });
+            list.Add(new Case { Name = "file.raw-rewrite-after-read", Run = FileCases.RawRewriteAfterRead });
             list.Add(new Case { Name = "file.installed-folder", Run = FileCases.InstalledFolder });
             list.Add(new Case { Name = "file.other-players-file", Run = FileCases.OtherPlayersFile });
             list.Add(new Case { Name = "file.missing-file", Run = FileCases.MissingFile });
@@ -825,6 +834,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "save.parts-in-chat", Run = SaveCases.PartsInChat });
             list.Add(new Case { Name = "save.before-seals-loads", Run = SaveCases.BeforeSealsLoads });
             list.Add(new Case { Name = "save.load-from-file", Run = SaveCases.LoadFromFile });
+            list.Add(new Case { Name = "save.load-after-save-after-load", Run = SaveCases.LoadAfterSaveAfterLoad });
             list.Add(new Case { Name = "save.load-missing", Run = SaveCases.LoadMissing });
             list.Add(new Case { Name = "save.load-edited", Run = SaveCases.LoadEdited });
             list.Add(new Case { Name = "save.slots", Run = SaveCases.Slots });
@@ -1130,6 +1140,8 @@ namespace Moonwell.Testing
         {
             // Every case here must be named debug.*: the release Lua test leaves those out of its count by that prefix.
 #if DEBUG
+            list.Add(new Case { Name = "debug.channel-order.wrong-kind-is-said", Run = ChannelOrderCases.WrongKindOfOrderIsSaid });
+            list.Add(new Case { Name = "debug.channel-order.unknown-kind-is-quiet", Run = ChannelOrderCases.UnknownKindIsQuiet });
             list.Add(new Case { Name = "debug.clock.halt", Run = ClockCases.Halt });
             list.Add(new Case { Name = "debug.clock.step-advances", Run = ClockCases.StepAdvances });
             list.Add(new Case { Name = "debug.clock.speed", Run = ClockCases.Speed });
@@ -1151,6 +1163,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.leaks.ended-pages-let-go-while-type-reads", Run = ToolsCases.EndedPagesLetGoWhileTypeReads });
             list.Add(new Case { Name = "debug.leaks.removed-owned-units-let-go", Run = ToolsCases.RemovedOwnedUnitsLetGo });
             list.Add(new Case { Name = "debug.leaks.own-timers-not-counted", Run = ToolsCases.OwnTimersNotCounted });
+            list.Add(new Case { Name = "debug.leaks.held-needs-two-canaries", Run = ToolsCases.HeldNeedsTwoCanaries });
+            list.Add(new Case { Name = "debug.leaks.held-ended-after-a-canary", Run = ToolsCases.HeldEndedAfterACanary });
+            list.Add(new Case { Name = "debug.leaks.held-names-what-hangs", Run = ToolsCases.HeldNamesWhatHangs });
             list.Add(new Case { Name = "debug.leaks.held-names-holder", Run = ToolsCases.HeldNamesHolder });
             list.Add(new Case { Name = "debug.leaks.held-names-closure-holder", Run = ToolsCases.HeldNamesClosureHolder });
             list.Add(new Case { Name = "debug.leaks.procgen-ground", Run = GrowingWorldCases.NoLeakReported });
@@ -1642,6 +1657,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.not-worth-it", Run = OrderCases.NotWorthIt });
             list.Add(new Case { Name = "orders.reissue", Run = OrderCases.Reissue });
             list.Add(new Case { Name = "orders.reissue-gone", Run = OrderCases.ReissueGone });
+            list.Add(new Case { Name = "orders.target-let-go-when-ended", Run = OrderCases.TargetLetGoWhenEnded });
             list.Add(new Case { Name = "orders.spell-done", Run = OrderCases.SpellDone });
             list.Add(new Case { Name = "orders.potion-on-the-way", Run = OrderCases.PotionOnTheWay });
             list.Add(new Case { Name = "orders.after-stun", Run = OrderCases.AfterStun });
@@ -2365,6 +2381,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.visible-local", Run = FrameCases.VisibleLocal });
             list.Add(new Case { Name = "frames.show-name-of", Run = FrameCases.ShowNameOf });
             list.Add(new Case { Name = "frames.label-scale-keeps-place", Run = FrameCases.LabelScaleKeepsPlace });
+            list.Add(new Case { Name = "frames.scale-keeps-place", Run = FrameCases.ScaleKeepsPlace });
             list.Add(new Case { Name = "frames.add-placed", Run = FrameCases.AddPlaced });
             list.Add(new Case { Name = "frames.label-text-template", Run = FrameCases.LabelTextTemplate });
             list.Add(new Case { Name = "frames.label-text-template-pool", Run = FrameCases.LabelTextTemplatePool });
@@ -3163,6 +3180,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "heroes.installed-experience", Run = HeroCases.InstalledExperience });
             list.Add(new Case { Name = "heroes.experience-gone", Run = HeroCases.ExperienceGone });
             list.Add(new Case { Name = "heroes.experience-without-handle", Run = HeroCases.ExperienceWithoutHandle });
+            list.Add(new Case { Name = "heroes.kill-experience-by-hero-level", Run = HeroCases.KillExperienceByHeroLevel });
+            list.Add(new Case { Name = "heroes.kill-experience-is-split-among-heroes-in-range", Run = HeroCases.KillExperienceIsSplitAmongHeroesInRange });
+            list.Add(new Case { Name = "heroes.kill-experience-follows-installed-constants", Run = HeroCases.KillExperienceFollowsInstalledConstants });
             list.Add(new Case { Name = "heroes.experience-gives-levels", Run = HeroCases.ExperienceGivesLevels });
             list.Add(new Case { Name = "heroes.level-gives-experience", Run = HeroCases.LevelGivesExperience });
             list.Add(new Case { Name = "heroes.installed-experience-gives-levels", Run = HeroCases.InstalledExperienceGivesLevels });
@@ -3235,6 +3255,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.barrier-absorbs", Run = StatEffectCases.BarrierAbsorbs });
             list.Add(new Case { Name = "stats-package.barrier-ends", Run = StatEffectCases.BarrierEnds });
             list.Add(new Case { Name = "stats-package.barrier-order", Run = StatEffectCases.BarrierOrder });
+            list.Add(new Case { Name = "stats-package.marks-add", Run = StatEffectCases.MarksAdd });
+            list.Add(new Case { Name = "stats-package.own-shield-after-package", Run = StatEffectCases.OwnShieldAfterPackage });
             list.Add(new Case { Name = "stats-package.stagger", Run = StatEffectCases.Stagger });
             list.Add(new Case { Name = "stats-package.stagger-ticks", Run = StatEffectCases.StaggerTicks });
             list.Add(new Case { Name = "stats-package.stagger-tick-attack-type", Run = StatEffectCases.StaggerTickAttackType });

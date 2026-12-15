@@ -59,6 +59,36 @@ namespace Moonwell.Build
                 Number(values, "NeedHeroXPFormulaC", standard.Constant, path));
         }
 
+        /// <summary>Reads the constants of a kill's experience the map's file sets over the standard ones.</summary>
+        /// <param name="mapFolder">The map's folder.</param>
+        /// <param name="standard">The constants of the data set the map plays under, which a key the file leaves out keeps.</param>
+        /// <returns>The map's constants; the standard ones when the map has no file.</returns>
+        /// <exception cref="BuildException">The top unit level is not a whole number, a list not a list of numbers, or another value not a number.</exception>
+        public static KillExperience ReadKillExperience(string mapFolder, KillExperience standard)
+        {
+            var path = Path.Combine(mapFolder, FileName);
+            if (!File.Exists(path))
+            {
+                return standard;
+            }
+
+            var values = Values(path);
+            return new KillExperience(
+                WholeNumber(values, "MaxUnitLevel", standard.MaxUnitLevel, path),
+                Numbers(values, "GrantNormalXP", standard.Normal, path),
+                Number(values, "GrantNormalXPFormulaA", standard.NormalFactor, path),
+                Number(values, "GrantNormalXPFormulaB", standard.NormalLevelFactor, path),
+                Number(values, "GrantNormalXPFormulaC", standard.NormalConstant, path),
+                Numbers(values, "GrantHeroXP", standard.Hero, path),
+                Number(values, "GrantHeroXPFormulaA", standard.HeroFactor, path),
+                Number(values, "GrantHeroXPFormulaB", standard.HeroLevelFactor, path),
+                Number(values, "GrantHeroXPFormulaC", standard.HeroConstant, path),
+                Numbers(values, "HeroFactorXP", standard.Factors, path),
+                Number(values, "HeroExpRange", standard.Range, path),
+                Number(values, "BuildingKillsGiveExp", standard.BuildingsGive ? 1f : 0f, path) != 0f,
+                Number(values, "SummonedKillFactor", standard.SummonedFactor, path));
+        }
+
         /// <summary>Reads the day's hours the map's file sets over the standard ones.</summary>
         /// <param name="mapFolder">The map's folder.</param>
         /// <param name="standard">The standard hours, which a key the file leaves out keeps.</param>

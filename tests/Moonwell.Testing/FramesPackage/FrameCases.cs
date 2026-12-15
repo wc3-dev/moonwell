@@ -334,7 +334,7 @@ namespace Moonwell.Testing
             Expect.Equal("shared", frames.FrameOf(label.Handle!).Text, "Text shows the shared text again");
         }
 
-        /// <summary>A label's Scale sizes its text only: its offset, ties and size are given divided by it, again when it changes; a panel's are given as set.</summary>
+        /// <summary>A label's Scale sizes its text only: its offset, ties and size are given divided by it, again when it changes; a panel's offset and ties are divided too, and its size is given as set, as it scales.</summary>
         public static void LabelScaleKeepsPlace(FakeWorld world)
         {
             var frames = Installed();
@@ -354,8 +354,53 @@ namespace Moonwell.Testing
             label.Attach(FramePoint.Left, other, FramePoint.Right, 0.02f, 0f);
             Expect.Near(0.01f, fake.Points[0].X, "a tie's offset over the scale");
             var panel = Screen.Add(new Panel { Offset = new Vector2(0.08f, 0f), Width = 0.2f, Scale = 0.8f }, Game.Instance);
-            Expect.Near(0.08f, frames.FrameOf(panel.Handle!).Points[0].X, "a panel's offset as set");
+            Expect.Near(0.1f, frames.FrameOf(panel.Handle!).Points[0].X, "a panel's offset over the scale");
             Expect.Near(0.2f, frames.FrameOf(panel.Handle!).Width, "a panel's width as set");
+        }
+
+        /// <summary>Scale keeps every frame's place: the offset and ties are given divided by it, whether it was set before the frame was added, after, twice or by a tween; the size is as set, and a child's place is its own.</summary>
+        public static void ScaleKeepsPlace(FakeWorld world)
+        {
+            var frames = Installed();
+            var before = Screen.Add(new Panel { Anchor = FramePoint.Top, Offset = new Vector2(0.1f, -0.06f), Width = 0.3f, Height = 0.1f, Scale = 0.75f }, Game.Instance);
+            var fake = frames.FrameOf(before.Handle!);
+            Expect.Near(0.1f / 0.75f, fake.Points[0].X, "set before it was added: x over the scale");
+            Expect.Near(-0.06f / 0.75f, fake.Points[0].Y, "y over the scale");
+            Expect.Near(0.3f, fake.Width, "the size as set");
+            Expect.Near(0.75f, fake.Scale, "the game's scale");
+            var after = Screen.Add(new Panel { Offset = new Vector2(0.1f, -0.06f), Width = 0.3f }, Game.Instance);
+            var later = frames.FrameOf(after.Handle!);
+            Expect.Near(0.1f, later.Points[0].X, "unscaled, as set");
+            after.Scale = 0.5f;
+            Expect.Near(0.2f, later.Points[0].X, "set after it was added: placed again");
+            Expect.Near(-0.12f, later.Points[0].Y, "y too");
+            Expect.Near(0.3f, later.Width, "the size left alone");
+            after.Scale = 0.5f;
+            Expect.Near(0.2f, later.Points[0].X, "the same scale twice leaves it");
+            after.Scale = 2f;
+            Expect.Near(0.05f, later.Points[0].X, "a new scale again");
+            after.Scale = 1f;
+            Expect.Near(0.1f, later.Points[0].X, "back at 1");
+            Expect.Near(0.1f, after.Offset.X, "Offset reads as set");
+            after.Scale = 0f;
+            Expect.Near(0.1f, later.Points[0].X, "a scale of 0 divides by nothing");
+            after.Scale = 0.5f;
+            after.Offset = new Vector2(0.3f, 0f);
+            Expect.Near(0.6f, later.Points[0].X, "a new offset is divided by the scale too");
+            var child = after.Add(new Panel { Offset = new Vector2(0.04f, -0.02f), Width = 0.1f });
+            Expect.Near(0.04f, frames.FrameOf(child.Handle!).Points[0].X, "a child with no scale of its own is given as set");
+            child.Scale = 0.5f;
+            Expect.Near(0.08f, frames.FrameOf(child.Handle!).Points[0].X, "a child's own scale divides its own offset");
+            after.Scale = 4f;
+            Expect.Near(0.08f, frames.FrameOf(child.Handle!).Points[0].X, "and the parent's changes nothing in it");
+            var tied = Screen.Add(new Panel { Scale = 0.5f }, Game.Instance);
+            tied.Attach(FramePoint.Left, before, FramePoint.Right, 0.02f, 0f);
+            Expect.Near(0.04f, frames.FrameOf(tied.Handle!).Points[0].X, "a tie's offset over the scale");
+            var tween = Screen.Add(new Panel { Offset = new Vector2(0.2f, 0f) }, Game.Instance);
+            tween.ScaleTo(2f, 1f);
+            world.Advance(1.5f);
+            Expect.Near(2f, tween.Scale, "the tween ended on its scale");
+            Expect.Near(0.1f, frames.FrameOf(tween.Handle!).Points[0].X, "and the place was given again as it ended");
         }
 
         /// <summary>Add with a place and size puts the child from the parent's top left, y down, in Screen.DesignHeight's units; above 0 only.</summary>

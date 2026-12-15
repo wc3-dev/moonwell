@@ -16,8 +16,57 @@ namespace Moonwell
             Kind = kind;
             X = x;
             Y = y;
-            Target = target;
+            var targetedUnit = target as Unit;
+            if (targetedUnit != null)
+            {
+                targetUnit = targetedUnit.Handle;
+                targetSerial = targetedUnit.serial;
+            }
+
+            var targetedItem = target as Item;
+            if (targetedItem != null)
+            {
+                targetItem = targetedItem.Handle;
+            }
+
+            var targetedDestructable = target as Destructable;
+            if (targetedDestructable != null)
+            {
+                targetDestructable = targetedDestructable.Handle;
+            }
+
             IsQueued = queued;
+        }
+
+        /// <summary>The game's handle of a target unit, not the unit's object: an order is kept as the unit's last, so a held object would keep an ended unit.</summary>
+        private readonly unit? targetUnit;
+
+        /// <summary>The serial the target unit had, as a unit the pool gives out again has its handle with another serial.</summary>
+        private readonly int targetSerial;
+
+        /// <summary>The game's handle of a target item.</summary>
+        private readonly item? targetItem;
+
+        /// <summary>The game's handle of a target destructable.</summary>
+        private readonly destructable? targetDestructable;
+
+        /// <summary>The game's handle of the target, for giving the order again; null for an order with none.</summary>
+        internal widget? TargetHandle
+        {
+            get
+            {
+                if (targetUnit != null)
+                {
+                    return targetUnit;
+                }
+
+                if (targetItem != null)
+                {
+                    return targetItem;
+                }
+
+                return targetDestructable;
+            }
         }
 
         /// <summary>The unit ordered.</summary>
@@ -44,9 +93,26 @@ namespace Moonwell
         [LocalSafe]
         public float Y { get; }
 
-        /// <summary>The unit, item or destructable a target order is given to; null for the others.</summary>
+        /// <summary>The unit, item or destructable a target order is given to; null for the others, and null once the target has ended, as an order held as a unit's <c>LastOrder</c> lets go of an ended target.</summary>
         [LocalSafe]
-        public Widget? Target { get; }
+        public Widget? Target
+        {
+            get
+            {
+                if (targetUnit != null)
+                {
+                    var found = KnownUnits.Find(targetUnit);
+                    return found != null && found.serial == targetSerial ? found : null;
+                }
+
+                if (targetItem != null)
+                {
+                    return KnownItems.Find(targetItem);
+                }
+
+                return targetDestructable != null ? KnownDestructables.Find(targetDestructable) : null;
+            }
+        }
 
         /// <summary>Whether the unit had other orders waiting behind this one when it started: those a player Shift-queued after it, or those a queued order from code went in front of. The last of a queue starts as a fresh order does.</summary>
         [LocalSafe]

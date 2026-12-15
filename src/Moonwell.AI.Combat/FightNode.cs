@@ -23,8 +23,8 @@ namespace Moonwell.AI.Combat
         /// <summary>Whether the game refused a cast at this pass.</summary>
         private bool refused;
 
-        /// <summary>The target of the last attack it ordered; null before any.</summary>
-        private Unit? attacked;
+        /// <summary>The game's handle of the target of the last attack it ordered, not the unit, so the node holds no ended one; null before any.</summary>
+        private unit? attacked;
 
         /// <summary>A fight of a fighter.</summary>
         internal FightNode(Fighter fighter)
@@ -66,7 +66,7 @@ namespace Moonwell.AI.Combat
 
             // Idle after the brain's attack on a living target: the unit can't reach or see it.
             var brain = tree!.unitBrain!;
-            if (brain.sentOrder == Orders.Attack && brain.sentTarget == target && unit.CurrentOrder == "")
+            if (brain.sentOrder == Orders.Attack && brain.sentTarget == target.Handle && unit.CurrentOrder == "")
             {
                 fighter.SetAside(target);
                 return Run();
@@ -79,7 +79,7 @@ namespace Moonwell.AI.Combat
             }
 
             // A refused cast leaves the unit on its attack (game facts, 11-14), but the brain forgets its last order then.
-            if (refused && target == attacked && unit.CurrentOrder == Orders.Attack)
+            if (refused && target.Handle == attacked && unit.CurrentOrder == Orders.Attack)
             {
                 return Status.Running;
             }
@@ -90,7 +90,7 @@ namespace Moonwell.AI.Combat
                 return Run();
             }
 
-            attacked = target;
+            attacked = target.Handle;
             return Status.Running;
         }
 

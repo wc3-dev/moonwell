@@ -9,6 +9,97 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.58.0
+
+- **The stats package adds to `hit.Blocked` and `hit.Absorbed` where it set them.** A map's own reaction that wrote
+  either before the package's steps (a shield in a unit's `OnTaken`) had its amount lost from the number as soon as a
+  block or a barrier took a part; the number is the sum now, so a text or a bar that read it sees the shield's part
+  too, and a map that added the shield's part back by hand counts it twice. A shield that should take only what the
+  package's resistance, block and barriers leave goes on a game component added after the package, in `OnUnitTaken`
+  ([Stats](guide/stats.md#ready-made-stats)).
+- **A frame keeps its place when its `Scale` changes, whatever its kind.** The game multiplies a frame's offset by its
+  scale, and only a label had it given divided; a panel, image, button or any other frame added with an `Offset` or an
+  `Attach` offset and a `Scale` stood that much nearer its anchor. They are divided now, again at each new `Scale`
+  (and at each step of `ScaleTo`), so a frame that was scaled and placed against it moves: a map that divides a
+  frame's offset by its `Scale` itself should stop. `Offset` still reads as set, and the size is still scaled.
+- **A development build says when an order by class is of the wrong kind.** `hero.OrderAt<T>(x, y)` for a Channel
+  class with no target or a unit target, and `hero.OrderOn<T>(target)` for one with no target, are refused by the
+  game and answer false, as before; `hero.Order<T>()` for one that takes a target answers true and casts nothing. A
+  development build now reports each of these once for each class and call, naming the call that fits, so a test
+  that counts a simulation's reported errors sees them. A simulation answers false to the refused ones as well, where
+  it answered true. A map that gave such an order on purpose, to see it refused, changes the call.
+- **A file read twice in one game gives what the map last wrote to it.** `Load`, `ReadFile` and `PlayerFile.Read`
+  of a path the game had read before gave the text it held at the first read, also after the map wrote it with
+  `PlayerFile.Write`, `WriteAs` or `SaveGame.Save`; they give the last write now, plain or encrypted, and the answer
+  to a `Load` or `ReadFile` still comes through the sync messages at the same time. A map that kept its own copy of
+  each save it wrote, or read each file at the start only, to get round it can stop. Not changed: `ReadPieces` of a
+  path written with `WriteTexts`, which still gives the first texts after a read.
+- **A simulation reads a path once a game.** `sim.World.PreloaderReadsOnce` is true unless set, so a file a test puts
+  in place with `sim.WriteFile` or `sim.World.Files` after the map read that path is not seen by a later read, as in
+  the game; a test that changes a file between two reads of it puts it under another path, or sets the property false.
+- **A dummy casts a class on a stock ability by its base's order, and a simulation casts the ability added last.** The
+  game ignores the Order String a class sets, so `CastOn` and `CastAt` of such a class gave an order the game refused;
+  they use the base's now. Where a unit has two abilities with one order, a simulation's order casts the one added
+  last, as the game does, where it took the first.
+- **The build counts the game's own commands against a declared unit's buttons.** Move, Stop, Hold Position, Patrol,
+  Attack and a hero's Learn Skills hold their places, so a button the map declares at one (the bag's `AIni` at (0, 0))
+  and a card the commands fill past 12 places are warned of, where neither was. A map that builds with warnings as
+  errors, or reads them, sees new ones; `[AllowClash]` keeps one quiet.
+- **An order's `Target` is null once its target has ended.** `unit.LastOrder.Target` and the `Target` of the orders
+  before it gave the unit, item or destructable until the unit got another order, which kept an ended unit alive
+  in the game's memory. They give null from the end of the target, so a map that reads `LastOrder.Target` of a unit
+  whose target was removed checks for null; `Reissue()` is false then, as it was for a dead target. A dead target
+  that is still in the game is still given.
+- **The leak check counts later, and says `may be held`.** A development build counts an ended object as held only
+  after two canaries made one after the other have been collected, so the `Moonwell.Leak` report of a real leak
+  comes some seconds later than before and no longer names objects the game had still to collect. What the walk
+  cannot see is worded `N may be held where the walk cannot see` where it said `held by N untraced`, and the
+  components that hang from a held object are named with it
+  (`held by Roster.units 24 with 78 held through them`). A test that matches the old words changes them.
+- **A simulation plays a Channel class's channel to its Follow Through Time, and no stop or move ends it while its
+  field `DisableOtherAbilities` is on.** With `sim.World.PlaySpellEvents` on, a played cast of a class on Channel
+  with a Follow Through Time finished a backswing after its effect and now finishes that time after it (read from
+  the class on .NET; `sim.World.SetAbilityChannel(abilityId, levelIndex, followThrough, disablesOtherAbilities)`
+  gives it where there is no object data). While it runs and the field is on, which is the default,
+  `Order(Orders.Stop)` is answered true and changes nothing, every other order is false (a move, hold position,
+  attack, smart, another ability's), the order stays the spell's, and the cast ends with `OnFinished` and `RanToEnd`
+  true, as the game's does. A test that stopped such a channel to end the cast sees it run on; the class sets
+  `Default.DisableOtherAbilities = Levels(false, false, false)` for a stop to end it, which is the same in the game.
+- **A kill gives the heroes in range experience in a simulation.** It gave none before; it follows the map's gameplay
+  constants now, as the game does (`HeroFactorXP`: a hero of level 5 and up gets nothing from a kill, also
+  with a higher `MaxHeroLevel`), and the heroes of a teammate share it, as a `Team` gives Shared Experience. A test
+  that kills a unit near a hero and checks the hero's experience or
+  level sees the game's gain, and a map that gives the experience of a kill itself (`AddExperience` in a death
+  reaction) has both in its tests, as it has in the game. `sim.World.KillsGiveExperience = false` gives the old
+  result; a map that wants the game's experience for its higher levels sets `HeroFactorXP` in `war3mapMisc.txt`,
+  which the build now says once when the file raises `MaxHeroLevel` and leaves it
+  ([Heroes](guide/components.md#units-heroes-and-items)). The simulation takes the constants from the map's last
+  build, as it does the experience table.
+- **A unit that cannot fight back walks away when code hurts it, in a simulation.** An idle unit with its attacks off,
+  or any idle unit hit by a source with Locust (a Moonwell dummy counts), runs about 292 straight away from the source
+  for each hit that lands on it with `Damage(...)`, as the game's did, where it stood still. A test that damages such
+  a unit and then checks its place or its order sees the move: a target dummy that must stay is a building, or has
+  its `Life` lowered instead of damaged
+  ([Units](guide/components.md#a-unit-that-walks-away-when-it-is-hurt)).
+- **A simulation answers false to a smart order at a place, as the game does.** `OrderAt(Orders.Smart, x, y)` gave
+  true and the unit walked; the unit still takes the order and walks, and the answer is false, so a test that
+  checked the answer changes it (the guide said the game's answer differs).
+- **A simulation's ground is the map's own pathing.** `sim.InstallPathing()` gave open ground everywhere a test did
+  not block, past the map's edge too. For a map that references `Moonwell.Terrain` and has been built with 0.58.0, it
+  reads `war3map.wpm` as the build has it (after `Cliffs` and a `moonwell resize`), as the game does: the border of a
+  stock map is not walkable, flyable or buildable, deep water is not walkable or buildable, and a point past the
+  edge reads the edge's cell. A map whose tests put units, buildings or routes in what the real map calls unwalkable
+  ground sees `Terrain.IsWalkable`, `Paths.CanStand` and `Paths.CanBuild` say no there, and a route go round. A test
+  that needs the open ground sets `new StartOptions { OpenGround = true }`, or opens one place with
+  `ground.Clear(...)`, which now makes its cells open also where the map has a wall (it took them back to the open
+  start before).
+  Trees, buildings and the starting blight are not in the file, and a map not built since still has open ground.
+- **A round blight of any radius is whole tiles in a simulation.** `Terrain.Blight` and `Cleanse` of a radius over 190
+  took the squares of 64 whose centres lie in the circle; they take the game's figure of 128 tiles round the nearest
+  tile corner now (22 tiles from radius 192, 52 from 320, 80 from 448, up to 256 tiles at 1,000), and a half in the
+  centre rounds away from 0, where a negative one rounded up. A test that read `IsBlighted` near the edge of a
+  large blight sees other ground ([Simulation](guide/simulation.md)).
+
 ## 0.57.0
 
 - **A simulation gives a player the start location their slot sets.** `Player.StartX`, `Player.StartY` and the native

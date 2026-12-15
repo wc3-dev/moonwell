@@ -175,6 +175,7 @@ namespace Moonwell
                     unitPlay.Stunned = false;
                     unitPlay.CastStage = 0;
                     unitPlay.CastAbility = 0;
+                    unitPlay.ChannelHeld = false;
                     unitPlay.UseItem = null;
                 }
 
@@ -370,7 +371,7 @@ namespace Moonwell
             unitPlay.ReadyStep = nextPlay + 8;
             unitPlay.Walking = false;
             unitPlay.Holding = id == 851993;
-            unitPlay.Cast = IsSpell(id) ? AbilityFor(ordered, id) : 0;
+            unitPlay.Cast = IsSpell(id) ? AbilityFor(ordered, id, kind) : 0;
             unitPlay.Target = target;
             unitPlay.TargetIsEnemy = false;
             unitPlay.Acquired = false;
@@ -516,14 +517,14 @@ namespace Moonwell
         /// ability's cooldown runs or the unit's mana is below its cost (seen 11-14); with no such ability it is 0, as an order
         /// the fake does not know. Any other order, and every order of a unit not played, keeps its id.
         /// </summary>
-        private int PlayId(unit unit, int id)
+        private int PlayId(unit unit, int id, OrderKind kind = OrderKind.None)
         {
             if (!IsSpell(id) || !played.ContainsKey(unit))
             {
                 return id;
             }
 
-            var ability = AbilityFor(unit, id);
+            var ability = AbilityFor(unit, id, kind);
             if (ability == 0)
             {
                 return 0;
@@ -616,6 +617,7 @@ namespace Moonwell
         {
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
+            unitPlay.ChannelHeld = false;
             var level = AbilityLevel(caster, ability);
             if (level <= 0)
             {
@@ -638,13 +640,15 @@ namespace Moonwell
                 return;
             }
 
-            var castTime = AbilityCastTime(caster, ability, level - 1);
+            var channel = ChannelSecondsOf(caster, ability, level - 1);
+            var castTime = channel > 0.0f ? channel : AbilityCastTime(caster, ability, level - 1);
             var wait = Simulation.StepsOf(castTime > 0.0f ? castTime : CastBackswingOf(caster));
             if (wait > 0)
             {
                 unitPlay.CastAbility = ability;
                 unitPlay.CastStage = 2;
                 unitPlay.CastStep = k + wait;
+                unitPlay.ChannelHeld = channel > 0.0f && ChannelLocksOf(ability, level - 1);
                 return;
             }
 
@@ -679,6 +683,7 @@ namespace Moonwell
 
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
+            unitPlay.ChannelHeld = false;
             currentOrders[made] = 0;
             FinishCast(made, ability);
         }
@@ -700,27 +705,47 @@ namespace Moonwell
 
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
+            unitPlay.ChannelHeld = false;
             if (Listening.Contains(GameEvent.Spell))
             {
                 Inbound.SpellEnded(ordered, ability);
             }
         }
 
-        /// <summary>The ability of a unit's that a spell's order casts: one it has whose order string has the order's id; 0 for none.</summary>
-        private int AbilityFor(unit unit, int id)
+        /// <summary>The ability of a unit's that a spell's order casts: the one added last whose order string has the order's id and whose kind of target takes the kind of order, as the game takes it (seen 12-13, 12-15: two Channel classes of different kinds on one order each took their own kind); 0 for none.</summary>
+        private int AbilityFor(unit unit, int id, OrderKind kind = OrderKind.None)
         {
-            if (abilityLevels.TryGetValue(unit, out var levels))
+            if (abilityLevels.TryGetValue(unit, out var levels) && givenOrders.TryGetValue(unit, out var added))
             {
-                foreach (var pair in levels)
+                for (var i = added.Count - 1; i >= 0; i--)
                 {
-                    if (pair.Value > 0 && OrderIdOf(AbilityOrderOf(pair.Key)) == id)
+                    if (levels.TryGetValue(added[i], out var level) && level > 0 && OrderIdOf(AbilityOrderOf(added[i])) == id && !RefusesKindOf(added[i], kind))
                     {
-                        return pair.Key;
+                        return added[i];
                     }
                 }
             }
 
             return 0;
+        }
+
+        /// <summary>Whether an ability class refuses an order of a kind by what it takes as its target: an order at a place when it takes no target or a unit only, an order on a unit when it takes no target. A class whose kind is not known refuses none, and an order with none is never refused.</summary>
+        private bool RefusesKindOf(int ability, OrderKind kind)
+        {
+            if (kind == OrderKind.None)
+            {
+                return false;
+            }
+
+            var shape = ObjectTypes.ShapeOf(ability);
+#if !MOONWELL_LUA
+            var numbers = SpellOf(ability);
+            if (numbers != null && numbers.Shapes.Length > 0)
+            {
+                shape = numbers.Shapes[0];
+            }
+#endif
+            return kind == OrderKind.Place ? shape == 0 || shape == 1 : shape == 0;
         }
 
         /// <summary>The order string an ability type is cast with: SetAbilityOrder's, else on .NET its object data's; "" for none.</summary>
@@ -795,6 +820,59 @@ namespace Moonwell
             return 0.0f;
         }
 
+        /// <summary>How long a played cast of a Channel ability channels at a level index: its Follow Through Time, the one SetAbilityChannel gave, else a unit's own (SetAbilityFollowThrough), else the play's on .NET; 0 for any other ability, and otherwise.</summary>
+        private float ChannelSecondsOf(unit caster, int abilityId, int levelIndex)
+        {
+            if (!ObjectTypes.IsChannel(abilityId))
+            {
+                return 0.0f;
+            }
+
+            if (dataFollowThroughs.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
+            var set = AbilityFollowThrough(caster, abilityId, levelIndex);
+            if (set > 0.0f)
+            {
+                return set;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            if (numbers != null && numbers.FollowThroughs.Length > 0)
+            {
+                return numbers.FollowThroughs[SpellNumbers.Index(numbers.FollowThroughs.Length, levelIndex)];
+            }
+#endif
+            return 0.0f;
+        }
+
+        /// <summary>Whether a Channel ability has Disable Other Abilities on at a level index: the one SetAbilityChannel gave, else the play's on .NET; false otherwise.</summary>
+        private bool ChannelLocksOf(int abilityId, int levelIndex)
+        {
+            if (dataLocks.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            if (numbers != null && numbers.Locks.Length > 0)
+            {
+                return numbers.Locks[SpellNumbers.Index(numbers.Locks.Length, levelIndex)];
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>Whether a played unit is in the channel of a Channel ability with Disable Other Abilities on: no order ends it, a stop is taken with no effect and a move refused, and it runs its Follow Through Time (seen 12-15; the game's other orders were not tried).</summary>
+        private bool HeldByChannel(unit unit)
+        {
+            return PlaySpellEvents && played.TryGetValue(unit, out var unitPlay) && unitPlay.ChannelHeld;
+        }
+
         /// <summary>The number of levels an ability has: the count a case gave (SetLevelCount), else on .NET while a Simulation plays the Level Count of its object data (a map's class, or the standard ability of its id); false for none.</summary>
         private bool LevelCountOf(int abilityId, out int count)
         {
@@ -854,6 +932,12 @@ namespace Moonwell
         private void Acquire(unit made, PlayedUnit unitPlay)
         {
             if (!CanAcquire(unitPlay) || HiddenOrLoaded(made))
+            {
+                return;
+            }
+
+            // An idle worker takes no enemy as its attack (seen 12-16: a peasant hit by code and left idle 485 from its attacker never attacked it).
+            if (kinds.TryGetValue(made, out var workerKinds) && workerKinds.Contains(UnitKind.Worker))
             {
                 return;
             }
@@ -1215,9 +1299,11 @@ namespace Moonwell
         /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
         /// and attack takes the attacker as its target, as an acquired attack, or runs 292 straight away from an attacker it may not
         /// attack (see MayAttack; seen 12-15). Only a unit with no order answers, so a unit already fighting, walking or casting goes
-        /// on, and one on hold position stands (seen 12-15); a structure never answers, and spell damage is not an attack (not measured).
+        /// on, and one on hold position stands (seen 12-15); a structure never answers. A hit by code (byCode, from DealDamage) answers
+        /// only by the run, and only from an attacker the unit does not fight back against: one it may not attack, or one with Locust or
+        /// a helper unit (seen 12-15: 290 for each hit, a hit during the run changing nothing, a farm and a lowered life standing).
         /// </summary>
-        private void AnswerHit(unit attacker, unit victim)
+        private void AnswerHit(unit attacker, unit victim, bool byCode = false)
         {
             if (!played.TryGetValue(victim, out var unitPlay) || structures.Contains(victim) || Gone(victim) || Gone(attacker) || HiddenOrLoaded(victim) || HiddenOrLoaded(attacker))
             {
@@ -1233,6 +1319,22 @@ namespace Moonwell
 
             if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
             {
+                return;
+            }
+
+            if (byCode && PausedUnits.Contains(victim))
+            {
+                // A paused unit stays as it is and takes no order from a hit by code (seen 12-15: idle, not moved).
+                return;
+            }
+
+            if (byCode && !(kinds.TryGetValue(victim, out var heldKinds) && heldKinds.Contains(UnitKind.Worker)))
+            {
+                if (unitPlay.Damage + unitPlay.DamageDice > 0 && SpeedOf(victim) > 0.0f && (!MayAttack(victim, attacker) || AbilityLevel(attacker, LocustAbility) > 0 || IsHelperUnit(attacker)))
+                {
+                    RunAway(victim, attacker, unitPlay);
+                }
+
                 return;
             }
 
@@ -1262,18 +1364,7 @@ namespace Moonwell
             if (!MayAttack(victim, attacker))
             {
                 // An attacker it may not attack is not taken as a target: the unit runs straight away from it and stops, once for each hit (seen 12-15), its order reading attack.
-                var awayDx = XOf(victim) - XOf(attacker);
-                var awayDy = YOf(victim) - YOf(attacker);
-                var away = Maths.Sqrt(awayDx * awayDx + awayDy * awayDy);
-                currentOrders[victim] = 851983;
-                unitPlay.Target = null;
-                unitPlay.TargetIsEnemy = false;
-                unitPlay.Acquired = false;
-                unitPlay.HasPoint = true;
-                unitPlay.Runs = true;
-                unitPlay.PointX = XOf(victim) + (away > 0.0f ? awayDx / away : 1.0f) * HitRunDistance;
-                unitPlay.PointY = YOf(victim) + (away > 0.0f ? awayDy / away : 0.0f) * HitRunDistance;
-                unitPlay.Walking = false;
+                RunAway(victim, attacker, unitPlay);
                 return;
             }
 
@@ -1291,6 +1382,23 @@ namespace Moonwell
             unitPlay.AnswerEnds = hitX * hitX + hitY * hitY <= NoLimitDistance * NoLimitDistance ? 0 : playStep + steps;
             unitPlay.HomeX = XOf(victim);
             unitPlay.HomeY = YOf(victim);
+        }
+
+        /// <summary>Has an idle played unit run HitRunDistance straight away from the unit that hit it and stop there, its order reading attack during the run.</summary>
+        private void RunAway(unit victim, unit attacker, PlayedUnit unitPlay)
+        {
+            var awayDx = XOf(victim) - XOf(attacker);
+            var awayDy = YOf(victim) - YOf(attacker);
+            var away = Maths.Sqrt(awayDx * awayDx + awayDy * awayDy);
+            currentOrders[victim] = 851983;
+            unitPlay.Target = null;
+            unitPlay.TargetIsEnemy = false;
+            unitPlay.Acquired = false;
+            unitPlay.HasPoint = true;
+            unitPlay.Runs = true;
+            unitPlay.PointX = XOf(victim) + (away > 0.0f ? awayDx / away : 1.0f) * HitRunDistance;
+            unitPlay.PointY = YOf(victim) + (away > 0.0f ? awayDy / away : 0.0f) * HitRunDistance;
+            unitPlay.Walking = false;
         }
 
         /// <summary>Steps a later hit by the chased attacker holds the chase for: its end is at least 5.0 s after it (seen 12-15).</summary>
@@ -1626,6 +1734,9 @@ namespace Moonwell
 
         /// <summary>The ability whose cast the unit is in, from its channel event to its finish; 0 for none.</summary>
         public int CastAbility;
+
+        /// <summary>Whether the cast is a channel of a Channel ability with Disable Other Abilities on, after its effect: a stop does nothing and a move is refused until it ends.</summary>
+        public bool ChannelHeld;
 
         /// <summary>Where the cast stands: 0 not casting, 1 before the effect (the cast point), 2 after it (the backswing or casting time).</summary>
         public int CastStage;

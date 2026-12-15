@@ -43,6 +43,9 @@ public class LuaInTheGameTests
         "debug.leaks.held",
         "debug.leaks.ended-pages-let-go",
         "debug.leaks.ended-pages-let-go-while-type-reads",
+        "debug.leaks.held-needs-two-canaries",
+        "debug.leaks.held-ended-after-a-canary",
+        "debug.leaks.held-names-what-hangs",
         "debug.leaks.held-names-holder",
         "debug.leaks.held-names-closure-holder",
     };

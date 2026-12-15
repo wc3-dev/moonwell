@@ -33,6 +33,13 @@ hero.AbilityOf<Execute>().ResetCooldown();
 - A cast stopped before it takes effect ends with no `OnCast`. `OnFinished` runs before the cast ends, when a channel
   ran its whole time or another spell its casting animation; one stopped early, by a stun, an order or a death, ends
   without it.
+- A class on Channel with a Follow Through Time takes no stop or move order while its field `DisableOtherAbilities` is
+  on, which is the default: `unit.Order(Orders.Stop)` answers true, the order stays the spell's, the channel runs its
+  whole time and `OnFinished` runs with `RanToEnd` true, and every other order answers false: a move, hold position,
+  attack, smart and the order of another ability (seen in the game, 3.0.1.24371, with no target, a point and a unit
+  target). A channel that a stop should end sets `Default.DisableOtherAbilities = Levels(false, false, false)` in its
+  constructor: the stop then ends the cast at once, with no finish and `RanToEnd` false. `PulseChannel` keeps the
+  default ([Spell templates](simulation.md#spell-templates)), and a simulation with `PlaySpellEvents` on plays both.
 - A cast says how it went: `cast.Ended += c => ...` runs once as it ends, with the cast, at the spell's end, at the
   caster's next cast, at a refusal or when the caster leaves. There `TookEffect` is false for a cast stopped before its
   effect, which spent nothing, and `RanToEnd` is true for one that reached its finish, as `OnFinished` did. A spell
@@ -118,6 +125,15 @@ hero.OrderOn<StormBolt>(enemy);       // a stock ability by its class
   names the class (`Human.Abilities.StormBolt`), as the build registers their orders for it.
 - `Nodes.Cast<T>` and the `Spell` factories of the AI packages (`Spell.On<T>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()`,
   `At<T>()`) take the same order, and the build registers it for them as for `Order<T>` (see the AI chapter).
+- The call has to fit what the class takes as its target (since 0.58.0): `Order<T>()` for no target,
+  `OrderAt<T>(x, y)` for a point, `OrderOn<T>(target)` for a unit, and a unit or a point takes the last two. The game
+  refuses a point order for a class with no target or a unit target, and an order on a unit for a class with no
+  target, and the call answers false. An order with none for a class that takes a target answers true and casts
+  nothing (seen on 3.0.1.24371). A development build says so for a Channel class of the map, a template spell or one
+  of its own, once for each class and call, and says which call fits: `Rend takes no target, so the game refuses an
+  order at a place: use Order<Rend>()`. It says nothing for an order the game takes, such as an order at a place for
+  a class that takes a unit or a point. A class on a stock ability is not checked, and a release build says none of
+  it.
 - A player's click uses the ability's button, whatever its order.
 
 ## Casting real spells
@@ -538,7 +554,8 @@ A miss, the marks and area hits:
   later than before armor, it is reported and does nothing. The game's own on-hit effects, such as a poison or a bash,
   still land on a missed hit, which Moonwell cannot stop, and the game's own Evasion sends no event, so it stays outside.
 - `hit.IsCrit` is a mark for a before-armor reaction to set and later stages to read. `hit.Blocked` and `hit.Absorbed`
-  are plain amounts, 0 unless a reaction writes them, for a map's texts and bars; nothing in the package reads them.
+  are plain amounts, 0 unless a reaction writes them, for a map's texts and bars; nothing in the package reads them,
+  and the stats package's block and barriers add to what is there ([Stats](stats.md#ready-made-stats)).
 - `source.Damage(target, 10f, area: true)` marks the hit as one of an area's, which `hit.IsArea` reads; `power:` (1
   unless given) is carried as `hit.Power`. The spell templates mark the hits of a blast, a pulse, a dash, a wave and a
   leap as an area's, and those of a bolt and a chain jump not. A hit the game made reads false and 1, so the game's own

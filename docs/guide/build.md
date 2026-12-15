@@ -246,8 +246,12 @@ be meant:
   menu. So three classes based on the Grunt in one `Trains` list are warned of once: they share the Grunt's place
   and hotkey until each sets `ButtonPositionX`, `ButtonPositionY` and `Hotkey`. The game shows them all: the first in
   the list keeps the place and the others move to free places, each still marked with the grid key of the place it
-  was declared at. A card with more buttons than its 12 places is warned of too; the game's own Move, Stop and Attack
-  are not counted. A build menu has 11, as Cancel holds (3, 2), and a building declared there is moved as well.
+  was declared at. A card with more buttons than its 12 places is warned of too. The game's own commands count for a
+  unit that has them (since 0.58.0): Move (0, 0), Stop (1, 0), Hold Position (2, 0) and Patrol (0, 1) for one that
+  moves, Attack (3, 0) for one that also attacks, and Learn Skills (3, 1) for a hero, so a declared button at one of
+  those places is warned of, as the bag's button is at (0, 0); only a button the map declares or adds is warned of,
+  never the overlaps of the game's own units. A building's own Stop, Attack and Rally and a queue's Cancel are not
+  counted. A build menu has 11, as Cancel holds (3, 2), and a building declared there is moved as well.
   Only things with an icon count, but for Sell Items and Sell Units, which have an icon and draw no button (so a shop
   given Sell Items for `AddStock` is not warned of Select Hero's place), and for orders only castable abilities, with
   a hotkey. Buttons the game itself gave the standard unit are left alone among themselves (a Headhunter and its
@@ -401,10 +405,17 @@ and in the log; a release build has neither.
   `Every`, the report also names the line that made the most of them (`Spells/Rage.cs:12`), not the line that made the
   newest.
 - A unit, item, destructable or component that ended more than a minute ago and is still held by code is reported at
-  100 and at each doubling. In the game the report names the tables that hold them, found by a walk from the globals
-  (`Map.Pages 300`). A reference the walk cannot see, a local or a closure's captured variable, shows as `untraced`:
-  the game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a
-  timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
+  100 and at each doubling. An object counts only after the game's collector has had two full turns since it
+  ended, so one the game had still to collect is not counted: a real leak is reported some seconds later, not
+  missed. In the game the report names the tables that hold them, found by a walk from the globals
+  (`held by Map.Pages 300`). What hangs from a counted object, as the components a unit's field holds, is named
+  under the table that holds the object (`Roster.units 24 with 78 held through them`). A reference the walk cannot
+  see, a local, a closure's captured variable or a `private static` field (the compiler makes it a Lua local), is
+  said to be one that `may be held` (`7 may be held where the walk cannot see`); making that field `internal` for
+  a run puts it in its class, where the walk names it.
+  The game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked
+  through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a timer's action, is such
+  a place; look for a collection of units that is not cleared when they are removed.
 
 Moonwell holds nothing of an ended unit itself: a unit made with an owner (`Unit.Create(..., this, ...)`) is taken out
 of the owner's list of children when it ends, and a timer that ended lets go of its action and its scope at once, not at
