@@ -25,6 +25,7 @@ namespace Moonwell.Build
         /// <param name="log">The build log; warnings start with <c>warning: </c>.</param>
         /// <param name="strings">The source map's trigger strings (<c>war3map.wts</c>); null when it has none.</param>
         /// <param name="stock">The map class's <c>StockAssets</c> setting: when given, the Classic model paths are written last (<see cref="Build.StockAssets"/>); null writes none.</param>
+        /// <param name="imported">Where the paths of the files the setting adds to the map (the standard trees' textures) go, for the map's import list; null to leave them out.</param>
         /// <exception cref="BuildException">A list or reference names a class that has no object, or a source file cannot be read.</exception>
         public static void Write(
             MapProject project,
@@ -35,7 +36,8 @@ namespace Moonwell.Build
             string stagedFolder,
             TextWriter log,
             TriggerStrings? strings = null,
-            StockAssets? stock = null)
+            StockAssets? stock = null,
+            ICollection<string>? imported = null)
         {
             var written = new List<DeclaredObject>(objects);
             written.AddRange(Carriers.Of(objects, ids));
@@ -43,9 +45,10 @@ namespace Moonwell.Build
             var texts = MapTypes.TextsOf(strings);
 
             // An imported map keeps hundreds of objects in its files: one line counts them, and the log's detail names each.
-            var imported = OldMapImport.IsImported(project);
+            var importedMap = OldMapImport.IsImported(project);
             var keptAll = new List<string>();
             var stockWritten = 0;
+            var trees = stock?.Trees(standard);
 
             Directory.CreateDirectory(stagedFolder);
             foreach (var fileKind in Kinds.All)
@@ -68,7 +71,7 @@ namespace Moonwell.Build
                 RemoveDeclared(main, $@"{project.MapName}\{mainName}", declared, replaced, dropped, log);
                 RemoveDeclared(skin, $@"{project.MapName}\{skinName}", declared, replaced, dropped, log);
                 var kept = Kept(main, skin, $@"{project.MapName}\{mainName}", $@"{project.MapName}\{skinName}", standard.Ids(kind));
-                if (imported)
+                if (importedMap)
                 {
                     keptAll.AddRange(kept);
                 }
@@ -89,7 +92,7 @@ namespace Moonwell.Build
                 }
 
                 WarnDropped(dropped, declared, main, skin, texts, log);
-                stockWritten += stock?.Write(fileKind, standard, main, skin) ?? 0;
+                stockWritten += stock?.Write(fileKind, standard, main, skin, trees) ?? 0;
 
                 if (main.Existed || !main.IsEmpty)
                 {
@@ -105,6 +108,7 @@ namespace Moonwell.Build
             if (stock != null)
             {
                 log.WriteLine(StockAssets.Note(stockWritten));
+                StockAssets.ImportTrees(trees!, stagedFolder, project.AssetsFolder, log, imported);
             }
 
             if (keptAll.Count > 0)

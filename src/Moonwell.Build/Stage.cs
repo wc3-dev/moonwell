@@ -42,6 +42,7 @@ namespace Moonwell.Build
                         }
                     }
                 },
+                new List<string>(),
                 log,
                 rounds,
                 loadingScreen,
@@ -80,10 +81,11 @@ namespace Moonwell.Build
             IReadOnlyList<CommandButtonSetting>? commands = null,
             string? minimapPicture = null, bool terrainDds = false, float cooldownScale = 1.0f, StockAssets? stockAssets = null)
         {
-            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings, stockAssets), log, rounds, loadingScreen, commands, minimapPicture, terrainDds, cooldownScale);
+            var trees = new List<string>();
+            Write(project, map, staged => ObjectFiles.Write(project, objects, ids, standardClassIds, standard, staged, log, map.TriggerStrings, stockAssets, trees), trees, log, rounds, loadingScreen, commands, minimapPicture, terrainDds, cooldownScale);
         }
 
-        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture, bool terrainDds, float cooldownScale)
+        private static void Write(MapProject project, War3Net.Build.Map map, Action<string> writeObjectFiles, List<string> treeFiles, TextWriter log, IReadOnlyList<LookFiles.RoundCopy>? rounds, LoadingScreenSetting? loadingScreen, IReadOnlyList<CommandButtonSetting>? commands, string? minimapPicture, bool terrainDds, float cooldownScale)
         {
             var script = map.Script ?? throw new BuildException("the map has no script to stage");
 
@@ -131,7 +133,7 @@ namespace Moonwell.Build
 
                 WriteMinimap(project, map, minimapPicture, assets, mistakes, log);
                 WriteCommands(project, commands, own, log);
-                ImportList.Write(project.StagedFolder, own);
+                ImportList.Write(project.StagedFolder, own.Concat(treeFiles));
                 mistakes.ThrowIfAny();
                 return;
             }
@@ -229,7 +231,7 @@ namespace Moonwell.Build
 
             // The grey copies and the looks' and models' copies are made from what was copied, and only once all of it was.
             mistakes.ThrowIfAny();
-            ImportList.Write(project.StagedFolder, imported.Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)).Concat(CooldownSweep.Make(project, cooldownScale, log)));
+            ImportList.Write(project.StagedFolder, imported.Concat(treeFiles).Concat(WriteGreyCopies(project, packed, log)).Concat(LookFiles.Make(project, rounds ?? Array.Empty<LookFiles.RoundCopy>(), log)).Concat(ModelFiles.Make(project, log)).Concat(CooldownSweep.Make(project, cooldownScale, log)));
         }
 
         private static void WriteMinimap(MapProject project, War3Net.Build.Map map, string? picture, IReadOnlyList<string> assets, DataMistakes mistakes, TextWriter log)
