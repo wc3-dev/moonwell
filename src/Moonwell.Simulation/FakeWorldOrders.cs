@@ -116,7 +116,7 @@ namespace Moonwell
             var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit));
             if (answer)
             {
-                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item, target as destructable);
                 if (boardsOn != null && OwnerOf(boardsOn) != OwnerOf(unit) && currentOrders.TryGetValue(unit, out var now) && now == id)
                 {
                     currentOrders[unit] = 0;
@@ -233,7 +233,7 @@ namespace Moonwell
             var answer = OrderAnswer && !RefusesAttackOn(unit, id, target as unit);
             if (answer)
             {
-                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item);
+                DeliverOrder(unit, id, OrderKind.Target, 0f, 0f, target as unit, target as item, target as destructable);
             }
 
             return answer;

@@ -1833,7 +1833,7 @@ namespace Moonwell
         /// <summary>Gives a unit an order as a player does, on a unit or an item.</summary>
         public void PlayerOrdersOn(unit unit, string order, widget target)
         {
-            DeliverOrder(unit, OrderIdOf(order), OrderKind.Target, 0f, 0f, target as unit, target as item);
+            DeliverOrder(unit, OrderIdOf(order), OrderKind.Target, 0f, 0f, target as unit, target as item, target as destructable);
         }
 
         /// <summary>Gives a unit an order as a player does, with no place and no target.</summary>
@@ -1849,24 +1849,24 @@ namespace Moonwell
         }
 
         /// <summary>Gives a unit an order that is not a queued one: it drops the orders the unit had queued, and then starts as StartOrder does.</summary>
-        private void DeliverOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
+        private void DeliverOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem, destructable? targetDestructable = null)
         {
             queues.Remove(unit);
-            StartOrder(unit, id, kind, x, y, targetUnit, targetItem);
+            StartOrder(unit, id, kind, x, y, targetUnit, targetItem, targetDestructable);
         }
 
         /// <summary>Makes an order the unit's current one and, when the runtime listens for orders, hands its event to Inbound with the queue the case set and the orders queued after it (see QueueOf); a stop leaves the unit idle after its event.</summary>
-        private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem)
+        private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem, destructable? targetDestructable = null)
         {
             currentOrders[unit] = id;
-            carried[unit] = OrderOf(id, kind, x, y, (widget?)targetUnit ?? targetItem);
+            carried[unit] = OrderOf(id, kind, x, y, (widget?)targetUnit ?? (widget?)targetItem ?? targetDestructable);
             PlayOrdered(unit, id, kind, x, y, targetUnit);
             Spending.UnitHeard(unit);
             var queue = 1 + (queued.TryGetValue(unit, out var count) ? count : 0) + (queues.TryGetValue(unit, out var waiting) ? waiting.Count : 0);
             queued.Remove(unit);
             if (Listening.Contains(GameEvent.Order))
             {
-                Inbound.Ordered(unit, id, kind, x, y, targetUnit, targetItem, null, queue);
+                Inbound.Ordered(unit, id, kind, x, y, targetUnit, targetItem, targetDestructable, queue);
             }
 
             // A stop leaves the unit idle, and a unit holding its position reads 0 as an idle one does (seen 11-14).
