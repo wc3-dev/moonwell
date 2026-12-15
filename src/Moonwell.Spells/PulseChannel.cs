@@ -50,7 +50,7 @@ namespace Moonwell.Spells
         {
             var damage = Damage.At(cast.Level);
             Pulse(cast, damage);
-            cast.Every(Interval, () => Pulse(cast, damage));
+            cast.OwnEvery(Interval, () => Pulse(cast, damage));
         }
 
         /// <summary>One pulse.</summary>

@@ -215,6 +215,8 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
   on its way out, as `After` in a missile's `OnImpact` does when a `Stop` ends the missile. Two game events in one frame
   can trip it when the line was right: a buff whose `OnApply` makes a timer, applied by a hit that kills, or a channel
   stopped in the frame it began. A halt or a step of the debug mode in between does not.
+  Only the map's own timers count: those Moonwell makes for its work (a tween's, the kit's, a frame's, a spell template's)
+  are left out, as a buff's tick is.
 
 **Ticks** (since 0.40.0). `Ticks` runs many small systems on one timer of the game's, in a fixed order, so a map with
 dozens of per-frame jobs pays for one timer and plays the same every time. `Ticks.Create(scope, perSecond: 30)` makes it

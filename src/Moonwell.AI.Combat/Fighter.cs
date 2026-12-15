@@ -246,7 +246,7 @@ namespace Moonwell.AI.Combat
         internal void WakeAfterCast(Unit unit, int castId)
         {
             castWatch?.End();
-            castWatch = brain.Every(0.02f, () =>
+            castWatch = brain.OwnEvery(0.02f, () =>
             {
                 if (Runtime.World.CurrentOrderOf(unit.Handle) == castId)
                 {

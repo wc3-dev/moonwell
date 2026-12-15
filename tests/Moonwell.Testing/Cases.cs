@@ -2495,6 +2495,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.animated-image-cleared-frames-stop", Run = AnimatedImageCases.ClearedFramesStop });
             list.Add(new Case { Name = "frames.tween-moves", Run = TweenCases.Moves });
             list.Add(new Case { Name = "frames.tween-eased", Run = TweenCases.Eased });
+            list.Add(new Case { Name = "frames.tween-frame-ended-as-faded", Run = TweenCases.FrameEndedAsFaded });
             list.Add(new Case { Name = "frames.tween-new-stops-old", Run = TweenCases.NewStopsOld });
             list.Add(new Case { Name = "frames.tween-stop", Run = TweenCases.Stop });
             list.Add(new Case { Name = "frames.tween-ends-with-frame", Run = TweenCases.EndsWithFrame });
