@@ -869,6 +869,7 @@ namespace Moonwell
         {
             if (dead.Contains(target))
             {
+                hitLanded = false;
                 return true;
             }
 
@@ -890,6 +891,8 @@ namespace Moonwell
             {
                 LoseLife(source, target, left);
             }
+
+            hitLanded = !invulnerable && left > 0.0f;
             return true;
         }
 

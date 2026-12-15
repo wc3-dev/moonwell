@@ -746,8 +746,9 @@ public class GuardTests
     on hit by an enemy it may attack went towards it, which the simulation's acquiring already does when the enemy
     is in range (a code hit from farther off does not turn it, not measured), and a farm and a unit whose `Life` was
     lowered stayed. A unit with no damage, one that cannot walk, and one hit by an enemy it may attack answer
-    nothing. Not measured with damage by code: hold position, a pause, a speed of 0 (the simulation leaves them
-    standing), and a worker.
+    nothing, and so does one whose hit did not land (an invulnerable unit, an amount of 0 left; not measured). Not
+    measured with damage by code: hold position, a pause, a speed of 0 (the simulation leaves them standing), and a
+    worker.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
