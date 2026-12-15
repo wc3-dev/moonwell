@@ -8,8 +8,8 @@ namespace Moonwell.AI
         /// <summary>The target, given the brain's blackboard.</summary>
         private readonly Func<Blackboard, Unit?> target;
 
-        /// <summary>The target ordered at the last pass; null at the node's first pass.</summary>
-        private Unit? attacked;
+        /// <summary>The game's handle of the target ordered at the last pass, not the unit, so the node holds no ended one; null at the node's first pass.</summary>
+        private unit? attacked;
 
         /// <summary>An attack on the target a function gives.</summary>
         internal AttackNode(Func<Blackboard, Unit?> target)
@@ -43,7 +43,7 @@ namespace Moonwell.AI
                 return attacked == null ? Status.Failed : Status.Succeeded;
             }
 
-            if (aim == attacked && unit.CurrentOrder == "")
+            if (aim.Handle == attacked && unit.CurrentOrder == "")
             {
                 return Status.Failed;
             }
@@ -53,7 +53,7 @@ namespace Moonwell.AI
                 return Status.Failed;
             }
 
-            attacked = aim;
+            attacked = aim.Handle;
             return Status.Running;
         }
     }

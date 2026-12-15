@@ -405,8 +405,13 @@ and in the log; a release build has neither.
   `Every`, the report also names the line that made the most of them (`Spells/Rage.cs:12`), not the line that made the
   newest.
 - A unit, item, destructable or component that ended more than a minute ago and is still held by code is reported at
-  100 and at each doubling. In the game the report names the tables that hold them, found by a walk from the globals
-  (`Map.Pages 300`). A reference the walk cannot see, a local or a closure's captured variable, shows as `untraced`:
+  100 and at each doubling. An object counts only after the game's collector has had two full turns since it
+  ended, so one the game had still to collect is not counted: a real leak is reported some seconds later, not
+  missed. In the game the report names the tables that hold them, found by a walk from the globals
+  (`held by Map.Pages 300`). What hangs from a counted object, as the components a unit's field holds, is named
+  under the table that holds the object (`Roster.units 24 with 78 held through them`). A reference the walk cannot
+  see, a local or a closure's captured variable, is said to be one that `may be held`
+  (`7 may be held where the walk cannot see`):
   the game's Lua has no `debug` library to read them with (a Lua that has one, as the tests' host does, is walked through closures' upvalues too). A list a lambda holds, such as a `List<Unit>` captured by a
   timer's action, is such a place; look for a collection of units that is not cleared when they are removed.
 
