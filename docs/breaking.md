@@ -11,10 +11,10 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.53.0
 
-- **`StockAssets.Classic` makes the standard trees and tree bridges Classic, and the map grows by about 2.4 MiB.** A map
-  that sets it now gets the Classic model of 30 of the 38 standard destructables that use the tree textures, with the
-  Classic texture files put into the map by the build (32 files, 2,539,008 bytes on the 3.0.1.24371 install); they
-  were Reforged on 0.52.0. The Barrens, Northrend, Ruins and Icecrown trees (8 kinds) stay Reforged.
+- **`StockAssets.Classic` makes the standard trees and tree bridges Classic, and the map grows by about 3.1 MiB.**
+  A map that sets it now gets the Classic model of all 38 standard destructables that use the tree textures, with the
+  Classic texture files and the four canopy trees' model files put into the map by the build (44 files, 3,265,664
+  bytes on the 3.0.1.24371 install); they were Reforged on 0.52.0.
 - **A simulated unit acquires only what its weapons may attack.** An idle unit, an attack-move and a held unit now
   skip an enemy that no enabled weapon of the unit's type allows, as the game's did in a run of 12-15: a footman no
   longer takes a gryphon rider or a dragonhawk rider in range, a cannon tower no flyer, a siege engine no footman, a

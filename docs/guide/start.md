@@ -387,18 +387,26 @@ StartHidden = true;                                            // black screen a
   the Ashenvale and Felwood canopies and the 8 tree bridges, also on blighted ground; a stock tree made this way
   dies, leaves its stump, regrows and is harvested as the stock one. The files are copies of the game's own
   texture files, put into the map by the build (not left in your folder; a file of the same name in the map or its
-  assets stays, and the log says so), and they make the map larger: 32 files, 2,539,008 bytes (2.4 MiB) on the
-  3.0.1.24371 install, 18 textures and 14 blight twins, each of 87,536 or 22,000 bytes. A texture name that
-  kinds share is made Classic for all of them or none (a Reforged mesh with the Classic texture draws broken), so
-  the Barrens, Northrend, Ruins and Icecrown trees stay as Reforged for now: the canopy tree of each (`BTtc`,
-  `NTtc`, `ZTtc`, `ITtc`) draws nothing under its Classic model's bare path and shares its texture with the wall
-  tree of its tileset, which with it are 8 kinds (4 of them among the 34 seen right). That leaves 30 kinds Classic.
-  With no game install found, or no readable texture, the trees stay as Reforged. The build log counts the kinds,
-  the files and the bytes and names the kinds left. The tree bridges were written with the model alone on 0.47.0 to
-  0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits one of them gets both, the
+  assets stays, and the log says so), and they make the map larger: 44 files, 3,265,664 bytes (3.1 MiB) on the
+  3.0.1.24371 install, 22 textures and 18 blight twins of 87,536 or 22,000 bytes each and 4 model files of 26,368
+  bytes in all. A texture name that kinds share is made Classic for all of them or none (a Reforged mesh with the
+  Classic texture draws broken), so a group whose Classic model or texture the storage lacks stays as Reforged and
+  the log names it; on this install no group does. The four canopy trees (`BTtc`, `NTtc`, `ZTtc`, `ITtc`) need
+  another route, which the build takes for a tree kind whose Classic variation count differs from the Definitive
+  Edition's (`BTtc`: 3 and 0): Reforged graphics asks for their model by the bare name, with no variation number,
+  which the Classic tier does not hold (it holds `AshenCanopyTree0.mdx` to `2.mdx`), so the prefixed path draws
+  nothing. The build puts those three files into the map as `moonwell\classic\AshenCanopyTree0.mdx` to `2.mdx`, with
+  a copy of the first as `moonwell\classic\AshenCanopyTree.mdx`, and writes the entry's model as
+  `moonwell\classic\AshenCanopyTree` with no storage prefix. Seen 12-15 in both graphics modes: all four draw each
+  of their three variations with the Classic shape and, with their tileset's texture imported, the Classic texture,
+  and in classic graphics the picture is the stock one. A canopy left stock is not broken by the texture import (its
+  Reforged mesh uses its own texture). That makes all 38 kinds Classic. With no game install found, or no readable
+  texture, the trees stay as Reforged. The build log counts the kinds, the files and the bytes and names the kinds
+  left. The tree bridges were written with the model alone on 0.47.0 to 0.51.0 and drew garbled, and were Reforged on
+  0.52.0. A map's own class that inherits one of them gets both, the
   model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for a class derived from
   Summer Tree Wall and one derived from a tree bridge); its model is left out when the Classic storage lacks the
-  texture (none today).
+  texture (none today). A class based on a canopy tree gets the model carried in the map (not seen in the game).
   The replaceable texture id is never written, as any value written draws the object white. A texture with an
   extension (`Cliff0.blp`: bridges, ramps, gates and doors) is never prefixed, as that draws the object white; those
   get the Classic model with the tileset's Reforged cliff texture, which matches the terrain's cliffs and differs

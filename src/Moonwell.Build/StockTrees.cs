@@ -14,16 +14,16 @@ namespace Moonwell.Build
     /// </summary>
     internal sealed class StockTrees
     {
-        /// <summary>The tree kinds whose Classic model is not written yet: a canopy tree's Reforged model is another file than its Classic one reads (<c>numVar:hd=0</c>), and it draws nothing under the bare Classic path.</summary>
-        internal static readonly IReadOnlySet<string> Pending = new HashSet<string>(StringComparer.Ordinal) { "BTtc", "NTtc", "ZTtc", "ITtc" };
-
-        private const string PendingReason = "a canopy tree of the group has no Classic model written yet";
+        /// <summary>The folder in the map of the Classic model files a canopy tree carries.</summary>
+        internal const string ModelFolder = @"moonwell\classic\";
 
         private readonly Dictionary<string, Group> byId = new Dictionary<string, Group>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Carried> carried;
 
-        private StockTrees(IReadOnlyList<Group> groups)
+        private StockTrees(IReadOnlyList<Group> groups, Dictionary<string, Carried> carried)
         {
             Groups = groups;
+            this.carried = carried;
             foreach (var group in groups)
             {
                 foreach (var id in group.Ids)
@@ -32,6 +32,15 @@ namespace Moonwell.Build
                 }
             }
         }
+
+        /// <summary>
+        /// A Classic model the map carries itself, for a kind whose Reforged data has another number of variations than the Classic
+        /// (the canopy trees: <c>numVar:hd=0</c>, Classic 3): Reforged graphics asks for the bare name <c>&lt;model&gt;.mdx</c>, which the Classic tier does
+        /// not hold, so the map holds each variation's file and a copy of the first under the bare name.
+        /// </summary>
+        /// <param name="Path">The model path the entry's <c>bfil</c> gets, with no storage prefix.</param>
+        /// <param name="Files">The files of the map, by their paths in it, with their bytes.</param>
+        internal sealed record Carried(string Path, IReadOnlyList<(string Path, byte[] Bytes)> Files);
 
         /// <summary>The kinds of one texture name H, with the files they share.</summary>
         internal sealed class Group
@@ -42,8 +51,9 @@ namespace Moonwell.Build
             /// <param name="reason">Why the group stays as Reforged; null when it is written.</param>
             /// <param name="plain">The Classic texture's bytes (null when left out).</param>
             /// <param name="blight">The Classic blight texture's bytes, when the Reforged tier has a twin for H; null for none.</param>
-            internal Group(string name, IReadOnlyList<string> ids, string? reason, byte[]? plain, byte[]? blight)
+            internal Group(string name, IReadOnlyList<string> ids, string? reason, byte[]? plain, byte[]? blight, IReadOnlyList<Carried>? models = null)
             {
+                Models = models ?? Array.Empty<Carried>();
                 Name = name;
                 Ids = ids;
                 Reason = reason;
@@ -59,6 +69,9 @@ namespace Moonwell.Build
 
             /// <summary>Why the group is left as Reforged: the reasons of its kinds; null when it is written.</summary>
             internal string? Reason { get; }
+
+            /// <summary>The distinct models the group's kinds carry; none unless it is written.</summary>
+            internal IReadOnlyList<Carried> Models { get; }
 
             /// <summary>The bytes of the file <see cref="PlainPath"/>.</summary>
             internal byte[]? Plain { get; }
@@ -81,6 +94,9 @@ namespace Moonwell.Build
 
         /// <summary>Whether a standard id is a tree kind.</summary>
         internal bool IsTree(string id) => byId.ContainsKey(id);
+
+        /// <summary>The model a written tree kind carries in the map; null for a kind that reads the Classic file by the storage prefix, and for one left as Reforged.</summary>
+        internal Carried? CarriedOf(string id) => Writes(id) && carried.TryGetValue(id, out var model) ? model : null;
 
         /// <summary>Whether a tree kind is made Classic.</summary>
         internal bool Writes(string id) => byId.TryGetValue(id, out var group) && group.Written;
@@ -115,16 +131,28 @@ namespace Moonwell.Build
             }
 
             var groups = new List<Group>();
+            var carried = new Dictionary<string, Carried>(StringComparer.Ordinal);
+            var models = new Dictionary<string, Carried?>(StringComparer.OrdinalIgnoreCase);
             foreach (var same in kinds.GroupBy(kind => kind.H, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key, StringComparer.Ordinal))
             {
                 var ids = same.Select(kind => kind.Id).ToList();
                 var reasons = new List<string>();
+                var own = new List<Carried>();
                 foreach (var (id, _, _) in same)
                 {
-                    var reason = KindReason(stock, standard, id);
+                    var reason = KindReason(stock, standard, id, models, out var model);
                     if (reason != null && !reasons.Contains(reason))
                     {
                         reasons.Add(reason);
+                    }
+
+                    if (model != null)
+                    {
+                        carried[id] = model;
+                        if (!own.Contains(model))
+                        {
+                            own.Add(model);
+                        }
                     }
                 }
 
@@ -149,10 +177,10 @@ namespace Moonwell.Build
                     }
                 }
 
-                groups.Add(new Group(same.Key, ids, reasons.Count == 0 ? null : string.Join("; ", reasons), reasons.Count == 0 ? plain : null, reasons.Count == 0 ? blight : null));
+                groups.Add(new Group(same.Key, ids, reasons.Count == 0 ? null : string.Join("; ", reasons), reasons.Count == 0 ? plain : null, reasons.Count == 0 ? blight : null, reasons.Count == 0 ? own : null));
             }
 
-            return new StockTrees(groups);
+            return new StockTrees(groups, carried);
         }
 
         /// <summary>The note for the build log; null when the data has no tree kind.</summary>
@@ -165,8 +193,10 @@ namespace Moonwell.Build
                 return null;
             }
 
+            var models = added.Count(file => file.Path.StartsWith(ModelFolder, StringComparison.OrdinalIgnoreCase));
+            var twins = added.Count(file => file.Path.EndsWith("Blight_Diffuse.dds", StringComparison.OrdinalIgnoreCase));
             var note = new StringBuilder();
-            note.Append(CultureInfo.InvariantCulture, $"note: StockAssets.Classic made {KindsWritten} standard tree kinds Classic and added {added.Count} texture files ({added.Sum(file => (long)file.Size).ToString("N0", CultureInfo.InvariantCulture)} bytes, {added.Count(file => file.Path.EndsWith("Blight_Diffuse.dds", StringComparison.OrdinalIgnoreCase))} of them blight twins) to the map");
+            note.Append(CultureInfo.InvariantCulture, $"note: StockAssets.Classic made {KindsWritten} standard tree kinds Classic and added {added.Count} files ({added.Sum(file => (long)file.Size).ToString("N0", CultureInfo.InvariantCulture)} bytes: {added.Count - models - twins} textures, {twins} blight twins, {models} model files) to the map");
             if (kept.Count > 0)
             {
                 note.Append(CultureInfo.InvariantCulture, $"; kept the map's own {string.Join(", ", kept)}");
@@ -182,24 +212,57 @@ namespace Moonwell.Build
             return note.ToString();
         }
 
-        // Why a kind alone cannot be written; null when it can.
-        private static string? KindReason(StockAssets stock, StandardData standard, string id)
+        // Why a kind alone cannot be written; null when it can. A kind whose Classic reading has more variations than its Reforged
+        // value (a canopy tree: 3 against 0) cannot be reached by the prefix in Reforged graphics: its model files are read here to be carried.
+        private static string? KindReason(StockAssets stock, StandardData standard, string id, Dictionary<string, Carried?> models, out Carried? carried)
         {
-            if (Pending.Contains(id))
-            {
-                return PendingReason;
-            }
-
+            carried = null;
             if (stock.Holds == null || stock.Reads == null)
             {
                 return "the game's files cannot be read";
             }
 
             var model = standard.ClassicValue(id, "bfil", stock.Set);
-            var variations = StockAssets.CountOf("destructable", standard.Value(id, "bvar", 0, stock.Set));
-            return string.IsNullOrEmpty(model) || model.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase) || !stock.HoldsFor("destructable", "bfil", variations)!(model)
-                ? "the game's Classic storage lacks the Classic model"
-                : null;
+            var lacks = "the game's Classic storage lacks the Classic model";
+            if (string.IsNullOrEmpty(model) || model.Contains(".w3mod:", StringComparison.OrdinalIgnoreCase))
+            {
+                return lacks;
+            }
+
+            var reforged = StockAssets.CountOf("destructable", standard.Value(id, "bvar", 0, stock.Set));
+            var classic = int.TryParse(standard.ClassicValue(id, "bvar", stock.Set), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? count : reforged;
+            if (classic <= reforged || classic <= 1 && reforged <= 1)
+            {
+                return stock.HoldsFor("destructable", "bfil", reforged)!(model) ? null : lacks;
+            }
+
+            if (!models.TryGetValue(model, out var found))
+            {
+                var name = model[(model.LastIndexOf('\\') + 1)..];
+                var files = new List<(string Path, byte[] Bytes)>();
+                for (var number = 0; number < classic; number++)
+                {
+                    var bytes = stock.Reads(model + number.ToString(CultureInfo.InvariantCulture) + ".mdx");
+                    if (bytes == null)
+                    {
+                        files.Clear();
+                        break;
+                    }
+
+                    files.Add((ModelFolder + name + number.ToString(CultureInfo.InvariantCulture) + ".mdx", bytes));
+                }
+
+                if (files.Count > 0)
+                {
+                    files.Add((ModelFolder + name + ".mdx", files[0].Bytes));
+                    found = new Carried(ModelFolder + name, files);
+                }
+
+                models[model] = found;
+            }
+
+            carried = found;
+            return found == null ? lacks : null;
         }
 
         // A texture the storage holds as a DDS: the file's bytes, or null for none and for a file that is no DDS.
