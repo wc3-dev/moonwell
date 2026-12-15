@@ -399,7 +399,7 @@ namespace Moonwell.Build
         // Whether the map's code names the keyboard, which only then listens to the keys.
         private static bool NamesKeyboard(string targetPath)
         {
-            return Declarations.ReferencesType(targetPath, "Moonwell", "Keyboard") || Declarations.ReferencesType(targetPath, "Moonwell", "IKeyWatch");
+            return InputUse.NamesKeyboard(CompiledFiles.MapAssemblies(targetPath));
         }
 
         // What the map's Main installs before anything registers: the hero experience table and the day's hours when the map's gameplay constants change them, then each package the map or a library of its own references, in this order. The terrain's grid, the
@@ -483,7 +483,7 @@ namespace Moonwell.Build
                 // only when asked. One that names them listens to presses and releases, and to the moves, synced events 120 to 240 a
                 // second for each player moving the mouse, only when its code needs them (NeedsMouseMoves). A map with no war3map.w3c
                 // has no cameras: Cameras is null, and the arrays are empty.
-                var mouse = Declarations.ReferencesType(targetPath, "Moonwell", "Mouse") || Declarations.ReferencesType(targetPath, "Moonwell", "IMouseWatch");
+                var mouse = InputUse.NamesMouse(CompiledFiles.MapAssemblies(targetPath));
                 var moves = mouse && NeedsMouseMoves(targetPath);
                 PlaceWriter.WriteInput(project, map.Cameras, mouse);
                 PlaceNames.Check(project, "CameraSetup.Named", map.Cameras?.Cameras.Select(camera => camera.Name).ToList() ?? new List<string>(), "camera");
@@ -535,45 +535,7 @@ namespace Moonwell.Build
         /// <param name="assemblyPath">The map's built assembly.</param>
         internal static bool NeedsMouseMoves(string assemblyPath)
         {
-            return CompiledFiles.MapAssemblies(assemblyPath).Any(ReadsMouseMoves);
-        }
-
-        private static bool ReadsMouseMoves(string assemblyPath)
-        {
-            using var stream = File.OpenRead(assemblyPath);
-            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
-            var metadata = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
-            foreach (var handle in metadata.MemberReferences)
-            {
-                var member = metadata.GetMemberReference(handle);
-                if (member.Parent.Kind != System.Reflection.Metadata.HandleKind.TypeReference)
-                {
-                    continue;
-                }
-
-                var type = metadata.GetTypeReference((System.Reflection.Metadata.TypeReferenceHandle)member.Parent);
-                if (metadata.GetString(type.Name) != "Mouse" || metadata.GetString(type.Namespace) != "Moonwell")
-                {
-                    continue;
-                }
-
-                var name = metadata.GetString(member.Name);
-                if (name == "get_X" || name == "get_Y" || name == "get_Position" || name == "get_HasPosition")
-                {
-                    return true;
-                }
-            }
-
-            foreach (var handle in metadata.MethodDefinitions)
-            {
-                var name = metadata.GetString(metadata.GetMethodDefinition(handle).Name);
-                if (name == "OnMouseMoved" || name.EndsWith(".OnMouseMoved", StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return InputUse.NeedsMouseMoves(CompiledFiles.MapAssemblies(assemblyPath));
         }
 
         /// <summary>

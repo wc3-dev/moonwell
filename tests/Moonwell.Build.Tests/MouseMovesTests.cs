@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Moonwell.Build.Tests
 {
-    /// <summary>Whether a map needs the mouse's move events, read from its built assembly: only a read of the synced position or a written OnMouseMoved does.</summary>
+    /// <summary>What a map's built assembly asks of the input package: only a read of the synced position or a written OnMouseMoved needs the mouse's moves, and the keyboard and the mouse are installed only for code that names them.</summary>
     public sealed class MouseMovesTests : IDisposable
     {
         private readonly TestFolders folders;
@@ -39,6 +39,28 @@ namespace Moonwell.Build.Tests
         public void a_map_that_reads_the_position_or_writes_OnMouseMoved_needs_moves(string source)
         {
             Assert.True(MapBuild.NeedsMouseMoves(Compile(source)));
+        }
+
+        [Theory]
+        [InlineData("class A { bool F(Player player) { return player.Keyboard().Shift; } }")]
+        [InlineData("class A : IKeyWatch { public void OnKeyPressed(Keyboard keyboard, Key key) { } }")]
+        public void a_map_that_names_the_keyboard_installs_it_and_one_that_does_not_has_none(string source)
+        {
+            var assembly = Compile(source);
+            Assert.True(InputUse.NamesKeyboard(new[] { assembly }));
+            Assert.False(InputUse.NamesMouse(new[] { assembly }));
+            Assert.False(InputUse.NamesKeyboard(new[] { Compile("class A { void F(Player player) { player.Camera().Reset(); player.Mouse().ShowCursor(true); } }") }));
+        }
+
+        [Theory]
+        [InlineData("class A { bool F(Player player) { return player.Mouse().IsDown(MouseButton.Left); } }")]
+        [InlineData("class A : IMouseWatch { public void OnMousePressed(Mouse mouse, MouseButton button) { } }")]
+        public void a_map_that_names_the_mouse_listens_to_it_and_one_that_does_not_has_no_listen(string source)
+        {
+            var assembly = Compile(source);
+            Assert.True(InputUse.NamesMouse(new[] { assembly }));
+            Assert.False(InputUse.NamesKeyboard(new[] { assembly }));
+            Assert.False(InputUse.NamesMouse(new[] { Compile("class A { void F(Player player) { player.Camera().Reset(); } }") }));
         }
 
         // Compiles a map's code against the built Moonwell.Input and writes the assembly into a folder outside the repository.
