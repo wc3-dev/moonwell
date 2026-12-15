@@ -164,6 +164,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.replace-hero-state-after-level-up", Run = ReplaceHeroCases.StateAfterLevelUp });
             list.Add(new Case { Name = "orders.by-class-two-spells-each-cast-their-own", Run = ChannelOrderCases.TwoSpellsEachCastTheirOwn });
             list.Add(new Case { Name = "orders.by-class-set-order-is-kept", Run = ChannelOrderCases.SetOrderIsKept });
+            list.Add(new Case { Name = "channel-order.same-order-last-added-casts", Run = ChannelOrderCases.SameOrderLastAddedCasts });
             list.Add(new Case { Name = "orders.by-class-without-the-ability", Run = ChannelOrderCases.OrderByClassWithoutTheAbility });
             list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
             list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });

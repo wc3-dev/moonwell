@@ -706,16 +706,16 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The ability of a unit's that a spell's order casts: one it has whose order string has the order's id; 0 for none.</summary>
+        /// <summary>The ability of a unit's that a spell's order casts: the one added last whose order string has the order's id, as the game takes it (seen 12-15); 0 for none.</summary>
         private int AbilityFor(unit unit, int id)
         {
-            if (abilityLevels.TryGetValue(unit, out var levels))
+            if (abilityLevels.TryGetValue(unit, out var levels) && givenOrders.TryGetValue(unit, out var added))
             {
-                foreach (var pair in levels)
+                for (var i = added.Count - 1; i >= 0; i--)
                 {
-                    if (pair.Value > 0 && OrderIdOf(AbilityOrderOf(pair.Key)) == id)
+                    if (levels.TryGetValue(added[i], out var level) && level > 0 && OrderIdOf(AbilityOrderOf(added[i])) == id)
                     {
-                        return pair.Key;
+                        return added[i];
                     }
                 }
             }

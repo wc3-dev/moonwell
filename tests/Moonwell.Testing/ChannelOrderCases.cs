@@ -60,6 +60,18 @@ namespace Moonwell.Testing
             Expect.Near(0.0f, unit.AbilityOf<SpellKept>().CooldownLeft, "and the third did not");
         }
 
+        /// <summary>Of two abilities of a unit with one order, the one added last casts, as the game does (seen 12-15); the other's cooldown does not start.</summary>
+        public static void SameOrderLastAddedCasts(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var unit = Arena(sim);
+            sim.World.SetAbilityOrder(Two, "shockwave");
+            Expect.True(unit.OrderAt<SpellOne>(300.0f, 0.0f), "the order is taken");
+            sim.Run(0.5f);
+            Expect.True(unit.AbilityOf<SpellTwo>().CooldownLeft > 0.0f, "the one added last went off");
+            Expect.Near(0.0f, unit.AbilityOf<SpellOne>().CooldownLeft, "and the first did not");
+        }
+
         /// <summary>An order the map set is the one the class is ordered with.</summary>
         public static void SetOrderIsKept(FakeWorld world)
         {
