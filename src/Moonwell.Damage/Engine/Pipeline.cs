@@ -140,7 +140,13 @@ namespace Moonwell
 
             // An event with no target, or one Moonwell cannot take in, has no hit.
             var target = Unit.Of(targetHandle);
-            if (targetHandle == null || target == null)
+            if (targetHandle == null)
+            {
+                Errors.NoUnit("damaging", World.EventAmount(), sourceHandle);
+                return null;
+            }
+
+            if (target == null)
             {
                 return null;
             }
@@ -290,6 +296,7 @@ namespace Moonwell
             if (targetHandle == null)
             {
                 // The game gave no unit to this event: there is no hit to run.
+                Errors.NoUnit("damaged", World.EventAmount(), World.EventSource());
                 return;
             }
 
