@@ -104,4 +104,14 @@ namespace SpellsFixture
             Count = 2;
         }
     }
+
+    /// <summary>Orders a unit's abilities by their classes, so the build registers what each takes as its target.</summary>
+    public static class Orders
+    {
+        public static void Fire(Unit unit)
+        {
+            unit.OrderAt<Quake>(0.0f, 0.0f);
+            unit.Order<Storm>();
+        }
+    }
 }

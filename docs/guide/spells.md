@@ -118,6 +118,14 @@ hero.OrderOn<StormBolt>(enemy);       // a stock ability by its class
   names the class (`Human.Abilities.StormBolt`), as the build registers their orders for it.
 - `Nodes.Cast<T>` and the `Spell` factories of the AI packages (`Spell.On<T>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()`,
   `At<T>()`) take the same order, and the build registers it for them as for `Order<T>` (see the AI chapter).
+- The call has to fit what the class takes as its target (since 0.58.0): `Order<T>()` for no target,
+  `OrderAt<T>(x, y)` for a point, `OrderOn<T>(target)` for a unit, and a unit or a point takes the last two. The game
+  refuses a point order for a class with no target, and an order with none for a class that takes one, and the call
+  answers false. A development build says so for a Channel class of the map, a template spell or one of its own,
+  once for each class and call, and says which call fits: `Rend takes no target, so the game refuses an order at a
+  place: use Order<Rend>()`. It says nothing for an order the game takes. An order on a unit for a class with no
+  target or a point, and a point order for a unit or a point class, are not said either: they were not seen to be
+  refused. A class on a stock ability is not checked, and a release build says none of it.
 - A player's click uses the ability's button, whatever its order.
 
 ## Casting real spells

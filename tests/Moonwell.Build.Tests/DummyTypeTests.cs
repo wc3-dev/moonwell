@@ -156,6 +156,34 @@ namespace Moonwell.Build.Tests
             Assert.Empty(lines);
         }
 
+        private static string Shape(string id, int kind) =>
+            $"global::Moonwell.ObjectTypes.AbilityShape(global::Moonwell.ObjectTypes.FourCC(\"{id}\"), {kind});";
+
+        [Fact]
+        public void a_channel_class_registers_its_target_type_in_a_development_build()
+        {
+            var declared = new[]
+            {
+                Ability("Map.Burst", "ANcl"),
+                Ability("Map.Strike", "ANcl", new Dictionary<string, object?> { ["Ncl2:1"] = 2 }),
+                Ability("Map.Bolt", "ANcl", new Dictionary<string, object?> { ["Ncl2"] = 1 }),
+                Ability("Map.Heal", "Ahea"),
+            };
+            var ids = new Dictionary<string, string> { ["Map.Burst"] = "A0M1", ["Map.Strike"] = "A0M2", ["Map.Bolt"] = "A0M3", ["Map.Heal"] = "A0M4" };
+            var lines = DummyType.ShapeLines(true, declared, ids, built.Standard, null, new[] { MapAbility("A0W1", "ANcl", new Dictionary<string, object?> { ["Ncl2:1"] = "3" }) });
+
+            Assert.Equal(new[] { Shape("A0M1", 0), Shape("A0M2", 2), Shape("A0M3", 1), Shape("A0W1", 3) }, lines);
+        }
+
+        [Fact]
+        public void a_channel_class_registers_no_target_type_in_a_release_build_or_when_the_code_orders_by_no_class()
+        {
+            var declared = new[] { Ability("Map.Strike", "ANcl", new Dictionary<string, object?> { ["Ncl2:1"] = 2 }) };
+            var ids = new Dictionary<string, string> { ["Map.Strike"] = "A0M2" };
+
+            Assert.Empty(DummyType.ShapeLines(false, declared, ids, built.Standard, null, Array.Empty<DeclaredObject>()));
+        }
+
         [Fact]
         public void a_declared_class_is_not_ordered_when_the_code_orders_by_no_class()
         {

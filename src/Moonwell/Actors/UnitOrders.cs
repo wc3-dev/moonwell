@@ -123,7 +123,8 @@ namespace Moonwell
         /// order registered for the class (a Channel class of the map has a Base Order ID of its own, given by the build when it sets none), a
         /// class on a stock ability has its base's order, as the game ignores an Order String the class sets, and a stock ability has its own;
         /// of two abilities with the same order on one unit the one added last casts, so build one on Channel with a Base Order ID of its own.
-        /// False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build says which). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
+        /// False, and no call to the game, when the unit lacks the ability or no order is known for it (a development build says which).
+        /// A development build also says, once for each class, when a Channel class of the map takes a target and the call gives none (the game refuses it; the answer is false). Two Channel abilities of a unit share no order, so each is ordered by its class where <c>Order("channel")</c> reached only one.
         /// </summary>
         public bool Order<T>()
             where T : Ability
@@ -132,7 +133,7 @@ namespace Moonwell
             return order != null && Order(order);
         }
 
-        /// <summary>Gives the unit the order of its own ability <typeparamref name="T"/> to a place, as <c>Order&lt;T&gt;()</c> does.</summary>
+        /// <summary>Gives the unit the order of its own ability <typeparamref name="T"/> to a place, as <c>Order&lt;T&gt;()</c> does. A development build says, once for each class, when a Channel class of the map takes no target or a unit only: the game refuses a point order for it.</summary>
         public bool OrderAt<T>(float x, float y)
             where T : Ability
         {
@@ -166,8 +167,52 @@ namespace Moonwell
             {
                 Dev.Report(label, "no order is known for " + ObjectTypes.NameOfId(id) + ": the ability's base has no order string (Order String - Use/Turn On), or it is a standard ability the map's code never names as a class (Human.Abilities.StormBolt)");
             }
+            else
+            {
+                ReportWrongKind(id, label);
+            }
 
             return order;
+        }
+
+        /// <summary>Says, in a development build and once for each class and call, that a Channel class takes another kind of order than the call gives, and which call fits. An order the game takes is never reported (a unit or a point takes both), nor one it was not seen to refuse (an order on a unit for a class with no target or a point, an order at a place for one that takes a unit or a point).</summary>
+        [System.Diagnostics.Conditional("DEBUG")]
+        private static void ReportWrongKind(int id, string label)
+        {
+            var shape = ObjectTypes.ShapeOf(id);
+            var name = ObjectTypes.NameOfId(id);
+            string? why = null;
+            string? use = null;
+            if (label == "OrderAt" && shape == 0)
+            {
+                why = "takes no target, so the game refuses an order at a place";
+                use = "Order<" + name + ">()";
+            }
+            else if (label == "OrderAt" && shape == 1)
+            {
+                why = "takes a unit target, so the game refuses an order at a place";
+                use = "OrderOn<" + name + ">(target)";
+            }
+            else if (label == "Order" && shape == 1)
+            {
+                why = "takes a unit target, so the game refuses an order with none";
+                use = "OrderOn<" + name + ">(target)";
+            }
+            else if (label == "Order" && shape == 2)
+            {
+                why = "takes a point target, so the game refuses an order with none";
+                use = "OrderAt<" + name + ">(x, y)";
+            }
+            else if (label == "Order" && shape == 3)
+            {
+                why = "takes a unit or a point target, so the game refuses an order with none";
+                use = "OrderOn<" + name + ">(target) or OrderAt<" + name + ">(x, y)";
+            }
+
+            if (why != null && ObjectTypes.FirstWrongCall(id, label))
+            {
+                Dev.Report(label, name + " " + why + ": use " + use);
+            }
         }
 
         /// <summary>Queues an order with no place and no target, by the game's order string ("stop", "holdposition"), and returns the game's answer. A queued order from code goes in front, not behind as a Shift-click does (seen 12-05): it starts at once, with its order event, and the order the unit was on comes back after it, with its event again, which runs <c>OnOrdered</c> again and counts as given by code when it was, so full control does not take it for a player's (a smart reads as smart and comes back as one, seen 12-06; an order the game read under another id than the one given would not be known, and would count as a player's); of orders queued one after another the last runs first. So to have a unit walk points 1, 2 and 3, give 3 with <c>OrderAt</c>, then <c>QueueAt</c> 2, then 1. On a unit with no order, or one holding its position, it starts as a plain order does, and holding is not taken up again. A queued stop or hold on a busy unit ends in the same instant, and the unit's order comes back. An order not queued drops the queue. False, and no call to the game, once the unit is gone and for a string the game has no id for (the game's queue calls take ids only: <c>Orders.NameOf</c> goes from an id to its string).</summary>

@@ -32,6 +32,7 @@ namespace Moonwell.Build
             Types + "TargetsAllowed(",
             Types + "Channel(",
             Types + "AbilityOrder(",
+            Types + "AbilityShape(",
             Types + "RegisterTrains(",
         };
 
