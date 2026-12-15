@@ -11,6 +11,14 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.56.0
 
+- **A simulation starts the neutral players' alliances as the game has them, and a spell template leaves out more.**
+  `Player.One.IsEnemy(Player.NeutralPassive)` is false in a simulation, as in the game: Neutral Passive and each
+  player give each other the passive alliance. Neutral Victim is an ally of the players but is given none by them. A
+  test that counted Neutral Passive's units as enemies (a fighter that met them, a unit that acquired them or answered
+  their hit) sees none of that now. The default `CanHit` of a spell template (`Bolt`, `Blast`, `Chain`, `Dash`,
+  `Wave`, the others) no longer counts an invulnerable unit or one with Locust, in the game and in a simulation, and
+  in a simulation no longer one of Neutral Passive's (the game left them out already), so an area leaves them out
+  and a bolt flies on past them. A `CanHit` a map wrote only to leave these out can go.
 - **An index or an object in a compound assignment runs once.** `counts[NextKey()]++`, `Get().N += 2` and
   `a[i++] += 1` ran the call or the `i++` twice in the game, once to read and once to write, so a key was drawn and
   another was written; they run once now, as in .NET. A map that put the index in a local first may drop that, and

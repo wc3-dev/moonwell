@@ -8,7 +8,7 @@ namespace Moonwell.Spells
     /// The base of the spell templates (decision 226): a Channel ability whose cast does the template's work. A template sets
     /// Channel's targeting and shows its button, so a map's class adds only its object data (name, icon, hotkey, levels, an Area
     /// of Effect for the targeting circle, a Base Order ID of its own when one unit has two Channel abilities) and its numbers.
-    /// By default a template hits living enemies of the caster's player; CanHit says otherwise, and OnHit adds to each hit.
+    /// By default a template hits living enemies of the caster's player, not an invulnerable unit nor one with Locust; CanHit says otherwise, and OnHit adds to each hit.
     /// </summary>
     public abstract class SpellTemplate : Objects.Creeps.Abilities.Channel
     {
@@ -31,11 +31,14 @@ namespace Moonwell.Spells
         [LocalSafe]
         public DamageKind DamageKind { get; set; } = DamageKind.Magic;
 
-        /// <summary>Whether the cast hits a unit: a living enemy of the caster's player, unless overridden.</summary>
+        /// <summary>Whether the cast hits a unit, unless overridden: a living unit of an enemy of the caster's player that is not invulnerable and has no Locust, as the game's own spells take. Neutral Passive's units are left out as that player is no enemy.</summary>
         public virtual bool CanHit(Cast cast, Unit target)
         {
-            return target.IsAlive && cast.Caster.Owner.IsEnemy(target.Owner);
+            return target.IsAlive && cast.Caster.Owner.IsEnemy(target.Owner) && !target.IsInvulnerable && !target.HasAbility(LocustId);
         }
+
+        /// <summary>Locust, Aloc, which keeps a unit out of the game's spells.</summary>
+        private const int LocustId = 0x416C6F63;
 
         /// <summary>Runs for each unit the cast hits, after its damage.</summary>
         public virtual void OnHit(Cast cast, Unit target)

@@ -280,6 +280,24 @@ namespace Moonwell.Testing
             Expect.True(Player.One.AllianceWith(Player.Two) == Alliance.None, "the alliance taken back");
         }
 
+        /// <summary>The neutral players start as the game has them, both ways: Neutral Passive is everybody's ally, Neutral Victim an ally of the players but not theirs, Neutral Hostile and Neutral Extra enemies; a map's SetAlliance still changes them.</summary>
+        public static void PlayersNeutralAlliances(FakeWorld world)
+        {
+            var passive = Player.NeutralPassive;
+            Expect.True(Player.One.IsAlly(passive) && passive.IsAlly(Player.One), "Neutral Passive is an ally both ways");
+            Expect.True(!Player.One.IsEnemy(passive) && !passive.IsEnemy(Player.Two), "and no enemy");
+            Expect.True(Player.One.AllianceWith(passive) == Alliance.Passive && passive.AllianceWith(Player.Two) == Alliance.Passive, "by the passive bit");
+            Expect.True(passive.IsAlly(Player.NeutralAggressive) && Player.NeutralAggressive.IsAlly(passive), "Neutral Hostile and Neutral Passive");
+            Expect.True(Player.One.IsEnemy(Player.NeutralVictim) && Player.NeutralVictim.IsAlly(Player.One), "Neutral Victim is not the same both ways");
+            Expect.True(Player.NeutralAggressive.IsAlly(Player.NeutralVictim) && Player.NeutralVictim.IsAlly(Player.NeutralAggressive), "Neutral Hostile and Neutral Victim");
+            Expect.True(Player.One.IsEnemy(Player.NeutralAggressive) && Player.One.IsEnemy(Player.NeutralExtra), "the others are enemies");
+            Expect.True(Player.NeutralExtra.IsEnemy(Player.NeutralAggressive) && Player.NeutralAggressive.IsEnemy(Player.NeutralExtra), "Extra and Hostile");
+            Expect.True(Player.One.IsAlly(Player.One), "a player is its own ally");
+
+            Player.One.SetAlliance(passive, Alliance.None);
+            Expect.True(Player.One.IsEnemy(passive) && passive.IsAlly(Player.One), "SetAlliance changes one way");
+        }
+
         /// <summary>Allied is blizzard.j's "allied": passive, both helps, shared experience and spells.</summary>
         public static void PlayersAllied(FakeWorld world)
         {

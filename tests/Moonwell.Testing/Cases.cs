@@ -2113,6 +2113,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "players.make-allies", Run = PlayerCases.PlayersMakeAllies });
             list.Add(new Case { Name = "players.make-allies-shared-vision", Run = PlayerCases.PlayersMakeAlliesSharedVision });
             list.Add(new Case { Name = "players.make-enemies", Run = PlayerCases.PlayersMakeEnemies });
+            list.Add(new Case { Name = "players.neutral-alliances", Run = PlayerCases.PlayersNeutralAlliances });
             list.Add(new Case { Name = "players.alliance-with-self", Run = PlayerCases.PlayersAllianceWithSelf });
             list.Add(new Case { Name = "players.show-vision", Run = PlayerCases.PlayersShowVision });
             list.Add(new Case { Name = "players.share-control", Run = PlayerCases.PlayersShareControl });

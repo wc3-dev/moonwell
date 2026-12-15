@@ -224,10 +224,41 @@ namespace Moonwell
             return races.TryGetValue(SlotOf(player), out var race) ? race : 0;
         }
 
-        /// <summary>The alliance set from one slot to another; None until one is set.</summary>
+        /// <summary>The alliance set from one slot to another; until one is set, what the game starts with (StartingAlliance).</summary>
         public int AllianceOf(player source, player other)
         {
-            return alliances.TryGetValue(SlotOf(source) * 32 + SlotOf(other), out var alliance) ? alliance : 0;
+            var from = SlotOf(source);
+            var to = SlotOf(other);
+            return alliances.TryGetValue(from * 32 + to, out var alliance) ? alliance : StartingAlliance(from, to);
+        }
+
+        /// <summary>
+        /// What one slot gives another before anything sets it, as the game starts (3.0.1.24371): Neutral Passive and every other
+        /// slot give each other the passive bit, so each is the other's ally; Neutral Hostile and Neutral Victim give it to each
+        /// other, and Neutral Victim to every player, though no player gives it to Neutral Victim. Neutral Extra is an enemy of the
+        /// players and of Neutral Hostile, both ways. A pair not measured (Neutral Extra with Neutral Victim, and Neutral Passive
+        /// with Neutral Victim and Neutral Extra) is set as Neutral Passive's pairs with the players are, and Neutral Extra with
+        /// Neutral Victim gives nothing.
+        /// </summary>
+        private int StartingAlliance(int from, int to)
+        {
+            if (from == to || from < 0 || to < 0)
+            {
+                return 0;
+            }
+
+            var passive = (int)Alliance.Passive;
+            if (from == NeutralPassive || to == NeutralPassive)
+            {
+                return passive;
+            }
+
+            if (from == NeutralVictim)
+            {
+                return to <= NeutralAggressive ? passive : 0;
+            }
+
+            return from == NeutralAggressive && to == NeutralVictim ? passive : 0;
         }
 
         /// <summary>Sets the alliance from one slot to another; as the game does, the giver's alliance event fires inside the call, when listened for.</summary>
