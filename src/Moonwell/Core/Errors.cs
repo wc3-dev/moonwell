@@ -91,6 +91,27 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// Reports an error raised before the runtime ran, while the map loads (the map class's constructor): it is written to the log
+        /// at once, and shown on the screen at the game's first moment, as the game shows nothing a map prints while it loads. Not
+        /// throttled, and it halts nothing.
+        /// </summary>
+        internal static void ReportEarly(string label, Exception error)
+        {
+#if DEBUG
+            const bool release = false;
+#else
+            const bool release = true;
+#endif
+#if !MOONWELL_LUA
+            Reported?.Invoke(label, error);
+#endif
+            var where = Where(error);
+            Runtime.World.Log(LogLine(label, error.Message, 1, where));
+            var line = ScreenLine(label, error.Message, 1, release, where);
+            Engine.NativeWorld.Later(() => Runtime.World.Print(line));
+        }
+
         /// <summary>An error's first showing, in a development build: the debug mode may halt on it; a release build leaves the call out.</summary>
         [Conditional("DEBUG")]
         [InStep("the debug mode halts at an error shown on every machine, so every machine halts; one shown inside Local.For halts none (DebugSession.ErrorShown)")]

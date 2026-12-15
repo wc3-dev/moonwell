@@ -924,7 +924,7 @@ namespace Moonwell.Build.Tests
             // The kind bases have no object.
             Assert.DoesNotContain("StandardHero", registry);
 
-            Assert.Contains("global::Moonwell.Runtime.Start(new global::Objects.ObjectsMap(), global::Moonwell.Generated.ObjectRegistry.Register);", compiled.Entry);
+            Assert.Contains("global::Moonwell.Runtime.Start(() => new global::Objects.ObjectsMap(), global::Moonwell.Generated.ObjectRegistry.Register);", compiled.Entry);
         }
 
         [Fact]

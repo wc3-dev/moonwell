@@ -293,6 +293,28 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_run_with_no_file_names_the_error_the_maps_log_holds()
+        {
+            var log = new[] { "Moonwell log: started 2026-12-15 10:00:00", "Moonwell: Moonwell.Map failed: no name (Map.cs:9)", "a plain line" };
+            var errors = GameRunner.LogErrorLines(log);
+            Assert.Equal(new[] { "Moonwell: Moonwell.Map failed: no name (Map.cs:9)" }, errors);
+
+            var result = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371") { LogErrors = errors };
+
+            Assert.StartsWith("FAIL: the game loaded the map, but no run file came: the map's log names an error: Moonwell: Moonwell.Map failed: no name (Map.cs:9);", result.Verdict);
+            Assert.DoesNotContain("a Lua error before it", result.Verdict);
+        }
+
+        [Fact]
+        public void a_run_with_no_file_and_no_error_in_the_log_says_what_the_log_cannot_hold()
+        {
+            var result = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371");
+
+            Assert.Contains("the map's log names no error", result.Verdict);
+            Assert.Contains("top level or before the runtime started", result.Verdict);
+        }
+
+        [Fact]
         public void a_map_that_writes_nothing_or_only_its_loading_line_is_not_resumed_early()
         {
             var nothing = new RunWatch(Focused);

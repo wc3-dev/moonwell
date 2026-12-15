@@ -44,7 +44,8 @@ namespace Moonwell.Build
         {
             Directory.CreateDirectory(project.GeneratedFolder);
             var path = Path.Combine(project.GeneratedFolder, "MapMain.g.cs");
-            var map = "new global::" + settings.TypeName + "()";
+            // The runtime makes the map, so that an error in its constructor, its static constructor or a field's initializer is caught and reported.
+            var map = "() => new global::" + settings.TypeName + "()";
             string start;
             if (installs.Count > 0)
             {
@@ -55,7 +56,7 @@ namespace Moonwell.Build
             {
                 start = registry
                     ? "global::Moonwell.Runtime.Start(" + map + ", global::Moonwell.Generated.ObjectRegistry.Register);"
-                    : "global::Moonwell.Runtime.Start(" + map + ");";
+                    : "global::Moonwell.Runtime.Start(" + map + ", () => { });";
             }
             var body = new List<string>();
             for (var i = 0; i < loading.Count; i++)

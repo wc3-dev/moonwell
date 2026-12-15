@@ -291,6 +291,13 @@ lines. A development build writes it at once on every line, so a crash to the de
 release build writes it at most once a second. Each write costs 6.5 to 23 ms, more as the log fills, so a map that
 logs many lines a second sets `Game.LogAtOnce = false`, and a release build hunting a crash sets it `true`.
 
+An error that stops the map class from being made (its constructor, its static constructor, a field's initializer, or
+a component's constructor run there) is caught in the map's generated `Main`: the runtime starts, the error goes to the
+log at once as `Moonwell: Moonwell.Map failed: ...` with its C# lines, and to the screen at the game's first moment,
+and no map starts. A game run (`Moonwell.GameRun`) that finds no run file names such an error from the log. What
+leaves no trace: a Lua error in the script's top level (a Lua library of the map's own) or in what `Main` does before
+the start, such as registering keys, and a crash to the desktop.
+
 A loop that never ends freezes the game for every player, and nothing in the game stops it. A development build counts
 the turns of your loops (`while`, `do`, `for`, `foreach`) and stops one with an error at its line, as any other error
 in a reaction, once more than 10,000,000 turns have run in one instant: `more than 10000000 loop turns in one instant;

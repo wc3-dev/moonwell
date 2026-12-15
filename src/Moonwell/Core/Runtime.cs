@@ -244,6 +244,47 @@ namespace Moonwell
             ((NativeWorld)World).OpenLog(map.Name);
         }
 
+        /// <summary>Starts the runtime on the game with a map the runtime makes, and a register step. The map's Main calls it, so that an error in the map class's constructor, its static constructor, a field's initializer or a component made there is caught: the runtime starts first, the error goes to the log and, as every error does, to the screen at the game's first moment, and the game goes on with no map.</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static void Start(Func<Map> make, Action register)
+        {
+            Map map;
+            try
+            {
+                map = make();
+            }
+            catch (Exception error)
+            {
+                StartFailed("Moonwell.Map", error);
+                return;
+            }
+
+            try
+            {
+                Start(map, register);
+            }
+            catch (Exception error)
+            {
+                StartFailed("Moonwell.Start", error);
+            }
+        }
+
+        /// <summary>Reports an error that stopped the start: the world is made if the start did not get that far, and the log is opened, which Start does after the setup, so that the error has a place to go.</summary>
+        private static void StartFailed(string label, Exception error)
+        {
+#if MOONWELL_LUA
+            if (World == null)
+#else
+            if (!HasWorld)
+#endif
+            {
+                Reset(new NativeWorld());
+            }
+
+            ((NativeWorld)World).OpenLog(string.Empty);
+            Errors.ReportEarly(label, error);
+        }
+
         /// <summary>Runs the register step, with every maker registered before any class's constructor runs (ObjectTypes.Registering), then adds the map's starting components to the game, in list order, or those given in their place (a Simulation's), and its player components to each player in the game; Start runs it as the setup.</summary>
         internal static void Install(Map map, Action register, List<GameComponent>? startComponents = null)
         {
