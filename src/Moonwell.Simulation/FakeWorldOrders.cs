@@ -38,10 +38,10 @@ namespace Moonwell
                 return order == "stop" && PausedStop(unit);
             }
 
-            // A channel with Disable Other Abilities on takes a stop and does nothing with it (seen 12-15): no event, the order stays the spell's.
-            if (order == "stop" && HeldByChannel(unit))
+            // A channel with Disable Other Abilities on takes a stop and does nothing with it, and refuses every other order, a spell's too (seen 12-15): no event, the order stays the spell's.
+            if (HeldByChannel(unit))
             {
-                return OrderAnswer;
+                return order == "stop" && OrderAnswer;
             }
 
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
@@ -87,7 +87,7 @@ namespace Moonwell
                 return false;
             }
 
-            if (order == "move" && HeldByChannel(unit))
+            if (HeldByChannel(unit))
             {
                 return false;
             }
@@ -106,7 +106,8 @@ namespace Moonwell
                 Dummies.TakeEffect(unit, order, null, x, y);
             }
 
-            return answer;
+            // The game answers false to a smart order at a place though the unit takes it and walks there (seen 12-15, an idle footman and a unit just out of a channel).
+            return answer && order.ToLowerInvariant() != "smart";
         }
 
         /// <summary>Records an order on a widget and gives the answer set in OrderAnswer, or a spell's; delivers the order event inside the call when listened for, then a spell's effect at the target and its place. A board answers as the game's does (seen 11-25): false on a transport whose set capacity has no room for the unit's size (CargoSizes), and true on another player's transport, the order then dropped at once.</summary>
@@ -121,7 +122,7 @@ namespace Moonwell
                 return false;
             }
 
-            if (order == "move" && HeldByChannel(unit))
+            if (HeldByChannel(unit))
             {
                 return false;
             }
@@ -193,9 +194,9 @@ namespace Moonwell
                 return id == 851972 && PausedStop(unit);
             }
 
-            if (id == 851972 && HeldByChannel(unit))
+            if (HeldByChannel(unit))
             {
-                return OrderAnswer;
+                return id == 851972 && OrderAnswer;
             }
 
             if (id < FirstTypeId)
@@ -227,7 +228,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (RefusesImmediate(unit) || (id == 851986 && HeldByChannel(unit)))
+            if (RefusesImmediate(unit) || HeldByChannel(unit))
             {
                 return false;
             }
@@ -247,7 +248,7 @@ namespace Moonwell
             Orders.Add("target " + IdOrderText(id));
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
-            if (RefusesImmediate(unit))
+            if (RefusesImmediate(unit) || HeldByChannel(unit))
             {
                 return false;
             }

@@ -169,6 +169,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "channel-hold.locked-runs-to-its-end", Run = ChannelHoldCases.LockedChannelRunsToItsEnd });
             list.Add(new Case { Name = "channel-hold.unlocked-stops", Run = ChannelHoldCases.UnlockedChannelStops });
             list.Add(new Case { Name = "channel-hold.move-ends-an-unlocked-channel", Run = ChannelHoldCases.MoveEndsAnUnlockedChannel });
+            list.Add(new Case { Name = "channel-hold.smart-at-a-place-answers-false", Run = ChannelHoldCases.SmartAtAPlaceAnswersFalse });
             list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
             list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });
             list.Add(new Case { Name = "release032.player-controller-and-team-number", Run = Release032GapCases.ControllerAndTeamNumber });

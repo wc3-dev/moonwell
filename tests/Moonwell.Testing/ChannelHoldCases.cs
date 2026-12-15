@@ -43,7 +43,7 @@ namespace Moonwell.Testing
             return unit;
         }
 
-        /// <summary>With Disable Other Abilities on a stop 1.2 s into a 3 s channel answers true and changes nothing, a move is refused, and the channel runs to its end: OnFinished runs and the cast ends with RanToEnd true; the order is the spell's until then.</summary>
+        /// <summary>With Disable Other Abilities on a stop 1.2 s into a 3 s channel answers true and changes nothing, a move, hold position, attack and smart are refused, and the channel runs to its end: OnFinished runs and the cast ends with RanToEnd true; the order is the spell's until then.</summary>
         public static void LockedChannelRunsToItsEnd(FakeWorld world)
         {
             var sim = Simulation.Start();
@@ -56,6 +56,10 @@ namespace Moonwell.Testing
             Expect.Equal("shockwave", unit.CurrentOrder, "and the order stays the spell's");
             Expect.True(!unit.OrderAt(Orders.Move, 300.0f, 0.0f), "a move is refused");
             Expect.Equal("shockwave", unit.CurrentOrder, "and changes nothing");
+            Expect.True(!unit.Order(Orders.HoldPosition), "holding position is refused");
+            Expect.True(!unit.OrderAt(Orders.Attack, 300.0f, 0.0f), "an attack at a place is refused");
+            Expect.True(!unit.OrderAt(Orders.Smart, 300.0f, 0.0f), "a smart order at a place is refused");
+            Expect.Equal("shockwave", unit.CurrentOrder, "none changes the order");
             sim.Run(1.5f);
             Expect.Equal(-1, ended, "the channel runs on");
             sim.Run(1.0f);
@@ -91,6 +95,17 @@ namespace Moonwell.Testing
             Expect.True(unit.OrderAt(Orders.Move, 300.0f, 0.0f), "the move is taken");
             Expect.Equal(0, ended, "and ends the cast");
             Expect.Equal("move", unit.CurrentOrder, "the unit walks");
+        }
+
+        /// <summary>A smart order at a place answers false in the game though the unit takes it and walks (seen 12-15, an idle footman); a move answers true.</summary>
+        public static void SmartAtAPlaceAnswersFalse(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Footman, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f });
+            var unit = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            Expect.True(!unit.OrderAt(Orders.Smart, 300.0f, 0.0f), "the answer is false");
+            Expect.Equal("smart", unit.CurrentOrder, "and the unit takes the order");
+            Expect.True(unit.OrderAt(Orders.Move, 300.0f, 100.0f), "a move answers true");
         }
     }
 }
