@@ -36,12 +36,16 @@ namespace Moonwell
         /// <summary>The damage dealt at the contact.</summary>
         internal float damage;
 
-        /// <summary>Made by the package at a contact only: what was met (null for the ground), the point, the normal out of the surface (of length 1), the closing speed, the outcome the missile's setting gives and the damage its ImpactDamage gives.</summary>
-        internal Impact(ImpactKind kind, Actor? other, float x, float y, float z, float nx, float ny, float nz, float speed, Contact contact, float damage)
+        /// <summary>The missile whose contact this is.</summary>
+        internal Missile striker;
+
+        /// <summary>Made by the package at a contact only: the missile whose contact it is, what was met (null for the ground), the point, the normal out of the surface (of length 1), the closing speed, the outcome the missile's setting gives and the damage its ImpactDamage gives.</summary>
+        internal Impact(ImpactKind kind, Actor? other, float x, float y, float z, float nx, float ny, float nz, float speed, Contact contact, float damage, Missile striker)
         {
             this.kind = kind;
             this.other = other;
             this.damage = damage;
+            this.striker = striker;
             this.x = x;
             this.y = y;
             this.z = z;
@@ -57,6 +61,13 @@ namespace Moonwell
         public ImpactKind Kind
         {
             get { return kind; }
+        }
+
+        /// <summary>The missile whose contact this is: the one that struck the unit an <c>OnStruck</c> reads it in, whose source, owner and class the defender can read. In an <c>OnImpact</c> of a missile it is that missile; when two missiles meet each reads itself here and the other in <c>Missile</c>.</summary>
+        [LocalSafe]
+        public Missile Striker
+        {
+            get { return striker; }
         }
 
         /// <summary>The thing the missile met: a unit, a destructable, an item, a missile or a wall; null for the ground.</summary>

@@ -307,8 +307,10 @@ namespace Moonwell.Testing
             var reflector = StruckAt(world, 400.0f, 800.0f, 1, "reflector");
             var reflect = new StruckBuff();
             reflect.Label = "reflect";
+            Missile? struckBy = null;
             reflect.Striking = impact =>
             {
+                struckBy = impact.Striker;
                 impact.Contact = Contact.Bounce;
                 impact.Damage = 0.0f;
             };
@@ -319,6 +321,8 @@ namespace Moonwell.Testing
             other.Fire(second, 600.0f, 800.0f, Game.Instance);
             UntilImpacts(world, second, 1, 64);
             Expect.Equal(1, second.Impacts.Count, "it met the reflector");
+            Expect.Same(second, struckBy, "the defender reads the missile that struck it");
+            Expect.Same(second, second.Impacts[0].Striker, "and the impact's Striker is the missile itself");
             Expect.True(!second.HasEnded, "and bounced instead of stopping");
             Within(-300.0f, second.VX, 0.01f, "back, at half the speed into it");
             Expect.Equal(1, world.Dealt.Count, "and nothing was dealt");
