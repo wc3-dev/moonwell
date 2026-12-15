@@ -96,9 +96,11 @@ public class GuardTests
   the orders of `Order<T>`, what each type trains (`ObjectTypes.TrainsOf`), and the hero experience table and the
   day's hours of the map's gameplay constants, so `CastOn` and `CastAt` reach their effect once the test gives the
   spell one with `sim.World.Dummies.Spell(abilityId, "thunderbolt", SpellKind.Target, (caster, target, x, y) => ...)`,
-  a hero levels past 10 when the map's constants allow it, and dawn and dusk are the map's. The file is written after
+  a hero levels past 10 when the map's constants allow it (`Hero.MaxLevel` and `Hero.ExperienceFor(level)` read the
+  top level and the table, since 0.57.0), and dawn and dusk are the map's. The file is written after
   the build's compile, so a simulation is one build behind: build the map with `moonwell build`, then compile the
-  tests again, whenever the object data, the spells or the constants change. A map never built, or built before
+  tests again, whenever the object data, the spells or the constants change; a hero given a level past the top says
+  so once in a development build, as that is the sign of a build behind. A map never built, or built before
   0.49.0, has none of it; in a development build a cast with no dummy type registered stops the next `sim.Run` with a
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what

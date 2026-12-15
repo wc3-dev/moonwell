@@ -66,6 +66,11 @@ namespace Moonwell
             NoteGone(hero);
             HeroCalls.Add("level " + level + " " + Flag(showEffect));
             var table = HeroTable.Experience;
+            if (level > table.Length)
+            {
+                Dev.Note("a hero is given a level above the top level, " + table.Length + ": a simulation takes the map's MaxHeroLevel and experience table from its last moonwell build (build/generated/SimulatedStart.g.cs), so build the map and compile the tests again after changing war3mapMisc.txt");
+            }
+
             var reached = level < table.Length ? level : table.Length;
             if (reached > LevelOf(hero))
             {

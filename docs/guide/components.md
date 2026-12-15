@@ -60,13 +60,16 @@ public sealed class KillCounter : UnitComponent
 - A hero's own reactions, `OnLevelUp(int reachedLevel)` and `OnSkillLearned(Ability learnedAbility)`, go on a hero
   class or a `UnitComponent`, where they run only for a hero. The game fires one event for a jump of several levels,
   and `OnLevelUp` runs once for each level gained, in order, while `Level` already reads the last; levels taken away
-  run nothing. An ability's `OnLearned` runs first when a hero learns it or raises its level. Inside these the skill
-  point is not spent yet: `SkillPoints` reads one more than after. A hero skill given in code, by `AddAbility` or a
-  higher `Level`, runs them too, once for each level gained, and `RemoveAbility` runs the ability's `OnLost`, where a
-  passive undoes what `OnLearned` set up. Code spends no skill point that way, and taking a skill gives none back;
-  `hero.Learn<Smite>()` (or `Learn(id)`) is what spends one, as a click on the learn button does (`SelectHeroSkill`): the
-  skill is added at level 1 or goes up one level, the reactions above run inside the call, and the answer is true when
-  the skill's level went up, false for no skill point, a skill the hero cannot learn or one at its last level.
+  run nothing. `OnHeroLevelUp` on a game or player component does the same: to act once for a jump, compare
+  `reachedLevel` with `hero.Level`, which is the last level of the jump; a test sees the game's one event in
+  `sim.World.LevelEvents`. An ability's `OnLearned` runs first when a hero learns it or raises its level. Inside these
+  the skill point is not spent yet: `SkillPoints` reads one more than after. A hero skill given in code, by
+  `AddAbility` or a higher `Level`, runs them too, once for each level gained, and `RemoveAbility` runs the ability's
+  `OnLost`, where a passive undoes what `OnLearned` set up. Code spends no skill point that way, and taking a skill
+  gives none back; `hero.Learn<Smite>()` (or `Learn(id)`) is what spends one, as a click on the learn button does
+  (`SelectHeroSkill`): the skill is added at level 1 or goes up one level, the reactions above run inside the call,
+  and the answer is true when the skill's level went up, false for no skill point, a skill the hero cannot learn or
+  one at its last level.
 - A unit's own reactions to what happens to it, each on the unit's class, then its components, then the game's
   components, then the players' (the unit's player; for an attack the attacker's, then the attacked unit's):
   `OnAttacking(Unit target)` when it starts an attack, and `OnAttacked(Unit attacker)` when another unit starts one on
@@ -429,7 +432,10 @@ public sealed class Border : GameComponent
 
 The experience each level needs, and the top level, come from the map's gameplay constants (`war3mapMisc.txt` in the
 map or its assets, as for a hero's life above), else the standard ones: 200 for level 2, then 100 more per level, up
-to 5400 for level 10. The build gives the map's own to the runtime.
+to 5400 for level 10. The build gives the map's own to the runtime, and `Hero.MaxLevel` and
+`Hero.ExperienceFor(level)` read them (since 0.57.0). In a simulation they are what the map's last build wrote
+(see [Fast simulation](simulation.md#fast-simulation)), so `SetLevel(14)` stops at 10 in a test until the map has
+been built and the tests compiled again after `MaxHeroLevel` changed, and a development build says so.
 
 | Item | |
 |---|---|
