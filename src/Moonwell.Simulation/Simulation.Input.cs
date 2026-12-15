@@ -339,7 +339,7 @@ namespace Moonwell
             var made = InputWorld();
             if (!made.HearsMoves(slot))
             {
-                throw new ExpectationFailed("the build registers no mouse moves for this map: its code reads no mouse's X, Y, Position or HasPosition and writes no OnMouseMoved, so the game would send none");
+                throw new ExpectationFailed("the build registers no mouse moves for this map (its code reads no mouse's X, Y, Position or HasPosition and writes no OnMouseMoved, or it tracks them with TrackMoves) and none is tracked for this player now, so the game would send none");
             }
 
             made.MouseMoves(slot, x, y);

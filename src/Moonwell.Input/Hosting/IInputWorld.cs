@@ -8,6 +8,12 @@ namespace Moonwell.Hosting
         /// <summary>Starts delivering one player's mouse events: the three actions run when the mouse moves, a button goes down and a button comes up; a null <paramref name="moved"/> registers no move event. Inside them, <c>EventPlayer</c>, <c>EventMouseX</c>, <c>EventMouseY</c> and <c>EventMouseButton</c> are the event's.</summary>
         void ListenMouse(player p, Action? moved, Action pressed, Action released);
 
+        /// <summary>Starts delivering one player's move events from now on (the press and release events are listened for by ListenMouse); the action runs as ListenMouse's moved one does. Called only while no move event is listened for that player.</summary>
+        void ListenMoves(player p, Action moved);
+
+        /// <summary>Stops delivering one player's move events, which ListenMoves started.</summary>
+        void StopMoves(player p);
+
         /// <summary>Runs an action when a player leaves the game; EventPlayer is the one who left.</summary>
         void ListenLeave(player p, Action left);
 

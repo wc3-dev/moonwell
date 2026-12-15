@@ -54,6 +54,10 @@ namespace Moonwell.Build.Tests
 
         public void ListenMouse(player p, Action? moved, Action pressed, Action released) => throw Unused();
 
+        public void ListenMoves(player p, Action moved) => throw Unused();
+
+        public void StopMoves(player p) => throw Unused();
+
         public void ListenLeave(player p, Action left) => throw Unused();
 
         public player EventPlayer() => throw Unused();

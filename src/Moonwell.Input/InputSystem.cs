@@ -42,6 +42,15 @@ namespace Moonwell
         /// <summary>The keys RegisterKeys registered while the map loaded, for InstallKeyboard; null before and after.</summary>
         private static NativeKeyWorld? registeredKeys;
 
+        /// <summary>Whether the last Install listened for the mouse, and whether it listened for every player's moves from the start.</summary>
+        private static bool mouseOn, movesAlways;
+
+        /// <summary>Whether the mouse is on, and the moves are not listened for all through: a <c>MouseTracking</c> then starts them.</summary>
+        internal static bool TracksOnDemand => mouseOn && !movesAlways;
+
+        /// <summary>Whether the mouse is on.</summary>
+        internal static bool MouseOn => mouseOn;
+
         /// <summary>The x of the world's top-right corner less 32, a reading the game gives at times past the map's edge.</summary>
         private static float cornerX;
 
@@ -105,6 +114,8 @@ namespace Moonwell
             later = new List<CameraSetup>();
 
             MouseReactions.Reset();
+            mouseOn = mouse;
+            movesAlways = mouse && moves;
             if (!mouse)
             {
                 return;
@@ -239,6 +250,12 @@ namespace Moonwell
 
         /// <summary>The y of the reading that is the world's top-right corner less 32.</summary>
         internal static float CornerY => cornerY;
+
+        /// <summary>Starts a user player's move events, for a <c>MouseTracking</c>, with the package's own reaction.</summary>
+        internal static void ListenMoves(player p)
+        {
+            world!.ListenMoves(p, MouseReactions.OnMoved);
+        }
 
         /// <summary>The mouse of a slot. Throws before Install.</summary>
         internal static Mouse MouseOf(int slot)

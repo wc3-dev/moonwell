@@ -38,6 +38,28 @@ namespace Moonwell.Engine
             Natives.TriggerAddAction(release, released);
         }
 
+        /// <summary>The move triggers ListenMoves made, by player.</summary>
+        private readonly System.Collections.Generic.Dictionary<player, trigger> moveTriggers = new System.Collections.Generic.Dictionary<player, trigger>();
+
+        /// <summary>Makes a player's move trigger now, while the game runs.</summary>
+        public void ListenMoves(player p, Action moved)
+        {
+            var move = Natives.CreateTrigger();
+            Natives.TriggerRegisterPlayerEvent(move, p, Natives.EVENT_PLAYER_MOUSE_MOVE);
+            Natives.TriggerAddAction(move, moved);
+            moveTriggers[p] = move;
+        }
+
+        /// <summary>Destroys the move trigger ListenMoves made for a player.</summary>
+        public void StopMoves(player p)
+        {
+            if (moveTriggers.TryGetValue(p, out var move))
+            {
+                moveTriggers.Remove(p);
+                Natives.DestroyTrigger(move);
+            }
+        }
+
         /// <summary>The player of the event being delivered.</summary>
         public player EventPlayer() => Natives.GetTriggerPlayer();
 

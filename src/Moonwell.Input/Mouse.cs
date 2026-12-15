@@ -112,6 +112,51 @@ namespace Moonwell
             InputSystem.World.ShowCursor(Player.Handle, show);
         }
 
+        /// <summary>
+        /// Listens for this player's mouse moves until the scope ends (or the returned object's End), so that <c>X</c>, <c>Y</c>
+        /// and <c>Position</c> follow the cursor and <c>OnMouseMoved</c> runs for as long as it does, for a player who is aiming
+        /// or dragging. The moves are synced events, 120 to 240 a second while the mouse moves, so a map that calls this has the
+        /// build leave them off the rest of the time, whatever else its code reads of the mouse; a press still gives its own
+        /// place. Several trackers of one player's mouse share the listening, which ends with the last. It starts the game's
+        /// events and ends them while the game runs, so it is not for <c>Local.For</c>. Refused and reported, with nothing
+        /// listened for, for a player who is not a person playing now, or when the mouse is not installed.
+        /// </summary>
+        public MouseTracking TrackMoves(Scope scope)
+        {
+            return MouseTracking.Begin(this, scope);
+        }
+
+        /// <summary>The trackers of this mouse; the move events are listened for while it is above 0, unless the package listens for them all through.</summary>
+        private int trackers;
+
+        /// <summary>Counts a tracker on, starting the player's move events with the first; false, with the refusal reported, when the player cannot have them.</summary>
+        internal bool StartTracking()
+        {
+            if (!InputSystem.MouseOn || Player.SlotState != SlotState.Playing || Player.Controller != Controller.User)
+            {
+                Errors.Refuse("Mouse.TrackMoves", "the player is not a person playing now, or the mouse is not installed");
+                return false;
+            }
+
+            trackers++;
+            if (trackers == 1 && InputSystem.TracksOnDemand)
+            {
+                InputSystem.ListenMoves(Player.Handle);
+            }
+
+            return true;
+        }
+
+        /// <summary>Counts a tracker off, stopping the player's move events with the last.</summary>
+        internal void StopTracking()
+        {
+            trackers--;
+            if (trackers == 0 && InputSystem.TracksOnDemand)
+            {
+                InputSystem.World.StopMoves(Player.Handle);
+            }
+        }
+
         /// <summary>Takes the place an event gave, unless it is (0, 0) or the corner: those readings are not a place.</summary>
         internal void Take(float x, float y, float cornerX, float cornerY)
         {
