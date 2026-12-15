@@ -63,6 +63,7 @@ namespace Moonwell
             Events.DamageListener = Listen;
             Events.DamageDealer = (source, target, amount, kind, attackType, isAttack, ranged, sound, tag, area, power) =>
                 Deal(source, target, amount, TypeCodes.AttackCode(attackType), kind, isAttack, ranged, sound, tag, area, power);
+            Events.HealDealer = (source, target, amount, tag) => source.Heal(target, amount, tag);
             Hooks.Seen = Saw;
         }
 

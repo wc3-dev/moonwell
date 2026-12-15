@@ -16,6 +16,22 @@ the notes of each release and from the guide's "since" remarks.
   has answered true and left the unit idle; they answer false now, with no order event, and the unit goes on with
   what it was doing, as the game's do. A test that used a made-up string for an order that ends at once gives an
   ability of the unit's that string, or a real order ([Simulation](guide/simulation.md)).
+- **A spell template's numbers are `PerLevel`, so reading one needs `.At(level)`.** `Speed`, `Arc`, `TurnRate`,
+  `Distance`, `Seconds`, `Radius`, `Interval`, `Jumps`, `JumpRange`, `Falloff`, `Delay`, `Count`, `Lifetime` and
+  `Limit` were a `float` or an `int` and are `PerLevel` now, as `Damage` was, so one number for every level is set as
+  before (`Radius = 300f`, `Count = 3`) and a different number for each level is `new PerLevel(200f, 300f, 400f)`. A
+  map that reads one (`Radius * 2f`, `if (Count > 1)`) reads `Radius.At(cast.Level)` or `(int)Count.At(cast.Level)`; a
+  map that had one array for each number and set the property from `cast.Level` at the top of `OnCast` can drop both
+  ([Spell templates](guide/simulation.md#spell-templates)).
+- **A `Bolt` or `Chain` writes its side to the ability's Targets Allowed, so the game refuses an order at the other
+  side.** The side is the enemies', as the template's default `CanHit` always was, but the game took an order at an
+  ally, or at any unit, and the spell took the mana and hit nothing. The game refuses such an order now, as it does
+  for its own spells. A class that overrides `CanHit` to hit allies (a heal made by hand) also sets `Affects`, to
+  `Affected.Allies` or `Affected.Everyone`, or its orders at allies are refused.
+- **The unit a `Bolt` or `Chain` is ordered at is hit by the default `CanHit`, Neutral Passive's too.** A bolt ordered
+  at a Neutral Passive unit flew to it and hit nothing, and hits it now, as the game's Storm Bolt does; an area, a
+  jump and a bolt that passes a unit on its way to another still leave Neutral Passive's units out. A class that
+  overrides `CanHit` and refuses the ordered unit still hits nothing, with the mana taken.
 
 ## 0.58.0
 

@@ -4,7 +4,7 @@ using Moonwell.Objects;
 
 namespace Moonwell.Spells
 {
-    /// <summary>A wave that goes out from the caster towards the place, along the ground, for its Distance, and hits each unit it passes once, with Damage and OnHit. Point target.</summary>
+    /// <summary>A wave that goes out from the caster towards the place, along the ground, for its Distance, and hits each unit it passes once, with Damage, Heal and OnHit. Point target.</summary>
     public abstract class Wave : SpellTemplate
     {
         /// <summary>Makes a wave cast at a place.</summary>
@@ -19,24 +19,25 @@ namespace Moonwell.Spells
         [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
-        /// <summary>The wave's speed; 900 unless set.</summary>
+        /// <summary>The wave's speed, by the cast's level; 900 unless set.</summary>
         [LocalSafe]
-        public float Speed { get; set; } = 900.0f;
+        public PerLevel Speed { get; set; } = 900.0f;
 
-        /// <summary>How far it goes, whatever the place's distance; 800 unless set.</summary>
+        /// <summary>How far it goes, whatever the place's distance, by the cast's level; 800 unless set.</summary>
         [LocalSafe]
-        public float Distance { get; set; } = 800.0f;
+        public PerLevel Distance { get; set; } = 800.0f;
 
-        /// <summary>How wide it hits, from its middle; 100 unless set.</summary>
+        /// <summary>How wide it hits, from its middle, by the cast's level; 100 unless set.</summary>
         [LocalSafe]
-        public float Radius { get; set; } = 100.0f;
+        public PerLevel Radius { get; set; } = 100.0f;
 
         /// <summary>Sends the wave, held by this ability so that it goes on after an instant cast has ended.</summary>
         public override void OnCast(Cast cast)
         {
             var angle = AngleTo(cast.Caster, cast.X, cast.Y) * (float)System.Math.PI / 180.0f;
-            var x = cast.Caster.X + Distance * (float)System.Math.Cos(angle);
-            var y = cast.Caster.Y + Distance * (float)System.Math.Sin(angle);
+            var distance = Distance.At(cast.Level);
+            var x = cast.Caster.X + distance * (float)System.Math.Cos(angle);
+            var y = cast.Caster.Y + distance * (float)System.Math.Sin(angle);
             cast.Caster.Fire(new WaveMissile(this, cast), x, y, this);
         }
 
@@ -52,9 +53,9 @@ namespace Moonwell.Spells
                 this.wave = wave;
                 this.cast = cast;
                 Model = wave.Model;
-                Speed = wave.Speed;
-                Radius = wave.Radius;
-                MaxDistance = wave.Distance;
+                Speed = wave.Speed.At(cast.Level);
+                Radius = wave.Radius.At(cast.Level);
+                MaxDistance = wave.Distance.At(cast.Level);
                 FollowsGround = true;
                 UnitContact = Contact.Pass;
                 GroundContact = Contact.Pass;
@@ -71,7 +72,7 @@ namespace Moonwell.Spells
             {
                 if (impact.Unit != null)
                 {
-                    wave.Hit(cast, impact.Unit, wave.Damage.At(cast.Level), true);
+                    wave.Hit(cast, impact.Unit, 1.0f, true);
                 }
             }
         }
