@@ -130,7 +130,8 @@ namespace Moonwell.Build
                             continue;
                         }
 
-                        var text = Prefixed(standard.ClassicValue(id, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
+                        // A canopy tree's Classic model is read from the map, with no storage prefix (StockTrees.Carried).
+                        var text = field.Id == "bfil" && trees?.CarriedOf(id) is { } carried ? carried.Path : Prefixed(standard.ClassicValue(id, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                         if (text == null || (entries.TryGetValue(id, out var existing) && existing.Find(field.Id, level) != null))
                         {
                             continue;
@@ -159,7 +160,8 @@ namespace Moonwell.Build
                     {
                         foreach (var level in LevelsOf(field, own ?? standard.Value(entry.BaseId, "glvl", 0, Set)))
                         {
-                            var text = texture.Lacking && field.Id == "bfil" ? null : Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
+                            // A class based on a canopy tree reads the model carried in the map, as the standard canopy does (not seen in the game).
+                            var text = field.Id == "bfil" && trees?.CarriedOf(entry.BaseId) is { } carried ? carried.Path : texture.Lacking && field.Id == "bfil" ? null : Prefixed(standard.ClassicValue(entry.BaseId, field.Id, Set, level), HoldsFor(kind, field.Id, variations));
                             if (text != null && entry.Find(field.Id, level) == null)
                             {
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
@@ -266,11 +268,14 @@ namespace Moonwell.Build
             var assets = AssetFiles.Find(assetsFolder);
             var added = new List<(string Path, int Size)>();
             var kept = new List<string>();
+            var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var group in trees.Groups.Where(group => group.Written))
             {
-                foreach (var (path, bytes) in new[] { (group.PlainPath, group.Plain), (group.BlightPath, group.Blight) })
+                var files = new List<(string Path, byte[]? Bytes)> { (group.PlainPath, group.Plain), (group.BlightPath, group.Blight) };
+                files.AddRange(group.Models.SelectMany(model => model.Files).Select(file => (file.Path, (byte[]?)file.Bytes)));
+                foreach (var (path, bytes) in files)
                 {
-                    if (bytes == null)
+                    if (bytes == null || !done.Add(path))
                     {
                         continue;
                     }

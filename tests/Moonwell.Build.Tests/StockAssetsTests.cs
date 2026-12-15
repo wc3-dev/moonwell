@@ -381,15 +381,17 @@ namespace Moonwell.Build.Tests
             var report = $"kinds written: {trees.KindsWritten}; kinds left: {trees.KindsLeft}; files: {files.Count} ({imported.Count(path => path.EndsWith("Blight_Diffuse.dds", StringComparison.Ordinal))} blight twins); bytes: {files.Sum(file => file.Length)}; groups left: {string.Join(" | ", left)}";
 
             // 38 kinds use the tree texture ids 31 to 37 (the 37 whose Classic texture has no extension and the underground mushroom tree
-            // DTsh, whose texture is a .blp): 18 texture names, 14 of them with a blight twin the Reforged tier holds (the 4 tree bridges
-            // have none). 16 of the plain files and 12 of the twins are 87,536 bytes, 2 of each are 22,000 (the mushroom trees). The
-            // Barrens, Northrend, Ruins and Icecrown groups each hold a canopy tree whose Classic model is not written yet.
+            // DTsh, whose texture is a .blp): 22 texture names, 18 of them with a blight twin the Reforged tier holds (the 4 tree bridges
+            // have none). 20 of the plain files and 16 of the twins are 87,536 bytes, 2 of each are 22,000 (the mushroom trees). The 4
+            // canopy trees carry the Classic Ashenvale canopy model in the map: 3 variations of 6,658, 6,526 and 6,526 bytes and a copy
+            // of the first under the bare name, 26,368 bytes in 4 files. 2,539,008 + 4 * 87,536 * 2 + 26,368 = 3,265,664 bytes in all.
             Assert.Equal(
-                "kinds written: 30; kinds left: 8; files: 32 (14 blight twins); bytes: 2539008; groups left: ITtc ITtw | BTtc BTtw | NTtc NTtw | ZTtc ZTtw",
+                "kinds written: 38; kinds left: 0; files: 44 (18 blight twins); bytes: 3265664; groups left: ",
                 report);
             Assert.Equal(38, trees.KindsWritten + trees.KindsLeft);
-            Assert.All(files, file => Assert.True(file.Length is 87536 or 22000, file.Name));
-            Assert.Contains("note: StockAssets.Classic made 30 standard tree kinds Classic and added 32 texture files (2,539,008 bytes, 14 of them blight twins) to the map; left 8 tree kinds in 4 texture groups as Reforged:", log.ToString());
+            Assert.All(files.Where(file => file.Extension == ".dds"), file => Assert.True(file.Length is 87536 or 22000, file.Name));
+            Assert.Equal(26368, files.Where(file => file.Extension == ".mdx").Sum(file => file.Length));
+            Assert.Contains("note: StockAssets.Classic made 38 standard tree kinds Classic and added 44 files (3,265,664 bytes: 22 textures, 18 blight twins, 4 model files) to the map\n", log.ToString());
         }
 
         [InstallFact]
@@ -503,7 +505,7 @@ namespace Moonwell.Build.Tests
             // Silvermoon's tree (Yts1) has the Classic model of the Lordaeron tree and the same Classic texture, so it and its own
             // texture name (SilverMoonTree) come with them.
             Assert.Equal(new[] { Summer + "_Diffuse.dds", Summer + "Blight_Diffuse.dds", @"ReplaceableTextures\SilvermoonTree\SilverMoonTree_Diffuse.dds", @"ReplaceableTextures\SilvermoonTree\SilverMoonTreeBlight_Diffuse.dds" }, imported);
-            Assert.Contains("note: StockAssets.Classic made 4 standard tree kinds Classic and added 4 texture files (", log.ToString());
+            Assert.Contains("note: StockAssets.Classic made 4 standard tree kinds Classic and added 4 files (", log.ToString());
         }
 
         [Fact]
@@ -532,18 +534,78 @@ namespace Moonwell.Build.Tests
             Assert.Contains("LTlt VTlt YTct (the game's Classic storage lacks the Classic model)", log.ToString());
         }
 
+        private const string Canopy = @"Doodads\Ashenvale\Plants\AshenCanopyTree\AshenCanopyTree";
+        private const string Barrens = @"ReplaceableTextures\BarrensTree\BarrensTree";
+        private const string Northrend = @"ReplaceableTextures\NorthrendTree\NorthTree";
+
         [Fact]
-        public void Classic_leaves_a_texture_group_with_a_canopy_tree_as_reforged_for_now()
+        public void Classic_carries_the_classic_model_of_a_canopy_tree_in_the_map_and_writes_its_wall_tree_with_it()
         {
-            Assert.Equal(new[] { "BTtc", "ITtc", "NTtc", "ZTtc" }, StockTrees.Pending.OrderBy(id => id, StringComparer.Ordinal));
-            var source = @"ReplaceableTextures\BarrensTree\BarrensTree";
-            var stock = new StockAssets(null) { Holds = Holding(HeldModels("BTtw", "BTtc")), Reads = Reading(source + ".dds", source + "Blight.dds"), ReforgedHolds = _ => true };
+            Assert.Equal("0", built.Standard.Value("BTtc", "bvar", 0, null));
+            Assert.Equal("3", built.Standard.ClassicValue("BTtc", "bvar", null));
+            var stock = new StockAssets(null)
+            {
+                Holds = Holding(HeldModels("BTtw", "NTtw")),
+                Reads = Reading(Barrens + ".dds", Northrend + ".dds", Canopy + "0.mdx", Canopy + "1.mdx", Canopy + "2.mdx"),
+                ReforgedHolds = _ => false,
+            };
+            var imported = new List<string>();
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock, null, imported);
+
+            foreach (var id in new[] { "BTtc", "NTtc" })
+            {
+                Assert.Equal(@"moonwell\classic\AshenCanopyTree", TextOf(Destructable(staged, id), "bfil"));
+            }
+
+            Assert.Equal("war3.w3mod:" + built.Standard.Value("BTtw", "bfil", 0, null), TextOf(Destructable(staged, "BTtw"), "bfil"));
+            for (var number = 0; number < 3; number++)
+            {
+                Assert.Equal(Dds(Canopy + number + ".mdx"), File.ReadAllBytes(Path.Combine(staged, @"moonwell\classic\AshenCanopyTree" + number + ".mdx")));
+            }
+
+            Assert.Equal(Dds(Canopy + "0.mdx"), File.ReadAllBytes(Path.Combine(staged, @"moonwell\classic\AshenCanopyTree.mdx")));
+            Assert.Equal(Dds(Barrens + ".dds"), File.ReadAllBytes(Path.Combine(staged, Barrens + "_Diffuse.dds")));
+            Assert.Equal(4, imported.Count(path => path.StartsWith(@"moonwell\classic\", StringComparison.Ordinal)));
+            Assert.DoesNotContain("kept the map's own", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_keeps_the_storage_prefix_for_a_canopy_tree_with_no_other_number_of_variations()
+        {
+            Assert.Equal("3", built.Standard.Value("ATtc", "bvar", 0, null));
+            var texture = @"ReplaceableTextures\AshenvaleTree\AshenCanopyTree";
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("ATtc")), Reads = Reading(texture + ".dds"), ReforgedHolds = _ => false };
 
             var staged = Write(Array.Empty<DeclaredObject>(), stock);
 
+            Assert.Equal("war3.w3mod:" + Canopy, TextOf(Destructable(staged, "ATtc"), "bfil"));
+            Assert.False(Directory.Exists(Path.Combine(staged, "moonwell")));
+        }
+
+        [Fact]
+        public void Classic_leaves_a_texture_group_whole_when_the_storage_lacks_a_canopy_trees_model_file()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("BTtw")), Reads = Reading(Barrens + ".dds", Canopy + "0.mdx", Canopy + "1.mdx"), ReforgedHolds = _ => false };
+            var imported = new List<string>();
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock, null, imported);
+
             Assert.DoesNotContain(StagedDestructables(staged), entry => entry.BaseId is "BTtw" or "BTtc");
-            Assert.False(File.Exists(Path.Combine(staged, source + "_Diffuse.dds")));
-            Assert.Contains("BTtc BTtw (a canopy tree of the group has no Classic model written yet)", log.ToString());
+            Assert.False(File.Exists(Path.Combine(staged, Barrens + "_Diffuse.dds")));
+            Assert.DoesNotContain(imported, path => path.StartsWith("moonwell", StringComparison.Ordinal));
+            Assert.Contains("BTtc BTtw (the game's Classic storage lacks the Classic model)", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_gives_a_class_based_on_a_canopy_tree_the_model_carried_in_the_map()
+        {
+            var stock = new StockAssets(null) { Holds = Holding(HeldModels("BTtw")), Reads = Reading(Barrens + ".dds", Canopy + "0.mdx", Canopy + "1.mdx", Canopy + "2.mdx"), ReforgedHolds = _ => false };
+            var tree = new DeclaredObject("Objects.Canopy", "destructable", "BTtc", false, null, null, new SortedDictionary<string, object?>(), Array.Empty<string>());
+
+            var staged = Write(new[] { tree }, stock, new Dictionary<string, string> { ["Objects.Canopy"] = "B000" });
+
+            Assert.Equal(@"moonwell\classic\AshenCanopyTree", TextOf(CustomDestructable(staged, "B000"), "bfil"));
         }
 
         [Fact]
