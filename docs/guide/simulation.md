@@ -118,14 +118,14 @@ public class GuardTests
   to 7 and 9 to 11 and then heroes of level 2, 3 and 4 from level 1 (20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203,
   200, then 60, 60, 80, 94); a barracks gave nothing, as `BuildingKillsGiveExp` says. The constants are the map's
   own (`war3mapMisc.txt` in the map or its assets, else the data set's), written by the last build like the hero
-  table, so a test sees a changed `HeroFactorXP` after a build and a compile. A unit with a timed life or a
-  summon gives half, the half cut to a whole number (85 gave 42, 40 gave 20), a hero of an ally in range gets none
-  and takes no share, and a kill by `Kill()` gives none, all seen. Not measured: a killed hero whose
-  Stats - Level is not the standard one (the game gave 80, 40 and 27 for 5, 1 and 9, where this plays them all as a
-  hero of its hero level), units of level 8, the kill of a unit that is the killer's own, and a hero
-  whose experience is suspended (`SuspendHeroXP` is not played). `sim.World.KillsGiveExperience = false` turns it
-  off for a map whose tests give the experience of a kill by hand; the map's own code that does so now sees the
-  game's experience on top of its own.
+  table, so a test sees a changed `HeroFactorXP` after a build and a compile. A unit with a timed life or a summon
+  gives half, the half cut to a whole number (85 gave 42, 40 gave 20), a hero of an ally, in range or not, shares
+  the base when the killer's player gives that ally Shared Experience (a `Team` does) and gets none otherwise, and a
+  kill by `Kill()` gives none, all seen. Not measured: a killed hero whose Stats - Level is not the standard one
+  (the game gave 80, 40 and 27 for 5, 1 and 9, where this plays them all as a hero of its hero level), units of
+  level 8, the kill of a unit that is the killer's own, and a hero whose experience is suspended (`SuspendHeroXP` is
+  not played). `sim.World.KillsGiveExperience = false` turns it off for a map whose tests give the experience of a
+  kill by hand; the map's own code that does so now sees the game's experience on top of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game

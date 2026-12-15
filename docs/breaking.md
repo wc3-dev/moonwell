@@ -67,7 +67,8 @@ the notes of each release and from the guide's "since" remarks.
   `Default.DisableOtherAbilities = Levels(false, false, false)` for a stop to end it, which is the same in the game.
 - **A kill gives the heroes in range experience in a simulation.** It gave none before; it follows the map's gameplay
   constants now, as the game does (`HeroFactorXP`: a hero of level 5 and up gets nothing from a kill, also
-  with a higher `MaxHeroLevel`). A test that kills a unit near a hero and checks the hero's experience or
+  with a higher `MaxHeroLevel`), and the heroes of a teammate share it, as a `Team` gives Shared Experience. A test
+  that kills a unit near a hero and checks the hero's experience or
   level sees the game's gain, and a map that gives the experience of a kill itself (`AddExperience` in a death
   reaction) has both in its tests, as it has in the game. `sim.World.KillsGiveExperience = false` gives the old
   result; a map that wants the game's experience for its higher levels sets `HeroFactorXP` in `war3mapMisc.txt`,
