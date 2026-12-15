@@ -60,6 +60,22 @@ namespace Moonwell.Tests
             Assert.InRange(target.X, -585.0f, -583.0f);
         }
 
+        /// <summary>A hit that did not land makes no unit run: one on an invulnerable unit, and one of 0 (not measured; the run follows a hit that hurt).</summary>
+        [Fact]
+        public void AHitThatDidNotLandMakesNoUnitRun()
+        {
+            var (sim, target, poker) = Setup(false, false, 200.0f);
+            var shielded = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 800.0f, Game.Instance);
+            shielded.Weapon(0).Enabled = false;
+            shielded.IsInvulnerable = true;
+            poker.Damage(shielded, 4.0f);
+            poker.Damage(target, 0.0f);
+            sim.Run(2.0f);
+            Assert.Equal(0.0f, shielded.X);
+            Assert.Equal(0.0f, target.X);
+            Assert.Equal("", target.CurrentOrder);
+        }
+
         /// <summary>A footman with its attacks on, hit by a unit with Locust, which it cannot attack, runs away as well (seen 12-15).</summary>
         [Fact]
         public void AFootmanHitByALocustUnitRunsAway()

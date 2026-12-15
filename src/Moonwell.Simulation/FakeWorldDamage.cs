@@ -51,6 +51,9 @@ namespace Moonwell
             DamageSystem.Install(this);
         }
 
+        /// <summary>Whether the last hit Hurt dealt landed: it took life from a living unit that was not invulnerable or immune, after what the reactions left of it.</summary>
+        private bool hitLanded;
+
         /// <summary>Plays a hit as the game does, whether or not the package listens: the events only when it does.</summary>
         private void PlayHit(unit? source, unit target, float amount, bool isAttack, int attackType, int damageType, int weaponType)
         {
@@ -66,6 +69,7 @@ namespace Moonwell
                 // Spell immunity: the damaging event came, and neither the armor nor the damaged event nor the life loss do (seen 10-31).
                 if (IsMagicImmune(target) && (current.AttackType == 4 || IsMagicDamage(current.DamageType)))
                 {
+                    hitLanded = false;
                     return;
                 }
 
@@ -90,6 +94,8 @@ namespace Moonwell
                 {
                     LoseLife(source, target, current.Amount);
                 }
+
+                hitLanded = !invulnerable && current.Amount > 0.0f;
             }
             finally
             {
@@ -220,9 +226,9 @@ namespace Moonwell
             }
 
             var hurt = Hurt(source, target, amount, false, attackType, damageType, weaponType);
-            if (playing && source != null)
+            if (playing && source != null && hitLanded)
             {
-                // A played unit that cannot fight the source back runs from it (seen 12-15).
+                // A played unit that cannot fight the source back runs from it (seen 12-15), when the hit landed: a hit of 0 left, on an invulnerable unit, is not measured to.
                 AnswerHit(source, target, true);
             }
 
