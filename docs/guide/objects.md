@@ -129,8 +129,8 @@ each unit of the class.
   at a level, an item with no cooldown group). The object file holds it as the empty text, as World Editor writes it,
   which overrides the standard object's, and the script reads it as no object. `Is<T>()`, `Is("tec1")` and
   `IsNone()` read it. An item whose `CooldownGroup` is cleared shares no cooldown with one that keeps its base's
-  group, either way round; two cleared items share one with each other.
-  Not checked in the game. A reference an ability has for each level, such as
+  group, either way round; two cleared items share one with each other. Seen in the game for `CooldownGroup` and a
+  unit's `DefaultActiveAbility` (3.0.1.24371); the other fields are not checked there. A reference an ability has for each level, such as
   `SummonWaterElemental.SummonedUnitType`, is a `Levels<ObjectRef<T>>`: set one level with
   `Default.SummonedUnitType[2].Set<Boss>()` or `Default.SummonedUnitType[2].Clear()`, and levels you leave keep the game's own object.
   Levels count from 1. Read it with `Default.SummonedUnitType[2].Is<Boss>()`. Every such field is of this form, in every ability
