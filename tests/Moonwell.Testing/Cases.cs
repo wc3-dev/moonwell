@@ -3317,6 +3317,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats-package.review-player-formula-counts-at-a-kill", Run = StatGainCases.PlayerFormulaCountsAtAKill });
             list.Add(new Case { Name = "stats-package.review-reading-counts-formulas-and-caps", Run = StatEffectCases.ReadingCountsFormulasAndCaps });
             list.Add(new Case { Name = "stats-package.review-barrier-of-ended-holder", Run = StatEffectCases.BarrierOfEndedHolder });
+            list.Add(new Case { Name = "stats-package.barrier-refills", Run = StatEffectCases.BarrierRefills });
+            list.Add(new Case { Name = "stats-package.barrier-resizes", Run = StatEffectCases.BarrierResizes });
             list.Add(new Case { Name = "stats-package.review-parry-at-the-limit", Run = StatEffectCases.ParryAtTheLimit });
             list.Add(new Case { Name = "stats-package.review-formula-or-cap-from-the-start", Run = StatAbilityCases.FormulaOrCapFromTheStart });
             list.Add(new Case { Name = "stats-package.item-ability-scaled-on-pick-up", Run = StatAbilityCases.ItemAbilityScaledOnPickUp });

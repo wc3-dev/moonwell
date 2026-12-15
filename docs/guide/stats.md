@@ -432,6 +432,19 @@ left after armor and block, the one ending soonest first and one with no end las
 so `OnStatChanged` and a bar follow. Do not set that base yourself. A holder that has ended gives a barrier that has ended, with
 nothing raised and no change reaction, reported in development builds.
 
+A barrier that stands can be refilled and resized (since 0.59.0), so a unit's shield that comes back out of combat and
+grows with an upgrade is one barrier, not a new one each time. `barrier.Refill(25f)` gives it up to 25 back, never
+past its `Capacity`, and returns what it took in; `Capacity` is the amount it was given until it is set.
+`barrier.Capacity = 300f` grows it, leaving what is left (`Refill` fills the room), or shrinks it, taking what is left
+down to it, and 0 ends it. `Stat.Barrier` and its change reactions follow each. A barrier that has nothing left has
+ended and takes nothing: the shield that comes back from 0 is added again with `AddBarrier`, once for each time it was
+used up.
+
+```csharp
+if (shield.HasEnded) shield = unit.AddBarrier(cap, heldBy: this); // used up: a new one
+else shield.Refill(cap * 0.05f);                                 // a tick out of combat
+```
+
 `hit.Blocked` and `hit.Absorbed` are added to, not set: what a map's own reaction wrote to them before the package's
 steps stays in the number, and the block and the barriers add theirs. A shield of the map's own that writes `Absorbed`
 in a unit's `OnTaken` runs before the package, so it takes its part of the hit before resistance, block and the

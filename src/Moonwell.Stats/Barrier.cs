@@ -23,6 +23,8 @@ namespace Moonwell
 
         private float left;
 
+        private float capacity;
+
         internal Barrier(Unit unit, BarrierBook? book, float amount, float endsAt, bool timed)
         {
             Unit = unit;
@@ -30,6 +32,7 @@ namespace Moonwell
             this.endsAt = endsAt;
             this.timed = timed;
             left = amount;
+            capacity = amount;
         }
 
         /// <summary>The unit the barrier protects.</summary>
@@ -39,6 +42,60 @@ namespace Moonwell
         /// <summary>How much it has left to absorb; 0 once it has ended.</summary>
         [LocalSafe]
         public float Left => left;
+
+        /// <summary>The most it holds, which <see cref="Refill"/> fills up to: the amount it was given until set. Set lower than <see cref="Left"/>, it takes Left down to it (0 or less ends the barrier); set higher, it leaves Left as it is, for <see cref="Refill"/> to fill. Setting it on a barrier that has ended does nothing.</summary>
+        [LocalSafe]
+        public float Capacity
+        {
+            get => capacity;
+            set
+            {
+                if (HasEnded || ending)
+                {
+                    return;
+                }
+
+                capacity = value > 0.0f ? value : 0.0f;
+                if (left > capacity)
+                {
+                    left = capacity;
+                }
+
+                if (capacity <= 0.0f)
+                {
+                    End();
+                }
+                else if (book != null)
+                {
+                    book.Sync();
+                }
+            }
+        }
+
+        /// <summary>Gives it up to the amount back, never past <see cref="Capacity"/>, as <see cref="Stat.Barrier"/> follows. A barrier that has ended is gone and takes nothing: a barrier is used up when nothing is left, so one that must come back from 0 is added again with <c>AddBarrier</c>. Returns what it took in.</summary>
+        /// <param name="amount">The most to give back.</param>
+        public float Refill(float amount)
+        {
+            if (HasEnded || ending || amount <= 0.0f)
+            {
+                return 0.0f;
+            }
+
+            var room = capacity - left;
+            var added = amount < room ? amount : room;
+            if (added <= 0.0f)
+            {
+                return 0.0f;
+            }
+
+            left += added;
+            if (book != null)
+            {
+                book.Sync();
+            }
+
+            return added;
+        }
 
         /// <summary>Takes up to the amount, ends the barrier when nothing is left, and gives back what it took.</summary>
         internal float Take(float amount)
@@ -186,7 +243,7 @@ namespace Moonwell
         }
 
         /// <summary>The unit's own base of the stat is the total, so its change reactions and bars follow the barriers.</summary>
-        private void Sync()
+        internal void Sync()
         {
             if (!closing && !Unit.IsGone)
             {
