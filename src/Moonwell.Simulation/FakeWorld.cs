@@ -351,6 +351,12 @@ namespace Moonwell
         /// <summary>What a package's fake does as time moves, before the runtime's timers of that time; null for nothing.</summary>
         internal Action? Stepped;
 
+        /// <summary>What the input package's fake does for a camera pan asked for a player: the player, the place and the seconds (0 for the game's own glide, which has none here); null for nothing.</summary>
+        internal Action<player, float, float, float>? CameraPanned;
+
+        /// <summary>What the input package's fake does for a slot whose person has left (a slot that was Playing, set to Left); null for nothing.</summary>
+        internal Action<int>? SlotLeft;
+
         /// <summary>Makes a fresh world for one case and makes it the runtime's world; as the runtime does at its start, it listens for pick-ups and drops.</summary>
         public static FakeWorld Install()
         {
@@ -907,8 +913,13 @@ namespace Moonwell
         public void SetSlot(int slot, SlotState state, Controller controller)
         {
             PlayerAt(slot);
+            slotStates.TryGetValue(slot, out var before);
             slotStates[slot] = (int)state;
             controllers[slot] = (int)controller;
+            if (before == (int)SlotState.Playing && state == SlotState.Left)
+            {
+                SlotLeft?.Invoke(slot);
+            }
         }
 
         /// <summary>The chat lines shown, as "viewer slot, sender slot, channel: line", in the order shown.</summary>

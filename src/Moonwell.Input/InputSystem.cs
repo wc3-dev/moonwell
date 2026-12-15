@@ -34,6 +34,11 @@ namespace Moonwell
         /// <summary>The players the keyboard listens for, in slot order.</summary>
         private static List<Player> keyPlayers = new List<Player>();
 
+        /// <summary>The timer of the keyboard's quarter-second check, and the game it runs in; null before InstallKeyboard. A second install ends the first one's, so two checks never run.</summary>
+        private static Timer? keyCheck;
+
+        private static Game? keyCheckGame;
+
         /// <summary>The keys RegisterKeys registered while the map loaded, for InstallKeyboard; null before and after.</summary>
         private static NativeKeyWorld? registeredKeys;
 
@@ -164,7 +169,21 @@ namespace Moonwell
                 keyPlayers.Add(users[i]);
             }
 
-            Game.Instance.Every(KeyReactions.CheckPeriod, KeyReactions.Check);
+            EndKeyCheck();
+            keyCheck = Game.Instance.Every(KeyReactions.CheckPeriod, KeyReactions.Check);
+            keyCheckGame = Game.Instance;
+        }
+
+        /// <summary>Ends the keyboard's check of an earlier install, when its game is still the game.</summary>
+        private static void EndKeyCheck()
+        {
+            if (keyCheck != null && keyCheckGame == Game.Instance && !keyCheck.HasEnded)
+            {
+                keyCheck.End();
+            }
+
+            keyCheck = null;
+            keyCheckGame = null;
         }
 
         /// <summary>The players the keyboard listens for, in slot order; empty before InstallKeyboard.</summary>
@@ -327,6 +346,7 @@ namespace Moonwell
             keyboards = null;
             keyPlayers = new List<Player>();
             KeyReactions.Reset();
+            EndKeyCheck();
         }
 
         /// <summary>The error of a read before Install.</summary>

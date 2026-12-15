@@ -129,6 +129,8 @@ namespace Moonwell
             SaveCodecs.Register(map);
             Runtime.Begin(() => Runtime.Install(map, () =>
             {
+                // The map's Main installs the packages first, in the register step: the input world is in place before any OnGameStart.
+                simulation.InstallInputFor(map);
                 Registry.Register(map);
                 Registry.RegisterStandard();
             }, components));
@@ -150,6 +152,8 @@ namespace Moonwell
             StatsSystem.Install();
             // A test reads LastOrder of a map whose own code never does, which the build's and the registry's listens would miss.
             Runtime.ListenForOrders();
+            // An earlier game's input world is let go, so no later game reads one gone by.
+            InputSystem.Uninstall();
             var simulation = new Simulation(world);
 #if !MOONWELL_LUA
             Errors.Reported = simulation.Noted;
