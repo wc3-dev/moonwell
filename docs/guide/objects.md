@@ -152,6 +152,8 @@ each unit of the class.
   first comma, quoted or not, so a comma in it fails the build, and placeholders, which hold one, cannot go in it. A new
   buff that keeps a standard text with a comma (Flame Strike's) fails too: set `TooltipExtended`. Write `‚` (U+201A)
   for a comma there: the game draws it as one and does not cut the text at it.
+  The build reports a value an object file cannot hold (this comma, a NUL character or half a surrogate pair in a
+  text, a number that is none) in its first step, naming the class and the property: `Frost.TooltipExtended`.
 - `Default.Describe` writes an ability's, an item's or an upgrade's tooltips from one text, so they show its own numbers:
   `Default.Describe("Smite", tip => $"Deals {tip[Default.Damage]} damage.", TipLines.Cooldown)`. In a level's text `tip[Default.Damage]` is
   that level's value in the game's tooltip gold; in the learn tooltip, which tells of every level, it is `75/150/225`,
