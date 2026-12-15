@@ -227,7 +227,8 @@ public class GuardTests
   (below); where a map has none it is open: walkable, flyable and buildable everywhere and with no water. Shape it
   with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float`
   too), `ground.Water(...)` and `ground.Clear(...)` (open ground, also where the map's pathing is a wall), each by
-  the 32 by 32 cells the rect touches; and give the types the code asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
+  the 32 by 32 cells the rect touches; and give the types the code asks of with
+  `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
   started with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0,
   whether or not its code asks a type's size) and its building types when its code asks where a building fits (since
   0.49.0): `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
@@ -243,8 +244,8 @@ public class GuardTests
   takes the square its collision size gives, and a unit's own square does not count against it; paths, as in the game,
   see the ground and what is set on it, destructables and buildings, not units. Left out: a unit's movement reads as
   `Ground` unless it flies and deformations are not kept; what the pathing file does not hold (trees, buildings and
-  the starting blight) is what the map's code or the test makes. The answers are the packages' own code on a fake ground, not the game's: not
-  checked in the game, so check a route's exact points there.
+  the starting blight) is what the map's code or the test makes. The answers are the packages' own code on a fake
+  ground, not the game's: not checked in the game, so check a route's exact points there.
 - With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
@@ -972,10 +973,8 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   `new StartOptions { OpenGround = true }` gives any map. Not applied: the file's blight flag (the starting blight),
   a tile's variation and deformations.
 - Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of
-  64 by 64 and holds about 2 MB more. The map's pathing is packed small in the generated file (20,556 characters for
-  a made-up map of 256 by 256 tiles, a million cells; a real map was not measured), unpacked once for a test run
-  (1.2 ms, holding 1 MB), not for each start; a start took about 0.5 ms more (1.7 against 2.2 ms) and 2,000 reads
-  of `IsWalkable` took as long as before.
+  64 by 64 and holds about 2 MB more. The map's pathing is packed small in the generated file and read once for a
+  test run, not for each start; a large map's own file was not measured.
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
