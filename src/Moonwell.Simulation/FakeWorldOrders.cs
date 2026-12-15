@@ -238,7 +238,8 @@ namespace Moonwell
                 DeliverOrder(unit, id, OrderKind.Place, x, y, null, null);
             }
 
-            return OrderAnswer;
+            // The game answers false to a smart order by id at a place too, the order taken (seen 12-15).
+            return OrderAnswer && id != 851971;
         }
 
         /// <summary>Records an order by its id on a widget as "target id" and the order's name or number, the widget in OrderTargets, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>

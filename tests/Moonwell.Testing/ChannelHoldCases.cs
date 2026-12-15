@@ -106,6 +106,8 @@ namespace Moonwell.Testing
             Expect.True(!unit.OrderAt(Orders.Smart, 300.0f, 0.0f), "the answer is false");
             Expect.Equal("smart", unit.CurrentOrder, "and the unit takes the order");
             Expect.True(unit.OrderAt(Orders.Move, 300.0f, 100.0f), "a move answers true");
+            Expect.True(!sim.World.OrderByIdAt(unit.Handle, 851971, 300.0f, 0.0f), "by id too");
+            Expect.True(sim.World.OrderByIdAt(unit.Handle, 851986, 300.0f, 0.0f), "and a move by id answers true");
         }
     }
 }
