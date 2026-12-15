@@ -117,6 +117,7 @@ namespace Moonwell
 #if !MOONWELL_LUA
             ObjectNumbers.UseHeroBonus(map);
             simulation.builtStart = map.GetType().Assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
+            simulation.World.MapCameraBounds = MapBounds.Read(map.GetType().Assembly);
 #endif
             var slots = SlotsFor(map, options, out var listed);
             simulation.TakeInSize(map, options);
@@ -451,6 +452,11 @@ namespace Moonwell
             {
                 var slot = slots[i];
                 world.SetSlot(slot.Number, slot.Controller == Controller.None ? SlotState.Empty : SlotState.Playing, slot.Controller);
+                if (slot.Start.HasValue)
+                {
+                    world.SetStart(slot.Number, slot.Start.Value.X, slot.Start.Value.Y);
+                }
+
                 // Only a computer's slot reads its war3map.w3i name in the game; a person's is their own (game-facts, probe `lobby`).
                 if (slot.Controller == Controller.Computer && slot.Name.Length > 0)
                 {

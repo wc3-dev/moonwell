@@ -2288,6 +2288,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "input.simulation.camera-follows-a-unit", Run = SimulationInputCases.CameraFollowsAUnit });
             list.Add(new Case { Name = "input.simulation.camera-bounds", Run = SimulationInputCases.CameraBounds });
             list.Add(new Case { Name = "input.simulation.camera-applies-a-setup", Run = SimulationInputCases.CameraAppliesASetup });
+            list.Add(new Case { Name = "input.simulation.camera-starts-at-the-start-location", Run = SimulationInputCases.CameraStartsAtTheStartLocation });
+            list.Add(new Case { Name = "input.simulation.camera-fields-are-new-at-once", Run = SimulationInputCases.CameraFieldsAreNewAtOnce });
+            list.Add(new Case { Name = "input.simulation.camera-pan-goes-towards-the-unclamped-place", Run = SimulationInputCases.CameraPanGoesTowardsTheUnclampedPlace });
+            list.Add(new Case { Name = "input.simulation.camera-reset-ends-a-follow-and-a-setup-names-every-field", Run = SimulationInputCases.CameraResetEndsAFollowAndASetupNamesEveryField });
             list.Add(new Case { Name = "input.simulation.camera-locks-shake-and-reset", Run = SimulationInputCases.CameraLocksShakeAndReset });
             list.Add(new Case { Name = "input.simulation.follow-camera-takes-the-input", Run = SimulationInputCases.FollowCameraTakesTheInput });
             list.Add(new Case { Name = "input.simulation.cinematic-moves-the-watchers", Run = SimulationInputCases.CinematicMovesTheWatchers });

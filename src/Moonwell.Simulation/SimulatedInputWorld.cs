@@ -97,11 +97,13 @@ namespace Moonwell
         internal SimulatedInputWorld(FakeWorld world)
         {
             this.world = world;
+            // The map's own camera bounds, which the build gives, else the world less the game's margins: 512 at the sides, 256 above and below.
             var bounds = world.WorldBounds();
-            boundsLeft = bounds[0] + 512f;
-            boundsBottom = bounds[1] + 256f;
-            boundsRight = bounds[2] - 512f;
-            boundsTop = bounds[3] - 256f;
+            var own = world.MapCameraBounds;
+            boundsLeft = own != null ? own[0] : bounds[0] + 512f;
+            boundsBottom = own != null ? own[1] : bounds[1] + 256f;
+            boundsRight = own != null ? own[2] : bounds[2] - 512f;
+            boundsTop = own != null ? own[3] : bounds[3] - 256f;
             var before = world.Stepped;
             world.Stepped = () =>
             {
@@ -635,7 +637,7 @@ namespace Moonwell
         public float CameraTargetZ()
         {
             LocalRead("camera");
-            return CameraAt(LocalSlot).Shown(CameraFields.ZOffset);
+            return CameraAt(LocalSlot).ShownTargetZ();
         }
 
         public float CameraEyeX()

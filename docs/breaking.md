@@ -11,6 +11,9 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.57.0
 
+- **A simulation gives a player the start location their slot sets.** `Player.StartX`, `Player.StartY` and the native
+  `GetPlayerStartLocationX` and `Y` read 0 for every player before; they read the `Start` of the player's `Slot` now,
+  and 0 for a slot that sets none. A test that expected 0 for a slot with a `Start` changes.
 - **A simulation's world is the map's own size when the map has terrain data from a build.** `Game.WorldBounds`, the
   keyboard's and mouse's limits, the interactions' and physics' bounds and the simulated ground ran on -4096 to 4096
   for every map before; they run on the map's corners now (a map of 96 by 64 tiles from -6144 to 6144 by -4096 to

@@ -145,6 +145,19 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_main_holds_the_camera_bounds_the_script_sets_for_a_simulation_alone()
+        {
+            var generated = Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "generated");
+            var main = File.ReadAllText(Path.Combine(generated, "MapMain.g.cs"));
+            var found = System.Text.RegularExpressions.Regex.Match(main, "#if !MOONWELL_LUA\\n[^#]*public const string CameraBounds = \"(-?[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+)\";\\n#endif");
+            Assert.True(found.Success, main);
+            var edges = found.Groups[1].Value.Split(',').Select(edge => float.Parse(edge, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            Assert.True(edges[0] < edges[2] && edges[1] < edges[3]);
+            var script = File.ReadAllText(Path.Combine(fixtures.Of("PathingNoTypes").Folder, "build", "PathingNoTypes", "war3map.lua"));
+            Assert.DoesNotContain("CameraBounds = \"", script);
+        }
+
+        [Fact]
         public void a_start_for_a_simulation_holds_the_pathing_tables_as_strings_and_names_nothing_of_the_package()
         {
             var generated = Path.Combine(fixtures.Of("Pathing").Folder, "build", "generated");

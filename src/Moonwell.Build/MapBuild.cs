@@ -200,7 +200,7 @@ namespace Moonwell.Build
             var named = PlacedIds(map).Concat(declarations.StandardClassIds.Values).Concat(declarations.Used.Select(used => used.StandardId).OfType<string>());
             var rounds = Rounds(project, declarations.Objects, named, log);
             installs.AddRange(LookFiles.Installs(rounds));
-            EntryWriter.Write(project, settings, true, installs, Loading(targetPath));
+            EntryWriter.Write(project, settings, true, installs, Loading(targetPath), CameraBoundsText(map));
 
             // A map whose code casts with a dummy gets the dummy's type in its object files, kept free of its own ids; one whose
             // code uses player files gets the store ability that reads them back.
@@ -368,7 +368,7 @@ namespace Moonwell.Build
             var installs = Installs(project, map, targetPath, new List<BridgeWriter.OwnType>(), null, experience, day, settings, log);
             var rounds = Rounds(project, Array.Empty<DeclaredObject>(), PlacedIds(map), log);
             installs.AddRange(LookFiles.Installs(rounds));
-            EntryWriter.Write(project, settings, false, installs, Loading(targetPath));
+            EntryWriter.Write(project, settings, false, installs, Loading(targetPath), CameraBoundsText(map));
             SimulatedStartWriter.Write(project, installs, Array.Empty<string>());
             options.Step?.Invoke("Compile to Lua");
             LuaCompiler.Compile(project, map, targetPath, options.Release, log, settings.OrderedDictionaries);
@@ -378,6 +378,18 @@ namespace Moonwell.Build
 
         // What the map's Main runs before the runtime starts, while the map loads: the keyboard's registrations, about 6,000 for
         // each person playing (0.1 s each), so the loading screen hides them. InstallKeyboard takes them over in the register step.
+        // The camera bounds the map's script sets (the info's, as the script's main takes them), as the text the simulation reads; null for a map with no info.
+        private static string? CameraBoundsText(War3Net.Build.Map map)
+        {
+            if (map.Info == null)
+            {
+                return null;
+            }
+
+            var bounds = map.Info.CameraBounds;
+            return string.Join(",", new[] { bounds.BottomLeft.X, bounds.BottomLeft.Y, bounds.TopRight.X, bounds.TopRight.Y }.Select(value => value.ToString("R", CultureInfo.InvariantCulture)));
+        }
+
         private static List<string> Loading(string targetPath)
         {
             var loading = new List<string>();

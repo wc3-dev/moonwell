@@ -122,6 +122,9 @@ namespace Moonwell
         /// <summary>The world's bounds as set, -4096 to 4096 both ways until then.</summary>
         private float[] worldBounds = new float[] { -4096f, -4096f, 4096f, 4096f };
 
+        /// <summary>The camera bounds the map's script sets, as the left, bottom, right and top edge, which a simulation of a built map takes from the build; null when it has none, and the camera is held in the world less the game's margins.</summary>
+        public float[]? MapCameraBounds { get; set; }
+
         /// <summary>The world's bounds: the left, bottom, right and top edge, -4096 to 4096 both ways unless a start gave the map's own (a simulation of a map takes them from the map's last build, or from StartOptions).</summary>
         public float[] WorldBounds()
         {

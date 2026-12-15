@@ -6,14 +6,16 @@ namespace Moonwell
     /// One player's camera in a simulation, from <c>sim.CameraOf(player)</c>: what the map set on it, read at the game's time now.
     /// A change glides linearly over the seconds it was given (measured for a camera setup's move, 11-11, and for the rotate mode,
     /// which keep a constant rate; assumed for the fields), and the reads here give the value as it is by now, where the game's
-    /// own reads (<c>player.Camera().Distance</c> inside <c>Local.For</c>) give the old one until the next frame. Each player has a
+    /// own reads (<c>player.Camera().TargetX</c> inside <c>Local.For</c>) give the old place of the target until the next frame, where a
+    /// field set with no seconds reads new in the same call (measured, 12-15). Each player has a
     /// camera of their own here, where the game has only the local machine's: a change for a player moves that player's camera, and
     /// the map's reads inside <c>Local.For(player, ...)</c> read the camera of the player the simulation's local slot is.
-    /// Not measured, so assumed: the start numbers other than the distance (2000), the far clip (5300), the near clip (16) and the
-    /// height offset (10), which the game gave at the start (10-25); the start place, a player's start location; a pan's glide
-    /// with no seconds, which has no length here, so it ends in the same instant; that a pan and a lock keep the camera inside its
-    /// bounds; the target's height, which is the height offset (measured so only while a lock follows a unit); and the eye's
-    /// height. The eye's place round the target follows the measured arcs (a rotation of 90 puts the eye south of the target at the
+    /// A pan with seconds goes towards the place it was given and is held inside the bounds at each read, as the game's does
+    /// (measured, 12-15). The start place is the player's start location, and the bounds are the map's own (the build gives them to the
+    /// simulation) or, with no build data, the world less 512 at the sides and 256 above and below. The numbers are the Reforged
+    /// ones (target height and height offset 10, far clip 5300); the classic ones (0 and 5000) are not simulated. Not measured, so assumed:
+    /// a pan's glide with no seconds, which has no length here, so it ends in the same instant (the game's is by the next frame);
+    /// the eye's height and its read in the same call. The eye's place round the target follows the measured arcs (a rotation of 90 puts the eye south of the target at the
     /// distance times the cosine of the pitch, 11-09 and 11-11). A camera setup's type is not kept.
     /// </summary>
     public sealed class SimulatedCamera
@@ -106,7 +108,7 @@ namespace Moonwell
         public float TargetY => TargetOf(false, false);
 
         /// <summary>The z the camera looks at, now: the height offset (measured so while a lock follows a unit, assumed elsewhere).</summary>
-        public float TargetZ => ValueAt(CameraFields.ZOffset, false);
+        public float TargetZ => ValueAt(CameraFields.ZOffset, false, true);
 
         /// <summary>The place the camera looks at, now.</summary>
         public Vector3 Target => new Vector3(TargetX, TargetY, TargetZ);
@@ -162,7 +164,7 @@ namespace Moonwell
         /// <summary>The path of the camera model playing now; null when none.</summary>
         public string? Model => model;
 
-        /// <summary>The value the game's own read gives for a channel: the one before the change of this instant, until the next frame.</summary>
+        /// <summary>The value the game's own read gives for a channel: a field is new in the same call, and the target's place is the one before the change of this instant, until the next frame.</summary>
         internal float Shown(int channel)
         {
             return ValueAt(channel, true);
@@ -174,16 +176,25 @@ namespace Moonwell
             return TargetOf(true, x);
         }
 
+        /// <summary>The game's target height, as its own read gives it: the height offset before the change of this instant, until the next frame.</summary>
+        internal float ShownTargetZ()
+        {
+            return ValueAt(CameraFields.ZOffset, true, true);
+        }
+
         /// <summary>The game's eye, as its own reads give it.</summary>
         internal Vector3 ShownEye()
         {
             return EyeOf(true);
         }
 
-        private float ValueAt(int channel, bool late)
+        /// <param name="channel">The channel.</param>
+        /// <param name="late">Whether to give the value the game's own read gives; only the target's place and height are late, a field is new at once.</param>
+        /// <param name="targetPart">True for the height offset read as the target's height, which is late as the target's place is.</param>
+        private float ValueAt(int channel, bool late, bool targetPart = false)
         {
             var now = world.Time;
-            if (late && now <= startedAt[channel])
+            if (late && (channel >= TargetXChannel || targetPart) && now <= startedAt[channel])
             {
                 return shownBefore[channel];
             }
@@ -205,14 +216,14 @@ namespace Moonwell
                 return Clamp(place, x ? minX : minY, x ? maxX : maxY);
             }
 
-            return ValueAt(x ? TargetXChannel : TargetYChannel, late);
+            return x ? Clamp(ValueAt(TargetXChannel, late), minX, maxX) : Clamp(ValueAt(TargetYChannel, late), minY, maxY);
         }
 
         private Vector3 EyeOf(bool late)
         {
             var tx = TargetOf(late, true);
             var ty = TargetOf(late, false);
-            var tz = ValueAt(CameraFields.ZOffset, late);
+            var tz = ValueAt(CameraFields.ZOffset, late, true);
             var distance = ValueAt(CameraFields.Distance, late);
             var pitch = Vector2.FromAngle(Angles.ToDegrees(ValueAt(CameraFields.AngleOfAttack, late)) - 360f, distance);
             var flat = Vector2.FromAngle(Angles.ToDegrees(ValueAt(CameraFields.Rotation, late)), pitch.X);
@@ -233,7 +244,7 @@ namespace Moonwell
         private void Glide(int channel, float value, float seconds)
         {
             var now = world.Time;
-            var current = ValueAt(channel, false);
+            var current = channel == TargetXChannel ? Clamp(ValueAt(channel, false), minX, maxX) : channel == TargetYChannel ? Clamp(ValueAt(channel, false), minY, maxY) : ValueAt(channel, false);
             if (now > startedAt[channel])
             {
                 shownBefore[channel] = current;
@@ -268,8 +279,9 @@ namespace Moonwell
                 Glide(TargetYChannel, atY, 0f);
             }
 
-            Glide(TargetXChannel, Clamp(x, minX, maxX), seconds);
-            Glide(TargetYChannel, Clamp(y, minY, maxY), seconds);
+            // The game goes towards the place it was given and holds the camera in its bounds at each frame (measured, 12-15).
+            Glide(TargetXChannel, x, seconds);
+            Glide(TargetYChannel, y, seconds);
         }
 
         /// <summary>Locks the camera on a unit with an offset.</summary>
@@ -305,22 +317,47 @@ namespace Moonwell
             SetBounds(mapMinX, mapMinY, mapMaxX, mapMaxY);
         }
 
-        /// <summary>Puts the camera back to the game camera: the fields glide to the start numbers (assumed), the camera model ends (measured, 11-09) and the target stays.</summary>
+        /// <summary>Puts the camera back to the game camera: a lock on a unit ends and the target stays where it was, the fields glide linearly to the start numbers, and the camera model ends (measured, 11-09 and 12-15).</summary>
         internal void Reset(float seconds)
         {
             model = null;
+            if (followed != null)
+            {
+                StopFollowing();
+            }
+
             for (var field = 0; field <= 13; field++)
             {
                 Glide(field, gameCamera[field], seconds);
             }
         }
 
-        /// <summary>Applies a camera setup: its fields and its place glide in over the seconds.</summary>
+        /// <summary>The numbers a camera setup has for a field it does not name, which applying it gives the camera (measured, 12-15; the far clip is the Reforged one, 5400). The distance is not among them: a setup that names none leaves the camera's own.</summary>
+        private static readonly float[,] SetupDefaults = new float[,]
+        {
+            { CameraFields.AngleOfAttack, 304f },
+            { CameraFields.Rotation, 90f },
+            { CameraFields.Roll, 0f },
+            { CameraFields.FieldOfView, 70f },
+            { CameraFields.FarZ, 5400f },
+            { CameraFields.ZOffset, 0f },
+        };
+
+        /// <summary>Applies a camera setup: its fields and its place glide in over the seconds, and each field it does not name (but the distance) glides to the number a setup has for it.</summary>
         internal void Apply(SimulatedSetup setup, float seconds)
         {
             for (var i = 0; i < setup.Fields.Count; i++)
             {
                 SetField(setup.Fields[i], setup.Values[i], seconds);
+            }
+
+            for (var i = 0; i < SetupDefaults.GetLength(0); i++)
+            {
+                var field = (int)SetupDefaults[i, 0];
+                if (!setup.Fields.Contains(field))
+                {
+                    SetField(field, SetupDefaults[i, 1], seconds);
+                }
             }
 
             Pan(setup.X, setup.Y, seconds);
