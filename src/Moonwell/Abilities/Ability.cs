@@ -115,7 +115,7 @@ namespace Moonwell
         /// <summary>The ability's own cast range for each level, and the factor a package scales it by.</summary>
         internal readonly LiveNumber rangeNumber = new LiveNumber();
 
-        /// <summary>The level of the ability on its unit, as the game reads it now; 0 when the unit lacks it. Setting it keeps it within the ability's levels, as the game does (5 on a three-level ability gives 3, 0 gives 1), and does nothing on a unit without the ability; a development build reports both. A hero skill raised on a hero runs the learn reactions once for each level gained, in order, each with Level reading that level, as learning does, and a reaction that changes the level ends the levels still to come; lowering runs nothing. Once the unit is gone, the last level read or set, and setting does nothing.</summary>
+        /// <summary>The level of the ability on its unit, as the game reads it now; 0 when the unit lacks it. Setting it keeps it within the ability's levels, as the game does (5 on a three-level ability gives 3, 0 gives 1), and does nothing on a unit without the ability (as the game's SetUnitAbilityLevel adds nothing: <c>AbilityOf</c> makes the object of an ability the unit has not learned, and <c>AddAbility</c> gives it); a development build reports the first, and every build the second. A hero skill raised on a hero runs the learn reactions once for each level gained, in order, each with Level reading that level, as learning does, and a reaction that changes the level ends the levels still to come; lowering runs nothing. Once the unit is gone, the last level read or set, and setting does nothing.</summary>
         [LocalSafe]
         public int Level
         {
@@ -150,7 +150,7 @@ namespace Moonwell
                 var now = Runtime.World.AbilityLevel(Unit.Handle, Id);
                 if (now <= 0)
                 {
-                    Dev.Report(Names.NameOf(this) + ".Level", "the unit does not have the ability, so level " + value + " was not set");
+                    Errors.Refuse(Names.NameOf(this) + ".Level", "the unit does not have the ability, so level " + value + " was not set; the game's SetUnitAbilityLevel adds nothing either, so give it with AddAbility first");
                     return;
                 }
 
