@@ -7,8 +7,8 @@ Moonwell 0.56.0 builds with `Moonwell.CSharpLua` 2.0.4-moonwell.48 (0.55.0 with 
 What Moonwell does because War3Net or CSharp.lua (War3Net.CSharpLua 2.0.4) behaves in a way it has to work around.
 Moonwell builds with its own fork of CSharp.lua, `wc3-dev/CSharp.lua` (decision 33), through its packages on nuget.org,
 `Moonwell.CSharpLua` and `Moonwell.CSharpLua.CoreSystem` (published by the fork's `publish.yml`); a row marked "fixed in the
-fork" is no longer a problem there. Seven of its fixes are offered upstream as pull requests (C2 and C20 as one, C22, C23, C25's
-`cond ? MethodGroup : null`, C32, C41 and C60's pattern variable); C25's and C32's are merged, and the rest has not been sent.
+fork" is no longer a problem there. Fifteen of its fixes are offered upstream as pull requests, yanghuan/CSharp.lua#531 to
+#545; #531 to #541 are merged.
 It also builds with a fork of War3Net, `wc3-dev/War3Net`, through the packages `Moonwell.War3Net.IO.Slk`,
 `Moonwell.War3Net.IO.Mpq`, `Moonwell.War3Net.Build.Core` and `Moonwell.War3Net.Build` (only those four differ from War3Net's); a War3Net row marked
 "fixed in the fork" is no longer a problem there, and of that fork's fixes only W6 has been sent to Drake53, as Drake53/War3Net#109.
