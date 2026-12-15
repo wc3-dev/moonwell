@@ -159,14 +159,27 @@ public class GuardTests
   reads and its `Charges` read 0, `IsGone` false; after the `UseItem` call (no target) it reads gone, and after a cast
   a tick later, when its `OnLeave` runs (since 0.50.0). Whether the game fires a drop for it is not seen; the
   simulation fires none that a reaction hears.
-- A healing item is refused at full life (since 0.57.0), as the game refuses it: `unit.UseItem(item)` answers false,
-  with no order, no use event and the charge kept. It holds for an item whose only ability is one of the Item Healing
-  family (the Potion of Healing) at full life, and for Item Heal/Mana Regain at full life and full mana (seen in the
-  game, 3.0.1.24371). A map's own item based on `ItemHealing` is refused the same way; one based on another ability is
-  not, as in the game.
-- Not refused, because not measured: an item that only gives mana (a Potion of Mana at full mana), a life-healing item
-  at full life with mana missing, an item with another ability beside the healing, one whose abilities the test gave
-  by `SetItemAbilityData`, and a unit with no life numbers.
+- An item is refused when everything its abilities restore is full (since 0.57.0), as the game refuses it:
+  `unit.UseItem(item)` answers false, with no order, no use event and the charge kept. A Potion of Healing is refused
+  at full life, a Potion of Mana at full mana, and an item of Item Heal/Mana Regain, or of an Item Healing and an Item
+  Mana Regain ability in its list, only when life and mana are both full: at full life with mana missing it is taken,
+  as in the game (seen 3.0.1.24371). A map's own item based on those abilities is refused the same way; one based on
+  another ability is not, as in the game.
+- A use with no place and no target is an order of the slot's own, as the game gives it (since 0.57.0): 852008 plus
+  the slot, nameless, `Order.Kind` None, at the unit's place, heard by `OnOrdered` before the use event. It is
+  measured with potions and an item of a heal and a mana ability, not with other kinds of item, and a use at a place
+  or on a target gives no order event here. Only the first ability of an item acts in the game (an item of a heal and
+  a mana ability heals life and gives no mana, though the use is taken at full life), and a simulation takes the
+  charge and runs the use event but restores nothing at all.
+- Not refused, because not measured: an item with an ability beside those that restore life or mana, one whose
+  abilities the test gave by `SetItemAbilityData`, and a unit with no life numbers.
+- A smart order on a tree by a unit with none of the harvest abilities (a hero) answers false with no order event, and
+  an attack order on it is an order to the tree's place with no target (since 0.57.0, seen with a Paladin; other units
+  that cannot harvest are assumed to be treated alike). A Peasant's smart order, and a smart order on a gate, are
+  target orders, `Order.Target` the destructable. This holds for the types in `sim.World.TreeTypes`. Where the game
+  gives a plain `Destructable` in `Order.Target`, a simulation gives the class the map registered for the type or
+  Moonwell's standard one, so `order.Target is SummerTreeWall` is true there and false in the game, where a
+  destructable made with `Destructable.Create(typeId, ...)` has no class of its own.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.

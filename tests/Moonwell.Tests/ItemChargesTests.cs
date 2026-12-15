@@ -66,6 +66,87 @@ namespace Moonwell.Tests
             Assert.Equal(2, flask.Charges);
         }
 
+        /// <summary>A flask of the map's own that heals and gives mana, as a Potion of Healing with a Potion of Mana's ability beside the heal.</summary>
+        [ObjectId("I0c2")]
+        private sealed class HealAndMana : Items.PotionOfHealing
+        {
+            public HealAndMana()
+            {
+                Default.Abilities.Add<Other.Abilities.ItemManaRegain>();
+            }
+        }
+
+        /// <summary>Logs the order events and the use events of the map, in the order they come.</summary>
+        private sealed class UseLog : GameComponent
+        {
+            public readonly List<string> Lines = new List<string>();
+
+            public override void OnUnitOrdered(Order order)
+            {
+                Lines.Add("order " + order.Id + " [" + order.Name + "] " + order.Kind + " " + (order.Target == null) + " " + order.X);
+            }
+
+            public override void OnItemUsed(Unit usingUnit, Item usedItem)
+            {
+                Lines.Add("used");
+            }
+        }
+
+        /// <summary>A Potion of Mana is refused at full mana, and taken with mana missing, as a Potion of Healing is at full life (seen 12-15).</summary>
+        [Fact]
+        public void AManaPotionIsRefusedAtFullMana()
+        {
+            Simulation.Start(new EmptyMap());
+            var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+            var potion = Item.Create(ObjectTypes.FourCC("pman"), paladin, Game.Instance);
+            potion.Charges = 3;
+            paladin.Life = paladin.MaxLife / 2f;
+
+            Assert.False(paladin.UseItem(potion));
+            Assert.Equal(3, potion.Charges);
+            paladin.Mana = paladin.MaxMana - 1f;
+            Assert.True(paladin.UseItem(potion));
+            Assert.Equal(2, potion.Charges);
+        }
+
+        /// <summary>An item that heals and gives mana is refused only when both are full: at full life with mana missing it is taken (seen 12-15).</summary>
+        [Fact]
+        public void AnItemOfAHealAndAManaAbilityIsRefusedOnlyWhenBothAreFull()
+        {
+            Simulation.Start(new EmptyMap());
+            var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 0.0f, 0.0f, Game.Instance);
+            var flask = Item.Create<HealAndMana>(paladin, Game.Instance);
+            flask.Charges = 3;
+
+            Assert.False(paladin.UseItem(flask));
+            Assert.Equal(3, flask.Charges);
+            paladin.Mana = paladin.MaxMana / 2f;
+            Assert.True(paladin.UseItem(flask));
+            Assert.Equal(2, flask.Charges);
+            paladin.Mana = paladin.MaxMana;
+            paladin.Life = paladin.MaxLife / 2f;
+            Assert.True(paladin.UseItem(flask));
+            Assert.Equal(1, flask.Charges);
+        }
+
+        /// <summary>A use is an order of the slot's own before the use event: nameless, with no target, at the unit's place, and a refused use gives neither (seen 12-15).</summary>
+        [Fact]
+        public void AUseIsAnOrderOfItsSlotBeforeTheUseEvent()
+        {
+            var log = new UseLog();
+            Simulation.Start(new EmptyMap(), 1, new List<GameComponent> { log });
+            var paladin = Unit.Create(ObjectTypes.FourCC("Hpal"), Player.One, 120.0f, 0.0f, Game.Instance);
+            var first = Item.Create<ThreeFlasks>(paladin, Game.Instance);
+            var second = Item.Create<ThreeFlasks>(paladin, Game.Instance);
+
+            Assert.False(paladin.UseItem(second));
+            Assert.Empty(log.Lines);
+            paladin.Life = paladin.MaxLife / 2f;
+            Assert.True(paladin.UseItem(first));
+            Assert.True(paladin.UseItem(second));
+            Assert.Equal(new[] { "order 852008 [] None True 120", "used", "order 852009 [] None True 120", "used" }, log.Lines);
+        }
+
         /// <summary>A perishable flask whose last charge a use takes is removed inside the same call, its type reading 0 (seen 12-14); with a charge left it stays.</summary>
         [Fact]
         public void AUseOfTheLastChargeRemovesAPerishableItem()

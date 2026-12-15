@@ -44,10 +44,19 @@ the notes of each release and from the guide's "since" remarks.
   destructable)` and a player's order (`sim.World.PlayerOrdersOn`) delivered a null target there, as the unit and the
   item were the only ones passed on; a test that called the component's own method in place of such an order can order
   the destructable now, and one that expected a null target changes.
-- **A healing item is refused at full life in a simulation.** `unit.UseItem(potion)` of a Potion of Healing, or of a
-  map's item based on `ItemHealing` or `ItemHealManaRegain`, answers false at full life (and full mana for the
-  latter), with no `OnItemUsed` and no charge taken, as the game does. A test that used one with the hero at full life
-  now lowers the life first (`hero.Life = hero.MaxLife / 2`). A fake unit given no life numbers is not refused.
+- **A healing item is refused at full life in a simulation, a mana potion at full mana.** `unit.UseItem(potion)` of a
+  Potion of Healing, of a Potion of Mana, or of a map's item based on `ItemHealing`, `ItemManaRegain` or
+  `ItemHealManaRegain` (or with one of each in its list), answers false when everything it restores is full (life for
+  the first, mana for the second, both for the others), with no `OnItemUsed` and no charge taken, as the game does. A
+  test that used one with the hero at full life or mana now lowers it first (`hero.Life = hero.MaxLife / 2`). A fake
+  unit given no life numbers is not refused.
+- **A use of an item with no place and no target is an order event in a simulation.** `OnOrdered` and the map's
+  `OnUnitOrdered` hear it before `OnItemUsed`: order 852008 plus the slot, nameless, `Order.Kind` None, at the unit's
+  place, as the game gives it. A test that counted a unit's order events, or kept the last order, sees one more.
+- **A smart order on a tree by a unit that cannot harvest is refused in a simulation.** For the types in
+  `sim.World.TreeTypes`, `hero.OrderOn(Orders.Smart, tree)` answers false with no order event, and an attack order on
+  the tree is an order to its place (`Order.Kind` Place, no `Target`), as the game gives them; a Peasant's smart order
+  is a target order as before. A test that ordered a hero to a tree and expected a target order changes.
 - **`unit.FindPath`, `CanStand` and `NearestSpot` throw in a simulation for a unit whose type has no pathing row.**
   They read a size of 0 before and gave a one point route that `Reaches` nothing; they throw
   `InvalidOperationException` naming `ground.UnitType(...)` now, as `Paths.CollisionOf(typeId)` and the building calls
