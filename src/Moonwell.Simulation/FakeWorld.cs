@@ -110,6 +110,12 @@ namespace Moonwell
         /// <summary>Each destructable the world made, in the order made, which DestructablesInRect lists from.</summary>
         private readonly List<destructable> madeDestructables = new List<destructable>();
 
+        /// <summary>The destructables SpawnDestructable made, in the order made, which DestructablesInWorld lists after the placed ones.</summary>
+        private readonly List<destructable> spawnedDestructables = new List<destructable>();
+
+        /// <summary>The items in the order they first got a place on the ground, which ItemsInWorld lists after the placed ones.</summary>
+        private readonly List<item> itemsLaid = new List<item>();
+
         /// <summary>The type id of each unit the world made.</summary>
         private readonly Dictionary<unit, int> unitTypes = new Dictionary<unit, int>();
 
@@ -866,13 +872,18 @@ namespace Moonwell
                 return true;
             }
 
-            var left = amount;
+            // An invulnerable unit takes nothing: the damaged event reads 0 and the life is unchanged (seen 10-31).
+            var invulnerable = IsInvulnerable(target);
+            var left = invulnerable ? 0.0f : amount;
             if (Listening.Contains(GameEvent.Damage))
             {
-                left = Inbound.Damaged(target, source, amount, isAttack);
+                left = Inbound.Damaged(target, source, left, isAttack);
             }
 
-            LoseLife(source, target, left);
+            if (!invulnerable)
+            {
+                LoseLife(source, target, left);
+            }
             return true;
         }
 
@@ -1041,7 +1052,7 @@ namespace Moonwell
         {
             unitXs.TryGetValue(unit, out var x);
             unitYs.TryGetValue(unit, out var y);
-            itemPlaces[item] = new float[] { x, y };
+            PutItemPlace(item, new float[] { x, y });
         }
 
         /// <summary>The calls that changed how a destructable looks or what it takes, in turn: "show True", "animate death", "queue stand", "speed 0.5", "tint 1 2 3 4", "invulnerable True", "occluder 5".</summary>

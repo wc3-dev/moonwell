@@ -312,6 +312,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.queue-runs", Run = SimulationCases.QueueRuns });
             list.Add(new Case { Name = "simulation.queue-clears", Run = SimulationCases.QueueClears });
             list.Add(new Case { Name = "simulation.queue-refused", Run = SimulationCases.QueueRefused });
+            list.Add(new Case { Name = "simulation.order-refused-paused", Run = SimulationCases.OrderRefusedPaused });
+            list.Add(new Case { Name = "simulation.order-refused-dead", Run = SimulationCases.OrderRefusedDead });
+            list.Add(new Case { Name = "simulation.order-to-stunned-unit", Run = SimulationCases.OrderToStunnedUnit });
             list.Add(new Case { Name = "simulation.last-order-kept", Run = SimulationCases.LastOrderKept });
             list.Add(new Case { Name = "simulation.duel", Run = SimulationCases.Duel });
             list.Add(new Case { Name = "simulation.armor", Run = SimulationCases.Armor });
@@ -367,6 +370,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.acquired-attack-ends-at-alliance", Run = SimulationReportedCases.AcquiredAttackEndsAtAlliance });
             list.Add(new Case { Name = "simulation.ordered-attack-goes-on-at-alliance", Run = SimulationReportedCases.OrderedAttackGoesOnAtAlliance });
             list.Add(new Case { Name = "simulation.units-in-world-lists-created", Run = SimulationReportedCases.UnitsInWorldListsCreatedUnits });
+            list.Add(new Case { Name = "simulation.invulnerable-takes-no-damage-from-code", Run = SimulationReportedCases.InvulnerableTakesNoDamageFromCode });
+            list.Add(new Case { Name = "simulation.destructables-in-world-lists-created", Run = SimulationReportedCases.DestructablesInWorldListsCreatedOnes });
+            list.Add(new Case { Name = "simulation.items-in-world-lists-created", Run = SimulationReportedCases.ItemsInWorldListsCreatedOnes });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-control", Run = SimulationHideFightCases.MeleeControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.ranged-control", Run = SimulationHideFightCases.RangedControl });
             list.Add(new Case { Name = "simulation.hide-mid-fight.melee-before-landing", Run = SimulationHideFightCases.HideBeforeTheSwingLands });
@@ -394,6 +400,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.attack-timing.target-killed-in-flight", Run = SimulationAttackTimingCases.TargetKilledInFlightTakesNoArrow });
             list.Add(new Case { Name = "simulation.attack-timing.invulnerable-before-the-hit", Run = SimulationAttackTimingCases.InvulnerableTargetIsLetAloneBeforeTheHit });
             list.Add(new Case { Name = "simulation.attack-timing.invulnerable-in-flight", Run = SimulationAttackTimingCases.InvulnerableInFlightTheArrowLandsForNothing });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-in-flight-damaging-reads-roll", Run = SimulationAttackTimingCases.InvulnerableInFlightTheDamagingEventReadsTheRoll });
+            list.Add(new Case { Name = "simulation.attack-timing.invulnerable-code-hit-whatever-set", Run = SimulationAttackTimingCases.InvulnerableCodeHitTakesNothingWhateverTheReactionsSet });
             list.Add(new Case { Name = "simulation.attack-timing.hidden-target-takes-no-hit", Run = SimulationAttackTimingCases.HiddenTargetTakesNoSwingNorArrow });
             list.Add(new Case { Name = "simulation.attack-timing.stopped-before-the-hit", Run = SimulationAttackTimingCases.StoppedBeforeTheHitDealsNoneAndKeepsTheCooldown });
             list.Add(new Case { Name = "simulation.attack-timing.archer-moved-or-stopped-before-launch", Run = SimulationAttackTimingCases.ArcherMovedOrStoppedBeforeTheLaunchDealsNone });
@@ -1879,6 +1887,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "maths.scalars.inverse-lerp", Run = ScalarCases.InverseLerp });
             list.Add(new Case { Name = "maths.scalars.remap", Run = ScalarCases.Remap });
             list.Add(new Case { Name = "maths.scalars.clamp-and-wrap", Run = ScalarCases.ClampAndWrap });
+            list.Add(new Case { Name = "maths.scalars.negative-zero-formats", Run = ScalarCases.NegativeZeroFormats });
+            list.Add(new Case { Name = "maths.scalars.angle-of-negative-zero-formats", Run = ScalarCases.AngleOfNegativeZeroFormats });
             list.Add(new Case { Name = "maths.scalars.move-toward", Run = ScalarCases.MoveToward });
             list.Add(new Case { Name = "maths.scalars.sign-and-near", Run = ScalarCases.SignAndNear });
             list.Add(new Case { Name = "maths.scalars.near-grows", Run = ScalarCases.NearGrows });

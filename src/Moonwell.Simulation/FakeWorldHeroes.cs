@@ -172,7 +172,7 @@ namespace Moonwell
         public bool LearnSkill(unit hero, int abilityId)
         {
             var points = SkillPointsOf(hero);
-            if (points <= 0 || (levelCounts.TryGetValue(abilityId, out var most) && AbilityLevel(hero, abilityId) >= most))
+            if (points <= 0 || (LevelCountOf(abilityId, out var most) && AbilityLevel(hero, abilityId) >= most))
             {
                 return false;
             }

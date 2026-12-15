@@ -72,8 +72,8 @@ namespace Moonwell
             }
 
             var wrapped = value - range * MathF.Floor((value - min) / range);
-            // A value just below min comes out as max after rounding; that is min.
-            return wrapped >= max ? min : wrapped;
+            // A value just below min comes out as max after rounding; that is min. + 0f turns a -0.0 into 0, which prints as 0.0.
+            return (wrapped >= max ? min : wrapped) + 0f;
         }
 
         /// <summary>From moved toward to by at most step, stopping on to.</summary>

@@ -344,6 +344,20 @@ public class GuardTests
   hidden and Locust units and corpses). A unit loaded in a transport is listed too, as the simulation lists it (seen
   12-14). A unit already in `PlacedUnits` is listed once, so the old `PlacedUnits.Add(unit.Handle)` is no longer
   needed.
+- `World.DestructablesInWorld()` and `World.ItemsInWorld()`, which `Moonwell.Interactions` asks before its first find,
+  list what a map made at run time as well as the placed ones (since 0.55.0): those in `PlacedDestructables` or
+  `PlacedItems` first, then each `Destructable.Create` or `Item.Create` made, in the order made, each once. A dead or
+  a hidden destructable is listed, as the game's enumeration lists a dead tree, and a removed one is not. An item
+  a unit carries (its slots or bag) is not listed, nor one given straight into a slot, and an item the carrier drops
+  only once it lies on the ground, as the game's did not (seen 11-02 and 12-15); a hidden item is listed, as the
+  game's was (the simulation has no hidden items). A removed item never. Items in `PlacedItems` are listed as the
+  test gave them, carried or not, bar a removed one.
+- A hit on an invulnerable unit loses no life (since 0.55.0): `source.Damage(target, 50f, DamageKind.Universal)`
+  answers a hit of 0 after its before-armor stage: the damaging event reads the amount asked, the damaged event 0,
+  and the life stays, for hits from code, an area, a missile and a swing alike, whatever amount a reaction sets in
+  either event, as the game's did (seen by a map on 0.48.0, 10-31 and 12-15). A kill by code and a set life still
+  apply. An arrow in the air at a target made invulnerable reads its roll in the damaging event too. A target made
+  invulnerable before the attacker's launch or damage point gets no event, and the attack is dropped, as in the game.
 - A unit whose type flies (movement type Fly, a Gryphon Rider) starts flying at its object data's fly height (since
   0.49.0): `IsFlying` reads true, `IsGround` false, `FlyHeight` and `DefaultFlyHeight` the data's 240, and it takes
   the air hits and none of the ground ones, where it read as a ground unit before. `sim.World.MakeFlying(unit.Handle,
@@ -383,6 +397,15 @@ public class GuardTests
   A queued order is refused (false, nothing queued, no event) for the order id 0, on a paused or dead unit, and for a
   spell a played unit has no ability for, has on cooldown or lacks the mana for. Other refusals, a move on a building
   among them, are not modelled: set `OrderAnswer` to false.
+- A paused or dead unit refuses an immediate order (since 0.55.0): `Order`, `OrderAt`, `OrderOn` and the same by id,
+  and a build order, answer false with no order given and no event, and the unit goes on as it was (seen 12-15). A
+  paused unit takes `stop`, by name and by id: true, with its event, and its current order stays what it was. A dead
+  unit refuses that too. A stunned unit (a `BPSE` or `BSTN` buff) takes every order with its event and does nothing
+  until the stun ends, then carries out the last order given (seen 12-15); a build order to it is refused. Where the
+  simulation differs from the game: a stunned or paused unit's `CurrentOrder` reads its last order, not 851973; a
+  stunned unit that was last given `holdposition` holds its position afterwards, where the game's stands idle; and
+  `smart` at a place answers true here, where the game answers false though the order is taken and its event fires
+  (seen 12-15, an ordinary unit; a building's rally `smart` is another case).
 - A spell's order casts the unit's ability whose order string it is, read from the ability's object data on .NET (a Channel class's is its Base Order ID, the one the build gives it when it sets none; a
   test can give one with `sim.World.SetAbilityOrder(abilityId, "thunderbolt")`). The cast is taken, with its order
   event, and held as any order; then it goes off: the ability's cooldown starts and its mana cost is spent, those of
@@ -528,8 +551,8 @@ public class GuardTests
     cooldown not spent. The next swing begins 5 steps, 0.1 s, after the buff is gone (the game's stun at 0.25 s and 0.45 s
     into a footman's swing, at 0.15 s and 0.81 s into an archer's did so, and its next swing began 0.1 s after the stun's
     end, 0.18 s after a pause's; seen 12-13, 3.0.1.24371). Not known: which buff Storm Bolt gives (it is not `BSTN`, so
-    `BPSE` is the one seen), and what a stun does to a unit's orders given or queued during it; the simulation neither
-    stuns by a spell's own data nor refuses orders to a stunned unit. A hidden attacker's swing lands: the game's did.
+    `BPSE` is the one seen), and what a stun does to an order queued during it; the simulation does not
+    stun by a spell's own data. A hidden attacker's swing lands: the game's did.
   - At the damage point the swing, or at the launch the missile, is dropped, with nothing dealt and the cooldown given back,
     when the target is dead, hidden, loaded, invulnerable, or farther than the attack range plus the buffer
     (`AttackRangeBuffer`, the object data's Range Motion Buffer, 250 for a footman and 300 for a knight) plus both units'
@@ -541,8 +564,9 @@ public class GuardTests
   - A missile in the air is not its attacker's any more: it lands whatever the attacker is then given, a stop, a move,
     a pause, a hiding, a death or a removal. A dead attacker's arrow lands with the dead unit as the source and the
     killer; a removed attacker's lands with no source and no killer. Its target hidden, loaded or dead in the air makes it
-    fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 with its damage events. A missile that
-    follows is the only kind played: an artillery shell (which the game sends to where the target stood) follows here too;
+    fly on to nothing. Its target invulnerable in the air takes it as a hit of 0 (its damaging event reads the roll).
+    A missile that follows is the only kind played:
+    an artillery shell (which the game sends to where the target stood) follows here too;
     not checked in the game: a target put away while the missile flies. A stun or a pause of the archer in the air
     changes nothing, as in the game: the arrow landed 1.09 and 1.10 s after the swing with the archer as its source
     (seen 12-13).

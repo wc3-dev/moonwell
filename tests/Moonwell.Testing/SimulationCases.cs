@@ -473,6 +473,69 @@ namespace Moonwell.Testing
             Expect.Equal(0, sim.World.QueueOf(corpse.Handle).Length, "nothing queued on it");
         }
 
+        /// <summary>A paused unit answers false to every immediate order but a stop, by string and by id, to a place and on a unit: no order is given and no event comes, and once unpaused the same order is taken. A stop answers true with its event and leaves the unit's current order as it was (seen 12-15).</summary>
+        public static void OrderRefusedPaused(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var unit = Make(Walker, Player.One, 0.0f, 0.0f);
+            var other = Make(Walker, Player.Two, 500.0f, 0.0f);
+            unit.IsPaused = true;
+            Expect.True(!unit.OrderAt(Orders.Move, 100.0f, 0.0f), "a place order");
+            Expect.True(!unit.Order(Orders.HoldPosition), "a hold position");
+            Expect.True(!unit.OrderOn(Orders.Attack, other), "a target order");
+            Expect.True(!unit.OrderAt(851986, 100.0f, 0.0f), "a place order by id");
+            Expect.True(!unit.Order(851993), "a hold position by id");
+            Expect.True(!unit.OrderOn(851983, other), "a target order by id");
+            Expect.Equal(0, sim.OrdersOf(unit), "no order event");
+            Expect.True(unit.LastOrder == null, "no order given");
+
+            unit.IsPaused = false;
+            Expect.True(unit.OrderAt(Orders.Move, 1000.0f, 0.0f), "taken once unpaused");
+            Expect.Equal(1, sim.OrdersOf(unit), "with its event");
+
+            unit.IsPaused = true;
+            Expect.True(unit.Order(Orders.Stop), "a stop is taken");
+            Expect.True(unit.Order(851972), "and by id");
+            Expect.Equal("move", unit.CurrentOrder, "the current order stays");
+        }
+
+        /// <summary>A dead unit answers false to every immediate order, a stop too, with no event and no order (seen 12-15).</summary>
+        public static void OrderRefusedDead(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var unit = Make(Walker, Player.One, 0.0f, 0.0f);
+            var other = Make(Walker, Player.Two, 500.0f, 0.0f);
+            unit.Kill();
+            Expect.True(!unit.Order(Orders.Stop), "a stop");
+            Expect.True(!unit.Order(851972), "a stop by id");
+            Expect.True(!unit.OrderAt(Orders.Move, 100.0f, 0.0f), "a place order");
+            Expect.True(!unit.OrderOn(Orders.Attack, other), "a target order");
+            Expect.True(!unit.OrderAt(851986, 100.0f, 0.0f), "a place order by id");
+            Expect.True(!unit.OrderOn(851983, other), "a target order by id");
+            Expect.Equal(0, sim.OrdersOf(unit), "no order event");
+            Expect.Equal("", unit.CurrentOrder, "no current order");
+        }
+
+        /// <summary>A stunned unit takes an order and its event, does nothing while stunned and carries out the last order given when the stun ends; a build order is refused (seen 12-15).</summary>
+        public static void OrderToStunnedUnit(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            sim.SetNumbers(Walker, WalkerNumbers());
+            var unit = Make(Walker, Player.One, 0.0f, 0.0f);
+            sim.World.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("BPSE"), 2.0f);
+            Expect.True(unit.OrderAt(Orders.Move, 1000.0f, 0.0f), "a move is taken");
+            Expect.True(unit.OrderAt(Orders.Move, 0.0f, 1000.0f), "and a second");
+            Expect.Equal(2, sim.OrdersOf(unit), "each with its event");
+            Expect.True(!sim.World.OrderBuild(unit.Handle, ObjectTypes.FourCC("hhou"), 300.0f, 300.0f), "a build order is refused");
+            Expect.Equal(2, sim.OrdersOf(unit), "with no event");
+            sim.Run(1.0f);
+            Expect.True(unit.X == 0.0f && unit.Y == 0.0f, "it does not move while stunned");
+            sim.Run(2.0f);
+            Expect.True(unit.Y > 0.0f && unit.X == 0.0f, "the last order runs when the stun ends");
+        }
+
         /// <summary>The simulation keeps a unit's LastOrder for every kind of order though the map never reads it: a place, a target, none, and each by id.</summary>
         public static void LastOrderKept(FakeWorld world)
         {

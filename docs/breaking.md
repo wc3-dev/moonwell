@@ -9,6 +9,39 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.55.0
+
+- **A paused or dead unit refuses an immediate order in a simulation.** `unit.Order`, `OrderAt`, `OrderOn` (by string
+  or id) and a build order answer false for a paused or a dead unit, with no order given and no event, as `Queue`
+  does and as the game answers; a paused unit still takes `stop`, true with its event and its order unchanged. A
+  build order to a stunned unit is refused too. A test that paused or killed a unit and then ordered it, and read
+  true or an order event, now reads false; unpause it first.
+  A squad test that paused a member to make it a non-walker should give it `MoveSpeed = 0` instead, as the squad now
+  sees the refused order and counts the member as stuck.
+- **A hit on an invulnerable unit loses no life in a simulation.** `attacker.Damage(unit, 50f, ...)`, an area hit and
+  a missile on a unit with `IsInvulnerable` set took the life before; they leave it whole now, with the damaged event
+  reading 0 and the call answering a hit of 0 (the game's `UnitDamageTarget` answers true and DAMAGED reads 0).
+  The damaging event of an arrow in the air at a target made invulnerable reads the arrow's roll, as the game's does,
+  where it read 0. A test that expected the loss, or a kill by damage, of an invulnerable unit changes; `Kill()` and
+  a set `Life` still apply.
+- **A declared hero ability's levels and reactions come from its object data in a simulation, on .NET.** An ability
+  with `Default.HeroAbility = true` and `Default.LevelCount = 3` reads `LiveLevelCount` 3 with no `SetLevelCount`,
+  is a hero skill with no `MarkHeroAbility`, runs `OnLearned` at each level that `AddAbility` and `Level = 3` give,
+  and runs `OnLost` on `RemoveAbility`, where it read 1 and ran neither. A standard ability reads its own count and
+  flag as well, and `Level` is kept to that count (a test that set a higher level on a one-level ability reads the
+  last level now).
+  A count or a flag a test gives by hand still wins.
+- **`DestructablesInWorld()` and `ItemsInWorld()` list what the map made at run time.** The placed ones came first
+  and alone before; now each `Destructable.Create` and `Item.Create` follows in the order made (a dead or hidden
+  destructable too, and a dropped item; not a removed one, nor a made item a unit carries), so `Moonwell.Interactions`
+  tracks a destructable or item made before its first `Find` or missile contact, as it does in the game. A test that
+  counted only the placed ones from the world's lists, or that never found a thing made early, changes.
+- **A float of -0.0 formats as it does on .NET, and an angle of 0 is `0`.** `$"{x:F1}"` and `N2` of a negative zero
+  stopped the map with a nil `frac` before; they print `-0.0` now, as .NET does (`P` and the other formats printed).
+  `Maths.Wrap`, `Angles.Normalize` and `Maths.AngleToPoint` gave `-0.0` in Lua for a plain 0 too (a point due east),
+  so `$"{angle:F1}"` of an angle of exactly 0 stopped the map; they give `0` now and print `0.0`. A map that wrote
+  `+ 0f` around such angles may drop it.
+
 ## 0.54.0
 
 - **The chase that answers a hit ends by the unit's speed, and later hits push it out.** A simulated idle unit hit

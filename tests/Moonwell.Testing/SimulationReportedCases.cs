@@ -44,6 +44,84 @@ namespace Moonwell.Testing
             return sim;
         }
 
+        /// <summary>A hit from code on an invulnerable unit loses no life, as the game's does not (seen by a map on 0.48.0; DAMAGED reads 0, seen 10-31): the call still answers a hit, its amount 0, whatever the kind or the area, a vulnerable unit takes it again, and a kill by code or a set life still works.</summary>
+        public static void InvulnerableTakesNoDamageFromCode(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var source = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var target = Unit.Create(Footman, Player.Two, 100.0f, 0.0f, Game.Instance);
+            target.IsInvulnerable = true;
+            var hit = source.Damage(target, 50.0f, DamageKind.Universal);
+            Expect.Near(420.0f, target.Life, "a universal hit loses nothing");
+            Expect.True(hit != null, "the call answers a hit");
+            Expect.Near(0.0f, hit!.Amount, "of nothing");
+            source.Damage(target, 50.0f, DamageKind.Normal);
+            source.Damage(target, 50.0f, area: true);
+            Expect.Near(420.0f, target.Life, "nor does a normal hit or an area one");
+            Expect.True(target.IsAlive, "and it lives");
+
+            target.IsInvulnerable = false;
+            source.Damage(target, 50.0f, DamageKind.Universal);
+            Expect.Near(370.0f, target.Life, "vulnerable again it takes the hit");
+
+            target.IsInvulnerable = true;
+            target.Life = 100.0f;
+            Expect.Near(100.0f, target.Life, "a set life stands");
+            target.Kill();
+            Expect.True(!target.IsAlive, "a kill by code kills");
+        }
+
+        /// <summary>DestructablesInWorld lists the placed ones, then those made at run time in the order made; a dead or a hidden one too, a removed one not, and none twice.</summary>
+        public static void DestructablesInWorldListsCreatedOnes(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var tree = ObjectTypes.FourCC("LTlt");
+            var editor = sim.World.NewDestructable(tree);
+            sim.World.PlacedDestructables.Add(editor);
+            var first = Destructable.Create(tree, 100.0f, 100.0f, Game.Instance);
+            var dead = Destructable.Create(tree, 200.0f, 100.0f, Game.Instance);
+            var hidden = Destructable.Create(tree, 300.0f, 100.0f, Game.Instance);
+            var gone = Destructable.Create(tree, 400.0f, 100.0f, Game.Instance);
+            var last = Destructable.Create(tree, 500.0f, 100.0f, Game.Instance);
+            dead.Kill();
+            hidden.Hide();
+            gone.Remove();
+            sim.World.PlacedDestructables.Add(first.Handle);
+            var found = sim.World.DestructablesInWorld();
+            Expect.Equal(5, found.Count, "the placed one, the first, the dead, the hidden and the last");
+            Expect.Same(editor, found[0], "the placed one first");
+            Expect.Same(first.Handle, found[1], "a made one that is also placed is listed once, among the placed");
+            Expect.Same(dead.Handle, found[2], "then the made ones in order, the dead one too");
+            Expect.Same(hidden.Handle, found[3], "the hidden one");
+            Expect.Same(last.Handle, found[4], "and the last, past the removed one");
+        }
+
+        /// <summary>ItemsInWorld lists the placed items, then those made or dropped at run time in the order they first lay on the ground; a carried item is not listed until dropped (seen 11-02) and a removed one never, and none is listed twice.</summary>
+        public static void ItemsInWorldListsCreatedOnes(FakeWorld world)
+        {
+            var sim = StartWithFootmen();
+            var potion = ObjectTypes.FourCC("phea");
+            var editor = sim.World.NewItem(potion);
+            sim.World.PlacedItems.Add(editor);
+            var carrier = Unit.Create(Footman, Player.One, 0.0f, 0.0f, Game.Instance);
+            var first = Item.Create(potion, 100.0f, 0.0f, Game.Instance);
+            var carried = Item.Create(potion, 200.0f, 0.0f, Game.Instance);
+            var gone = Item.Create(potion, 300.0f, 0.0f, Game.Instance);
+            var last = Item.Create(potion, 400.0f, 0.0f, Game.Instance);
+            Expect.True(carrier.Give(carried), "the carrier takes one");
+            gone.Remove();
+            sim.World.PlacedItems.Add(first.Handle);
+            var found = sim.World.ItemsInWorld();
+            Expect.Equal(3, found.Count, "the placed one, the first and the last");
+            Expect.Same(editor, found[0], "the placed one first");
+            Expect.Same(first.Handle, found[1], "a made one that is also placed is listed once");
+            Expect.Same(last.Handle, found[2], "then the made ones, past the carried and the removed");
+            carrier.Drop(carried);
+            found = sim.World.ItemsInWorld();
+            Expect.Equal(4, found.Count, "the dropped one is on the ground again");
+            Expect.Same(carried.Handle, found[2], "in the order it was made");
+        }
+
         /// <summary>A hidden unit neither acquires nor is acquired: two idle enemy footmen 50 apart, one hidden, do nothing for 5 s (seen 12-12).</summary>
         public static void HiddenUnitsDoNotFight(FakeWorld world)
         {

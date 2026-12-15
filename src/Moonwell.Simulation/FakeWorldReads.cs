@@ -129,10 +129,67 @@ namespace Moonwell
             return !RemovedUnits.Contains(unit) && !vanishedUnits.Contains(unit) && !(unitTypes.TryGetValue(unit, out var typeId) && typeId == 0);
         }
 
-        /// <summary>A copy of the items placed in the world.</summary>
+        /// <summary>A copy of the items on the ground now: those in PlacedItems as a test lists them, then those the world made or moved (Item.Create, a drop, a move), in the order they first got a place; none that is removed, each once, and of the made ones none a unit carries (in its slots or bag), as the game's EnumItemsInRect does not list one (seen 11-02).</summary>
         public List<item> ItemsInWorld()
         {
-            return new List<item>(PlacedItems);
+            var found = new List<item>();
+            var listed = new HashSet<item>();
+            foreach (var placed in PlacedItems)
+            {
+                if (listed.Add(placed) && !IsVanished(placed))
+                {
+                    found.Add(placed);
+                }
+            }
+
+            foreach (var laid in itemsLaid)
+            {
+                if (listed.Add(laid) && !IsVanished(laid) && !IsCarried(laid))
+                {
+                    found.Add(laid);
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Whether an item is removed or vanished. Makes no call the fake counts.</summary>
+        private bool IsVanished(item item)
+        {
+            return vanishedItems.Contains(item) || (itemTypes.TryGetValue(item, out var typeId) && typeId == 0);
+        }
+
+        /// <summary>Whether a unit carries an item, in its slots, bag or equipment. Makes no call the fake counts.</summary>
+        private bool IsCarried(item item)
+        {
+            if (bagged.Contains(item) || dropping.Contains(item))
+            {
+                return true;
+            }
+
+            foreach (var slots in inventories.Values)
+            {
+                for (var i = 0; i < slots.Length; i++)
+                {
+                    if (slots[i] == item)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Gives an item a place on the ground, and notes the order in which items first get one (ItemsInWorld).</summary>
+        private void PutItemPlace(item item, float[] place)
+        {
+            if (!itemPlaces.ContainsKey(item))
+            {
+                itemsLaid.Add(item);
+            }
+
+            itemPlaces[item] = place;
         }
 
         /// <summary>Clears the list and fills it with the items the fake made or moved, in the order made, that have not vanished and whose place lies in the rect, its edges in.</summary>
@@ -154,10 +211,28 @@ namespace Moonwell
             }
         }
 
-        /// <summary>A copy of the destructables placed in the world.</summary>
+        /// <summary>A copy of the destructables in the world now: those in PlacedDestructables, then those SpawnDestructable made (Destructable.Create) in the order made; dead ones too, as the game's EnumDestructablesInRect over the world finds a dead tree (seen 10-26), and none that is removed; each once.</summary>
         public List<destructable> DestructablesInWorld()
         {
-            return new List<destructable>(PlacedDestructables);
+            var found = new List<destructable>();
+            var listed = new HashSet<destructable>();
+            foreach (var placed in PlacedDestructables)
+            {
+                if (listed.Add(placed) && !(destructableTypes.TryGetValue(placed, out var typeId) && typeId == 0))
+                {
+                    found.Add(placed);
+                }
+            }
+
+            foreach (var spawned in spawnedDestructables)
+            {
+                if (listed.Add(spawned) && destructableTypes[spawned] != 0)
+                {
+                    found.Add(spawned);
+                }
+            }
+
+            return found;
         }
 
         /// <summary>Clears the list and fills it with the destructables the fake made, in the order made, that the game has not removed and whose place (100, -50 unless placed) lies in the rect, its edges in; counts the call in RectSearches.</summary>
