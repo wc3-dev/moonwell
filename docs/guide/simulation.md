@@ -563,9 +563,15 @@ public class GuardTests
   (the classification the object data gives a peasant or a peon, `UnitKind.Worker`, which `MakeKind` gives a unit of
   numbers a test made) moves directly away from the attacker by 285 and stops there with a move order, never attacking
   back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
-  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); hold position
-  is left standing (not measured); a worker that stopped and is hit again moves another 285. A hit by a
-  missile answers when it lands, as a melee hit does.
+  goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); a worker that
+  stopped and is hit again moves another 285. A hit by a missile answers when it lands, as a melee hit does.
+  - Hold position is left standing (measured 12-15, a footman and a peasant hit from outside their range: no move, no
+    turn, no event; the simulation did so already).
+  - An attacker the unit may not attack (since 0.53.0, seen 12-15): an idle footman hit by a gryphon rider from 459
+    or a dragonhawk rider from 309 did not acquire it but ran about 292 straight away from it, its order reading
+    attack during the run, and stood idle there; once for each hit. A peasant runs about 285 with a move order
+    whoever hit it. The simulation does so for any unit that is no worker and may not attack the attacker, and a unit
+    that may attack it takes it as its target as above.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
