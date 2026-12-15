@@ -878,6 +878,19 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   route. A `cast.Refuse` in `OnCasting` stops a played unit's cast with nothing spent when `PlaySpellEvents` is on (a
   case of the suite checks it); a spell whose effect was given through `sim.World.Dummies.Spell` has its events in the
   order's call, not here, and that combination was not looked at.
+- The ground is the map's own size, since 0.57.0, when the map references `Moonwell.Terrain` and has been built: the
+  build writes the map's size and the tile of each corner into the map's assembly, and a simulation reads them back,
+  so the world, `Game.WorldBounds`, the cameras' clamps and `sim.InstallPathing()` run on the map's corners (from its
+  left and bottom edge, which World Editor puts at half the size below 0) where they ran on -4096 to 4096. The build
+  writes it for the next compile, as it does the rest of `SimulatedStart`: build, then compile the tests. A map with
+  no terrain data, or one not built since, keeps -4096 to 4096; `new StartOptions { TilesAcross = 96, TilesUp = 64 }`
+  gives a size of tiles of 128 either way. A query of the ground outside it prints one line with the edges.
+  `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground (blight in squares of 64,
+  tiles painted corner by corner from the map's file); walking stays open on every cell the test does not block, as
+  before. What is left out: the file's heights, cliffs, ramps, water and pathing are not applied to units (the ground
+  answers flat, open and dry), the playable area (its margins) is the whole of the corners, a tile's variation, and
+  the cost of a 480 by 480 map, which was not timed (its 231,000 corners are one text and a dictionary of what is
+  painted).
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:

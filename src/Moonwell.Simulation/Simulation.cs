@@ -122,6 +122,7 @@ namespace Moonwell
             simulation.builtStart = map.GetType().Assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
 #endif
             var slots = SlotsFor(map, options);
+            simulation.TakeInSize(map, options);
             Seat(simulation.World, slots);
             if (names != null)
             {
@@ -175,6 +176,8 @@ namespace Moonwell
             Runtime.ListenForOrders();
             // An earlier game's input world is let go, so no later game reads one gone by.
             InputSystem.Uninstall();
+            // An earlier game's terrain package is let go too, so Terrain.IsInstalled tells of this game's.
+            Terrain.Uninstall();
             var simulation = new Simulation(world);
             Sharing.OtherMachine = simulation.ReadOnMachineOf;
             Moonwell.Errors.Reported = simulation.Noted;

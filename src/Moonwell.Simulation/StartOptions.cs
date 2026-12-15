@@ -36,6 +36,17 @@ namespace Moonwell
         /// </summary>
         public Dictionary<int, Dictionary<string, string>>? Files { get; set; }
 
+        /// <summary>
+        /// The map's size in tiles across (of 128), when a test wants other than the map's own: the world then runs from half of it
+        /// below 0 to half above, as a map made in World Editor does, and the ground is flat and open of that size. 0 takes the
+        /// size from the map's last <c>moonwell build</c> (the terrain data it writes into the map's assembly for a map that
+        /// references <c>Moonwell.Terrain</c>), else -4096 to 4096 as every simulation had before 0.57.0.
+        /// </summary>
+        public int TilesAcross { get; set; }
+
+        /// <summary>The map's size in tiles up, as <see cref="TilesAcross"/>.</summary>
+        public int TilesUp { get; set; }
+
         /// <summary>Whether a test fails as soon as the map reports an error or refuses a call: the start, <c>Run</c> or <c>RunUntil</c> that the report came in throws <see cref="ExpectationFailed"/> with the lines, once for each report. Off by default, as a map's tests may pass over errors they never looked at; <c>sim.Errors</c> keeps them either way.</summary>
         public bool FailOnError { get; set; }
     }

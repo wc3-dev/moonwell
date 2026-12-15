@@ -47,6 +47,13 @@ the notes of each release and from the guide's "since" remarks.
   played cast of an ability class of the map with `PlaySpellEvents` off now prints a line once; a test that counts the
   printed lines sees one more.
 
+- **A simulation's world is the map's own size, when the map has terrain data from a build.** `Game.WorldBounds`, the
+  keyboard and mouse clamps, the interactions' and physics' bounds and the simulated ground ran on -4096 to 4096 for
+  every map before; they run on the map's corners now (a map of 96 by 64 tiles from -6144 to 6144 by -4096 to 4096),
+  so a test that clicked, moved or built outside the map's own edge sees it refused or clamped, and prints one line
+  naming the edges. A test that relied on the old size gives it back with `StartOptions { TilesAcross = 64, TilesUp =
+  64 }`. The tests of this repository relied on it nowhere: their maps carry no terrain data.
+
 ## 0.56.0
 
 - **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens

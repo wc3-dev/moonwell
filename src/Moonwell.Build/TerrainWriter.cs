@@ -115,6 +115,9 @@ namespace Moonwell.Build
                 "        public const float Bottom = " + Literal(environment.Bottom) + ";",
                 "        public static string Corners() => \"" + corners + "\";",
                 "        public static string Tiles() => \"" + Tiles(environment) + "\";",
+                "#if !MOONWELL_LUA",
+                "        public static string CornerTiles() => \"" + CornerTiles(environment) + "\";",
+                "#endif",
             };
             if (pathing != null)
             {
@@ -196,6 +199,20 @@ namespace Moonwell.Build
                 | ((cell & PathingType.Fly) == 0 ? 2 : 0)
                 | ((cell & PathingType.Build) == 0 ? 4 : 0)
                 | ((cell & PathingType.Water) == 0 ? 8 : 0);
+        }
+
+        /// <summary>The tile painted on each corner, as its index in the list <see cref="Tiles"/> gives, one character of the grid's alphabet each, row by row from the bottom left, for a simulation to start its tiles from. A map plays without it in the game.</summary>
+        /// <param name="environment">The map's ground.</param>
+        /// <returns>The text, a character a corner.</returns>
+        public static string CornerTiles(MapEnvironment environment)
+        {
+            var text = new StringBuilder(environment.TerrainTiles.Count);
+            foreach (var tile in environment.TerrainTiles)
+            {
+                text.Append(Alphabet[tile.Texture & 63]);
+            }
+
+            return text.ToString();
         }
 
         /// <summary>The map's list of ground tiles, their four-letter ids one after another, as the w3e lists them.</summary>
