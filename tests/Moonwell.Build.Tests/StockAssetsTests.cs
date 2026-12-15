@@ -249,6 +249,110 @@ namespace Moonwell.Build.Tests
             Assert.Equal(@"ReplaceableTextures\Cliff\Cliff0.blp", TextOf(CustomDestructable(staged, "B001"), "btxf"));
         }
 
+        // An MDX made here: MDLX and the chunks, a texture record being 268 bytes of which the first 4 are the replaceable id.
+        private static byte[] Mdx(params (string Tag, byte[] Body)[] chunks)
+        {
+            var bytes = new List<byte>(Encoding.ASCII.GetBytes("MDLX"));
+            foreach (var (tag, body) in chunks)
+            {
+                bytes.AddRange(Encoding.ASCII.GetBytes(tag));
+                bytes.AddRange(BitConverter.GetBytes((uint)body.Length));
+                bytes.AddRange(body);
+            }
+
+            return bytes.ToArray();
+        }
+
+        private static (string, byte[]) Textures(params uint[] ids)
+        {
+            return ("TEXS", ids.SelectMany(id => BitConverter.GetBytes(id).Concat(new byte[264])).ToArray());
+        }
+
+        private static (string, byte[]) Light()
+        {
+            return ("LITE", new byte[100]);
+        }
+
+        [Fact]
+        public void The_mdx_reader_sees_a_light_and_a_replaceable_texture_other_than_team_colour_and_glow()
+        {
+            Assert.Equal(new MdxChecks.Content(true, true, false), MdxChecks.Read(Mdx(Light(), Textures(1))));
+            Assert.Equal(new MdxChecks.Content(true, false, false), MdxChecks.Read(Mdx(Textures(0, 1, 2), ("LITE", Array.Empty<byte>()))));
+            Assert.Equal(new MdxChecks.Content(true, false, true), MdxChecks.Read(Mdx(Textures(1, 11))));
+        }
+
+        [Fact]
+        public void The_mdx_reader_calls_a_truncated_or_foreign_file_unreadable()
+        {
+            var whole = Mdx(Textures(0), Light());
+
+            Assert.False(MdxChecks.Read(whole[..^5]).Readable);
+            Assert.False(MdxChecks.Read(whole[..^96]).Readable);
+            Assert.False(MdxChecks.Read(Encoding.ASCII.GetBytes("DDS 1234")).Readable);
+            Assert.False(MdxChecks.Read(Mdx(("TEXS", new byte[100]))).Readable);
+        }
+
+        // A fake Classic storage with the bytes of these files, by path as the data writes it.
+        private static Func<string, byte[]?> Files(Dictionary<string, byte[]> files)
+        {
+            return path => files.TryGetValue(path, out var bytes) || files.TryGetValue(path + ".mdx", out bytes) ? bytes : null;
+        }
+
+        [Fact]
+        public void Classic_leaves_a_doodad_whose_classic_model_holds_a_light_as_reforged_and_counts_it()
+        {
+            var path = built.Standard.ClassicValue("LOth", "dfil", null)!;
+            var stock = new StockAssets(null) { Holds = Holding(path), Reads = Files(new Dictionary<string, byte[]> { [path] = Mdx(Light(), Textures(1)) }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+            Assert.Contains("left 1 standard objects as Reforged because of their Classic model: 1 with a light node, 0 doodads with a replaceable texture", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_leaves_a_doodad_whose_classic_model_has_a_replaceable_texture_as_reforged_but_writes_a_destructable()
+        {
+            var cave = built.Standard.ClassicValue("YCc1", "dfil", null)!;
+            var cliff = built.Standard.ClassicValue("YT00", "bfil", null)!;
+            var model = Mdx(Textures(0, 1, 2, 11));
+            var stock = new StockAssets(null) { Holds = Holding(cave, cliff), Reads = Files(new Dictionary<string, byte[]> { [cave] = model, [cliff] = model }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+            Assert.Equal("war3.w3mod:" + cliff, TextOf(Destructable(staged, "YT00"), "bfil"));
+            Assert.Contains("0 with a light node, 1 doodads with a replaceable texture", log.ToString());
+        }
+
+        [Fact]
+        public void Classic_checks_every_variation_file_of_a_doodad_and_writes_one_whose_files_are_clean()
+        {
+            var path = built.Standard.ClassicValue("AOob", "dfil", null)!;
+            var files = new Dictionary<string, byte[]> { [path + "0"] = Mdx(Textures(1)), [path + "1"] = Mdx(Textures(1)), [path + "2"] = Mdx(Textures(1)) };
+            var held = Holding(path + "0", path + "1", path + "2");
+
+            var clean = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = held, Reads = Files(files) });
+            files[path + "2"] = Mdx(Light());
+            var lit = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = held, Reads = Files(files) });
+
+            Assert.Equal("war3.w3mod:" + path, TextOf(Read(clean, Kind.Doodad, "war3map.w3d"), "AOob", "dfil"));
+            Assert.False(File.Exists(Path.Combine(lit, "war3map.w3d")));
+        }
+
+        [Fact]
+        public void Classic_leaves_a_model_it_cannot_read_as_reforged()
+        {
+            var path = built.Standard.ClassicValue("LOth", "dfil", null)!;
+            var whole = Mdx(Textures(1), Light());
+            var stock = new StockAssets(null) { Holds = Holding(path), Reads = Files(new Dictionary<string, byte[]> { [path] = whole[..^7] }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+            Assert.Contains("1 whose file cannot be read", log.ToString());
+        }
+
         [Fact]
         public void Classic_leaves_out_a_doodad_with_no_classic_file()
         {
@@ -427,6 +531,28 @@ namespace Moonwell.Build.Tests
 
             Assert.True(holds(@"units\human\Footman\Footman"));
             Assert.False(holds(built.Standard.ClassicValue("ctoi", "ifil", null)!));
+        }
+
+        [InstallFact]
+        public void Classic_leaves_as_reforged_the_models_that_light_the_ground_or_hold_a_texture_nothing_fills()
+        {
+            using var game = GameFiles.Open(GameInstall.Require(null));
+            var stock = new StockAssets(null) { Holds = StockAssets.ClassicHolds(game), Reads = StockAssets.ClassicReads(game), ReforgedHolds = StockAssets.ReforgedHoldsOf(game) };
+
+            var counts = CountByKind(Write(Array.Empty<DeclaredObject>(), stock));
+
+            // Seen 12-15: 16 doodads and 6 destructables hold a light (the torches, lantern posts, braziers and the like) and Reforged lights the
+            // ground with it; 50 cave and cliff doodads have a replaceable id 11 texture no field fills. The doodad models written fall from 560
+            // to 494, the destructable models (the trees' by the prefix, the carried canopies not counted) from 388 to 382.
+            Assert.Equal("DRfc DTs0 DTs1 DTs2 DTs3 GPsh GRfc ITag ITtg LObz LOth LOtz XOcs YOf1 YOf2 YOlb YOlp YOr1 YOr2 YSll ZOfp ZZys", string.Join(" ", stock.LeftForLight.OrderBy(id => id, StringComparer.Ordinal)));
+            Assert.Equal(
+                "LCc0 LCc2 YCc1 YCc2 YCc3 YCc4 YCd1 YCd2 YCd3 YCd4 YCg1 YCg2 YCg3 YCg4 YCl1 YCl2 YCl3 YCl4 YCo1 YCo2 YCo3 YCo4 YCp1 YCp2 YCp3 YCp4 YCr1 YCr2 YCr3 YCr4 "
+                + "YCs1 YCs2 YCs3 YCs4 YCt1 YCt2 YCt3 YCt4 YCu1 YCu2 YCu3 YCu4 YCx1 YCx2 YCx3 YCx4 YCx5 YCx6 YCx7 YCx8",
+                string.Join(" ", stock.LeftForTexture.OrderBy(id => id, StringComparer.Ordinal)));
+            Assert.Empty(stock.LeftUnreadable);
+            Assert.Equal(494, counts["doodad models"]);
+            Assert.Equal(382, counts["destructable models"]);
+            Assert.Contains("left 72 standard objects as Reforged because of their Classic model: 22 with a light node, 50 doodads with a replaceable texture the game does not fill, 0 whose file cannot be read", log.ToString());
         }
 
         [InstallFact]

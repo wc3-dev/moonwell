@@ -23,6 +23,10 @@ the notes of each release and from the guide's "since" remarks.
 - **The three city gates draw textured under `StockAssets.Classic`.** `YTc1`, `YTc2` and `YTc4` were white pillars in
   Reforged graphics on 0.47.0 to 0.53.0; the build now writes their Classic texture id and file beside the model, so
   they draw with the tileset's Reforged cliff texture.
+- **72 kinds go back to their Reforged look under `StockAssets.Classic`.** The 22 whose Classic model holds a light
+  (the torches `LOth` and `LOtz`, the lantern post `YOlp`, the brazier `LObz` and others) lit the ground in Reforged
+  graphics, and the 50 cave and cliff doodads (`YCc1` to `YCx8` and two more) drew white; a map now gets the Reforged
+  model of each, and 66 fewer doodad models and 6 fewer destructable models.
 
 ## 0.53.0
 

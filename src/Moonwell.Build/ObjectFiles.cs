@@ -108,6 +108,11 @@ namespace Moonwell.Build
             if (stock != null)
             {
                 log.WriteLine(StockAssets.Note(stockWritten));
+                if (stock.LeftNote() is { } left)
+                {
+                    log.WriteLine(left);
+                }
+
                 StockAssets.ImportTrees(trees!, stagedFolder, project.AssetsFolder, log, imported);
             }
 

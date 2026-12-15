@@ -358,8 +358,9 @@ StartHidden = true;                                            // black screen a
   for a unit's icon (the hero bar and the group panel), an ability's icon on the command card, an item's icon in the
   inventory and a doodad's model (a custom doodad type placed in the map); the icons of a prefixed object differed
   from the classic picture by 1.6 to 2.8 (mean absolute difference of the icon's pixels), the stock ones by 11 to
-  20. An asset that is one file for both tiers (the torch doodad `TorchHuman`) looks the same with the prefix. Seen
-  12-14 for doodads with variations (Obelisk Glowing, 3 variations, Cactus, 10, and Rocks, 10; 69 placed, every
+  20. An asset that is one file for both tiers looks the same with the prefix; the torch doodad `TorchHuman` was
+  taken for one, but its Classic model holds a light node that Reforged graphics lights the ground with (below).
+  Seen 12-14 for doodads with variations (Obelisk Glowing, 3 variations, Cactus, 10, and Rocks, 10; 69 placed, every
   variation drew the Classic model): a custom doodad type whose model is `war3.w3mod:` and the path with no number
   draws the Classic model of each variation, as the game appends the number itself. The build writes the bare path
   for a doodad whose Classic storage lacks it but holds a file for each variation, `0` to the count less one; one
@@ -429,7 +430,19 @@ StartHidden = true;                                            // black screen a
   sets them, so they draw with the tileset's Reforged cliff texture like the other cliff-textured kinds (seen 12-15
   with both written by hand on a built map; no picture of the built code yet). This is done for a kind whose
   Definitive Edition texture is empty and whose Classic model is another file than the Definitive Edition's, and no
-  file is imported. Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
+  file is imported. Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off Two kinds of
+  Classic model are left as Reforged, found by reading each written model's Classic file when the build runs (about
+  0.8 s on the 3.0.1.24371 install, nothing kept on disk): 22 objects whose model holds a light node, and 50 doodads
+  whose model has a replaceable texture other than team colour and team glow. Seen 12-15 in Reforged graphics:
+  Reforged lights the ground with a Classic light node, a large yellow-green pool around the torches (`LOth`,
+  `LOtz`), the whole ground intensely green around the lantern post `YOlp` and the brazier `LObz`, and a yellow tint
+  around `ZOfp` and `YSll`, none of it in classic graphics or with the Reforged models; the 16 doodads are `DRfc`,
+  `GPsh`, `GRfc`, `LObz`, `LOth`, `LOtz`, `XOcs`, `YOf1`, `YOf2`, `YOlb`, `YOlp`, `YOr1`, `YOr2`, `YSll`, `ZOfp` and
+  `ZZys`, and the 6 destructables `DTs0` to `DTs3`, `ITag` and `ITtg`. A doodad has no field that fills a
+  replaceable texture, so the cave and cliff doodads (`LCc0`, `LCc2` and the `YCc1` to `YCx8` series, 50 in all)
+  drew white and garbled with the Classic model, where their Reforged models draw right. For a kind with variations
+  every file the game may read is checked. A file that cannot be read as a model also leaves its kind out. The build
+  log counts the kinds left, and the 72 take the doodad models written from 560 to 494.
   and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
   from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
   the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with a storage in
