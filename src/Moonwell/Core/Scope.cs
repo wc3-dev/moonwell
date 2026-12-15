@@ -206,6 +206,12 @@ namespace Moonwell
         /// <summary>Runs an action at every interval of the seconds, more than 0, as a timer of Moonwell's own work in this scope, which the never-ran report skips.</summary>
         internal Timer OwnEvery(float seconds, Action action)
         {
+            // Not more than 0, so NaN is refused too, as Every refuses it.
+            if (!(seconds > 0.0f))
+            {
+                return Timer.Refuse(Names.NameOf(this) + ".Every", seconds, action);
+            }
+
             var timer = new Timer(Runtime.Scheduler.Now(), seconds, true, action);
             timer.own = true;
             return Timer.Start(timer, this);

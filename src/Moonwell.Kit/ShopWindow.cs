@@ -156,7 +156,7 @@ namespace Moonwell
             }
 
             entry.restocking = true;
-            button.After(entry.Restock, () =>
+            button.OwnAfter(entry.Restock, () =>
             {
                 entry.restocking = false;
                 entry.Left = Math.Min(entry.Left + 1, entry.Stock);

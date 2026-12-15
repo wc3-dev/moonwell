@@ -67,7 +67,7 @@ namespace Moonwell.Spells
             if (next != null)
             {
                 var chosen = next;
-                After(Delay, () =>
+                OwnAfter(Delay, () =>
                 {
                     // The unit chosen may have died or been removed in the delay: the nearest one now takes its place.
                     var target = chosen;

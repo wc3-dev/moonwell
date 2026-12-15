@@ -203,7 +203,7 @@ namespace Moonwell
             if (mover == null)
             {
                 mover = who;
-                following = Every(Drags.FollowEvery, Follow);
+                following = OwnEvery(Drags.FollowEvery, Follow);
                 return;
             }
 

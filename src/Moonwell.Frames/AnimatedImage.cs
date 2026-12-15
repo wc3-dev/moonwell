@@ -133,7 +133,7 @@ namespace Moonwell
                 return;
             }
 
-            timer = Every(interval, Advance);
+            timer = OwnEvery(interval, Advance);
         }
 
         /// <summary>Stops on the frame it shows.</summary>
@@ -162,7 +162,7 @@ namespace Moonwell
                 helpers.Add(helper);
             }
 
-            After(PreloadSeconds, () =>
+            OwnAfter(PreloadSeconds, () =>
             {
                 for (var i = 0; i < helpers.Count; i++)
                 {

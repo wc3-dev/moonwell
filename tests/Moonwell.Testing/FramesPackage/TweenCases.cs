@@ -45,6 +45,17 @@ namespace Moonwell.Testing
             Expect.Equal(0, panel.Alpha, "faded out");
         }
 
+        /// <summary>A frame that ends in the instant a tween was made on it, as a label does when the next one replaces it, ends the tween's timer, which is the library's own and is not reported as the map's.</summary>
+        public static void FrameEndedAsFaded(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var panel = Screen.Add(new Panel(), Game.Instance);
+            var fade = panel.FadeTo(0, 1.0f);
+            panel.End();
+            Expect.Equal(false, fade.IsRunning, "the tween ended with the frame");
+            Expect.Equal(0, ScopeCases.NeverRanReports(world), "no report of a timer that never ran: " + string.Join(" | ", world.Logged));
+        }
+
         /// <summary>A new tween of a kind stops the frame's last one of that kind, from where it had got to; one of another kind goes on, and so does the general one.</summary>
         public static void NewStopsOld(FakeWorld world)
         {
