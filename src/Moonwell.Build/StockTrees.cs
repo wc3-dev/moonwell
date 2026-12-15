@@ -40,7 +40,8 @@ namespace Moonwell.Build
         /// </summary>
         /// <param name="Path">The model path the entry's <c>bfil</c> gets, with no storage prefix.</param>
         /// <param name="Files">The files of the map, by their paths in it, with their bytes.</param>
-        internal sealed record Carried(string Path, IReadOnlyList<(string Path, byte[] Bytes)> Files);
+        /// <param name="Count">The Classic number of variations, which the entry's <c>bvar</c> gets.</param>
+        internal sealed record Carried(string Path, IReadOnlyList<(string Path, byte[] Bytes)> Files, int Count);
 
         /// <summary>The kinds of one texture name H, with the files they share.</summary>
         internal sealed class Group
@@ -255,7 +256,7 @@ namespace Moonwell.Build
                 if (files.Count > 0)
                 {
                     files.Add((ModelFolder + name + ".mdx", files[0].Bytes));
-                    found = new Carried(ModelFolder + name, files);
+                    found = new Carried(ModelFolder + name, files, classic);
                 }
 
                 models[model] = found;

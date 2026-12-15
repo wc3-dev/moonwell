@@ -9,6 +9,12 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.54.0
+
+- **A Classic canopy tree draws its three variations in Reforged graphics.** A map that sets `StockAssets.Classic`
+  gets `BTtc`, `NTtc`, `ZTtc` and `ITtc` (and a class of its own based on one) with their variation count on the
+  entry, so Reforged graphics draws the three Classic shapes instead of the first one three times.
+
 ## 0.53.0
 
 - **`StockAssets.Classic` makes all 38 standard tree kinds Classic, and the map grows by about 3.1 MiB.**

@@ -144,6 +144,7 @@ namespace Moonwell.Build
 
                         existing.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                         written++;
+                        SetCount(existing, field.Id, trees?.CarriedOf(id));
                     }
                 }
             }
@@ -166,6 +167,7 @@ namespace Moonwell.Build
                             {
                                 entry.Set(field.Id, level, level > 0 ? field.Pointer : 0, new FieldValue.Text(text));
                                 written++;
+                                SetCount(entry, field.Id, trees?.CarriedOf(entry.BaseId));
                                 if (texture.Text != null && field.Id == "bfil" && texField != null)
                                 {
                                     // The texture lives in the file the table above is not always; its entry is this one in the other file.
@@ -183,6 +185,16 @@ namespace Moonwell.Build
             }
 
             return written;
+        }
+
+        // A carried model is read by number in Reforged graphics only when the entry says how many variations there are (seen 12-15 by hand on a
+        // built map: with the Classic count next to the carried path, Reforged draws the three shapes). The entry's own count, if it has one, wins.
+        private static void SetCount(ObjectEntry entry, string field, StockTrees.Carried? carried)
+        {
+            if (field == "bfil" && carried != null && entry.Find("bvar", 0) == null)
+            {
+                entry.Set("bvar", 0, 0, new FieldValue.Int(carried.Count));
+            }
         }
 
         // The field that holds the number of variations: a doodad's dvar, a destructable's bvar; none for the other kinds.

@@ -398,21 +398,25 @@ StartHidden = true;                                            // black screen a
   `AshenCanopyTree0.mdx` to `2.mdx`), so the prefixed path draws nothing. The build puts those three files into the
   map as `moonwell\classic\AshenCanopyTree0.mdx` to `2.mdx`, with a copy of the first as
   `moonwell\classic\AshenCanopyTree.mdx`, and writes the entry's model as `moonwell\classic\AshenCanopyTree` with no
-  storage prefix. Seen 12-15 in both graphics modes: all four draw the Classic shape and, with their tileset's texture
-  imported, the Classic texture; in Reforged graphics every variation draws the shape of variation 0 (the bare-named
-  file is the only one it asks for) where classic graphics draws three, and in classic graphics the picture is the
+  storage prefix, and writes the Classic variation count (`bvar`, 3) on the entry beside it, in the same file. Seen
+  12-15 in both graphics modes: all four draw the Classic shape and, with their tileset's texture imported, the
+  Classic texture. With no count Reforged graphics asks for the bare-named file only, so every variation drew the
+  shape of variation 0; with the count written by hand on a built map it asked for `...0.mdx` to `2.mdx` and drew
+  the three Classic shapes, and the picture in classic graphics was unchanged (the picture of a build that writes
+  the count itself is still to come). The bare-named copy stays as a guard. In classic graphics the picture is the
   stock one. A canopy left stock is not broken by the texture import (its Reforged mesh uses its own texture). That
   makes all 38 kinds Classic. With no game install found, or no readable texture, the trees stay as Reforged. The
-  build log counts the kinds, the files and the bytes and names the kinds left. The tree bridges were written with the
-  model alone on 0.47.0 to 0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits one
-  of them gets both, the model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen right for
-  a class derived from Summer Tree Wall and one derived from a tree bridge); its model is left out when the Classic
-  storage lacks the texture (none today). A class based on a canopy tree gets the model carried in the map (seen
-  12-15: it draws the Classic canopy, with the same loss of variations). The replaceable texture id is never written,
-  as any value written draws the object white. A texture with an extension (`Cliff0.blp`: bridges, ramps, gates and
+  build log counts the kinds, the files and the bytes and names the kinds left. The tree bridges were written with
+  the model alone on 0.47.0 to 0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits
+  one of them gets both, the model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen
+  right for a class derived from Summer Tree Wall and one derived from a tree bridge); its model is left out when
+  the Classic storage lacks the texture (none today). A class based on a canopy tree gets the model carried in the
+  map (seen 12-15: it drew the Classic canopy, before the count was written); it gets the count on its entry too,
+  unless the class sets its own variation count, which then wins. The replaceable texture id is never written, as
+  any value written draws the object white. A texture with an extension (`Cliff0.blp`: bridges, ramps, gates and
   doors) is never prefixed, as that draws the object white; those get the Classic model with the tileset's Reforged
-  cliff texture, which matches the terrain's cliffs and differs from classic graphics (a rock bridge is rock-textured
-  where classic graphics shows dirt). Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
+  cliff texture, which matches the terrain's cliffs and differs from classic graphics (a rock bridge is
+  rock-textured where classic graphics shows dirt). Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
   and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
   from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
   the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with a storage in
