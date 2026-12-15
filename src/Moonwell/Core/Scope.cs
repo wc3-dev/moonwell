@@ -79,6 +79,25 @@ namespace Moonwell
         }
 
         /// <summary>
+        /// Runs a method that yields what it waits for, as a sequence in this scope: <c>scope.Run(Phases())</c> where
+        /// <c>IEnumerable&lt;Wait&gt; Phases()</c> says what it does between its <c>yield return Wait.Seconds(5f)</c>. It starts in
+        /// the instant after, so a handle given back can be kept first. It ends with the scope, at the method's end or at its End,
+        /// and the waits that Cinematic's scene takes (Wait.Seconds, a fade, a line) are taken here too. An error in it is reported
+        /// as one in a timer is, and ends it. A scope that has ended ends the sequence at once, and it runs nothing.
+        /// </summary>
+        public Sequence Run(IEnumerable<Wait> steps)
+        {
+            var sequence = new Sequence(steps);
+            Adopt(sequence);
+            if (!sequence.HasEnded)
+            {
+                sequence.OwnAfter(0.0f, sequence.Next);
+            }
+
+            return sequence;
+        }
+
+        /// <summary>
         /// Reads a file on a player's computer, on their machine, and hands its text to every machine once it has arrived, as a
         /// child of this scope: nothing runs if the scope ends first. A file written in this game and read before gives the text last written, not the one it held at the first read. Null when there is no file, when the player leaves first,
         /// or when they are not a person playing. With <paramref name="encrypted"/> it reads a file written with

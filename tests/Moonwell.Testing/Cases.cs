@@ -3580,6 +3580,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "buff.apply-seconds-replace-the-duration", Run = ApplySecondsCases.ReplacesTheClassDuration });
             list.Add(new Case { Name = "buff.apply-seconds-refresh", Run = ApplySecondsCases.RefreshTakesTheNewSeconds });
             list.Add(new Case { Name = "buff.apply-seconds-strongest", Run = ApplySecondsCases.StrongestTakesTheSeconds });
+            list.Add(new Case { Name = "scope.run-in-order", Run = SequenceCases.RunsInOrder });
+            list.Add(new Case { Name = "scope.run-null-waits-an-instant", Run = SequenceCases.NullWaitsAnInstant });
+            list.Add(new Case { Name = "scope.run-ends-with-its-scope", Run = SequenceCases.EndsWithItsScope });
+            list.Add(new Case { Name = "scope.run-stops", Run = SequenceCases.StopsAndRefusesAnEndedScope });
+            list.Add(new Case { Name = "scope.run-error-as-a-timers", Run = SequenceCases.ErrorIsReportedAsATimersAndEnds });
+            list.Add(new Case { Name = "scope.run-takes-a-fade", Run = SequenceCases.TakesAFade });
         }
 
         private static void AddLiveDestructables(List<Case> list)

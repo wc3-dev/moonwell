@@ -226,6 +226,20 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
   Only the map's own timers count: those Moonwell makes for its work (a tween's, the kit's, a frame's, a spell
   template's) are left out, as a buff's tick is.
 
+- `scope.Run(Steps())` (since 0.59.0) plays a method that returns `IEnumerable<Wait>`, outside a cinematic: each
+  `yield return Wait.Seconds(3f)` waits, as does a `Game.FadeOut(1f)`, a `Transmission.Play(...)` or any other `Wait`
+  ([Cinematics](ui.md#cinematics)), and a `yield return null` waits the instant. It starts in the instant after the
+  call and gives a `Sequence`, a scope of its own: `End()` stops it at the wait it is at and runs the method's
+  `finally` blocks, what it makes (`sequence.After(...)`) ends with it, and it ends with the scope that runs it and at
+  the method's end. An error in the method is reported as one in a timer is, and ends the sequence. A scope that has
+  ended runs none.
+- `Run` beside `After` and `Every`: `After` runs one action later and `Every` the same action again and again, and an
+  action that has to know which step it is at keeps that in fields; `Run` keeps it in the method's own variables, so
+  it suits steps that follow each other (a boss's phases, a wave's events, a check that goes on after a fade). Each
+  wait is a timer of the sequence, one at a time, so a step costs what an `After` does, and a map that does not call
+  `Run` makes no timer and no object for it. A scope class of the map that has a member named `Run` of its own hides
+  this one (CS0108).
+
 **Ticks** (since 0.40.0). `Ticks` runs many small systems on one timer of the game's, in a fixed order, so a map with
 dozens of per-frame jobs pays for one timer and plays the same every time. `Ticks.Create(scope, perSecond: 30)` makes it
 in a scope, and it ends with the scope. In the game it ran 1,800 ticks in 60 s of `Game.Time` at 30 a second, with no drift (seen 12-11); longer games are not checked.
