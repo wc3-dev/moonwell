@@ -111,7 +111,10 @@ reaches no chat listener and changes nothing in the game, so it is safe anywhere
 
 `Player.Playing` is every player in the game, people and computers, and `Player.Users` the people:
 `foreach (var player in Player.Users)`. `player.SlotState` is `Empty`, `Playing` or `Left`, and `player.Controller`
-says who plays it. `OnLeave(Player leavingPlayer)` runs on the game's components, then the leaving player's.
+says who plays it. A slot nobody plays reads `Empty` with no controller; a computer's slot read `Playing` in every
+map built to try it, melee or not, with one team or many. A computer the game did not seat is not in `Playing`, so
+count the computers the map seats with `Player.Playing`, not with the slots of its info.
+`OnLeave(Player leavingPlayer)` runs on the game's components, then the leaving player's.
 
 `Name` and `Color` are read and set, and `Race` read; setting `Color` also recolours the player's units. `Team` is the
 player's team: the map's own (under The map's settings), or, in a map without `Slots`, one named after the game's team

@@ -952,13 +952,16 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   tiles painted corner by corner from the map's file. A round `Blight` of a radius from 16 to 160 is the 2 by 2 tiles
   of 128 round the nearest tile corner, 256 square, whatever the radius (since 0.57.0; seen with radius 100 and
   assumed for the rest of that range, where a radius of 150 was seen to reach 112 to 128 along one line, which fits).
-  A larger radius is the squares of 64 whose centres lie in the circle, which is not what the game gives: a radius of
-  192 at (0, 0) was seen as a disc of squares of 64 reaching from x -320 to 256, wider than that rule, while a radius
-  of 300 was seen to reach 240 along a line (where it started was not recorded), short of the 320 the circle's
-  squares reach from the centre. No one rule was found that fits the four radii seen (100, 150, 192 and 300), so
-  none is played; a map that blights with a large radius should not test the shape's edge in a simulation.
-  A tile painted on a corner under blight stays as painted in a simulation, where the game's reads rough dirt after a
-  second (see [Terrain](terrain.md#terrain)).
+  A larger radius is the squares of 64 whose centres lie in the circle, which is not what the game gives. The game
+  blights whole tiles of 128, round the nearest tile corner (a half rounds away from 0), and the size steps with the
+  radius, not with the circle: a radius of 16 to 190 gave the 256 square, 192 to 300 a figure of 22 tiles (rows of
+  2, 4, 5, 5, 4 and 2, with the extra tile of each middle row to the left of the corner), 320 to 400 one of 52 tiles,
+  and 500 one of 80, each the same for a centre on a corner, on the middle of a tile and off both. The steps fit the
+  radius rounded to the nearest 128, but not without a case that has to be made an exception, so only the 2 by 2 is
+  played, and a map that blights with a larger radius should not test the shape's edge in a simulation.
+  Tiles painted near a blight read rough dirt in the game on some corners under the blight and on some beside it, and
+  some read the painted tile again after it ends; a simulation keeps what was painted
+  (see [Terrain](terrain.md#terrain)).
   `Terrain.Playable` is the map's playable area (the ground less the margins of its info) as the game's start reads
   it.
 - `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,
