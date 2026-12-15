@@ -49,11 +49,6 @@ namespace Moonwell
         public T Apply<T>(T buff, Unit? source = null, Scope? heldBy = null, float? seconds = null)
             where T : Buff
         {
-            if (seconds != null)
-            {
-                buff.LastFor(seconds.Value);
-            }
-
             Dev.Check(buff.Duration >= 0.0f && buff.Tick >= 0.0f, "Unit.Apply: Duration and Tick must be 0 or more");
             if (SpellBuffs.Watches(ObjectTypes.BuffIdOf(buff)))
             {
@@ -71,6 +66,14 @@ namespace Moonwell
             if ((buff.HasEnded || (buff.actor != null && buff.actor != this)) && Refuses(buff, "Apply"))
             {
                 return buff;
+            }
+
+            // Only a buff that is going to be applied is given its length: a refused one is left as it is.
+            var was = buff.Duration;
+            if (seconds != null)
+            {
+                Dev.Check(seconds.Value >= 0.0f, "Unit.Apply: seconds must be 0 or more");
+                buff.LastFor(seconds.Value);
             }
 
             var existing = StackedWith(buff, source);
@@ -107,6 +110,7 @@ namespace Moonwell
             // A buff on a unit already (one that applies itself again) or one that has ended is reported and left as it is.
             if (Refuses(buff, "Apply"))
             {
+                buff.LastFor(was);
                 return buff;
             }
 

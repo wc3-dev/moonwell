@@ -214,16 +214,9 @@ namespace Moonwell
         internal override void Finish()
         {
             Playing.Remove(this);
-            if (steps != null)
+            if (!running)
             {
-                try
-                {
-                    steps.Dispose();
-                }
-                catch (Exception error)
-                {
-                    Errors.Report("Cinematic.scene", error);
-                }
+                DisposeSteps();
             }
 
             if (filtered && fadedOut)
@@ -308,6 +301,7 @@ namespace Moonwell
             }
 
             bool more;
+            running = true;
             try
             {
                 if (steps == null)
@@ -319,14 +313,18 @@ namespace Moonwell
             }
             catch (Exception error)
             {
+                running = false;
                 Errors.Report("Cinematic.scene", error);
                 End();
                 return;
             }
 
-            if (!more)
+            running = false;
+            if (!more || ending || HasEnded)
             {
+                // A scene that ended its cinematic (a skip, or Play of another) runs its finally blocks now, once the step has returned.
                 End();
+                DisposeSteps();
                 return;
             }
 
@@ -338,6 +336,26 @@ namespace Moonwell
             }
 
             wait.Await(this, Next);
+        }
+
+        /// <summary>Whether the scene is running a step now: a cinematic ended from inside it disposes the scene when the step returns.</summary>
+        private bool running;
+
+        private void DisposeSteps()
+        {
+            var done = steps;
+            steps = null;
+            if (done != null)
+            {
+                try
+                {
+                    done.Dispose();
+                }
+                catch (Exception error)
+                {
+                    Errors.Report("Cinematic.scene", error);
+                }
+            }
         }
 
         private void Pressed(Player from)

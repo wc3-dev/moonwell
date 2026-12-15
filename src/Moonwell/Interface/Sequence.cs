@@ -20,6 +20,9 @@ namespace Moonwell
             this.source = source;
         }
 
+        /// <summary>Whether the method is running a step now; a sequence ended from inside it lets the method finish the step and disposes it then.</summary>
+        private bool running;
+
         /// <summary>The next step: runs the method up to its next yield, and waits for what it yields; at its end the sequence ends.</summary>
         internal void Next()
         {
@@ -30,6 +33,7 @@ namespace Moonwell
 
             var more = false;
             var stepped = false;
+            running = true;
             try
             {
                 steps ??= source.GetEnumerator();
@@ -38,6 +42,7 @@ namespace Moonwell
             }
             finally
             {
+                running = false;
                 // A method that threw ends the sequence too; the scheduler reports the error as one of a timer's. What threw is not disposed.
                 if (!more)
                 {
@@ -52,6 +57,8 @@ namespace Moonwell
 
             if (!more || ending || HasEnded)
             {
+                // Ended from inside the step: its finally blocks run now, once the step has returned.
+                Release();
                 return;
             }
 
@@ -65,14 +72,24 @@ namespace Moonwell
             wait.Await(this, Next);
         }
 
-        /// <summary>Lets the method run its finally blocks.</summary>
+        /// <summary>Lets the method run its finally blocks, unless it is running a step, which disposes it when it returns.</summary>
         internal override void Finish()
         {
-            if (steps != null)
+            if (!running)
+            {
+                Release();
+            }
+        }
+
+        private void Release()
+        {
+            var done = steps;
+            steps = null;
+            if (done != null)
             {
                 try
                 {
-                    steps.Dispose();
+                    done.Dispose();
                 }
                 catch (Exception error)
                 {

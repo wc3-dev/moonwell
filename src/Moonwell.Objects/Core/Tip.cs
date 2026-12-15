@@ -47,7 +47,7 @@ namespace Moonwell.Objects
             get { return Show(at => values.At(at), 1.0); }
         }
 
-                /// <summary>A number that is the same at every level, in gold in a level's text.</summary>
+        /// <summary>A number that is the same at every level, in gold in a level's text.</summary>
         public string Number(float value)
         {
             return Show(at => value, 1.0);
