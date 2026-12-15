@@ -15,7 +15,8 @@ the notes of each release and from the guide's "since" remarks.
   A map that sets it now gets the Classic model of all 38 standard destructables that use the tree textures (trees,
   tree bridges, canopies and shroom trees), with the Classic texture files, their blight twins and the four canopy
   trees' model files put into the map by the build (44 files, 3,265,664 bytes on the 3.0.1.24371 install); none is
-  left as Reforged, as they were on 0.52.0.
+  left as Reforged, as they were on 0.52.0. In Reforged graphics the three variations of a canopy all draw the shape
+  of variation 0.
 - **A simulated unit acquires only what its weapons may attack.** An idle unit, an attack-move and a held unit now
   skip an enemy that no enabled weapon of the unit's type allows, as the game's did in a run of 12-15: a footman no
   longer takes a gryphon rider or a dragonhawk rider in range, a cannon tower no flyer, a siege engine no footman, a
