@@ -865,6 +865,19 @@ public sealed class Shell : Missile // a mortar shell that arcs to a point and b
 target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
 ```
 
+- Two switches are off in a simulation, and each says so (since 0.57.0). A played unit's cast of an ability class of
+  the map with `sim.World.PlaySpellEvents` off spends the mana and starts the cooldown and runs none of `OnCasting`,
+  `OnCast` and `OnFinished`: a line on the screen and in the log names the switch, once for each ability. A missile,
+  `Push` or `Knockback` with no `sim.InstallPathing()` reports "Moonwell.Terrain is not installed" on every step,
+  which the message now answers with the call, and `sim.Errors` keeps; `Terrain.IsInstalled` tells in code that makes
+  ground at its start. Both stay off by default: `PlaySpellEvents` on moves every cast's effect to its cast point and
+  changes the timing the older cases count, and the pathing package's ground takes a cell for each 32 of the map,
+  which a large map pays in memory and time. `unit.FindPath`, `CanStand` and `NearestSpot` for a unit whose type has
+  no pathing row throw, as `Paths.CollisionOf` and the building calls do, and say to give the row with
+  `ground.UnitType` or to build the map with a call of those in its code, where they gave a size of 0 and a one point
+  route. A `cast.Refuse` in `OnCasting` stops a played unit's cast with nothing spent when `PlaySpellEvents` is on (a
+  case of the suite checks it); a spell whose effect was given through `sim.World.Dummies.Spell` has its events in the
+  order's call, not here, and that combination was not looked at.
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:

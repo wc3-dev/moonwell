@@ -39,6 +39,14 @@ the notes of each release and from the guide's "since" remarks.
   latter), with no `OnItemUsed` and no charge taken, as the game does. A test that used one with the hero at full life
   now lowers the life first (`hero.Life = hero.MaxLife / 2`). A fake unit given no life numbers is not refused.
 
+- **`unit.FindPath`, `CanStand` and `NearestSpot` throw in a simulation for a unit whose type has no pathing row.**
+  They read a size of 0 before and gave a one point route that `Reaches` nothing; they throw
+  `InvalidOperationException` naming `ground.UnitType(...)` now, as `Paths.CollisionOf(typeId)` and the building calls
+  do. A test that gave no row for the types it routes gives them (`ground.UnitType("hfoo", 31f)` after
+  `sim.InstallPathing()`), or builds the map once with a call of `Paths.CollisionOf` or `FindPathFor` in its code. A
+  played cast of an ability class of the map with `PlaySpellEvents` off now prints a line once; a test that counts the
+  printed lines sees one more.
+
 ## 0.56.0
 
 - **A tile that needs Reforged graphics stops the build of a map that supports classic graphics.** The game opens
