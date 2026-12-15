@@ -447,13 +447,14 @@ public class GuardTests
   its attack range, plus both sizes, its own (72) counting: a Guard Tower (700 and 700) took a footman at 803 and not
   806, a peasant at 788 and not 791, a tauren at 820 and not 823; a Cannon Tower (800) at 903 and 906, 888 and 891,
   920 and 923; with the Guard Tower's acquisition range set to 500 the edge was 603 and 606, and set to 1000 it stayed
-  803, so nothing was acquired beyond the attack range. A tower took a building too (a farm, at 844 and 944), and a
+  803, so nothing was acquired beyond the attack range (a Cannon Tower with its acquisition range set to 1200
+  took a footman at 901 and not 910). A tower took a building too (a farm, at 844 and 944), and a
   Scout Tower, with no attack, never acquired. An Orc Burrow with peons inside acted as a Guard Tower. The simulation
   plays a structure as one by the object data's building flag (`UnitKind.Structure`, which `MakeKind` gives a unit of
   numbers a test made) and takes its range as the less of the two; a unit that is no structure keeps its acquisition
   range whatever its speed. An Orc Burrow with no peons neither acquired nor attacked (seen 12-15); the simulation has
-  no cargo and plays it as a Guard Tower, as its object data reads its attack enabled. Not measured: a Cannon Tower
-  with an acquisition range above its attack range, and the exact edge at night. A unit under a brain's full control
+  no cargo and plays it as a Guard Tower, as its object data reads its attack enabled.
+  Not measured: the exact edge at night. A unit under a brain's full control
   is put on hold position at that moment instead, as in the game.
 - A unit takes only what its attack may attack, since 0.53.0 (seen 12-15, 3.0.1.24371, hidden runs). A unit acquires
   an enemy only if a weapon that is enabled (the object data's attacks enabled, `AttackEnabledOf`) has the enemy's
@@ -595,8 +596,9 @@ public class GuardTests
     270 and 300; 7.0 s at 350, 400 and 500; 0.53.0 played 9.0 s for every speed). The simulation plays below 180 as
     11.0 s, from 180 and below 350 as 9.0 s, and 350 and above as 7.0 s; the edges between 150 and 180 and between 300
     and 350 are not measured. The unit gives up even in melee with the attacker and walks back to where it stood (its
-    order reads move, then idle). It has no leash by distance (one walked 2,329 toward an attacker that was moved
-    away), and a neutral hostile creep does the same. A fight a unit acquired itself has no such limit (16 s seen).
+    order reads move, then idle). It has no leash by distance (hits from up to 1,500 were chased to the same
+    window, and one walked 2,329 toward an attacker that was moved away), and a neutral hostile creep does the
+    same. A fight a unit acquired itself has no such limit (16 s seen).
   - A later hit by the attacker being chased does not restart the window, it pushes the end to at least 5.0 s after
     that hit: the end is the later of the first hit plus the window and the latest hit plus 5.0 s (hits at 0.98 and
     4.20 s with an 11.0 s window left the end at 12.0). With a hit at least every 5 s the unit never gives up (24 s
@@ -635,9 +637,8 @@ public class GuardTests
   the pick among several enemies (the tiers above) lumps the Siege Engine, the Cannon Tower and the Scout Tower with
   their neighbours; a Burrow with no peons, which the game's
   attack did not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's
-  range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition
-  range above its attack range, a chase beyond 1100, and an attack-move's own range, which was seen to acquire as an
-  idle unit does (the largest distance 638
+  range from the aim's centre, with no collision sizes. Not measured in the game: an attack-move's own range,
+  which was seen to acquire as an idle unit does (the largest distance 638
   for an edge of 639), as the simulation plays it. The range buffer's edge was measured 12-15 at +250 beyond the
   swing's edge, a hit there and a miss at +252, for a footman and a rifleman alike, by a scan 2 apart.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass

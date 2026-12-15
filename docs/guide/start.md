@@ -443,6 +443,9 @@ StartHidden = true;                                            // black screen a
   drew white and garbled with the Classic model, where their Reforged models draw right. For a kind with variations
   every file the game may read is checked. A file that cannot be read as a model also leaves its kind out. The build
   log counts the kinds left, and the 72 take the doodad models written from 560 to 494.
+  Seen 12-15 on a map built by the build, in Reforged graphics: the lantern post, the
+  brazier and both torches light the ground as with the setting off (daylight and night), and eight of the cliff and
+  cave doodads draw as with the setting off; the gates, canopies and a wall tree stayed Classic.
   Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
   and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
   from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
