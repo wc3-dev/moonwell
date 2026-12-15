@@ -137,6 +137,14 @@ namespace Moonwell
         [LocalSafe]
         public Race Race => (Race)Runtime.World.RaceOf(Handle);
 
+        /// <summary>Whether the player is an observer, who watches the game with no units of their own (IsPlayerObserver).</summary>
+        [LocalSafe]
+        public bool IsObserver => Runtime.World.IsObserverOf(Handle);
+
+        /// <summary>How hard the game's AI plays a computer's slot (GetAIDifficulty); null for a slot a computer does not control.</summary>
+        [LocalSafe]
+        public AIDifficulty? Difficulty => Controller == Controller.Computer ? (AIDifficulty?)Runtime.World.DifficultyOf(Handle) : null;
+
         // Whether the player can take a result: in the game, and none taken yet; it is taken if so.
         private bool TakesResult(string action, Outcome outcome)
         {

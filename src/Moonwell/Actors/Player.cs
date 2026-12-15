@@ -131,6 +131,13 @@ namespace Moonwell
             return !unit.IsGone && Runtime.World.Sees(Handle, unit.Handle);
         }
 
+        /// <summary>Whether the player sees a place on the ground now, with no fog or black mask over it for the player (IsVisibleToPlayer). In a simulation, true unless a <c>Hide</c> of the player's covers the place (the newest vision over it says).</summary>
+        [LocalSafe]
+        public bool Sees(float x, float y)
+        {
+            return Runtime.World.SeesPlace(Handle, x, y);
+        }
+
         /// <summary>Adds a flat amount to a stat while a scope holds it (decision 221), and returns the modifier, whose End takes it off sooner: Modify(Stat.GoldBonus, 5, heldBy: this). A holder that has ended adds nothing, reported in development builds. A group names what it stacks with: modifiers of one group on one stat of this player stack by the stacking rule (with a group and no rule, Strongest: only the one farthest from no change counts, and when it ends the next does; Refresh: a new one ends the older ones; PerSource: as Refresh among those with the same source; Separate: all add up), and with no group all add up. A rule with no group is reported in development builds and ignored.</summary>
         public Modifier Modify(Stat stat, float amount, Scope heldBy, object? group = null, Stacking? stacking = null, Unit? source = null) => Stats.Add(stat, amount, 0.0f, 1.0f, 0.0f, heldBy, group, stacking, source, "Player.Modify");
 

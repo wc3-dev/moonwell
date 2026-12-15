@@ -25,23 +25,23 @@ namespace Moonwell
             Sound.Play("Sound\\Interface\\Error.wav", this);
         }
 
-        /// <summary>Shows the player a hint as the game does, with its sound, for 12 seconds; it changes nothing in the game.</summary>
+        /// <summary>Shows the player a hint as the game does, with its sound, for the seconds, or for the game's own time for a hint without them; it changes nothing in the game.</summary>
         [LocalSafe]
-        public void Hint(string text)
+        public void Hint(string text, float seconds = -1.0f)
         {
             if (Runtime.World.IsLocal(Handle))
             {
-                Runtime.World.QuestNews(QuestNews.Hint, text);
+                Runtime.World.QuestNews(QuestNews.Hint, text, seconds);
             }
         }
 
-        /// <summary>Shows the player a warning as the game does, with its sound, for 12 seconds; it changes nothing in the game.</summary>
+        /// <summary>Shows the player a warning as the game does, with its sound, for the seconds, or for the game's own time for a warning without them; it changes nothing in the game.</summary>
         [LocalSafe]
-        public void Warning(string text)
+        public void Warning(string text, float seconds = -1.0f)
         {
             if (Runtime.World.IsLocal(Handle))
             {
-                Runtime.World.QuestNews(QuestNews.Warning, text);
+                Runtime.World.QuestNews(QuestNews.Warning, text, seconds);
             }
         }
 

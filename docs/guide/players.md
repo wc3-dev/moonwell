@@ -29,7 +29,8 @@ variable: the first in slot order, or null when nobody in the game has it, so ch
 
 `player.Print("Kills: 3")` shows a line to one player and `Game.Print("Wave 2")` to everyone; both take a time on
 screen, `seconds: 10f`. The game's own kinds of message have their sounds: `player.Hint("Press F to open the shop")`
-and `player.Warning("The boss wakes")` show as the game's hints and warnings, and `player.Error("Not enough mana.")`
+and `player.Warning("The boss wakes")` show as the game's hints and warnings, for the game's own time or for the
+`seconds` they are given (`player.Hint("Press F", seconds: 5f)`), and `player.Error("Not enough mana.")`
 like its errors: the same letters and colour, with the error sound, one line above the game's own error line (as low
 as a message goes), and kept in the message log (F12). It is not allowed inside `Local.For`, as the sound is made on
 every machine. `player.ClearMessages()` clears the player's screen. A team has `Print`, `Hint`, `Warning`, `Error` and
@@ -102,7 +103,10 @@ size (`IsUnitInRangeXY` is the one that adds the size). Corpses that are not yet
 where every unit is tracked anyway; it keeps living, shown units in a grid and gives them in the grid's order, and the
 first ask takes in every unit of the game. `player.Units` lists one player's units instead.
 `player.Sees(unit)` says whether the player sees the unit now, so that its units may target it: no fog, black mask or
-invisibility hides it from the player.
+invisibility hides it from the player. `player.Sees(x, y)` says the same of a place on the ground (no fog or black
+mask over it), for a cast the map refuses on ground the player cannot see. `player.IsObserver` is true for an
+observer, and `player.Difficulty` is how hard the game's AI plays a computer's slot (`AIDifficulty.Easy`, `Normal` or
+`Insane`), null for a slot no computer controls.
 
 `viewer.ShowChat(from, line, channel)` shows the viewer a chat line as if the player `from` had sent it, with that
 player's name and colour and the channel's tag (`ChatChannel.All`, `Allies`, `Observers` or `Private`, `All` unless

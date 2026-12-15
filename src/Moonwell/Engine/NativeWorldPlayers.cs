@@ -251,6 +251,24 @@ namespace Moonwell.Engine
             return race == Natives.RACE_DEMON ? 4 : 5;
         }
 
+        /// <summary>IsPlayerObserver.</summary>
+        public bool IsObserverOf(player player)
+        {
+            return Natives.IsPlayerObserver(player);
+        }
+
+        /// <summary>GetAIDifficulty, as AIDifficulty counts it: the game's newbie is 0, normal 1 and insane 2.</summary>
+        public int DifficultyOf(player player)
+        {
+            var difficulty = Natives.GetAIDifficulty(player);
+            if (difficulty == Natives.AI_DIFFICULTY_NEWBIE)
+            {
+                return 0;
+            }
+
+            return difficulty == Natives.AI_DIFFICULTY_INSANE ? 2 : 1;
+        }
+
         /// <summary>What one player gives another, from the game: bit n is ALLIANCE type n, as Alliance's flags are.</summary>
         public int AllianceOf(player source, player other)
         {

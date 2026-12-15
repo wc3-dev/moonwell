@@ -5,6 +5,9 @@ namespace Moonwell.Hosting
         /// <summary>Whether a player sees a unit, so that a unit of the player's may target it.</summary>
         bool Sees(player player, unit unit);
 
+        /// <summary>Whether a player sees a place on the ground: neither fog nor black mask covers it for the player (IsVisibleToPlayer).</summary>
+        bool SeesPlace(player player, float x, float y);
+
         /// <summary>Starts a patch of vision for a player over a place, as small as lets a unit there be targeted (128 was seen, 11-03).</summary>
         fogmodifier SeeAround(player player, float x, float y);
 

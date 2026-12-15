@@ -429,7 +429,13 @@ public class GuardTests
   enabled attack has a Normal weapon type (a Footman), so a unit with no enabled attack is neither; `AttacksAir` and
   `AttacksGround` hold when an enabled attack's targets allow air or ground (a Gryphon Rider is air only). A test gives
   them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
-  unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
+  unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`. `player.Sees(x, y)` is true
+  unless a `player.Hide(...)` of that player's covers the place (the newest vision over it says, as in the game), so a
+  test hides ground with `Hide` and reveals it with `Reveal`. `player.IsObserver` is false and `player.Difficulty` is
+  `Normal` for a computer's slot until a test sets them: `sim.World.SetObserver(slot, true)` and
+  `sim.World.SetDifficulty(slot, AIDifficulty.Insane)`. A `Hint` or `Warning` is shown on the machine of the local
+  player, `sim.World.LocalSlot`; the seconds it was given are in `sim.World.QuestMessageSeconds` (negative for the
+  game's own time).
 - A unit whose type has Spell Immunity (`Amim`, `NightElf.Abilities.SpellImmunity`: a Dryad, or a map's class that
   lists it) starts spell immune (since 0.49.0): `IsSpellImmune` reads true and a magic hit does nothing to it, as the
   game's did (seen 0.46.0). The simulation reads the ability each time it is asked, so `AddAbility` makes a unit

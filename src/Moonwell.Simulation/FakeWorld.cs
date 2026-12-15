@@ -323,6 +323,12 @@ namespace Moonwell
         private float dayScale = 1.0f;
         private bool dayStopped;
 
+        /// <summary>The slots made observers.</summary>
+        private readonly HashSet<int> observers = new HashSet<int>();
+
+        /// <summary>The AI difficulties set for player slots.</summary>
+        private readonly Dictionary<int, int> difficulties = new Dictionary<int, int>();
+
         /// <summary>The races set for player slots.</summary>
         private readonly Dictionary<int, int> races = new Dictionary<int, int>();
 
@@ -667,6 +673,27 @@ namespace Moonwell
         {
             PlayerAt(slot);
             races[slot] = (int)race;
+        }
+
+        /// <summary>Makes a player slot an observer, or not.</summary>
+        public void SetObserver(int slot, bool observer)
+        {
+            PlayerAt(slot);
+            if (observer)
+            {
+                observers.Add(slot);
+            }
+            else
+            {
+                observers.Remove(slot);
+            }
+        }
+
+        /// <summary>Sets how hard the AI plays a player slot; it is read for a slot a computer controls.</summary>
+        public void SetDifficulty(int slot, AIDifficulty difficulty)
+        {
+            PlayerAt(slot);
+            difficulties[slot] = (int)difficulty;
         }
 
         /// <summary>Sets the start location of a player slot.</summary>

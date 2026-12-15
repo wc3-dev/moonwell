@@ -47,22 +47,23 @@ namespace Moonwell.Engine
         }
 
         /// <summary>QuestMessageBJ's local part: a blank line and the message for 20 s, the game's sound for the kind (made by InitBlizzard on every machine), and the quest button's flash.</summary>
-        public void QuestNews(QuestNews kind, string text)
+        public void QuestNews(QuestNews kind, string text, float seconds)
         {
             var local = Natives.GetLocalPlayer();
             if (kind == Moonwell.QuestNews.Hint || kind == Moonwell.QuestNews.Warning)
             {
                 // As QuestMessageBJ shows bj_QUESTMESSAGE_HINT and bj_QUESTMESSAGE_WARNING.
                 var hint = kind == Moonwell.QuestNews.Hint;
-                var seconds = hint ? Natives.bj_TEXT_DELAY_HINT : Natives.bj_TEXT_DELAY_WARNING;
-                Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, seconds, " ");
-                Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, seconds, text);
+                var shown = seconds >= 0.0f ? seconds : hint ? Natives.bj_TEXT_DELAY_HINT : Natives.bj_TEXT_DELAY_WARNING;
+                Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, shown, " ");
+                Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, shown, text);
                 Natives.StartSound(hint ? Natives.bj_questHintSound : Natives.bj_questWarningSound);
                 return;
             }
 
-            Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, Natives.bj_TEXT_DELAY_QUEST, " ");
-            Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, Natives.bj_TEXT_DELAY_QUEST, text);
+            var quest = seconds >= 0.0f ? seconds : Natives.bj_TEXT_DELAY_QUEST;
+            Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, quest, " ");
+            Natives.DisplayTimedTextToPlayer(local, 0.0f, 0.0f, quest, text);
             switch (kind)
             {
                 case Moonwell.QuestNews.Discovered:

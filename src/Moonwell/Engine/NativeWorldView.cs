@@ -11,6 +11,12 @@ namespace Moonwell.Engine
             return Natives.IsUnitVisible(unit, player);
         }
 
+        /// <summary>IsVisibleToPlayer.</summary>
+        public bool SeesPlace(player player, float x, float y)
+        {
+            return Natives.IsVisibleToPlayer(x, y, player);
+        }
+
         /// <summary>A visible fog modifier of radius 128, started: CreateFogModifierRadius and FogModifierStart.</summary>
         public fogmodifier SeeAround(player player, float x, float y)
         {

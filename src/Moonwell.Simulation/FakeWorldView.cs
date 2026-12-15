@@ -11,6 +11,36 @@ namespace Moonwell
             return Dummies.Sees(player, unit);
         }
 
+        /// <summary>Whether the player sees a place: the first live vision of the player's in the order the game holds them (Moonwell makes the newest request first) that covers it says (visible, or fogged or masked), else it is seen.</summary>
+        public bool SeesPlace(player player, float x, float y)
+        {
+            for (var i = 0; i < Visions.Count; i++)
+            {
+                var vision = Visions[i];
+                if (vision.Ended || vision.Player != player)
+                {
+                    continue;
+                }
+
+                var inside = false;
+                if (vision.Radius > 0f)
+                {
+                    inside = (x - vision.X) * (x - vision.X) + (y - vision.Y) * (y - vision.Y) <= vision.Radius * vision.Radius;
+                }
+                else
+                {
+                    inside = x >= vision.Left && x <= vision.Right && y >= vision.Bottom && y <= vision.Top;
+                }
+
+                if (inside)
+                {
+                    return vision.State == 0;
+                }
+            }
+
+            return true;
+        }
+
         /// <summary>A patch of vision, recorded "made".</summary>
         public fogmodifier SeeAround(player player, float x, float y)
         {

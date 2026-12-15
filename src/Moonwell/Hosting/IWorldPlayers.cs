@@ -77,6 +77,12 @@ namespace Moonwell.Hosting
         /// <summary>The race of a player, as Race counts it.</summary>
         int RaceOf(player player);
 
+        /// <summary>Whether a player is an observer (IsPlayerObserver).</summary>
+        bool IsObserverOf(player player);
+
+        /// <summary>How hard the AI plays a computer's slot, as AIDifficulty counts it (0 easy, 1 normal, 2 insane).</summary>
+        int DifficultyOf(player player);
+
         /// <summary>What one player gives another, as Alliance's flags.</summary>
         int AllianceOf(player source, player other);
 
