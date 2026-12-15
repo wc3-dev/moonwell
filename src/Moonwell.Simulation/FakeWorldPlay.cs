@@ -175,6 +175,7 @@ namespace Moonwell
                     unitPlay.Stunned = false;
                     unitPlay.CastStage = 0;
                     unitPlay.CastAbility = 0;
+                    unitPlay.ChannelHeld = false;
                     unitPlay.UseItem = null;
                 }
 
@@ -616,6 +617,7 @@ namespace Moonwell
         {
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
+            unitPlay.ChannelHeld = false;
             var level = AbilityLevel(caster, ability);
             if (level <= 0)
             {
@@ -638,13 +640,15 @@ namespace Moonwell
                 return;
             }
 
-            var castTime = AbilityCastTime(caster, ability, level - 1);
+            var channel = ChannelSecondsOf(caster, ability, level - 1);
+            var castTime = channel > 0.0f ? channel : AbilityCastTime(caster, ability, level - 1);
             var wait = Simulation.StepsOf(castTime > 0.0f ? castTime : CastBackswingOf(caster));
             if (wait > 0)
             {
                 unitPlay.CastAbility = ability;
                 unitPlay.CastStage = 2;
                 unitPlay.CastStep = k + wait;
+                unitPlay.ChannelHeld = channel > 0.0f && ChannelLocksOf(ability, level - 1);
                 return;
             }
 
@@ -679,6 +683,7 @@ namespace Moonwell
 
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
+            unitPlay.ChannelHeld = false;
             currentOrders[made] = 0;
             FinishCast(made, ability);
         }
@@ -700,6 +705,7 @@ namespace Moonwell
 
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
+            unitPlay.ChannelHeld = false;
             if (Listening.Contains(GameEvent.Spell))
             {
                 Inbound.SpellEnded(ordered, ability);
@@ -793,6 +799,59 @@ namespace Moonwell
             }
 #endif
             return 0.0f;
+        }
+
+        /// <summary>How long a played cast of a Channel ability channels at a level index: its Follow Through Time, the one SetAbilityChannel gave, else a unit's own (SetAbilityFollowThrough), else the play's on .NET; 0 for any other ability, and otherwise.</summary>
+        private float ChannelSecondsOf(unit caster, int abilityId, int levelIndex)
+        {
+            if (!ObjectTypes.IsChannel(abilityId))
+            {
+                return 0.0f;
+            }
+
+            if (dataFollowThroughs.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
+            var set = AbilityFollowThrough(caster, abilityId, levelIndex);
+            if (set > 0.0f)
+            {
+                return set;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            if (numbers != null && numbers.FollowThroughs.Length > 0)
+            {
+                return numbers.FollowThroughs[SpellNumbers.Index(numbers.FollowThroughs.Length, levelIndex)];
+            }
+#endif
+            return 0.0f;
+        }
+
+        /// <summary>Whether a Channel ability has Disable Other Abilities on at a level index: the one SetAbilityChannel gave, else the play's on .NET; false otherwise.</summary>
+        private bool ChannelLocksOf(int abilityId, int levelIndex)
+        {
+            if (dataLocks.TryGetValue(LevelKey(abilityId, levelIndex), out var given))
+            {
+                return given;
+            }
+
+#if !MOONWELL_LUA
+            var numbers = playing ? SpellOf(abilityId) : null;
+            if (numbers != null && numbers.Locks.Length > 0)
+            {
+                return numbers.Locks[SpellNumbers.Index(numbers.Locks.Length, levelIndex)];
+            }
+#endif
+            return false;
+        }
+
+        /// <summary>Whether a played unit is in the channel of a Channel ability with Disable Other Abilities on: no order ends it, a stop is taken with no effect and a move refused, and it runs its Follow Through Time (seen 12-15; the game's other orders were not tried).</summary>
+        private bool HeldByChannel(unit unit)
+        {
+            return PlaySpellEvents && played.TryGetValue(unit, out var unitPlay) && unitPlay.ChannelHeld;
         }
 
         /// <summary>The number of levels an ability has: the count a case gave (SetLevelCount), else on .NET while a Simulation plays the Level Count of its object data (a map's class, or the standard ability of its id); false for none.</summary>
@@ -1626,6 +1685,9 @@ namespace Moonwell
 
         /// <summary>The ability whose cast the unit is in, from its channel event to its finish; 0 for none.</summary>
         public int CastAbility;
+
+        /// <summary>Whether the cast is a channel of a Channel ability with Disable Other Abilities on, after its effect: a stop does nothing and a move is refused until it ends.</summary>
+        public bool ChannelHeld;
 
         /// <summary>Where the cast stands: 0 not casting, 1 before the effect (the cast point), 2 after it (the backswing or casting time).</summary>
         public int CastStage;

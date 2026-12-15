@@ -38,6 +38,12 @@ namespace Moonwell
                 return order == "stop" && PausedStop(unit);
             }
 
+            // A channel with Disable Other Abilities on takes a stop and does nothing with it (seen 12-15): no event, the order stays the spell's.
+            if (order == "stop" && HeldByChannel(unit))
+            {
+                return OrderAnswer;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.None, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order));
@@ -81,6 +87,11 @@ namespace Moonwell
                 return false;
             }
 
+            if (order == "move" && HeldByChannel(unit))
+            {
+                return false;
+            }
+
             var spell = Dummies.Answer(unit, order, SpellKind.Point, null);
             var id = spell == null ? PlayId(unit, OrderIdOf(order)) : OrderIdOf(order);
             // A channelling unit refuses a move order and channels on (seen 11-06, on Moonwell's dummy, which cannot move).
@@ -106,6 +117,11 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderTargets.Add(target);
             if (RefusesImmediate(unit))
+            {
+                return false;
+            }
+
+            if (order == "move" && HeldByChannel(unit))
             {
                 return false;
             }
@@ -177,6 +193,11 @@ namespace Moonwell
                 return id == 851972 && PausedStop(unit);
             }
 
+            if (id == 851972 && HeldByChannel(unit))
+            {
+                return OrderAnswer;
+            }
+
             if (id < FirstTypeId)
             {
                 // The cancel order (851976) leaves the building on the order it had, as the game's reads 0 on a hall whose upgrade it cancelled
@@ -206,7 +227,7 @@ namespace Moonwell
             OrderUnits.Add(unit);
             OrderPoints.Add(x);
             OrderPoints.Add(y);
-            if (RefusesImmediate(unit))
+            if (RefusesImmediate(unit) || (id == 851986 && HeldByChannel(unit)))
             {
                 return false;
             }

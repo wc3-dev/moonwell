@@ -1187,6 +1187,19 @@ namespace Moonwell
 
         private readonly Dictionary<long, float> dataRanges = new Dictionary<long, float>();
 
+        /// <summary>The follow through time and Disable Other Abilities a Channel ability type has at a level index in its object data, as SetAbilityChannel gives them.</summary>
+        private readonly Dictionary<long, float> dataFollowThroughs = new Dictionary<long, float>();
+
+        private readonly Dictionary<long, bool> dataLocks = new Dictionary<long, bool>();
+
+        /// <summary>Gives a Channel ability type its object data's Follow Through Time and Disable Other Abilities at a level index: how long a played cast of it channels and whether, while it does, a stop is taken with no effect and a move refused (seen 12-15), when nothing else was set. On .NET the data of the map's class or the standard ability is read when none is given; in Lua, where there is none, a case gives them.</summary>
+        public void SetAbilityChannel(int abilityId, int levelIndex, float followThrough, bool disablesOtherAbilities)
+        {
+            var key = LevelKey(abilityId, levelIndex);
+            dataFollowThroughs[key] = followThrough;
+            dataLocks[key] = disablesOtherAbilities;
+        }
+
         /// <summary>Gives an ability type its object data's cooldown, mana cost and cast range at a level index: what a unit's ability reads when nothing was set on that unit, and again once the ability is removed and comes back, as the game does (seen 12-02).</summary>
         public void SetAbilityData(int abilityId, int levelIndex, float cooldown, int manaCost, float range)
         {
