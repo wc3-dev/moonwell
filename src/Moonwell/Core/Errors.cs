@@ -116,6 +116,32 @@ namespace Moonwell
 #endif
         }
 
+#if DEBUG
+        /// <summary>Whether an event with no unit was told this game.</summary>
+        private static bool noUnitTold;
+#endif
+
+        /// <summary>
+        /// In a development build, once for each game, a line that the game gave an event no unit (a damage event with no target, a
+        /// death with no dying unit), with what is known of it: the stage, the amount, the source's name and the game time. The
+        /// event is let pass by; a release build says nothing.
+        /// </summary>
+        [Conditional("DEBUG")]
+        internal static void NoUnit(string stage, float amount, unit? source)
+        {
+#if DEBUG
+            if (noUnitTold)
+            {
+                return;
+            }
+
+            noUnitTold = true;
+            var from = source == null ? "no source" : Runtime.World.UnitNameOf(source);
+            Runtime.World.Print("Moonwell: the game gave a " + stage + " event no unit, let pass (amount " + amount + ", source " + from + ", at " + Game.Time + " s); it is told once for each game");
+            Runtime.World.Log("Moonwell: note: the game gave a " + stage + " event no unit, let pass (amount " + amount + ", source " + from + ", at " + Game.Time + " s)");
+#endif
+        }
+
         /// <summary>Tells something that is no mistake, once: a plain line on the screen, not the red one of an error, and one in the log. A repeat of the same text is left out.</summary>
         internal static void Note(string message)
         {
@@ -148,6 +174,9 @@ namespace Moonwell
         {
             counts.Clear();
             unremembered = 0;
+#if DEBUG
+            noUnitTold = false;
+#endif
             Reported = null;
         }
 

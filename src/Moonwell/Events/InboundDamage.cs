@@ -11,6 +11,7 @@ namespace Moonwell
             if (target == null)
             {
                 // The game gave this event no target: there is no hit to react to.
+                Errors.NoUnit("damaged", amount, source);
                 return amount;
             }
 

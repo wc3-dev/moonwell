@@ -63,7 +63,31 @@ namespace Moonwell.Testing
             Expect.Equal(0, TestLog.Lines.Count, "no reaction ran for an event with no target");
             Expect.Near(5f, Inbound.Damaged(null!, source.Handle, 5f, false), "core gives the amount back, unchanged");
             Inbound.Died(null!, source.Handle);
-            Expect.Equal(0, world.Logged.Count, "nothing was reported");
+            var told = 0;
+            var logged = 0;
+            for (var i = 0; i < world.Printed.Count; i++)
+            {
+                if (world.Printed[i].Contains("gave a"))
+                {
+                    told++;
+                }
+            }
+
+            for (var i = 0; i < world.Logged.Count; i++)
+            {
+                if (world.Logged[i].Contains("gave a"))
+                {
+                    logged++;
+                }
+            }
+#if DEBUG
+            Expect.Equal(1, told, "a development build says it once on the screen, whatever the number of events");
+            Expect.Equal(1, logged, "and once in the log");
+            Expect.True(world.Printed[0].Contains("damaging") && world.Printed[0].Contains("amount 5"), "with the stage and the amount: " + world.Printed[0]);
+#else
+            Expect.Equal(0, told + logged, "a release build says nothing");
+#endif
+            Expect.Equal(told, world.Logged.Count, "and nothing else was reported");
             Expect.True(KnownUnits.Find(null) == null, "nothing is known of no unit");
             var hit = (Hit?)source.Damage(target, 30f);
             Expect.True(hit != null, "a hit after them is dealt");

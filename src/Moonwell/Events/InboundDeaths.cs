@@ -54,6 +54,7 @@ namespace Moonwell
             if (dying == null)
             {
                 // The game gave this event no dying unit: there is nothing to react to.
+                Errors.NoUnit("died", 0.0f, killer);
                 return;
             }
 
