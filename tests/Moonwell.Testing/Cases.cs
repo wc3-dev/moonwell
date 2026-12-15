@@ -2137,6 +2137,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "players.named-color-nobody", Run = PlayerCases.PlayersNamedColorNobody });
             list.Add(new Case { Name = "players.team", Run = PlayerCases.PlayersTeam });
             list.Add(new Case { Name = "players.race", Run = PlayerCases.PlayersRace });
+            list.Add(new Case { Name = "players.sees-place", Run = PlayerCases.PlayersSeesPlace });
+            list.Add(new Case { Name = "players.observer-and-difficulty", Run = PlayerCases.PlayersObserverAndDifficulty });
+            list.Add(new Case { Name = "players.hint-and-warning-seconds", Run = MessageCases.HintAndWarningSeconds });
             list.Add(new Case { Name = "players.alliance", Run = PlayerCases.PlayersAlliance });
             list.Add(new Case { Name = "players.allied", Run = PlayerCases.PlayersAllied });
             list.Add(new Case { Name = "players.make-allies", Run = PlayerCases.PlayersMakeAllies });

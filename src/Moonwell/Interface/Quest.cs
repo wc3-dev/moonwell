@@ -308,7 +308,7 @@ namespace Moonwell
         {
             if (!quiet && !Quiet && ShownHere())
             {
-                Runtime.World.QuestNews(kind, text);
+                Runtime.World.QuestNews(kind, text, -1.0f);
             }
         }
 

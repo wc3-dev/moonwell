@@ -264,6 +264,43 @@ namespace Moonwell.Testing
             Expect.True(Player.One.Race == Race.Human, "a race not set");
         }
 
+        /// <summary>A player sees a place unless a fog or mask of its own covers it, the newest vision over it saying, and one player's fog is not another's.</summary>
+        public static void PlayersSeesPlace(FakeWorld world)
+        {
+            var holder = Game.Instance;
+            Expect.True(Player.One.Sees(100f, 100f), "seen before any fog");
+            var fog = Player.One.Hide(100f, 100f, 300f, holder);
+            Expect.True(!Player.One.Sees(100f, 100f), "not seen under the fog");
+            Expect.True(!Player.One.Sees(350f, 100f), "nor near its edge");
+            Expect.True(Player.One.Sees(450f, 100f), "seen outside it");
+            Expect.True(Player.Two.Sees(100f, 100f), "another player's sight is its own");
+            Player.One.Reveal(100f, 100f, 100f, holder);
+            Expect.True(Player.One.Sees(100f, 100f), "the newest vision over a place says");
+            Expect.True(!Player.One.Sees(250f, 100f), "and the fog stays where the reveal is not");
+            Player.One.Hide(-500f, -500f, -300f, -300f, holder, black: true);
+            Expect.True(!Player.One.Sees(-400f, -400f), "a rect of black mask");
+            fog.End();
+            Expect.True(Player.One.Sees(250f, 100f), "seen again when the fog ends");
+        }
+
+        /// <summary>A player reads as an observer once the slot is one, and a computer's difficulty reads as the slot's, null for a slot no computer controls.</summary>
+        public static void PlayersObserverAndDifficulty(FakeWorld world)
+        {
+            Expect.True(!Player.One.IsObserver, "not an observer");
+            world.SetObserver(0, true);
+            Expect.True(Player.One.IsObserver, "an observer");
+            Expect.True(!Player.Two.IsObserver, "another is not");
+            world.SetObserver(0, false);
+            Expect.True(!Player.One.IsObserver, "no longer one");
+            Expect.True(Player.One.Difficulty == null, "a person has none");
+            Player.Two.SetController(Controller.Computer);
+            Expect.True(Player.Two.Difficulty == AIDifficulty.Normal, "normal until set");
+            world.SetDifficulty(1, AIDifficulty.Insane);
+            Expect.True(Player.Two.Difficulty == AIDifficulty.Insane, "insane");
+            world.SetDifficulty(1, AIDifficulty.Easy);
+            Expect.True(Player.Two.Difficulty == AIDifficulty.Easy, "easy");
+        }
+
         /// <summary>An alliance goes one way, as the game keeps it, and decides who is an ally.</summary>
         public static void PlayersAlliance(FakeWorld world)
         {

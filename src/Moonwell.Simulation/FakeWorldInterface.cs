@@ -16,6 +16,9 @@ namespace Moonwell
         /// <summary>The quest messages shown on this machine: the kind, then the text.</summary>
         public List<string> QuestMessages = new List<string>();
 
+        /// <summary>The seconds each of <see cref="QuestMessages"/> was asked to show for, in the same order; negative for the game's own time.</summary>
+        public List<float> QuestMessageSeconds = new List<float>();
+
         /// <summary>What the runtime did to this machine's screen for cinematics and transmissions, in order.</summary>
         public List<string> ScreenCalls = new List<string>();
 
@@ -88,9 +91,10 @@ namespace Moonwell
         }
 
         /// <summary>Records a quest message on this machine.</summary>
-        void IWorld.QuestNews(QuestNews kind, string text)
+        void IWorld.QuestNews(QuestNews kind, string text, float seconds)
         {
             QuestMessages.Add(kind + ": " + text);
+            QuestMessageSeconds.Add(seconds);
         }
 
         /// <summary>Records that a person's Esc is listened for.</summary>
