@@ -53,6 +53,23 @@ namespace Moonwell.Testing
             Expect.Near(192f, fake.Body(target.Handle).Life + fake.Body(other.Handle).Life, "the eight hits took 1 each and the ninth nothing");
         }
 
+        /// <summary>A damage event with no target, and a death with no dying unit, run no reaction and report nothing, in the package and in core; a hit after them still runs its stages.</summary>
+        public static void EventWithNoTarget(FakeWorld world)
+        {
+            StageCases.Arena(world, out var source, out var target);
+            var fake = StageCases.Fake;
+            fake.HitWithNoTarget(source.Handle, 5f);
+            fake.HitWithNoTarget(null, 5f);
+            Expect.Equal(0, TestLog.Lines.Count, "no reaction ran for an event with no target");
+            Expect.Near(5f, Inbound.Damaged(null!, source.Handle, 5f, false), "core gives the amount back, unchanged");
+            Inbound.Died(null!, source.Handle);
+            Expect.Equal(0, world.Logged.Count, "nothing was reported");
+            Expect.True(KnownUnits.Find(null) == null, "nothing is known of no unit");
+            var hit = (Hit?)source.Damage(target, 30f);
+            Expect.True(hit != null, "a hit after them is dealt");
+            Expect.Near(70f, fake.Body(target.Handle).Life, "and takes its life");
+        }
+
         /// <summary>A hit of 0 from code is what the map asked for: it runs every stage, and Unit.Damage returns it.</summary>
         public static void CodeDealOfZeroRuns(FakeWorld world)
         {

@@ -8,6 +8,12 @@ namespace Moonwell
         /// <summary>A unit takes damage: the source's type and components deal it, the target's take it, then the map's and the players' reactions; returns the amount after them. A dummy's damage is the unit it casts for's, or no one's for a player's cast (decisions 168, 172).</summary>
         private static float HandleDamaged(unit target, unit? source, float amount, bool isAttack)
         {
+            if (target == null)
+            {
+                // The game gave this event no target: there is no hit to react to.
+                return amount;
+            }
+
             if (dealing != null && dealing.Target == target && dealing.Source == source)
             {
                 dealing.Fired = true;

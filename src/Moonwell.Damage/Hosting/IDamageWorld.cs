@@ -11,8 +11,8 @@ namespace Moonwell.Hosting
         /// <summary>The current damage event's source; null when it has none.</summary>
         unit? EventSource();
 
-        /// <summary>The current damage event's target.</summary>
-        unit EventTarget();
+        /// <summary>The current damage event's target; null when the game gave none.</summary>
+        unit? EventTarget();
 
         /// <summary>The current damage event's amount.</summary>
         float EventAmount();
