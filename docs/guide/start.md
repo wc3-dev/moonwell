@@ -349,22 +349,26 @@ StartHidden = true;                                            // black screen a
   icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
   check has nothing false to report; with no game install found the build writes every path and says so. On the
   3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
-  models, 25 destructable models, 66 unit models, 329 item models and 208 doodad models (203 of the doodads have no
+  models, 25 destructable models, 66 unit models, 329 item models and 211 doodad models (203 of the doodads have no
   Classic file at all, being Reforged only), and writes 4,045 model paths of the kinds of 0.50.0, 3,905 icons and
-  563 doodad models, 133 of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has no
-  number). The build log says how many paths it wrote. It needs the
-  map to use `Moonwell.Objects`. Seen in the game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden
-  pictures of each prefixed object beside the stock one and beside the same object in classic graphics): the prefix
-  in front of the stock path gives the Classic art for a unit's icon (the hero bar and the group panel), an
-  ability's icon on the command card, an item's icon in the inventory and a doodad's model (a custom doodad type
-  placed in the map); the icons of a prefixed object differed from the classic picture by 1.6 to 2.8 (mean absolute
-  difference of the icon's pixels), the stock ones by 11 to 20. An asset that is one file for both tiers (the torch
-  doodad `TorchHuman`) looks the same with the prefix. Seen 12-14 for doodads with variations (Obelisk Glowing,
-  3 variations, Cactus, 10, and Rocks, 10; 69 placed, every variation drew the Classic model): a custom doodad type
-  whose model is `war3.w3mod:` and the path with no number draws the Classic model of each variation, as the game
-  appends the number itself. The build writes the bare path for a doodad whose Classic storage lacks it but holds a
-  file for each variation, `0` to the count less one; one with more variations than files (5 doodads, among them
-  `ImpaledBody`) is left out. A destructable with variations takes the same rule on its variation
+  560 doodad models, 130 of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has
+  no number). The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Seen in the
+  game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden pictures of each prefixed object beside the stock
+  one and beside the same object in classic graphics): the prefix in front of the stock path gives the Classic art
+  for a unit's icon (the hero bar and the group panel), an ability's icon on the command card, an item's icon in the
+  inventory and a doodad's model (a custom doodad type placed in the map); the icons of a prefixed object differed
+  from the classic picture by 1.6 to 2.8 (mean absolute difference of the icon's pixels), the stock ones by 11 to
+  20. An asset that is one file for both tiers (the torch doodad `TorchHuman`) looks the same with the prefix. Seen
+  12-14 for doodads with variations (Obelisk Glowing, 3 variations, Cactus, 10, and Rocks, 10; 69 placed, every
+  variation drew the Classic model): a custom doodad type whose model is `war3.w3mod:` and the path with no number
+  draws the Classic model of each variation, as the game appends the number itself. The build writes the bare path
+  for a doodad whose Classic storage lacks it but holds a file for each variation, `0` to the count less one; one
+  with more variations than files (5 doodads, among them `ImpaledBody`) is left out. A doodad with one variation is
+  written only when the Classic storage holds the bare file, as the game asks for the bare name then: the Ruins Tomb
+  doodads `EMt0`, `ET00` and `EW00` (main tower, tower and wall) hold only `...0.mdx` and `...1.mdx` there, and drew
+  nothing in either graphics mode when written (seen 12-15), so they stay as Reforged draws them; 0.52.0 and 0.53.0
+  wrote them. With more than one variation and only the bare file held, the path is written; that shape has not been
+  looked into. A destructable with variations takes the same rule on its variation
   count: 21 destructables whose Classic files are numbered (walls, the barricade, crates, rock chunks, the clear ice
   rock, the Dalaran Building, the egg sack and a shroom kind) are written, seen right at variation 0 for all 21 and
   at every variation for two kinds (a wall and crates); 25 have no Classic file and stay out. The other 29 of the

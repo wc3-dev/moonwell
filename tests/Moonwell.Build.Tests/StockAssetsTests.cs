@@ -186,6 +186,30 @@ namespace Moonwell.Build.Tests
             Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
         }
 
+        [Theory]
+        [InlineData("EMt0")]
+        [InlineData("ET00")]
+        [InlineData("EW00")]
+        public void Classic_leaves_out_a_doodad_of_one_variation_whose_classic_files_are_only_numbered(string id)
+        {
+            Assert.Equal("1", built.Standard.Value(id, "dvar", 0, null));
+            var path = built.Standard.ClassicValue(id, "dfil", null)!;
+
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path + "0", path + "1") });
+
+            Assert.False(File.Exists(Path.Combine(staged, "war3map.w3d")));
+        }
+
+        [Fact]
+        public void Classic_writes_a_doodad_of_one_variation_whose_classic_storage_holds_the_bare_path()
+        {
+            var path = built.Standard.ClassicValue("EMt0", "dfil", null)!;
+
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null) { Holds = Holding(path, path + "0", path + "1") });
+
+            Assert.Equal("war3.w3mod:" + path, TextOf(Read(staged, Kind.Doodad, "war3map.w3d"), "EMt0", "dfil"));
+        }
+
         [Fact]
         public void Classic_leaves_out_a_doodad_with_no_classic_file()
         {
@@ -414,7 +438,7 @@ namespace Moonwell.Build.Tests
             Assert.Equal(
                 "ability icons: 1820 written, 13 left out; ability models: 761 written, 88 left out; "
                 + "buff icons: 230 written, 1 left out; buff models: 277 written, 34 left out; "
-                + "destructable models: 354 written, 25 left out; doodad models: 563 written, 208 left out; "
+                + "destructable models: 354 written, 25 left out; doodad models: 560 written, 211 left out; "
                 + "item icons: 649 written, 0 left out; item models: 319 written, 329 left out; "
                 + "unit icons: 1066 written, 1 left out; unit models: 2346 written, 66 left out; "
                 + "upgrade icons: 140 written, 0 left out; destructable textures: 0 written; standard destructables left as Reforged: 37",

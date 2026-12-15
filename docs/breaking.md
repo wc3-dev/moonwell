@@ -14,6 +14,10 @@ the notes of each release and from the guide's "since" remarks.
 - **A Classic canopy tree draws its three variations in Reforged graphics.** A map that sets `StockAssets.Classic`
   gets `BTtc`, `NTtc`, `ZTtc` and `ITtc` (and a class of its own based on one) with their variation count on the
   entry, so Reforged graphics draws the three Classic shapes instead of the first one three times.
+- **`StockAssets.Classic` no longer writes three doodads that drew nothing.** The Ruins Tomb exterior main tower,
+  tower and wall (`EMt0`, `ET00`, `EW00`) have one variation and a Classic model held only numbered, so the game
+  found no file for the prefixed path and drew nothing in either graphics mode on 0.52.0 and 0.53.0. They are left
+  as Reforged draws them, and a map gets 560 doodad models, not 563.
 
 ## 0.53.0
 

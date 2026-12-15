@@ -234,10 +234,18 @@ namespace Moonwell.Build
         // What a field's path must satisfy to be written. A doodad's or destructable's model is also held when the Classic storage lacks the bare path
         // but holds a file for each variation, the path with the number of the variation after it (Obelisk0, Obelisk1, ...): the game
         // appends the number itself, so the bare path is written (seen 12-14). A count above the files the storage holds leaves it out.
+        // With one variation (or none) the game asks for the bare name, so only the bare file counts: the Ruins Tomb doodads EMt0, ET00 and
+        // EW00 hold only numbered files and drew nothing under the prefix (seen 12-15). With more than one variation and only the bare file held
+        // the path is written, as before (not looked into yet).
         internal Func<string, bool>? HoldsFor(string kind, string field, int variations)
         {
             var holds = Holds;
             if (holds == null || !((kind == "doodad" && field == "dfil") || (kind == "destructable" && field == "bfil")))
+            {
+                return holds;
+            }
+
+            if (variations <= 1)
             {
                 return holds;
             }
