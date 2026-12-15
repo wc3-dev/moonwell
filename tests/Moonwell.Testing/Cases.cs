@@ -1154,7 +1154,6 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.session.repeat-at-debug-speed", Run = InputReviewCases.RepeatAtDebugSpeed });
             list.Add(new Case { Name = "debug.session.debug-input-is-its-own", Run = InputReviewCases.DebugInputIsItsOwn });
             list.Add(new Case { Name = "debug.abilities.level-out-of-range-reported", Run = UnitAbilityCases.LevelOutOfRangeReported });
-            list.Add(new Case { Name = "debug.abilities.level-of-missing-reported", Run = UnitAbilityCases.LevelOfMissingReported });
             list.Add(new Case { Name = "debug.spells.refuse-late-reported", Run = SpellCases.RefuseLateReported });
             list.Add(new Case { Name = "debug.spells.cooldown-of-missing-reported", Run = SpellCases.CooldownOfMissingReported });
             list.Add(new Case { Name = "debug.hold.ended-holder-reported", Run = HoldCases.EndedHolderReported });
@@ -3090,6 +3089,7 @@ namespace Moonwell.Testing
         private static void AddUnitAbilities(List<Case> list)
         {
             list.Add(new Case { Name = "abilities.add-gives-level-one", Run = UnitAbilityCases.AddGivesLevelOne });
+            list.Add(new Case { Name = "abilities.level-of-missing-reported", Run = UnitAbilityCases.LevelOfMissingReported });
             list.Add(new Case { Name = "abilities.add-has-remove-generic", Run = UnitAbilityCases.Generic });
             list.Add(new Case { Name = "abilities.add-when-had-keeps-level", Run = UnitAbilityCases.AddWhenHadKeepsLevel });
             list.Add(new Case { Name = "abilities.add-kept-through-morph", Run = UnitAbilityCases.AddKeptThroughMorph });
