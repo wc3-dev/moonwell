@@ -11,11 +11,13 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.55.0
 
-- **A paused unit refuses an immediate order in a simulation.** `unit.Order`, `OrderAt`, `OrderOn` (by string or
-  id) and `OrderBuild` answer false for a paused unit, with no order given and no event, as `Queue` does and as the
-  game answers. A test that paused a unit and then ordered it, and read true or an order event, now reads false;
-  unpause it first. A squad test that paused a member to make it a non-walker should give it `MoveSpeed = 0` instead,
-  as the squad now sees the refused order and counts the member as stuck.
+- **A paused or dead unit refuses an immediate order in a simulation.** `unit.Order`, `OrderAt`, `OrderOn` (by string
+  or id) and a build order answer false for a paused or a dead unit, with no order given and no event, as `Queue`
+  does and as the game answers; a paused unit still takes `stop`, true with its event and its order unchanged. A
+  build order to a stunned unit is refused too. A test that paused or killed a unit and then ordered it, and read
+  true or an order event, now reads false; unpause it first.
+  A squad test that paused a member to make it a non-walker should give it `MoveSpeed = 0` instead, as the squad now
+  sees the refused order and counts the member as stuck.
 - **A hit on an invulnerable unit loses no life in a simulation.** `attacker.Damage(unit, 50f, ...)`, an area hit and
   a missile on a unit with `IsInvulnerable` set took the life before; they leave it whole now, with the damaged event
   reading 0 and the call answering a hit of 0 (the game's `UnitDamageTarget` answers true and DAMAGED reads 0). A test
