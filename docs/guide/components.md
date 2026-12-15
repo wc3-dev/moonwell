@@ -450,12 +450,12 @@ still got nothing, so a map whose heroes go on to level 20 on what they kill set
 each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
 The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
 experience with `AddExperience` can leave it. A kill of a summoned unit, or of one with a timed life, gives half
-(a footman's 40 gave 20, a water elemental's 85 gave 42), and `Kill()` gives none, as it has no killer. A hero of
-an ally in range shares the base as the killer's own heroes do when the killer's player gives that ally Shared
-Experience (`Alliance.SharedXp`, which a `Team` gives), at any distance: a level 1 hero and an ally's beside it got 16
-each from the troll, where the hero alone got 32, and an ally's hero beside a footman got the 32. Only when the ally
-gives it, or neither does, the ally's hero gets none and takes no share, and nor does a dead hero. Not measured: a
-killed hero whose Stats - Level is not the standard one.
+(a footman's 40 gave 20, a water elemental's 85 gave 42), and a Forest Troll killed with `Kill()` gave none, as it has
+no killer (the death of a hero by it is not measured). A hero of an ally within the same range shares the base as the
+killer's own heroes do when the killer's player gives that ally Shared Experience (`Alliance.SharedXp`, which a `Team`
+gives): a level 1 hero and an ally's beside it got 16 each from the troll, where the hero alone got 32, and an ally's
+hero beside a footman got the 32. Only when the ally gives it, or neither does, the ally's hero gets none and takes no
+share, and nor does a dead hero. Not measured: a killed hero whose Stats - Level is not the standard one.
 A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |

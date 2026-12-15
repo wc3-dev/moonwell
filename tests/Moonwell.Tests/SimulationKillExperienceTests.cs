@@ -157,21 +157,23 @@ namespace Moonwell.Tests
             var friend = (Hero)MakeHeroOf(Player.Three, 100f, 1);
             Assert.Equal(16, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
             Assert.Equal(16, friend.Experience);
-            friend.MoveTo(3000.0f, 0.0f);
+            friend.MoveTo(1300.0f, 0.0f);
             Assert.Equal(16, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
             Assert.Equal(32, friend.Experience);
+            friend.MoveTo(1400.0f, 0.0f);
+            Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
+            Assert.Equal(32, friend.Experience);
             friend.MoveTo(100.0f, 0.0f);
-            friend.Experience = 16;
 
             var off = Alliance.Allied & ~Alliance.SharedXp;
             Player.One.SetAlliance(Player.Three, off);
             Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
-            Assert.Equal(16, friend.Experience);
+            Assert.Equal(32, friend.Experience);
 
             Player.One.SetAlliance(Player.Three, off);
             Player.Three.SetAlliance(Player.One, Alliance.Allied);
             Assert.Equal(32, KillBy(hero, Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance)));
-            Assert.Equal(16, friend.Experience);
+            Assert.Equal(32, friend.Experience);
 
             Player.One.SetAlliance(Player.Three, Alliance.Allied);
             friend.Kill();
