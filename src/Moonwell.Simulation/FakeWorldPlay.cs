@@ -369,6 +369,7 @@ namespace Moonwell
             unitPlay.TargetIsEnemy = false;
             unitPlay.Acquired = false;
             unitPlay.Runs = false;
+            unitPlay.AnswerEnds = 0;
             unitPlay.HasPoint = kind == OrderKind.Place;
             unitPlay.PointX = x;
             unitPlay.PointY = y;
@@ -384,6 +385,25 @@ namespace Moonwell
         /// <summary>A ready unit's step, by its current order. A cast goes off at the unit's first ready step and ends there, leaving it idle, as the game leaves it at the cast's end (seen 11-14); any other order the play does not carry out (attackground, one on an item) ends there too; patrol stands. Hold position reads 0, as the game's does (seen 11-14), so the play keeps it apart from idle.</summary>
         private void Act(unit made, PlayedUnit unitPlay, int k)
         {
+            if (unitPlay.AnswerEnds > 0 && k >= unitPlay.AnswerEnds)
+            {
+                // The chase that answers a hit ends 9.0 s after the hit, even in melee with the attacker (seen 12-15): the unit walks back to where it stood.
+                unitPlay.AnswerEnds = 0;
+                if (CurrentOrderOf(made) == 851983 && unitPlay.Acquired && unitPlay.CastStage == 0)
+                {
+                    DropSwing(unitPlay, true);
+                    currentOrders[made] = 851986;
+                    unitPlay.Target = null;
+                    unitPlay.TargetIsEnemy = false;
+                    unitPlay.Acquired = false;
+                    unitPlay.HasPoint = true;
+                    unitPlay.PointX = unitPlay.HomeX;
+                    unitPlay.PointY = unitPlay.HomeY;
+                    unitPlay.Walking = false;
+                    return;
+                }
+            }
+
             if (unitPlay.Swinging)
             {
                 // A unit stands through its swing until the damage point.
@@ -804,6 +824,7 @@ namespace Moonwell
                 return;
             }
 
+            unitPlay.AnswerEnds = 0;
             currentOrders[made] = 851983;
             unitPlay.Target = found;
             unitPlay.TargetIsEnemy = true;
@@ -1208,7 +1229,13 @@ namespace Moonwell
             unitPlay.Acquired = true;
             unitPlay.HasPoint = false;
             unitPlay.Walking = false;
+            unitPlay.AnswerEnds = playStep + AnswerSteps;
+            unitPlay.HomeX = XOf(victim);
+            unitPlay.HomeY = YOf(victim);
         }
+
+        /// <summary>The steps a chase that answers a hit lasts: 9.0 s (seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over four cases, in melee too); the unit then walks back to where it stood.</summary>
+        private const int AnswerSteps = 450;
 
         /// <summary>How far a unit that may not attack its attacker runs from it when hit while idle (seen 12-15: about 292, one run for each hit).</summary>
         private const float HitRunDistance = 292.0f;
@@ -1461,6 +1488,15 @@ namespace Moonwell
 
         /// <summary>Whether the unit is on a run from an attacker it may not attack: an attack order with a point it walks to, whatever it meets.</summary>
         public bool Runs;
+
+        /// <summary>The step the chase that answers a hit ends at; 0 when the unit is on no such chase.</summary>
+        public int AnswerEnds;
+
+        /// <summary>The x the unit stood at when the hit came, which it walks back to.</summary>
+        public float HomeX;
+
+        /// <summary>The y the unit stood at when the hit came.</summary>
+        public float HomeY;
 
         /// <summary>Whether the unit took its attack on Target on its own, with no order; it ends when Target is no longer an enemy, which an ordered attack's does not.</summary>
         public bool Acquired;

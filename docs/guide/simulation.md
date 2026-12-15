@@ -565,6 +565,11 @@ public class GuardTests
   back: a peasant 700, 800, 1000 and 1100 away ended 986, 1085, 1285 and 1385 away. A unit already fighting or walking
   goes on; a hit from spell damage or `Damage(...)` is not an attack and answers nothing (not measured); a worker that
   stopped and is hit again moves another 285. A hit by a missile answers when it lands, as a melee hit does.
+  - The chase that answers a hit ends 9.0 s after the hit (since 0.53.0, seen 12-15: 9.00, 9.01, 9.00 and 9.01 s over
+    four cases), even in melee with the attacker: the unit gives up and walks back to where it stood (its order reads
+    move, then idle). It has no leash by distance (one walked 2,329 toward an attacker that was moved away), and a
+    neutral hostile creep does the same. A fight a unit acquired itself has no such limit (16 s were seen). Not
+    measured: whether a new hit during the chase restarts the 9 s; the simulation does not restart it.
   - Hold position is left standing (measured 12-15, a footman and a peasant hit from outside their range: no move, no
     turn, no event; the simulation did so already).
   - An attacker the unit may not attack (since 0.53.0, seen 12-15): an idle footman hit by a gryphon rider from 459
@@ -592,12 +597,12 @@ public class GuardTests
   itself; why the fog's edge is where it is is not known, and nothing of it is built. Also not played as the game's:
   of several enemies a unit may attack the nearest centre is chosen, where the game's pick, by tiers (units before
   workers before buildings, it seems), is still being measured; a Burrow with no peons, which the game's attack did
-  not use, is played as a Guard Tower, as the simulation has no cargo; an item's
-  use walks to the item's range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon
-  Tower with an acquisition range above its attack range, a chase beyond 1100,
-  the edge of the range buffer between 250 and 260 (the first swing's hit landed at +250 and not at +260), hold
-  position's answer to a hit, and an attack-move's own range, which was seen to acquire as an idle unit does (the
-  largest distance 638 for an edge of 639), as the simulation plays it.
+  not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's range from
+  the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition range above
+  its attack range, a chase beyond 1100, whether a new hit during the chase that answers a hit restarts its 9 s, and
+  an attack-move's own range, which was seen to acquire as an idle unit does (the largest distance 638 for an edge of
+  639), as the simulation plays it. The range buffer's edge was measured 12-15 at +250 beyond the swing's edge, a hit
+  there and a miss at +252, for a footman and a rifleman alike, by a scan 2 apart.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does
