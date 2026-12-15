@@ -93,6 +93,11 @@ the notes of each release and from the guide's "since" remarks.
   `ground.Clear(...)`, which now makes its cells open also where the map has a wall (it took them back to the open
   start before).
   Trees, buildings and the starting blight are not in the file, and a map not built since still has open ground.
+- **A round blight of any radius is whole tiles in a simulation.** `Terrain.Blight` and `Cleanse` of a radius over 190
+  took the squares of 64 whose centres lie in the circle; they take the game's figure of 128 tiles round the nearest
+  tile corner now (22 tiles from radius 192, 52 from 320, 80 from 448, up to 256 tiles at 1,000), and a half in the
+  centre rounds away from 0, where a negative one rounded up. A test that read `IsBlighted` near the edge of a
+  large blight sees other ground ([Simulation](guide/simulation.md)).
 
 ## 0.57.0
 

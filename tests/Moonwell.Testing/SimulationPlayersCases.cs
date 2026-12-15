@@ -314,24 +314,68 @@ namespace Moonwell.Testing
             Expect.Equal(1, lines, "a query outside is said once");
         }
 
-        /// <summary>A round blight of a radius from 16 to 160 is the 2 by 2 tiles of 128 round the nearest tile corner, 256 square, and one of a larger radius is the 64 cells whose centres lie in the circle.</summary>
+        /// <summary>A round blight takes whole tiles of 128 in the game's steps: 4 tiles up to radius 190, then 22 (the corner two to the right left out), 52, 80, 120, 156, 208 and 256 as the radius rounded to 128 grows from 2 to 8; the nearest corner's half rounds away from 0, and a cleanse of the same radius takes them off.</summary>
         public static void RoundBlightIsASquareOfTiles(FakeWorld world)
         {
             var sim = Simulation.Start(new PlayersBareMap(), 1, null, 0, null, new StartOptions { TilesAcross = 40, TilesUp = 40 });
             sim.InstallPathing();
-            var at = 0.0f;
-            foreach (var radius in new[] { 16.0f, 100.0f, 160.0f })
+            var radii = new[] { 16.0f, 100.0f, 160.0f, 190.0f, 192.0f, 300.0f, 320.0f, 400.0f, 450.0f, 500.0f, 600.0f, 800.0f, 900.0f, 1000.0f };
+            var tiles = new[] { 4, 4, 4, 4, 22, 22, 52, 52, 80, 80, 120, 156, 208, 256 };
+            for (var i = 0; i < radii.Length; i++)
             {
-                // One place for each radius, 1024 apart: the nearest tile corner to (at + 100, 40) is (at + 128, 0).
-                var x = at + 100.0f;
-                var corner = at + 128.0f;
-                Terrain.Blight(x, 40.0f, radius, Game.Instance);
-                Expect.True(Terrain.IsBlighted(corner - 127.0f, -127.0f) && Terrain.IsBlighted(corner + 127.0f, 127.0f), "the square round the nearest corner at radius " + radius);
-                Expect.True(Terrain.IsBlighted(x, 40.0f), "holds the place at radius " + radius);
-                Expect.True(!Terrain.IsBlighted(corner - 129.0f, 0.0f) && !Terrain.IsBlighted(corner + 129.0f, 0.0f), "not beyond its sides at radius " + radius);
-                Expect.True(!Terrain.IsBlighted(corner, -129.0f) && !Terrain.IsBlighted(corner, 129.0f), "nor above or below at radius " + radius);
-                at += 1024.0f;
+                // Round the centre (100, 40), the nearest corner (128, 0), and as the same shape for a centre on the corner and off both.
+                Terrain.Blight(100.0f, 40.0f, radii[i], Game.Instance);
+                Expect.Equal(tiles[i], BlightedTiles(), "tiles at radius " + radii[i]);
+                Expect.True(Terrain.IsBlighted(100.0f, 40.0f), "holds the place at radius " + radii[i]);
+                Terrain.Cleanse(100.0f, 40.0f, radii[i], Game.Instance);
+                Expect.Equal(0, BlightedTiles(), "none left after a cleanse at radius " + radii[i]);
+                Terrain.Blight(128.0f, 0.0f, radii[i], Game.Instance);
+                Expect.Equal(tiles[i], BlightedTiles(), "tiles round a corner at radius " + radii[i]);
+                Terrain.Cleanse(128.0f, 0.0f, radii[i], Game.Instance);
+                Expect.Equal(0, BlightedTiles(), "none left after a cleanse round a corner at radius " + radii[i]);
             }
+
+            // The square of the smallest: 256 across round the nearest corner (128, 0), and no more.
+            Terrain.Blight(100.0f, 40.0f, 100.0f, Game.Instance);
+            Expect.True(Terrain.IsBlighted(1.0f, -127.0f) && Terrain.IsBlighted(255.0f, 127.0f), "the square round the nearest corner");
+            Expect.True(!Terrain.IsBlighted(-1.0f, 0.0f) && !Terrain.IsBlighted(257.0f, 0.0f), "not beyond its sides");
+            Expect.True(!Terrain.IsBlighted(128.0f, -129.0f) && !Terrain.IsBlighted(128.0f, 129.0f), "nor above or below");
+            Terrain.Cleanse(100.0f, 40.0f, 100.0f, Game.Instance);
+
+            // At radius 200 the corner two tiles to the right of the centre's is missing, and the one two to the left is not.
+            Terrain.Blight(0.0f, 0.0f, 200.0f, Game.Instance);
+            Expect.True(!Terrain.IsBlighted(300.0f, 64.0f) && !Terrain.IsBlighted(300.0f, -64.0f), "the hole two tiles to the right");
+            Expect.True(Terrain.IsBlighted(-300.0f, 64.0f) && Terrain.IsBlighted(-300.0f, -64.0f), "none to the left");
+            Expect.True(Terrain.IsBlighted(64.0f, 300.0f) && Terrain.IsBlighted(64.0f, -300.0f), "none above or below");
+            Terrain.Cleanse(0.0f, 0.0f, 200.0f, Game.Instance);
+
+            // A half rounds away from 0: (-64, -64) takes the corner (-128, -128), and (64, 64) takes (128, 128).
+            Terrain.Blight(-64.0f, -64.0f, 100.0f, Game.Instance);
+            Expect.True(Terrain.IsBlighted(-250.0f, -250.0f) && !Terrain.IsBlighted(10.0f, 10.0f), "a negative half rounds to the corner further out");
+            Terrain.Cleanse(-64.0f, -64.0f, 100.0f, Game.Instance);
+            Expect.True(!Terrain.IsBlighted(-250.0f, -250.0f), "taken off");
+            Terrain.Blight(64.0f, 64.0f, 100.0f, Game.Instance);
+            Expect.True(Terrain.IsBlighted(250.0f, 250.0f) && !Terrain.IsBlighted(-10.0f, -10.0f), "a positive half rounds to the corner further out");
+            Terrain.Cleanse(64.0f, 64.0f, 100.0f, Game.Instance);
+            Expect.Equal(0, BlightedTiles(), "none left");
+        }
+
+        /// <summary>The tiles of 128 whose centre reads blighted, over the ground's 5,120 square.</summary>
+        private static int BlightedTiles()
+        {
+            var count = 0;
+            for (var column = -20; column < 20; column++)
+            {
+                for (var row = -20; row < 20; row++)
+                {
+                    if (Terrain.IsBlighted(column * 128.0f + 64.0f, row * 128.0f + 64.0f))
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
         }
 
         /// <summary>The ground of the option's size, kept open with OpenGround (the same ground a map with no pathing from a build has), takes a block, water and a clear: Clear leaves the cells walkable, buildable, flyable and dry again.</summary>

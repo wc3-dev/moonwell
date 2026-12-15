@@ -504,18 +504,40 @@ namespace Moonwell
             }
         }
 
+        private static int NearestCorner(float v)
+        {
+            // The nearest corner of 128, a half rounding away from 0.
+            return v >= 0f ? (int)MathF.Floor(v / 128f + 0.5f) : -(int)MathF.Floor(-v / 128f + 0.5f);
+        }
+
         void ITerrainWorld.Blight(float x, float y, float radius, bool on)
         {
-            if (radius >= 16f && radius <= 160f)
+            // The game blights whole tiles of 128: each tile corner (i, j) from the nearest one to the place with i * i + j * j up to a limit that steps with the radius, takes the four tiles round it. The step is k = the radius over 128, rounded, at least 1 (measured with radii 16 to 1000, 3.0.1.24371); the limit is 0 for k 1, 4 for k 2 with (2, 0) left out, and past that the integer part of (k + 0.39) squared (assumed from k 9 up).
+            var k = (int)MathF.Floor(radius / 128f + 0.5f);
+            k = k < 1 ? 1 : k > 4096 ? 4096 : k;
+            var limit = k == 1 ? 0 : k == 2 ? 4 : k * k + (78 * k + 15) / 100;
+            var nearX = NearestCorner(x);
+            var nearY = NearestCorner(y);
+            var reach = k;
+            var fromI = Math.Max(-reach, (int)MathF.Floor(edgeMinX / 128f) - 1 - nearX);
+            var toI = Math.Min(reach, (int)MathF.Floor(edgeMaxX / 128f) + 1 - nearX);
+            var fromJ = Math.Max(-reach, (int)MathF.Floor(edgeMinY / 128f) - 1 - nearY);
+            var toJ = Math.Min(reach, (int)MathF.Floor(edgeMaxY / 128f) + 1 - nearY);
+            for (var i = fromI; i <= toI; i++)
             {
-                // A round blight of those radii is the 2 by 2 tiles of 128 round the nearest tile corner, whatever the radius: 256 square (seen with radius 100, assumed for 16 to 160).
-                var cornerX = MathF.Floor(x / 128f + 0.5f) * 128f;
-                var cornerY = MathF.Floor(y / 128f + 0.5f) * 128f;
-                SetBlight(cornerX - 128f, cornerY - 128f, cornerX + 127f, cornerY + 127f, 0f, 0f, -1f, on);
-                return;
-            }
+                for (var j = fromJ; j <= toJ; j++)
+                {
+                    if (i * i + j * j > limit || (k == 2 && i == 2 && j == 0))
+                    {
+                        continue;
+                    }
 
-            SetBlight(x - radius, y - radius, x + radius, y + radius, x, y, radius, on);
+                    // The 4 squares of 64 across and up, from the corner's two tiles to each side.
+                    var cornerX = (nearX + i) * 128f;
+                    var cornerY = (nearY + j) * 128f;
+                    SetBlight(cornerX - 128f, cornerY - 128f, cornerX + 127f, cornerY + 127f, 0f, 0f, -1f, on);
+                }
+            }
         }
 
         void ITerrainWorld.Blight(float minX, float minY, float maxX, float maxY, bool on)
