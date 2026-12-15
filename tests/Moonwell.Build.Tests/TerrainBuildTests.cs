@@ -105,6 +105,41 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_package_named_only_inside_the_lua_block_is_installed()
+        {
+            var project = folders.TemporaryCopyOf("Terrain");
+            File.WriteAllText(
+                Path.Combine(project, "Probe.cs"),
+                "using Moonwell;\nnamespace TerrainFixture\n{\n    public sealed class Probe : GameComponent\n    {\n        public override void OnGameStart()\n        {\n#if MOONWELL_LUA\n            Terrain.Height(0f, 0f);\n#endif\n        }\n    }\n}\n");
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+            Assert.True(exitCode == 0, error.ToString() + output);
+
+            var main = File.ReadAllText(Path.Combine(project, "build", "generated", "MapMain.g.cs"));
+            Assert.Contains("global::Moonwell.Terrain.Install(", main);
+            Assert.True(File.Exists(Path.Combine(project, "build", "generated", "TerrainData.g.cs")));
+        }
+
+        [Fact]
+        public void keep_pathing_names_that_no_code_uses_the_package_it_references()
+        {
+            var project = folders.TemporaryCopyOf("Terrain");
+            File.WriteAllText(
+                Path.Combine(project, "Probe.cs"),
+                "using Moonwell;\nnamespace TerrainFixture\n{\n    public sealed class Probe : GameComponent\n    {\n    }\n}\n");
+            var map = File.ReadAllText(Path.Combine(project, "Map.cs")).Replace("            Name = \"Terrain\";", "            Name = \"Terrain\";\n            KeepPathing = true;");
+            File.WriteAllText(Path.Combine(project, "Map.cs"), map);
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+            Assert.True(exitCode == 0, error.ToString() + output);
+
+            Assert.Contains("the map class sets KeepPathing, but no code of the map names a type of Moonwell.Terrain", output.ToString());
+            Assert.DoesNotContain("does not reference Moonwell.Terrain", output.ToString());
+        }
+
+        [Fact]
         public void dropping_the_package_removes_the_grid()
         {
             var project = folders.TemporaryCopyOf("Maths");
