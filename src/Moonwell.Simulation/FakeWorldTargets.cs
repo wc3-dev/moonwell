@@ -154,16 +154,22 @@ namespace Moonwell
                 return true;
             }
 
-            var kinds = (targetedAs.TryGetValue(target, out var set) ? set : structures.Contains(target) ? TargetLists.Structure : flyers.Contains(target) ? TargetLists.Air : TargetLists.Ground) & TargetLists.Kinds;
+            var reached = TargetKindsOf(target);
             for (var weapon = 0; weapon < 2; weapon++)
             {
-                if (held.Enabled[weapon] && ((held.Targets[weapon] == 0 ? TargetLists.EmptyKinds : held.Targets[weapon]) & kinds) != 0)
+                if (held.Enabled[weapon] && ((held.Targets[weapon] == 0 ? TargetLists.EmptyKinds : held.Targets[weapon]) & reached) != 0)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>The kinds (ground, air, structure, ward) a unit is targeted as, as TargetedAsOf reads them, with no call counted.</summary>
+        private int TargetKindsOf(unit target)
+        {
+            return (targetedAs.TryGetValue(target, out var set) ? set : structures.Contains(target) ? TargetLists.Structure : flyers.Contains(target) ? TargetLists.Air : TargetLists.Ground) & TargetLists.Kinds;
         }
 
         /// <summary>A weapon's attack type as the natives number it: 4 (magic) for a magic weapon, else 1 (World Editor's normal).</summary>

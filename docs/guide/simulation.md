@@ -425,11 +425,12 @@ public class GuardTests
   unit's own that starts as its type's. An idle unit with an acquisition range and a damage attacks the nearest enemy
   it acquires, never Neutral Passive or Moonwell's dummies, with no order event, not counted or held. It acquires an
   enemy whose centre is at most its acquisition range plus its own collision size plus the enemy's away (edge to edge
-  within the range), and only one its owner sees (below). Of several it takes the one with the nearest centre, the one
-  made first among equals, whatever their sizes. A swing starts, and a chase ends, where the centres are at most the
-  attack range plus both collision sizes apart, a ranged unit's as a melee one's: it does not stand still first, it
-  walks until it is that near and swings there. The sizes are the object data's Collision Size on .NET (a peasant 16,
-  a footman 31, a knight, a rifleman and a huntress 32, a tauren 48, a dragonhawk rider 8, a farm 72);
+  within the range), and only one its owner sees (below). Of several it takes the best tier (below), the one with the
+  nearest centre within a tier, the one made first among equals, whatever their sizes. A swing starts, and a chase
+  ends, where the centres are at most the attack range plus both collision sizes apart, a ranged unit's as a melee
+  one's: it does not stand still first, it walks until it is that near and swings there. The sizes are the object
+  data's Collision Size on .NET (a peasant 16, a footman 31, a knight, a rifleman and a huntress 32, a tauren 48, a
+  dragonhawk rider 8, a farm 72);
   `sim.World.CollisionSizes[unit.Handle]` gives a unit another, and a unit with numbers from `SetNumbers` has 31
   unless it is given one. Seen 12-14 (3.0.1.24371, hidden runs, scans 3 apart in both directions): a footman of range
   500 acquired a peasant up to 547.00 and not at
@@ -469,8 +470,29 @@ public class GuardTests
   since 0.53.0 (an idle unit took a creep before). A unit with numbers a test made (`SetNumbers`) takes every kind, as
   before; a test sets what a unit may attack with `sim.World.SetWeapon` (a weapon's allowed targets as the object data
   writes them), `SetAttackEnabled` and `DisableWeapon`, and what an enemy is with `SetTargetedAs` and `MakeFlying`.
-  Which of several allowed enemies the game picks is being measured (units before workers before buildings, it
-  seems): the simulation keeps the nearest.
+  - Which of several allowed enemies is taken, since 0.53.0 (seen 12-15, a rifleman as acquirer with a 24 by 23
+    matrix of pairs both ways round, near at 100 and far at 500; a footman and a Guard Tower for the informative
+    pairs): a ladder of tiers. An enemy of a better tier in range is taken over a nearer one of a worse tier, and
+    within a tier the nearest wins. The object data's priority plays no part (footman types of priority 0 to 9: the
+    nearest every time; a gnoll of priority 1 at 100 beat a footman of priority 6 at 500). The game's tiers, best
+    first: a unit that can move, is armed with a weapon that may hit the acquirer and is no worker (footman, rifleman,
+    archer, knight, paladin, gryphon rider, a gnoll and the rest tie; flying, summoned, hero and mechanical change
+    nothing); a worker, or an armed unit whose weapon cannot hit the acquirer (a hippogryph for a ground acquirer); an
+    armed unit that cannot move (a Guard Tower; a footman with speed 0 ties it); the Siege Engine; the Cannon Tower;
+    an unarmed unit that can move (a sheep, a zeppelin, a footman with its attacks off); the Scout Tower; the farm;
+    an armed ward (Serpent Ward); the unarmed wards. Whether the candidate fought the acquirer or its ally made no
+    difference.
+  - The simulation plays idle acquisition and attack-move by six tiers: 1 can move, armed (an enabled weapon and a
+    damage), with a weapon that may hit the acquirer, and no worker; 2 a worker, or one no enabled weapon of which may
+    hit the acquirer; 3 armed and cannot move (speed 0); 4 unarmed and can move; 5 unarmed and cannot move; 6 targeted
+    as a ward, armed before unarmed. A unit with numbers a test made is armed by its damage and its first weapon, so
+    it counts as the first tier when it can move. It lumps what the game splits: the Siege Engine (below the Guard
+    Tower in the game; tier 2 here, with the Guard Tower), the Cannon Tower (below the Guard Tower; the same tier
+    here), the Scout Tower (above the farm; the same tier here), and an armed mobile ward above an immobile one are
+    not told apart, and no unit type is special-cased. Hold position takes the nearest: the matrix was idle
+    acquisition and hold position and attack-move were not measured, so attack-move is played as an idle unit and
+    hold position keeps the nearest. Not explained: with 10 units between two candidates of one tier the farther was
+    taken twice; from 30 apart the nearest always.
   - Orders on what a unit may not attack, since 0.53.0 (seen 12-15): an attack order on it answers true for a unit
     that can walk, which walks all the way to it (to within 8 of its centre, following it), reads idle there, and
     never swings: a footman on a gryphon rider, a siege engine or a flying machine on a footman, a peasant on a
@@ -595,14 +617,14 @@ public class GuardTests
   night (seen 12-14) happened exactly where `IsUnitVisible(target, owner)` was true, an edge that did not depend on
   the target's size and fell at multiples of 128 (896 for a night sight of 800, 1024 for 900), not at the sight field
   itself; why the fog's edge is where it is is not known, and nothing of it is built. Also not played as the game's:
-  of several enemies a unit may attack the nearest centre is chosen, where the game's pick, by tiers (units before
-  workers before buildings, it seems), is still being measured; a Burrow with no peons, which the game's attack did
-  not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's range from
-  the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition range above
-  its attack range, a chase beyond 1100, whether a new hit during the chase that answers a hit restarts its 9 s, and
-  an attack-move's own range, which was seen to acquire as an idle unit does (the largest distance 638 for an edge of
-  639), as the simulation plays it. The range buffer's edge was measured 12-15 at +250 beyond the swing's edge, a hit
-  there and a miss at +252, for a footman and a rifleman alike, by a scan 2 apart.
+  the pick among several enemies (the tiers above) lumps the Siege Engine, the Cannon Tower and the Scout Tower with
+  their neighbours, and hold position takes the nearest, not measured; a Burrow with no peons, which the game's
+  attack did not use, is played as a Guard Tower, as the simulation has no cargo; an item's use walks to the item's
+  range from the aim's centre, with no collision sizes. Not measured in the game: a Cannon Tower with an acquisition
+  range above its attack range, a chase beyond 1100, whether a new hit during the chase that answers a hit restarts
+  its 9 s, and an attack-move's own range, which was seen to acquire as an idle unit does (the largest distance 638
+  for an edge of 639), as the simulation plays it. The range buffer's edge was measured 12-15 at +250 beyond the
+  swing's edge, a hit there and a miss at +252, for a footman and a rifleman alike, by a scan 2 apart.
 - Left to the game: pathing round blocked ground, trees and other units; collision and crowding (units here pass
   through each other, where in the game 300 footmen ordered at once started 0.56 s after the order on average,
   3.0.1.24371); turning, vision, buffs, and what spells do; a backswing, the second weapon's attacks, a missile that does

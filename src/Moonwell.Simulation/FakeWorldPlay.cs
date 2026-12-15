@@ -1305,7 +1305,7 @@ namespace Moonwell
             return armor;
         }
 
-        /// <summary>The nearest living enemy of the unit within a range, centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
+        /// <summary>The best living enemy of the unit within a range (an acquiring unit: the best tier, TierOf, then the nearest; a held unit's swing: the nearest), centre to centre (the range gets both collision sizes added; an acquiring unit also needs the enemy visible to its owner, a hold position's swing does not), among the units the play plays, never Neutral Passive, Moonwell's dummies and helper units, or a hidden, loaded or invulnerable unit; of two as near, the one made first.</summary>
         private unit? Nearest(unit made, float range, float margin, bool acquiring, bool idle = false)
         {
             var x = XOf(made);
@@ -1313,6 +1313,7 @@ namespace Moonwell
             var owner = PlayerAt(UnitSlot(made));
             unit? nearest = null;
             var nearestSquared = 0.0f;
+            var nearestTier = 0;
             var size = CollisionSizeOf(made);
             for (var i = 0; i < madeUnits.Count; i++)
             {
@@ -1350,14 +1351,50 @@ namespace Moonwell
                 var dx = XOf(other) - x;
                 var dy = YOf(other) - y;
                 var squared = dx * dx + dy * dy;
-                if (squared <= reach * reach + margin && (nearest == null || squared < nearestSquared))
+                if (squared > reach * reach + margin)
+                {
+                    continue;
+                }
+
+                // An acquirer takes the best tier in range and the nearest within it (seen 12-15); a held unit's swing takes the nearest.
+                var tier = acquiring ? TierOf(made, other) : 0;
+                if (nearest == null || tier < nearestTier || (tier == nearestTier && squared < nearestSquared))
                 {
                     nearest = other;
                     nearestSquared = squared;
+                    nearestTier = tier;
                 }
             }
 
             return nearest;
+        }
+
+        /// <summary>
+        /// How an acquirer ranks a candidate, 0 the best (seen 12-15: a candidate of a better tier in range is taken over a nearer one of
+        /// a worse tier, the object data's priority plays no part). Armed is an enabled weapon and a damage; can move is a speed. 0: can
+        /// move, armed with a weapon that may hit the acquirer, no worker. 1: a worker, or armed with no weapon that may hit the acquirer.
+        /// 2: armed, cannot move. 3: unarmed, can move. 4: unarmed, cannot move. 5 and 6: targeted as a ward, armed before unarmed. The
+        /// simulation lumps what the game splits (see the guide); a unit with numbers a test made is armed by its damage and its first weapon.
+        /// </summary>
+        private int TierOf(unit acquirer, unit candidate)
+        {
+            var armed = played.TryGetValue(candidate, out var candidatePlay) && candidatePlay.Damage + candidatePlay.DamageDice > 0 && weapons.TryGetValue(candidate, out var held) && (held.Enabled[0] || held.Enabled[1]);
+            if ((TargetKindsOf(candidate) & TargetLists.Ward) != 0)
+            {
+                return armed ? 5 : 6;
+            }
+
+            if (!armed)
+            {
+                return SpeedOf(candidate) > 0.0f ? 3 : 4;
+            }
+
+            if ((kinds.TryGetValue(candidate, out var kindsHeld) && kindsHeld.Contains(UnitKind.Worker)) || !MayAttack(candidate, acquirer))
+            {
+                return 1;
+            }
+
+            return SpeedOf(candidate) > 0.0f ? 0 : 2;
         }
 
         /// <summary>Whether a unit is hidden or loaded into a transport: it acquires nothing and is acquired or hit by nothing, and an attack order on it walks up and ends with no swing (seen 12-12).</summary>
