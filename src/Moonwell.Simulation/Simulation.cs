@@ -26,9 +26,6 @@ namespace Moonwell
         /// <summary>Whether a report fails the step it came in; the options' FailOnError.</summary>
         private bool failOnError;
 
-        /// <summary>How many of the errors were thrown already.</summary>
-        private int errorsThrown;
-
 #if !MOONWELL_LUA
         /// <summary>The first raw native's failure reported in the map's reactions and not yet thrown, with the native's name and the reaction; null for none.</summary>
         private Exception? nativeFailure;
@@ -121,7 +118,7 @@ namespace Moonwell
             ObjectNumbers.UseHeroBonus(map);
             simulation.builtStart = map.GetType().Assembly.GetType(Moonwell.Build.SimulatedStartNames.Class);
 #endif
-            var slots = SlotsFor(map, options);
+            var slots = SlotsFor(map, options, out var listed);
             simulation.TakeInSize(map, options);
             Seat(simulation.World, slots);
             if (names != null)
@@ -144,7 +141,7 @@ namespace Moonwell
             }
 
 #if MOONWELL_LUA
-            Runtime.Begin(() => Runtime.Install(map, () => { }, components, slots));
+            Runtime.Begin(() => Runtime.Install(map, () => { }, components, listed));
 #else
             // What the built map's register step does with SaveData.Register; here before the step, which reports a throw and goes on, so that a member's type the build refuses stops the start.
             SaveCodecs.Register(map);
@@ -154,7 +151,7 @@ namespace Moonwell
                 simulation.InstallInputFor(map);
                 Registry.Register(map);
                 Registry.RegisterStandard();
-            }, components, slots));
+            }, components, listed));
             simulation.ThrowNative();
 #endif
             simulation.ThrowErrors();
@@ -364,13 +361,13 @@ namespace Moonwell
         /// <summary>Throws the errors reported since the last throw, with every line, when the options asked for a test to fail at once.</summary>
         private void ThrowErrors()
         {
-            if (!failOnError || Errors.Count <= errorsThrown)
+            if (!failOnError || Errors.Count <= Errors.Thrown)
             {
                 return;
             }
 
-            var from = errorsThrown;
-            errorsThrown = Errors.Count;
+            var from = Errors.Thrown;
+            Errors.Thrown = Errors.Count;
             throw new ExpectationFailed(Errors.Describe(from) + "\nStartOptions.FailOnError makes a test fail at the first report; sim.Errors keeps them without it.");
         }
 

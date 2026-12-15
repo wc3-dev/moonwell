@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Moonwell.BuildTime;
 using War3Net.Build.Environment;
+using War3Net.Build.Info;
 using War3Net.Build.Extensions;
 
 namespace Moonwell.Build
@@ -95,9 +96,10 @@ namespace Moonwell.Build
         /// <param name="project">The map project.</param>
         /// <param name="environment">The map's ground.</param>
         /// <param name="pathing">The map's pathing, kept as the starting pathing (<see cref="EncodePathing"/>); null keeps none.</param>
+        /// <param name="info">The map's info, whose margins give the playable area a simulation starts the package with; null or one too old to say writes none.</param>
         /// <returns>The path of the written file.</returns>
         /// <exception cref="BuildException">See <see cref="Encode"/>.</exception>
-        public static string Write(MapProject project, MapEnvironment environment, MapPathingMap? pathing = null)
+        public static string Write(MapProject project, MapEnvironment environment, MapPathingMap? pathing = null, MapInfo? info = null)
         {
             var corners = Encode(environment);
             Directory.CreateDirectory(project.GeneratedFolder);
@@ -119,6 +121,17 @@ namespace Moonwell.Build
                 "        public static string CornerTiles() => \"" + CornerTiles(environment) + "\";",
                 "#endif",
             };
+            if (info?.CameraBoundsComplements is { } margins)
+            {
+                // The playable area of war3map.w3i: the ground less the margins, which is what the game's start reads from the camera's bounds and margins.
+                lines.Add("#if !MOONWELL_LUA");
+                lines.Add("        public const float PlayableLeft = " + Literal(environment.Left + (margins.Left * 128f)) + ";");
+                lines.Add("        public const float PlayableBottom = " + Literal(environment.Bottom + (margins.Bottom * 128f)) + ";");
+                lines.Add("        public const float PlayableRight = " + Literal(environment.Right - (margins.Right * 128f)) + ";");
+                lines.Add("        public const float PlayableTop = " + Literal(environment.Top - (margins.Top * 128f)) + ";");
+                lines.Add("#endif");
+            }
+
             if (pathing != null)
             {
                 lines.Add("        public const int PathingColumns = " + pathing.Width.ToString(CultureInfo.InvariantCulture) + ";");

@@ -89,7 +89,11 @@ namespace Moonwell
         public void Clear()
         {
             reported.Clear();
+            Thrown = 0;
         }
+
+        /// <summary>How many of the reported ones a failing start already threw; a clear starts the count again.</summary>
+        internal int Thrown;
 
         /// <summary>Throws <see cref="ExpectationFailed"/> with every line when anything was reported; the end of a test that wants none.</summary>
         public void ExpectNone()

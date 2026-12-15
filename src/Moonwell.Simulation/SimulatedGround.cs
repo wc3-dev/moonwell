@@ -346,6 +346,15 @@ namespace Moonwell
 
         void ITerrainWorld.PlayableArea(out float minX, out float minY, out float maxX, out float maxY)
         {
+            if (map != null && map.HasPlayable)
+            {
+                minX = map.PlayableLeft;
+                minY = map.PlayableBottom;
+                maxX = map.PlayableRight;
+                maxY = map.PlayableTop;
+                return;
+            }
+
             var bounds = world.WorldBounds();
             minX = bounds[0];
             minY = bounds[1];
@@ -576,7 +585,7 @@ namespace Moonwell
             }
             catch (ArgumentException)
             {
-                throw new InvalidOperationException("the unit type " + Moonwell.Names.IdText(typeId) + " has no pathing row, so a route, CanStand or NearestSpot for its unit has no size to go by: give one with ground.UnitType(\"" + Moonwell.Names.IdText(typeId) + "\", size) after sim.InstallPathing(), or build the map with a call of Paths.CollisionOf, MovementOf or FindPathFor in its code, which has the build write the rows");
+                throw new InvalidOperationException("the unit type " + Moonwell.Names.IdText(typeId) + " has no pathing row (a built map has a row for each of its unit types, so this is a type the map's files do not hold): give one with ground.UnitType(\"" + Moonwell.Names.IdText(typeId) + "\", size) after sim.InstallPathing()");
             }
 #endif
             return world.CollisionSizeOf(handle);

@@ -11,6 +11,14 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.57.0
 
+- **A simulation's world is the map's own size when the map has terrain data from a build.** `Game.WorldBounds`, the
+  keyboard's and mouse's limits, the interactions' and physics' bounds and the simulated ground ran on -4096 to 4096
+  for every map before; they run on the map's corners now (a map of 96 by 64 tiles from -6144 to 6144 by -4096 to
+  4096), so a test that clicked, moved or built outside the map's own edge sees it refused or clamped, and a query of
+  the ground outside prints one line naming the edges. `Terrain.Playable` is the map's playable area, the ground less
+  its margins, where it was the whole world. A test that relied on the old size gives it back with `StartOptions {
+  TilesAcross = 64, TilesUp = 64 }`. The size is written by the build, so a map built before 0.57.0 keeps the old one
+  until it is built again and the tests compiled.
 - **A simulation of a map that uses `Moonwell.Input` installs a fake input world before any `OnGameStart`.**
   `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and `player.Mouse()` no longer throw "Moonwell.Input is not
   installed" there: a camera call at a map's start works, and a cinematic whose scene moves the camera plays to its
@@ -23,7 +31,7 @@ the notes of each release and from the guide's "since" remarks.
   [Input and cameras](guide/simulation.md#input-and-cameras).
 - **In a simulation, `sim.World.Files` and `RawFiles` are the local player's machine, and the other people have their
   own.** A test that put files in `sim.World.Files` and then set `sim.World.LocalSlot` to another slot to read them as
-  that person (the twin run does it with `FakeWorld.MachineShift`) sees none there: put them in
+  that person sees none there: put them in
   `sim.World.FilesOf(slot)`, or in `StartOptions.Files`. `Load` and `ReadFile` for a person other than the local one
   now answer from that person's files, a step later, where they never answered before, so a map that waited for every
   person's save no longer waits for ever. `sim.World.SetSlot(slot, SlotState.Left, ...)` still fires no leave event:
@@ -33,26 +41,18 @@ the notes of each release and from the guide's "since" remarks.
   destructable)` and a player's order (`sim.World.PlayerOrdersOn`) delivered a null target there, as the unit and the
   item were the only ones passed on; a test that called the component's own method in place of such an order can order
   the destructable now, and one that expected a null target changes.
-
 - **A healing item is refused at full life in a simulation.** `unit.UseItem(potion)` of a Potion of Healing, or of a
   map's item based on `ItemHealing` or `ItemHealManaRegain`, answers false at full life (and full mana for the
   latter), with no `OnItemUsed` and no charge taken, as the game does. A test that used one with the hero at full life
   now lowers the life first (`hero.Life = hero.MaxLife / 2`). A fake unit given no life numbers is not refused.
-
 - **`unit.FindPath`, `CanStand` and `NearestSpot` throw in a simulation for a unit whose type has no pathing row.**
   They read a size of 0 before and gave a one point route that `Reaches` nothing; they throw
   `InvalidOperationException` naming `ground.UnitType(...)` now, as `Paths.CollisionOf(typeId)` and the building calls
-  do. A test that gave no row for the types it routes gives them (`ground.UnitType("hfoo", 31f)` after
-  `sim.InstallPathing()`), or builds the map once with a call of `Paths.CollisionOf` or `FindPathFor` in its code. A
-  played cast of an ability class of the map with `PlaySpellEvents` off now prints a line once; a test that counts the
-  printed lines sees one more.
-
-- **A simulation's world is the map's own size, when the map has terrain data from a build.** `Game.WorldBounds`, the
-  keyboard and mouse clamps, the interactions' and physics' bounds and the simulated ground ran on -4096 to 4096 for
-  every map before; they run on the map's corners now (a map of 96 by 64 tiles from -6144 to 6144 by -4096 to 4096),
-  so a test that clicked, moved or built outside the map's own edge sees it refused or clamped, and prints one line
-  naming the edges. A test that relied on the old size gives it back with `StartOptions { TilesAcross = 64, TilesUp =
-  64 }`. The tests of this repository relied on it nowhere: their maps carry no terrain data.
+  do. A built map has a row for each of its unit types, written by the build for the simulation alone (build and
+  compile the tests again to get them); a type the map's files do not hold takes `ground.UnitType("hfoo", 31f)` after
+  `sim.InstallPathing()`.
+- A played cast of an ability class of the map with `PlaySpellEvents` off prints a line once for each ability in a
+  simulation; a test that counts the printed lines sees one more.
 
 ## 0.56.0
 

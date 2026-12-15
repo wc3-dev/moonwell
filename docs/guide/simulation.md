@@ -162,11 +162,11 @@ public class GuardTests
 - A healing item is refused at full life (since 0.57.0), as the game refuses it: `unit.UseItem(item)` answers false,
   with no order, no use event and the charge kept. It holds for an item whose only ability is one of the Item Healing
   family (the Potion of Healing) at full life, and for Item Heal/Mana Regain at full life and full mana (seen in the
-  game, 3.0.1.24371, 11-10 and 12-15). Not seen, so not refused: an item that only gives mana (check a Potion of Mana
-  at full mana in the game), a life-healing item at full life with mana missing (assumed refused, as it heals no
-  mana), an item with another ability beside the healing, one whose abilities the test gave by `SetItemAbilityData`,
-  and a unit with no life numbers. A map's own item based on `ItemHealing` is refused the same way; one based on
-  another ability (such as a speed bonus of 0) is not, as in the game.
+  game, 3.0.1.24371). A map's own item based on `ItemHealing` is refused the same way; one based on another ability is
+  not, as in the game.
+- Not refused, because not measured: an item that only gives mana (a Potion of Mana at full mana), a life-healing item
+  at full life with mana missing, an item with another ability beside the healing, one whose abilities the test gave
+  by `SetItemAbilityData`, and a unit with no life numbers.
 - `Simulation.Start<Settings>(components: [new Melee(), new MeleeAi()])` starts those components in place of the map's
   `Components`, each with its `OnGameStart`, to test a mode the map's start leaves out; the map's slots, classes and
   `PlayerComponents` stay. A component added after the start hears no `OnGameStart`, as in the game.
@@ -183,15 +183,16 @@ public class GuardTests
 - With the [Interactions](#interactions-and-finding) package in the map, `Find`, interactions and gizmos answer from the
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
-- A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by itself, so code that
-  calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them:
-  `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is open: flat at height 0
-  over the whole fake world (-4096 to 4096), walkable, flyable and buildable everywhere and with no water. Shape it with
-  `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too),
-  `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the rect touches; and give the types the code
-  asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game started with a map whose last `moonwell build`
-  wrote the pathing tables (its code asks a unit type's size or where a building fits) has those types already, since
-  0.49.0: `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
+- A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by
+  itself, so code that calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the
+  test installs them: `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is
+  open: flat at height 0 over the whole world (the map's own size, below), walkable, flyable and buildable everywhere
+  and with no water. Shape it with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)`
+  (`GroundKinds.Fly` and `Float` too), `ground.Water(...)` and `ground.Clear(...)`, each by the 32 by 32 cells the
+  rect touches; and give the types the code asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
+  started with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0,
+  whether or not its code asks a type's size) and its building types when its code asks where a building fits (since
+  0.49.0): `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
   `CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test
   gives by `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a
   build (an empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three
@@ -200,13 +201,12 @@ public class GuardTests
   (`avoid`, by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
   `BuildingGround.Blighted` for an Undead building) and its `kind` (`BuildingKind.TakesGold` for a hall, refused
   within 768 of a gold mine; `GoldMine`). A footprint of only some cells of its rectangle cannot be given by hand.
-  Units stand in the way as the package sees them in
-  the game: a living, shown unit on the ground, a building too, takes the square its collision size gives, and a unit's own
-  square does not count against it; paths, as in the game, see the ground and what is set on it, destructables and
-  buildings, not units. Left out: a unit's movement reads as `Ground` unless it flies, tiles, deformations and blight are
-  not kept, and the ground does not read the map's own pathing, so a map's walls are the ones the test blocks. The
-  answers are the packages' own code on a fake ground, not the game's: not checked in the game, so check a route's exact
-  points there.
+  Units stand in the way as the package sees them in the game: a living, shown unit on the ground, a building too,
+  takes the square its collision size gives, and a unit's own square does not count against it; paths, as in the game,
+  see the ground and what is set on it, destructables and buildings, not units. Left out: a unit's movement reads as
+  `Ground` unless it flies, deformations are not kept, and the ground does not read the map's own pathing, so a map's
+  walls are the ones the test blocks. The answers are the packages' own code on a fake ground, not the game's: not
+  checked in the game, so check a route's exact points there.
 - With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
   the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
@@ -262,8 +262,8 @@ public class GuardTests
   nothing here: `sim.WriteFile(player, path, text)` puts the file there, `sim.ReadFile(player, path)` gives the text
   of a written file as the map wrote it (unescaped and joined; an encrypted file reads as its letters), and the raw
   pieces are `sim.World.FilesOf(slot)` (`sim.World.Files` is the local player's). Only one person's machine was seen
-  in the game; that each person's file is read and shared by that person's machine, with the answer to everyone, is
-  Moonwell's design (decision 179) and was not seen with more than one person.
+  in the game; that each person's file is read by that person's machine and shared with everyone is how Moonwell
+  shares it, and was not seen with more than one person.
 - `sim.Errors` keeps every error and refusal the map's game reported (since 0.57.0), in order and whole, in every
   build: the red line on the screen shows each at its first time and every power of ten, and a release build's leaves
   the message out, where `sim.Errors[i]` has the `Label`, `Message`, the `Exception`, `Where` it came from,
@@ -865,32 +865,38 @@ public sealed class Shell : Missile // a mortar shell that arcs to a point and b
 target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
 ```
 
-- Two switches are off in a simulation, and each says so (since 0.57.0). A played unit's cast of an ability class of
-  the map with `sim.World.PlaySpellEvents` off spends the mana and starts the cooldown and runs none of `OnCasting`,
-  `OnCast` and `OnFinished`: a line on the screen and in the log names the switch, once for each ability. A missile,
-  `Push` or `Knockback` with no `sim.InstallPathing()` reports "Moonwell.Terrain is not installed" on every step,
-  which the message now answers with the call, and `sim.Errors` keeps; `Terrain.IsInstalled` tells in code that makes
-  ground at its start. Both stay off by default: `PlaySpellEvents` on moves every cast's effect to its cast point and
-  changes the timing the older cases count, and the pathing package's ground takes a cell for each 32 of the map,
-  which a large map pays in memory and time. `unit.FindPath`, `CanStand` and `NearestSpot` for a unit whose type has
-  no pathing row throw, as `Paths.CollisionOf` and the building calls do, and say to give the row with
-  `ground.UnitType` or to build the map with a call of those in its code, where they gave a size of 0 and a one point
-  route. A `cast.Refuse` in `OnCasting` stops a played unit's cast with nothing spent when `PlaySpellEvents` is on (a
-  case of the suite checks it); a spell whose effect was given through `sim.World.Dummies.Spell` has its events in the
-  order's call, not here, and that combination was not looked at.
-- The ground is the map's own size, since 0.57.0, when the map references `Moonwell.Terrain` and has been built: the
-  build writes the map's size and the tile of each corner into the map's assembly, and a simulation reads them back,
-  so the world, `Game.WorldBounds`, the cameras' clamps and `sim.InstallPathing()` run on the map's corners (from its
-  left and bottom edge, which World Editor puts at half the size below 0) where they ran on -4096 to 4096. The build
-  writes it for the next compile, as it does the rest of `SimulatedStart`: build, then compile the tests. A map with
-  no terrain data, or one not built since, keeps -4096 to 4096; `new StartOptions { TilesAcross = 96, TilesUp = 64 }`
-  gives a size of tiles of 128 either way. A query of the ground outside it prints one line with the edges.
-  `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground (blight in squares of 64,
-  tiles painted corner by corner from the map's file); walking stays open on every cell the test does not block, as
-  before. What is left out: the file's heights, cliffs, ramps, water and pathing are not applied to units (the ground
-  answers flat, open and dry), the playable area (its margins) is the whole of the corners, a tile's variation, and
-  the cost of a 480 by 480 map, which was not timed (its 231,000 corners are one text and a dictionary of what is
-  painted).
+- A played unit's cast of an ability class of the map spends the mana and starts the cooldown and runs none of
+  `OnCasting`, `OnCast` and `OnFinished` while `sim.World.PlaySpellEvents` is off, which it is unless the test turns
+  it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
+  `cast.Refuse` in `OnCasting` stops the cast and spends nothing. A spell whose effect a test gave through
+  `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not measured.
+- A missile, `Push` or `Knockback` with no `sim.InstallPathing()` reports "Moonwell.Terrain is not installed" on every
+  step, and `sim.Errors` keeps each; since 0.57.0 the message names the call. `Terrain.IsInstalled` tells in code that
+  makes ground at its start whether the package is there.
+- Both are off by default: `PlaySpellEvents` on moves each cast's effect to its cast point and changes when mana and
+  cooldown are taken, and `InstallPathing()` takes memory and time for the ground (see the cost below).
+- `unit.FindPath`, `CanStand` and `NearestSpot` throw for a unit whose type has no pathing row, as
+  `Paths.CollisionOf(typeId)` and the building calls do. A built map has a row for each of its unit types without a
+  call of those in its code (the build writes them for the simulation alone); the throw names `ground.UnitType(id,
+  size)` for a type the map's files do not hold.
+- The world is the map's own size, since 0.57.0, when the map references `Moonwell.Terrain` and has been built: the
+  build writes the map's corners into the map's assembly, and `Game.WorldBounds`, the keyboard's and mouse's limits,
+  the interactions', the physics' and `sim.InstallPathing()`'s ground run on them, where they ran on -4096 to 4096.
+  The build writes them for the next compile, as it does the rest of `SimulatedStart`: build, then compile the tests.
+  A map with no terrain data, or one not built since, keeps -4096 to 4096.
+- `new StartOptions { TilesAcross = 96, TilesUp = 64 }` gives a size of tiles of 128 either way, from half of it below
+  0 to half above. Both are given, and 1 or more, or `Start` throws `ArgumentException`. A query of the ground outside
+  it prints one line with the edges.
+- `Terrain.Tile`, `SetTile`, `Blight` and `IsBlighted` are kept on the simulated ground: blight in squares of 64,
+  tiles painted corner by corner from the map's file. `Terrain.Playable` is the map's playable area (the ground less
+  the margins of its info) as the game's start reads it.
+- `Terrain.Height`, `Normal`, `Slope`, `Raycast`, `IsCliff` and `CliffLevel` read the map's own corners. `IsWalkable`,
+  `IsFlyable`, `IsBuildable`, `IsWater` and the pathing of units read the simulated ground: open, dry and walkable
+  everywhere the test does not block, and `LocalHeight` is 0, so a unit's height is flat where `Terrain.Height` reads
+  the hills. The file's own pathing, a tile's variation and deformations are not applied.
+- Cost, measured in a Release build: a 480 by 480 map starts in about 50 ms with `InstallPathing()` and 40 ms without,
+  against 54 ms and 80 ms for 64 by 64 (the runs vary by 20 ms), and holds about 2 MB more with the ground installed;
+  a map's own file text was not measured.
 - **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
   package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
   `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
