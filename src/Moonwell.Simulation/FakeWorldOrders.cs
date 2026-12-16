@@ -159,7 +159,7 @@ namespace Moonwell
             var id = spell == null ? PlayId(unit, OrderIdOf(order), OrderKind.Target) : OrderIdOf(order);
             var boardsOn = spell == null && order == "board" ? target as unit : null;
             var onTree = spell == null ? TreeOrderOf(unit, id, target as destructable) : TreeOrder.Normal;
-            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && HasOrderFor(unit, order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused);
+            var answer = spell ?? (OrderAnswer && id >= 0 && !IsNoOrder(order) && HasOrderFor(unit, order) && (boardsOn == null || HasRoomFor(boardsOn, unit)) && !RefusesAttackOn(unit, id, target as unit) && onTree != TreeOrder.Refused && !RefusesTargetOf(unit, id, target as unit));
             if (answer)
             {
                 DeliverTargetOrder(unit, id, target, onTree);

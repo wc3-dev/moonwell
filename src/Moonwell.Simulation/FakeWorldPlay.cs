@@ -748,6 +748,26 @@ namespace Moonwell
             return kind == OrderKind.Place ? shape == 0 || shape == 1 : shape == 0;
         }
 
+        /// <summary>Whether the game refuses a played unit's spell order at a unit, as it gives it, before any mana is spent: the unit is magic immune, or the ability's Targets Allowed (its object data's on .NET, SetAbilityTargets's, or the map's) does not take it. An ability with no lists refuses nothing.</summary>
+        private bool RefusesTargetOf(unit caster, int id, unit? target)
+        {
+            if (target == null || id < 0 || !IsSpell(id) || !played.ContainsKey(caster))
+            {
+                return false;
+            }
+
+            var ability = AbilityFor(caster, id);
+            if (ability == 0 || !CarriesAbilityTargets(ability))
+            {
+                return false;
+            }
+
+            var list = AbilityTargetsOf(ability, AbilityLevel(caster, ability) - 1);
+            var from = Unit.Of(caster);
+            var to = Unit.Of(target);
+            return from != null && to != null && (IsMagicImmune(target) || !TargetLists.Allows(list, from, to, false));
+        }
+
         /// <summary>The order string an ability type is cast with: SetAbilityOrder's, else on .NET its object data's; "" for none.</summary>
         private string AbilityOrderOf(int abilityId)
         {

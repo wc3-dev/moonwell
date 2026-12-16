@@ -36,6 +36,9 @@ the notes of each release and from the guide's "since" remarks.
   game, player, map, unit or other component class with a member `Run` gets the compiler's CS0108 (a warning, an error
   where the project turns warnings into errors) and calls the map's own as before: add `new` to it, or rename it
   ([Components and reactions](guide/components.md#components-and-reactions)).
+- **A simulation refuses a spell order at a unit the spell's Targets Allowed does not take.** A played unit's order at a
+  unit of the wrong side, a dead or invulnerable one, or one immune to spells answers false and spends no mana, as the
+  game refuses it. A test that ordered a spell at such a unit and counted on the cast needs a target the spell takes.
 
 ## 0.58.0
 
