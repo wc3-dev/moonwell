@@ -29,6 +29,14 @@ namespace Moonwell
         [LocalSafe]
         public string Window { get; set; } = "EscMenuBackdrop";
 
+        /// <summary>The point of its parent a window made in this theme hangs from, with WindowOffset its place; Center unless set. Top with an offset of (0, -0.05) puts a window on the screen under the game's top bar, clear of its console up to 0.39 high.</summary>
+        [LocalSafe]
+        public FramePoint WindowAnchor { get; set; } = FramePoint.Center;
+
+        /// <summary>How far a window made in this theme sits from WindowAnchor, across and up; none unless set. A window the map placed itself keeps its own place.</summary>
+        [LocalSafe]
+        public Vector2 WindowOffset { get; set; }
+
         /// <summary>The colour of titles and costs; the game's gold unless set.</summary>
         [LocalSafe]
         public Color Title { get; set; } = new Color(252, 211, 18);

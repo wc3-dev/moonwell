@@ -176,6 +176,15 @@ heroes.Picked += (who, hero) => who.Select(hero);
   `Orc`, `NightElf` and `Undead` show that race's to everyone. A theme is the template windows are made from and the
   colours of titles and text, so `new Theme { Window = "MyWindow" }` uses a window of the map's own `.fdf`. The build
   writes the four races' templates into a map that uses the kit, before the map's own `.fdf` files.
+- `Kit.Theme` may be set in the map class's constructor (since 0.60.0), where the map's look is declared, as the build
+  reads the class with no game: `Kit.Theme = new Theme { Window = "MyWindow" };`. A part made before it is set takes
+  the default look, so set it there, not in a component that makes frames.
+- `Theme.WindowAnchor` and `Theme.WindowOffset` (since 0.60.0) are where a window made in the theme stands on the
+  screen, the centre unless set; at the centre, a window taller than 0.28 reaches the console's top on a 4:3 screen.
+  With `WindowAnchor = FramePoint.Top` and `WindowOffset = new Vector2(0f, -0.05f)` windows hang from under the game's
+  top bar, clear of the console (up to 0.16 from the bottom of the 4:3 middle) while a window is at most 0.39 high;
+  the ping and time line, when the game shows it, reaches 0.045 down in the middle. A window the map placed itself
+  keeps its place when its theme changes.
 - Every part, the HUD parts below too, takes `Kit.Theme` when it is made unless it is given a `Theme` of its own
   (`new UnitFrame { Theme = wow }`), and passes it down to its pieces: a unit frame to its bars, buffs and stats, a
   window to its title, close button and a ready window's tooltips, a talent window to its talents' tooltips. Setting
@@ -192,7 +201,10 @@ heroes.Picked += (who, hero) => who.Select(hero);
 - `ShopWindow` is a ready shop: `Sell(new ShopEntry { Icon, Name, Text, Cost })` puts a good in it (four a line unless
   `Columns` is set), as an icon button with a rich tooltip, and `Remove` takes one out. A click runs `Bought` with the
   player and the good; the shop takes no gold and gives nothing, so the map does both there. Inherit `ShopEntry` to
-  carry what is sold.
+  carry what is sold. `TooltipFor` (since 0.60.0) takes a function from the entry to a tooltip and gives each good a
+  tooltip of the map's own in place of the window's, made when it is set and when a good is put in; give the tooltip
+  the window's `Theme` to match. Set it again to make them anew when what they show has changed, as a comparison with
+  the piece worn. Give a new tooltip each time, as the one before ends.
 
   ```csharp
   var shop = Screen.Add(new ShopWindow { Title = "Blacksmith" }, this, shownTo: buyer);
