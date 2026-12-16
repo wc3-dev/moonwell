@@ -15,7 +15,7 @@ namespace Moonwell.Tool
             ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
             ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
-            ("new", "<name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>]"),
+            ("new", "<name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>] [--melee]"),
             ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads [--stock]] [--write]"),
@@ -110,7 +110,7 @@ namespace Moonwell.Tool
                 switch (options.Command)
                 {
                     case "new":
-                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace, options.Width > 0 ? (options.Width, options.Height) : null, options.Packages);
+                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace, options.Width > 0 ? (options.Width, options.Height) : null, options.Packages, options.Melee);
                         say.Result($"Made {folder}");
                         break;
                     case "resize":
@@ -806,6 +806,10 @@ namespace Moonwell.Tool
                 {
                     options.Packages = args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 }
+                else if (argument == "--melee" && options.Command == "new")
+                {
+                    options.Melee = true;
+                }
                 else if (argument == "--drop-outside" && options.Command == "resize")
                 {
                     options.DropOutside = true;
@@ -963,6 +967,9 @@ namespace Moonwell.Tool
 
             // new --packages: the packages to reference besides Moonwell.Objects.
             public string[]? Packages { get; set; }
+
+            // new --melee: an open melee lobby of four starts, with the melee package.
+            public bool Melee { get; set; }
 
             // import: the map the project is made from, or whose ground it takes.
             public string Source { get; set; } = string.Empty;

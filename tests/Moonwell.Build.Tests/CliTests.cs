@@ -14,7 +14,7 @@ namespace Moonwell.Build.Tests
             "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
             "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
-            "moonwell new           <name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>]\n" +
+            "moonwell new           <name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>] [--melee]\n" +
             "moonwell resize        [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads [--stock]] [--write]\n" +
@@ -147,6 +147,30 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void new_with_melee_makes_the_melee_map_in_the_current_folder()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+            var here = Directory.GetCurrentDirectory();
+            Directory.SetCurrentDirectory(parent);
+            try
+            {
+                var (exitCode, output, error, _) = Run("new", "Cmd", "--melee", "--packages", "Kit");
+
+                Assert.Equal(0, exitCode);
+                Assert.Equal(string.Empty, error);
+                Assert.Contains("Made ", output);
+                Assert.Contains("Slots.Open(4)", File.ReadAllText(Path.Combine(parent, "Cmd", "Map.cs")));
+                var project = File.ReadAllText(Path.Combine(parent, "Cmd", "Cmd.csproj"));
+                Assert.Contains("Include=\"Moonwell.Melee\"", project);
+                Assert.Contains("\n    <PackageReference Include=\"Moonwell.Kit\"", project);
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(here);
+            }
+        }
+
+        [Fact]
         public void locked_archive_is_reported()
         {
             var folder = folders.TemporaryCopyOfSample();
@@ -200,6 +224,8 @@ namespace Moonwell.Build.Tests
         [InlineData("new needs a name", "new")]
         [InlineData("unexpected argument 'Two'", "new", "One", "Two")]
         [InlineData("unknown option '--release' for new", "new", "One", "--release")]
+        [InlineData("unknown option '--melee' for build", "build", "--melee")]
+        [InlineData("unknown option '--melee' for resize", "resize", "128", "128", "--melee")]
         [InlineData("--namespace needs a name", "new", "One", "--namespace")]
         [InlineData("unknown option '--namespace' for build", "build", "--namespace", "X")]
         [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "128")]
