@@ -497,7 +497,9 @@ public class GuardTests
   ability the unit has is a string the game has an order for even where the table has no id for it (a map's own); it
   is taken, with the id 0, and leaves the unit idle at once, neither counted nor held.
 - The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
-  order the test or the map gives, whether or not the map's code reads it.
+  order worth giving again that the test or the map gives, whether or not the map's code reads it, as in a built map. A
+  harvest, a build or a repair is not one: `LastOrder` stays what it was, though the order is given
+  (`unit.CurrentOrder` reads it).
 - `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its
   event and the order the unit was on waits behind it. `sim.World.QueueOf(unit.Handle)` reads the waiting orders, in the
   order they come back, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's unit

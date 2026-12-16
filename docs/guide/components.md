@@ -449,11 +449,11 @@ public sealed class Border : GameComponent
   raw `PauseUnit` in map code, bypassing Moonwell, can't be tracked, and its undefend is heard. A unit given to another player also gets it, after
   its owner change, and that one is heard.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
-  spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
-  takes its place. An order's `Target` is null once its target has ended, so a unit's last orders keep no ended unit
-  alive. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
-  map listens for orders only when its code writes an order reaction or reads `LastOrder` or `Reissue`; a
-  [fast simulation](simulation.md#fast-simulation) always does.
+  spells; not stops, harvests, builds, repairs, toggles or items), each reaching the one before with `Previous`; an
+  order that repeats the last takes its place. An order's `Target` is null once its target has ended, so a unit's last
+  orders keep no ended unit alive. `Reissue()` gives the last again, after a knockback say; a spell already cast is
+  not cast again. A map listens for orders only when its code writes an order reaction or reads `LastOrder` or
+  `Reissue`; a [fast simulation](simulation.md#fast-simulation) always does.
 
 | Hero (a unit the game makes as a hero) | |
 |---|---|
