@@ -15,10 +15,12 @@ the notes of each release and from the guide's "since" remarks.
   written down and took none. A test that called it and then read the life at its start, or killed the destructable
   itself, now finds it hurt or dead, with its `OnDeath` run inside the call; one that hit a destructable for more
   than its life now sees it die, where it saw it live ([Simulation](guide/simulation.md#fast-simulation)).
-
 - **A played unit hit by `Damage(...)` from an enemy it may attack now walks to it in a simulation, as it does after a
   swing's hit.** It stood where it was. A test that damaged a footman by code from an enemy and then expected it idle
   there, or its place unchanged, finds it on its way to the enemy or fighting it
+  ([Simulation](guide/simulation.md#fast-simulation)).
+- **`sim.Of(progressBar).Value` reads what the map set, within `Min` and `Max`, where it read 0.** A test that
+  expected 0 there, or read the value from the bar itself to get round it, is still right but can read the frame
   ([Simulation](guide/simulation.md#fast-simulation)).
 
 ## 0.61.0

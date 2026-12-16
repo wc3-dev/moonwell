@@ -2340,6 +2340,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
             list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
             list.Add(new Case { Name = "frames.simulation-click-panel-with-clicked", Run = SimulationFramesCases.ClickPanelWithClicked });
+            list.Add(new Case { Name = "frames.simulation-progress-bar-value", Run = SimulationFramesCases.ProgressBarValue });
         }
 
         /// <summary>Adds the cases of the input world a simulation installs.</summary>
