@@ -300,9 +300,9 @@ namespace Moonwell
         private void BeginBuilding(BuildJob job)
         {
             job.Started = true;
-            placing = true;
+            placeFood = 0;
             var building = SpawnUnit(PlayerAt(job.Slot), job.TypeId, job.X, job.Y, 270.0f);
-            placing = false;
+            placeFood = null;
             job.Building = building;
             rising.Add(building);
             risingJobs[building] = job;
