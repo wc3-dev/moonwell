@@ -282,6 +282,92 @@ namespace Moonwell.Tests
             Expect.Equal("bolt 400", string.Join(",", TestLog.Lines), "only the ordered ally");
         }
 
+        /// <summary>With Affects = Allies a template that travels away from the caster or carries it (Bolt, Wave, Dash, Leap) leaves the caster out, and one that works where it is cast or jumps (Blast, PulseChannel, a Chain's jump) takes the caster as an ally; each hits the ally it was aimed at or passes.</summary>
+        [Theory]
+        [InlineData("bolt", false)]
+        [InlineData("wave", false)]
+        [InlineData("dash", false)]
+        [InlineData("leap", false)]
+        [InlineData("blast", true)]
+        [InlineData("pulse", true)]
+        [InlineData("chain", true)]
+        public void TemplatesOfTheAlliesSideAndTheCaster(string kind, bool takesCaster)
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            SpellTemplate template = kind switch
+            {
+                "bolt" => new SideBolt(),
+                "wave" => new SideWave(),
+                "dash" => new SideDash(),
+                "leap" => new SideLeap(),
+                "blast" => new SideBlast(),
+                "pulse" => new SidePulse(),
+                _ => new SideChain(),
+            };
+            template.Affects = Affected.Allies;
+            ObjectTypes.Ability(Id, () => template);
+            var caster = At(world, 0, 0.0f, 500.0f);
+            var ally = At(world, 0, 200.0f, 500.0f);
+            Unit? aimed = kind == "bolt" || kind == "chain" ? ally : null;
+            Cast(world, caster, aimed, kind == "blast" || kind == "pulse" ? 100.0f : 400.0f, 500.0f);
+            Steps(world, 96);
+            var lines = TestLog.Lines.OrderBy(line => line, System.StringComparer.Ordinal).ToList();
+            Expect.True(lines.Contains("other"), kind + " hits the ally: " + string.Join(",", lines));
+            Expect.Equal(takesCaster, lines.Contains("caster"), kind + " and the caster: " + string.Join(",", lines));
+        }
+
+        private static void Side(Cast cast, Unit target) => TestLog.Lines.Add(target == cast.Caster ? "caster" : "other");
+
+        private sealed class SideBolt : Bolt
+        {
+            public SideBolt() { Damage = 10.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideWave : Wave
+        {
+            public SideWave() { Damage = 10.0f; Distance = 700.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideDash : Dash
+        {
+            public SideDash() { Damage = 10.0f; Distance = 500.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideLeap : Leap
+        {
+            public SideLeap() { Damage = 10.0f; Radius = 300.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideBlast : Blast
+        {
+            public SideBlast() { Damage = 10.0f; Radius = 300.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SidePulse : PulseChannel
+        {
+            public SidePulse() { Damage = 10.0f; Interval = 1.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideChain : Chain
+        {
+            public SideChain() { Damage = 10.0f; Jumps = 1; Falloff = 1.0f; Look = string.Empty; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
         /// <summary>A bolt whose class refuses the unit it is ordered at in CanHit flies to it and hits nothing: the game took the order, and the mana with it.</summary>
         [Fact]
         public void BoltAtAUnitCanHitRefusesHitsNothing()

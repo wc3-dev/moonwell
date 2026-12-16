@@ -50,7 +50,7 @@ namespace Moonwell.Spells
             Timer? along = null;
             along = OwnEvery(0.03125f, () =>
             {
-                var found = Find.InRange<Unit>(caster.X, caster.Y, radius, unit => !hit.Contains(unit) && CanHit(cast, unit));
+                var found = Find.InRange<Unit>(caster.X, caster.Y, radius, unit => !hit.Contains(unit) && !IsCasterOnly(cast, unit) && CanHit(cast, unit));
                 for (var i = 0; i < found.Count; i++)
                 {
                     hit.Add(found[i]);
