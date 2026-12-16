@@ -136,6 +136,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "melee.computers-allied-at-start", Run = MeleeCases.ComputersAlliedAtStart });
             list.Add(new Case { Name = "melee.computers-allied-victory-first", Run = MeleeCases.ComputersAlliedVictoryFirst });
             list.Add(new Case { Name = "melee.reactions-before-its-start-do-nothing", Run = MeleeCases.ReactionsBeforeItsStartDoNothing });
+            list.Add(new Case { Name = "melee.removed-slot-is-not-made-to-lose", Run = MeleeCases.RemovedSlotIsNotMadeToLose });
+            list.Add(new Case { Name = "melee.computer-with-no-start-loses", Run = MeleeCases.ComputerWithNoStartLoses });
+            list.Add(new Case { Name = "melee.leaver-is-not-refused", Run = MeleeCases.LeaverIsNotRefused });
         }
 
         private static void AddProduction(List<Case> list)

@@ -179,8 +179,14 @@ namespace Moonwell
                 return;
             }
 
-            Release(leavingPlayer);
+            // Out before its units are handed over: the hand-over asks for checks, which must not make it lose.
+            var done = Done[leavingPlayer.Slot];
             Done[leavingPlayer.Slot] = true;
+            if (!done)
+            {
+                Release(leavingPlayer);
+            }
+
             CheckAll();
         }
 
@@ -251,10 +257,10 @@ namespace Moonwell
             CheckCrippled();
         }
 
-        // Whether the player has a result already or is not in the game.
+        // Whether the player has a result already or is not in the game, as it was at the start or since.
         private bool Out(Player player)
         {
-            return Done[player.Slot] || player.HasWon || player.HasLost || player.HasDrawn;
+            return Done[player.Slot] || player.HasWon || player.HasLost || player.HasDrawn || player.SlotState != SlotState.Playing;
         }
 
         // The players still in the game when none of them has an enemy in it; none when one has.
