@@ -26,6 +26,30 @@ namespace Moonwell.Engine
             Natives.BlzSetItemName(item, name);
         }
 
+        /// <summary>The tooltip of an item, from the game: BlzGetItemTooltip.</summary>
+        public string ItemTooltipOf(item item)
+        {
+            return Natives.BlzGetItemTooltip(item);
+        }
+
+        /// <summary>Sets the tooltip of one item: BlzSetItemTooltip.</summary>
+        public void SetItemTooltip(item item, string text)
+        {
+            Natives.BlzSetItemTooltip(item, text);
+        }
+
+        /// <summary>The extended tooltip of an item, from the game: BlzGetItemExtendedTooltip.</summary>
+        public string ItemExtendedTooltipOf(item item)
+        {
+            return Natives.BlzGetItemExtendedTooltip(item);
+        }
+
+        /// <summary>Sets the extended tooltip of one item: BlzSetItemExtendedTooltip.</summary>
+        public void SetItemExtendedTooltip(item item, string text)
+        {
+            Natives.BlzSetItemExtendedTooltip(item, text);
+        }
+
         /// <summary>Removes an item from the world.</summary>
         public void DeleteItem(item item)
         {

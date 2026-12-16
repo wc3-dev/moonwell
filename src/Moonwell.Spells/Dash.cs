@@ -5,7 +5,7 @@ using Moonwell.Objects;
 
 namespace Moonwell.Spells
 {
-    /// <summary>The caster rushes towards the place, at most its Distance, over Seconds, slowing to a stop as a knockback does, and hits each unit it passes within Radius once, with Damage and OnHit. It stops at what stops a knockback: trees, buildings, cliffs and walls. Point target.</summary>
+    /// <summary>The caster rushes towards the place, at most its Distance, over Seconds, slowing to a stop as a knockback does, and hits each unit it passes within Radius once, with Damage, Heal and OnHit. It stops at what stops a knockback: trees, buildings, cliffs and walls. Point target.</summary>
     public abstract class Dash : SpellTemplate
     {
         /// <summary>Makes a dash cast at a place.</summary>
@@ -16,26 +16,27 @@ namespace Moonwell.Spells
 #endif
         }
 
-        /// <summary>The farthest it goes; 600 unless set.</summary>
+        /// <summary>The farthest it goes, by the cast's level; 600 unless set.</summary>
         [LocalSafe]
-        public float Distance { get; set; } = 600.0f;
+        public PerLevel Distance { get; set; } = 600.0f;
 
-        /// <summary>How long it takes; 0.4 unless set.</summary>
+        /// <summary>How long it takes, by the cast's level; 0.4 unless set.</summary>
         [LocalSafe]
-        public float Seconds { get; set; } = 0.4f;
+        public PerLevel Seconds { get; set; } = 0.4f;
 
-        /// <summary>How near the caster a unit is hit; 100 unless set.</summary>
+        /// <summary>How near the caster a unit is hit, by the cast's level; 100 unless set.</summary>
         [LocalSafe]
-        public float Radius { get; set; } = 100.0f;
+        public PerLevel Radius { get; set; } = 100.0f;
 
         /// <summary>Pushes the caster and hits along the way, every 1/32 s, until the push stops; held by this ability.</summary>
         public override void OnCast(Cast cast)
         {
             var caster = cast.Caster;
             var distance = DistanceTo(caster, cast.X, cast.Y);
-            if (distance > Distance)
+            var farthest = Distance.At(cast.Level);
+            if (distance > farthest)
             {
-                distance = Distance;
+                distance = farthest;
             }
 
             if (distance <= 0.0f)
@@ -43,17 +44,17 @@ namespace Moonwell.Spells
                 return;
             }
 
-            caster.Knockback(AngleTo(caster, cast.X, cast.Y), distance, Seconds);
+            caster.Knockback(AngleTo(caster, cast.X, cast.Y), distance, Seconds.At(cast.Level));
             var hit = new List<Unit>();
-            var damage = Damage.At(cast.Level);
+            var radius = Radius.At(cast.Level);
             Timer? along = null;
             along = OwnEvery(0.03125f, () =>
             {
-                var found = Find.InRange<Unit>(caster.X, caster.Y, Radius, unit => !hit.Contains(unit) && CanHit(cast, unit));
+                var found = Find.InRange<Unit>(caster.X, caster.Y, radius, unit => !hit.Contains(unit) && !IsCasterOnly(cast, unit) && CanHit(cast, unit));
                 for (var i = 0; i < found.Count; i++)
                 {
                     hit.Add(found[i]);
-                    Hit(cast, found[i], damage, true);
+                    Hit(cast, found[i], 1.0f, true);
                 }
 
                 if (caster.IsGone || !caster.IsPushed())

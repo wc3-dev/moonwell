@@ -48,7 +48,7 @@ namespace Moonwell.Engine
         public unit? EventSource() => Natives.GetEventDamageSource();
 
         /// <summary>The current damage event's target.</summary>
-        public unit EventTarget() => Natives.BlzGetEventDamageTarget();
+        public unit? EventTarget() => Natives.BlzGetEventDamageTarget();
 
         /// <summary>The current damage event's amount.</summary>
         public float EventAmount() => Natives.GetEventDamage();

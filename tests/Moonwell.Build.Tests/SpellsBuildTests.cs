@@ -130,6 +130,61 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("blizzard", given);
         }
 
+        /// <summary>A Channel class whose name's hash falls on an order that a unit type of the map has as its own spell (a Sorceress's Invisibility, an Archmage's Water Elemental) is given another, so the unit's own ability does not share it.</summary>
+        [Fact]
+        public void a_base_order_is_not_the_order_of_a_spell_of_a_unit_type_the_map_uses()
+        {
+            var folder = fixtures.Of("ChannelOrders").Folder;
+            Assert.NotEqual("invisibility", Value(AbilityIn(folder, "A0C5", map: "ChannelOrders"), "Ncl6"));
+            Assert.NotEqual("waterelemental", Value(AbilityIn(folder, "A0C6", map: "ChannelOrders"), "Ncl6"));
+            Assert.NotNull(Value(AbilityIn(folder, "A0C5", map: "ChannelOrders"), "Ncl6"));
+        }
+
+        [Fact]
+        public void a_template_cast_at_a_unit_writes_its_side_as_targets_allowed_and_a_template_at_a_place_writes_none()
+        {
+            var folder = fixtures.Of("Spells").Folder;
+            // The enemy side, Neutral Passive's units too: the list the game's Storm Bolt has, as the template's default.
+            var enemies = Assert.IsType<string>(Value(AbilityIn(folder, "A0B1"), "atar"));
+            Assert.Contains("enemies", enemies);
+            Assert.Contains("neutral", enemies);
+            Assert.DoesNotContain("allies", enemies);
+            Assert.DoesNotContain("invulnerable", enemies);
+            var allies = Assert.IsType<string>(Value(AbilityIn(folder, "A0BA"), "atar"));
+            Assert.Contains("allies", allies);
+            Assert.Contains("self", allies);
+            Assert.DoesNotContain("enemies", allies);
+            Assert.Null(Value(AbilityIn(folder, "A0B2"), "atar"));
+        }
+
+        [Fact]
+        public void the_tooltip_of_a_template_shows_its_numbers_for_each_level()
+        {
+            var mend = AbilityIn(fixtures.Of("Spells").Folder, "A0B9", "war3mapSkin.w3a");
+            string TextAt(string field, int level) => (string)mend.Modifications.First(one => one.Id == Rawcodes.IdOf(field) && one.Level == level).Value;
+            Assert.Equal("Heals |cffffcc0060|r within |cffffcc00300|r.", TextAt("aub1", 2));
+            Assert.Equal("Heals 30/60/90 within 200/300/400.", TextAt("arut", 0));
+        }
+
+        [Fact]
+        public void a_template_of_one_level_with_a_cooldown_of_one_value_builds()
+        {
+            var smite = AbilityIn(fixtures.Of("Spells").Folder, "A0BA");
+            Assert.Equal(7.0, Convert.ToDouble(smite.Modifications.Single(one => one.Id == Rawcodes.IdOf("acdn")).Value));
+        }
+
+        [Fact]
+        public void a_buff_on_a_buff_with_no_look_of_its_own_builds_with_its_icon_and_no_model()
+        {
+            var folder = fixtures.Of("Spells").Folder;
+            using var reader = new BinaryReader(File.OpenRead(Path.Combine(folder, "build", "Spells", "war3mapSkin.w3h")), Encoding.UTF8);
+            var buff = Assert.Single(reader.ReadBuffObjectData().NewBuffs, one => one.NewId == Rawcodes.IdOf("B0B1"));
+            Assert.Equal(Rawcodes.IdOf("Bsha"), buff.OldId);
+            Assert.Equal("Warded", Assert.Single(buff.Modifications, one => one.Id == Rawcodes.IdOf("fnam")).Value);
+            Assert.Contains(buff.Modifications, one => one.Id == Rawcodes.IdOf("fart") && ((string)one.Value).EndsWith("BTNDefend.blp", StringComparison.Ordinal));
+            Assert.DoesNotContain(buff.Modifications, one => one.Id == Rawcodes.IdOf("ftat") || one.Id == Rawcodes.IdOf("feat") || one.Id == Rawcodes.IdOf("fmat"));
+        }
+
         private static War3Net.Build.Object.LevelObjectModification AbilityIn(string project, string id, string file = "war3map.w3a", string map = "Spells")
         {
             using var reader = new BinaryReader(File.OpenRead(Path.Combine(project, "build", map, file)), Encoding.UTF8);

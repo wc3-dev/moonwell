@@ -6,7 +6,7 @@ namespace Moonwell
     /// The physics package's world in a Simulation, so that missiles, pushes and walls run on the fake's own units: a unit's
     /// size, structure, flying and fly height are the fake's, a push puts a unit at an x or a y as SetUnitX and SetUnitY
     /// do (its orders kept), and the world's bounds are the fake's. The ground is the terrain package's, which the test
-    /// installs with <c>InstallPathing</c> first, flat at 0. Effects are the fake's own; images and sounds are made and
+    /// is installed at the start of a map that references the physics package, or by <c>InstallPathing</c>, flat at 0. Effects are the fake's own; images and sounds are made and
     /// drawn nowhere, as a simulation has no picture or sound; no destructable is a placed bridge, so no deck is ground.
     /// </summary>
     internal sealed class SimulatedPhysicsWorld : IPhysicsWorld

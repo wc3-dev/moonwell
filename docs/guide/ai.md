@@ -48,6 +48,11 @@ player.Blackboard().Set(Guard.Alarm, raider);                    // every guard 
 - `Wake()` has the brain think at the next step: once, however many wakes come and with a tick due then too. A wake from
   inside a `Think` goes to the step after, unless the woken brain still waits to think from a wake in this one: then that
   think answers it.
+- A unit brain does not think while its unit's current order is the game's stunned one, which a `unit.Stun` (see
+  [Components](components.md)), a Storm Bolt and a pause by the map all give, since 0.59.0: it forgets its last order,
+  so the unit is ordered anew when the stun ends, and a brain with no `ThinkEvery` looks again at each step. A rooted
+  unit's brain is refused an order to a place (`MoveTo`, `FollowRoute`, an attack-move), and a fight with a target out
+  of the unit's reach goes on, as the unit stays.
 - One loop runs every brain: a timer of 0.02 s steps, on while any brain is. Brains spread their first thinks over
   their tick, each on a phase of its own among the step numbers, so 1,000 brains started at once at 0.25 s think about
   77 a step, not 1,000 in one, and neither do brains started at a steady rate land on one step. Within a step, brains
@@ -387,6 +392,8 @@ public sealed class Guard : UnitBrain
   is stopped, so that child's `Stop` runs after the new branch has started. A `When` whose child fails at once, as an
   attack on a dead target, leaves the running child alone. A running `When` whose condition no longer holds fails, and
   the select goes on to the next child in the same pass. Nothing outside the select is watched, and an `If` never is.
+  Any other child is not asked again while a later one runs on: `Select(Do(TrySkill), Fight(fighter))` tries the skill
+  once and never again while `Fight` runs, so a skill that should cut in is `When(canCast, Do(TrySkill))`.
 - Thresholds and timings are numbers to tune: keep them in a `data` file and read them through `Data`, as
   `Data.Guards.Gate.FleeBelow` above comes from `data\guards.csv` ([Data files](multiplayer.md#data-files)).
 
@@ -437,6 +444,11 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
   needs none: `Spell.On<StormBolt>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` read the order the build
   registered for it, the same one `unit.Order<T>()` gives (a Channel class's own, a stock ability's); one with no order
   known throws when the spell is made.
+- A condition that needs the fighter as well as the unit it is asked of is added with `When((f, unit) => ...)`,
+  since 0.59.0: `Spell.On<StormBolt>().When((f, t) => f.Unit.Mana > 100f && t.Life > 300f)`. It is given the target
+  for `On` and `At`, the ally weighed for `Ally`, and the fighter's own unit for `Self` and `OnSelf`. It must hold
+  as well as the condition the spell was made with and any `When` added before. `f.Unit` is the unit the fighter
+  fights for.
 - A lane walker thinks every 0.25 s with full control ([Full control](#full-control)), both set in its `OnAdded`; a
   map's own `OnAdded` changes them after `base.OnAdded()`. Its tree, built at its first think, pulls back while it
   should, else fights while it meets an enemy, else walks its route.
@@ -488,6 +500,7 @@ the best of them scores 1 and none scores 0:
 | `Target.MostDangerous` | its damage a second over the most: the middle of its white damage over its attack cooldown, below 1 counted as 1 |
 | `Target.Attacker` | 1 when it damaged the walker in the last 3 s, else 0.5 |
 | `Target.By(u => ...)` | the function's value, clamped to 0..1; 0 rules the enemy out |
+| `Target.By((f, u) => ...)` | the same, given the fighter too (since 0.59.0): `u == f.Target ? 1f : 0.5f` |
 
 - An enemy's score is its rules' scores, each to the power of its weight, multiplied, then to 1 over the sum of the
   weights: (s1^w1 × s2^w2)^(1 / (w1 + w2)). `Weight(2f)` counts a rule twice, and 0 leaves its score out but still

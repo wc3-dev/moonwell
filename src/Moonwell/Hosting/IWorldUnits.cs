@@ -113,6 +113,15 @@ namespace Moonwell.Hosting
         /// <summary>Sets the height a unit flies at, at the given rate (0 is at once).</summary>
         void SetFlyHeight(unit unit, float height, float rate = 0.0f);
 
+        /// <summary>Holds a unit, or lets one hold go (BlzPauseUnitEx): a count, so each hold is let go once; the unit stands still as under a stun and the map's pause is not touched.</summary>
+        void HoldUnit(unit unit, bool held);
+
+        /// <summary>The angle in radians a unit must face within to walk (GetUnitPropWindow; 1.0472 for a footman, where GetUnitDefaultPropWindow reads 60 degrees); 0 never walks.</summary>
+        float PropWindowOf(unit unit);
+
+        /// <summary>Sets the angle in radians a unit must face within to walk (SetUnitPropWindow, which takes what GetUnitPropWindow reads, not the degrees of the default; 60 reads back 3.4513); 0 keeps it from walking, turning, attacking and casting still allowed.</summary>
+        void SetPropWindow(unit unit, float radians);
+
         /// <summary>Sets whether a unit bursts apart at its death (SetUnitExploded); the game has no call to read it.</summary>
         void SetExploded(unit unit, bool exploded);
 

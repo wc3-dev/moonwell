@@ -184,10 +184,17 @@ namespace Moonwell
                     continue;
                 }
 
-                if (IsStunnedByBuff(made))
+                if (IsStunnedByBuff(made) || HeldCount(made) > 0)
                 {
                     // A stunned unit does nothing: no swing, walk or acquiring (the swing under way is dropped in LandHits).
                     unitPlay.Stunned = true;
+                    if (unitPlay.ChannelHeld && HeldCount(made) > 0)
+                    {
+                        // A hold ends a channel under way, and the unit is idle at its end (seen 12-16).
+                        EndPlayedCast(made, unitPlay);
+                        currentOrders[made] = 0;
+                    }
+
                     continue;
                 }
 
@@ -396,7 +403,7 @@ namespace Moonwell
             {
                 // The chase that answers a hit ends 9.0 s after the hit, even in melee with the attacker (seen 12-15): the unit walks back to where it stood.
                 unitPlay.AnswerEnds = 0;
-                if (CurrentOrderOf(made) == 851983 && unitPlay.Acquired && unitPlay.CastStage == 0)
+                if (RawOrderOf(made) == 851983 && unitPlay.Acquired && unitPlay.CastStage == 0)
                 {
                     DropSwing(unitPlay, true);
                     currentOrders[made] = 851986;
@@ -424,7 +431,7 @@ namespace Moonwell
                 return;
             }
 
-            var id = CurrentOrderOf(made);
+            var id = RawOrderOf(made);
             if (id == 851993 || (id == 0 && unitPlay.Holding))
             {
                 Hold(made, unitPlay, k);
@@ -473,7 +480,7 @@ namespace Moonwell
                 {
                     // The run from an attacker the unit may not attack (seen 12-15): it reads attack and walks on, whatever it meets.
                     Walk(made, unitPlay, unitPlay.PointX, unitPlay.PointY);
-                    if (CurrentOrderOf(made) == 0)
+                    if (RawOrderOf(made) == 0)
                     {
                         unitPlay.Runs = false;
                     }
@@ -748,6 +755,26 @@ namespace Moonwell
             return kind == OrderKind.Place ? shape == 0 || shape == 1 : shape == 0;
         }
 
+        /// <summary>Whether the game refuses a played unit's spell order at a unit, as it gives it, before any mana is spent: the unit is magic immune, or the ability's Targets Allowed (its object data's on .NET, SetAbilityTargets's, or the map's) does not take it. An ability with no lists refuses nothing.</summary>
+        private bool RefusesTargetOf(unit caster, int id, unit? target)
+        {
+            if (target == null || id < 0 || !IsSpell(id) || !played.ContainsKey(caster))
+            {
+                return false;
+            }
+
+            var ability = AbilityFor(caster, id);
+            if (ability == 0 || !CarriesAbilityTargets(ability))
+            {
+                return false;
+            }
+
+            var list = AbilityTargetsOf(ability, AbilityLevel(caster, ability) - 1);
+            var from = Unit.Of(caster);
+            var to = Unit.Of(target);
+            return from != null && to != null && (IsMagicImmune(target) || !TargetLists.Allows(list, from, to, false));
+        }
+
         /// <summary>The order string an ability type is cast with: SetAbilityOrder's, else on .NET its object data's; "" for none.</summary>
         private string AbilityOrderOf(int abilityId)
         {
@@ -1007,7 +1034,7 @@ namespace Moonwell
         /// <summary>A walking step toward a point: the plan is made at the first, from where the unit stands, in ceil(distance x 50 / speed) steps, and made again when the unit no longer stands where the play put it or its move speed is not the one planned at (the plan's own step then goes at the new speed); at the last the unit stands exactly on the point, idle. A walk of 0 arrives at once; a unit with no speed stands.</summary>
         private void Walk(unit made, PlayedUnit unitPlay, float toX, float toY)
         {
-            if (unitPlay.Walking && (XOf(made) != unitPlay.LastX || YOf(made) != unitPlay.LastY || SpeedOf(made) != unitPlay.PlanSpeed))
+            if (unitPlay.Walking && (XOf(made) != unitPlay.LastX || YOf(made) != unitPlay.LastY || WalkSpeedOf(made) != unitPlay.PlanSpeed))
             {
                 unitPlay.Walking = false;
             }
@@ -1025,7 +1052,7 @@ namespace Moonwell
                     return;
                 }
 
-                var speed = SpeedOf(made);
+                var speed = WalkSpeedOf(made);
                 if (!(speed > 0.0f))
                 {
                     return;
@@ -1123,7 +1150,7 @@ namespace Moonwell
         /// <summary>One step of a chase: the unit moves speed / 50 toward a place, and stops at the range from it; a unit with no speed stands.</summary>
         private void Approach(unit made, PlayedUnit unitPlay, float targetX, float targetY, float range)
         {
-            var speed = SpeedOf(made);
+            var speed = WalkSpeedOf(made);
             if (!(speed > 0.0f))
             {
                 return;
@@ -1261,7 +1288,7 @@ namespace Moonwell
                         continue;
                     }
 
-                    if (Gone(made) || PausedUnits.Contains(made) || IsStunnedByBuff(made))
+                    if (Gone(made) || PausedUnits.Contains(made) || IsStunnedByBuff(made) || HeldCount(made) > 0)
                     {
                         DropSwing(unitPlay, !Gone(made));
                         continue;
@@ -1310,14 +1337,14 @@ namespace Moonwell
                 return;
             }
 
-            if (unitPlay.AnswerEnds > 0 && unitPlay.Acquired && unitPlay.Target == attacker && CurrentOrderOf(victim) == 851983)
+            if (unitPlay.AnswerEnds > 0 && unitPlay.Acquired && unitPlay.Target == attacker && RawOrderOf(victim) == 851983)
             {
                 // A later hit by the attacker being chased does not restart the window, it pushes the end to at least 5.0 s after it (seen 12-15). A hit by another attacker, or during the walk home, changes nothing.
                 unitPlay.AnswerEnds = Math.Max(unitPlay.AnswerEnds, playStep + LaterHitSteps);
                 return;
             }
 
-            if (CurrentOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
+            if (RawOrderOf(victim) != 0 || unitPlay.Holding || unitPlay.Swinging || unitPlay.CastStage != 0 || !IsEnemyOf(PlayerAt(UnitSlot(victim)), PlayerAt(UnitSlot(attacker))))
             {
                 return;
             }
@@ -1624,6 +1651,12 @@ namespace Moonwell
         private float YOf(unit unit)
         {
             return unitYs.TryGetValue(unit, out var y) ? y : 0.0f;
+        }
+
+        /// <summary>The speed a unit walks at now: its move speed, and none with a prop window of 0, which keeps it where it stands though its order stays (seen 12-16).</summary>
+        private float WalkSpeedOf(unit unit)
+        {
+            return propWindows.TryGetValue(unit, out var angle) && angle <= 0.0f ? 0.0f : SpeedOf(unit);
         }
 
         /// <summary>The move speed of a unit now, read with no call counted.</summary>

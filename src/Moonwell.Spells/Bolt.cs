@@ -4,7 +4,7 @@ using Moonwell.Objects;
 
 namespace Moonwell.Spells
 {
-    /// <summary>A missile at a unit, which it follows, or at a place: it hits the first unit it can hit, with Damage and OnHit, and ends there or at the place. Unit target unless the map sets TargetType.</summary>
+    /// <summary>A missile at a unit, which it follows, or at a place: it hits the first unit it can hit, the unit it is ordered at among them, with Damage, Heal and OnHit, and ends there or at the place. Unit target unless the map sets TargetType.</summary>
     public abstract class Bolt : SpellTemplate
     {
         /// <summary>Makes a bolt cast at a unit.</summary>
@@ -12,6 +12,8 @@ namespace Moonwell.Spells
         {
 #if !MOONWELL_LUA
             Default.TargetType = ChannelType.UnitTarget;
+            listsTargets = true;
+            WriteTargets();
 #endif
         }
 
@@ -19,17 +21,17 @@ namespace Moonwell.Spells
         [LocalSafe]
         public string Model { get; set; } = string.Empty;
 
-        /// <summary>The missile's speed; 900 unless set.</summary>
+        /// <summary>The missile's speed, by the cast's level; 900 unless set.</summary>
         [LocalSafe]
-        public float Speed { get; set; } = 900.0f;
+        public PerLevel Speed { get; set; } = 900.0f;
 
-        /// <summary>The missile's arc, as the game's Missile Arc; 0, straight, unless set.</summary>
+        /// <summary>The missile's arc, as the game's Missile Arc, by the cast's level; 0, straight, unless set.</summary>
         [LocalSafe]
-        public float Arc { get; set; }
+        public PerLevel Arc { get; set; } = 0.0f;
 
-        /// <summary>The most a missile at a unit turns a second, in degrees; 0, the default, turns it at the unit at once.</summary>
+        /// <summary>The most a missile at a unit turns a second, in degrees, by the cast's level; 0, the default, turns it at the unit at once.</summary>
         [LocalSafe]
-        public float TurnRate { get; set; }
+        public PerLevel TurnRate { get; set; } = 0.0f;
 
         /// <summary>Fires the missile, held by this ability so that it lands after an instant cast has ended.</summary>
         public override void OnCast(Cast cast)
@@ -58,18 +60,18 @@ namespace Moonwell.Spells
                 this.bolt = bolt;
                 this.cast = cast;
                 Model = bolt.Model;
-                Speed = bolt.Speed;
-                Arc = bolt.Arc;
+                Speed = bolt.Speed.At(cast.Level);
+                Arc = bolt.Arc.At(cast.Level);
                 if (follows)
                 {
-                    Components.Add(new Homing { TurnRate = bolt.TurnRate });
+                    Components.Add(new Homing { TurnRate = bolt.TurnRate.At(cast.Level) });
                 }
             }
 
-            /// <summary>Meets only units the cast can hit.</summary>
+            /// <summary>Meets only units the cast can hit; the caster is not met as the missile leaves it, unless the cast is ordered at the caster.</summary>
             public override bool CanHit(Actor other)
             {
-                return other is Unit unit && bolt.CanHit(cast, unit);
+                return other is Unit unit && !IsCasterOnly(cast, unit) && bolt.CanHit(cast, unit);
             }
 
             /// <summary>Hits the unit it meets.</summary>
@@ -77,7 +79,7 @@ namespace Moonwell.Spells
             {
                 if (impact.Unit != null)
                 {
-                    bolt.Hit(cast, impact.Unit, bolt.Damage.At(cast.Level));
+                    bolt.Hit(cast, impact.Unit);
                 }
             }
         }

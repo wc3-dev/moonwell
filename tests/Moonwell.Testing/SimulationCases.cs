@@ -473,7 +473,7 @@ namespace Moonwell.Testing
             Expect.Equal(0, sim.World.QueueOf(corpse.Handle).Length, "nothing queued on it");
         }
 
-        /// <summary>A paused unit answers false to every immediate order but a stop, by string and by id, to a place and on a unit: no order is given and no event comes, and once unpaused the same order is taken. A stop answers true with its event and leaves the unit's current order as it was (seen 12-15).</summary>
+        /// <summary>A paused unit answers false to every immediate order but a stop, by string and by id, to a place and on a unit: no order is given and no event comes, and once unpaused the same order is taken. A stop answers true with its event and leaves the unit's current order as it was, the stunned order (seen 12-15).</summary>
         public static void OrderRefusedPaused(FakeWorld world)
         {
             var sim = Simulation.Start();
@@ -497,7 +497,7 @@ namespace Moonwell.Testing
             unit.IsPaused = true;
             Expect.True(unit.Order(Orders.Stop), "a stop is taken");
             Expect.True(unit.Order(851972), "and by id");
-            Expect.Equal("move", unit.CurrentOrder, "the current order stays");
+            Expect.Equal(851973, unit.CurrentOrderId, "the current order stays the stunned order, which a paused unit reads");
         }
 
         /// <summary>A dead unit answers false to every immediate order, a stop too, with no event and no order (seen 12-15).</summary>
@@ -1069,7 +1069,7 @@ namespace Moonwell.Testing
             Expect.Near(0.16f, sim.StoodOf(caster), "and held");
         }
 
-        /// <summary>The fake's order ids are the game's (seen 11-14): its OrderId in any case, 0 for a string the game read 0 for and for one it does not know, "challengingcall" giving taunt's id; its OrderId2String the game's name. Off the play, an order of any string is the unit's current one.</summary>
+        /// <summary>The fake's order ids are the game's (seen 11-14): its OrderId in any case, 0 for a string the game read 0 for and for one it does not know, "challengingcall" giving taunt's id; its OrderId2String the game's name. Off the play, an order is the unit's current one. A string the game has no order for, and none of the unit's abilities has, answers false and changes nothing.</summary>
         public static void OrderNames(FakeWorld world)
         {
             var unit = world.NewUnit(Numbered);
@@ -1080,8 +1080,18 @@ namespace Moonwell.Testing
             Expect.Equal("carrionscarabs", world.OrderName(852551), "named in lower case");
             Expect.Equal(852520, Ordered(world, unit, "challengingcall"), "taunt's id");
             Expect.Equal("taunt", world.OrderName(852520), "named taunt");
-            Expect.Equal(0, Ordered(world, unit, "manashield"), "a string the game read 0 for");
-            Expect.Equal(0, Ordered(world, unit, "mvoe"), "a string the game does not know");
+            var idle = world.NewUnit(Numbered);
+            Expect.True(!world.OrderUnit(idle, "manashield"), "a string the game read 0 for is refused");
+            Expect.Equal(0, world.CurrentOrderOf(idle), "and leaves the unit idle");
+            Expect.True(!world.OrderUnitAt(idle, "mvoe", 10.0f, 10.0f), "a string the game does not know is refused too");
+            Expect.True(!world.OrderUnitOn(idle, "mvoe", unit), "at a target as well");
+            Expect.Equal(0, world.CurrentOrderOf(idle), "the unit still idle");
+            Expect.True(!world.OrderUnit(unit, "mvoe") && world.CurrentOrderOf(unit) == 852520, "a busy unit goes on with what it was doing");
+            var own = ObjectTypes.FourCC("A0N1");
+            world.SetAbilityOrder(own, "mycast");
+            world.SetAbilityLevel(idle, own, 1);
+            Expect.True(world.OrderUnit(idle, "MyCast"), "the order string of an ability the unit has is taken, in any case");
+            Expect.Equal(0, world.CurrentOrderOf(idle), "with the id 0 the game's table gives it");
             Expect.Equal("holybolt", world.OrderName(852092), "a spell's name");
             Expect.Equal("", world.OrderName(0), "no name for 0");
         }

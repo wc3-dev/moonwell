@@ -51,6 +51,9 @@ namespace Moonwell
         /// <summary>A damage package's own Unit.Damage, which deals through its stages and returns its hit; null without one.</summary>
         internal static Func<Unit, Unit, float, DamageKind, AttackType, bool, bool, WeaponSound, object?, bool, float, Damage?>? DamageDealer;
 
+        /// <summary>A damage package's own heal from code, which goes through its stages; null without one, and a heal then adds to the life, never past the most.</summary>
+        internal static Action<Unit, Unit, float, object?>? HealDealer;
+
         /// <summary>Adds the reaction bits to the wanted ones, and listens for the event each bit, of Hook and of Hook2 (mask2), needs.</summary>
         internal static void Need(int mask, int mask2 = 0)
         {
@@ -276,6 +279,7 @@ namespace Moonwell
             ItemListener = null;
             DeathListener = null;
             DamageDealer = null;
+            HealDealer = null;
         }
 
         /// <summary>Asks the world to deliver an event, once. In a development build, a first ask inside Local.For is reported (Local.Changed): the world's trigger would be this machine's only.</summary>

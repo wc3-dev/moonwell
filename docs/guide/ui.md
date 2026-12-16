@@ -65,6 +65,9 @@ public sealed class Intro : GameComponent
 Transmission.Play(uther, "Hold the bridge!", voice);              // a line in play, with no cinematic
 ```
 
+A method of the same shape with no letterbox, watchers or skip, for a boss's phases or a wave's events, is run by any
+scope: `scope.Run(Phases())` ([Components and reactions](components.md#components-and-reactions)).
+
 - A cinematic is a scope: what is made on it (its lines, `cine.After` timers, effects, sounds, frames) ends with it, when
   the scene's method returns or at a skip, so a skip stops the scene at the step it is at. `Ended` runs after, with
   `true` for a skip: the place to set things up for play, whichever way it ended. The scene starts in the instant after

@@ -728,7 +728,7 @@ namespace Moonwell.Engine
             var pointX = hitX - radius * nx;
             var pointY = hitY - radius * ny;
             var pointZ = hitZ - radius * nz;
-            var impact = new Impact(kind, other, pointX, pointY, pointZ, nx, ny, nz, into < 0.0f ? -into : 0.0f, setting, missile.impactDamage);
+            var impact = new Impact(kind, other, pointX, pointY, pointZ, nx, ny, nz, into < 0.0f ? -into : 0.0f, setting, missile.impactDamage, missile);
             Flight.Impacted(missile, impact);
             if (Ended(missile))
             {
@@ -1550,8 +1550,8 @@ namespace Moonwell.Engine
             var pointY = hitAY - radiusA * ny;
             var pointZ = hitAZ - radiusA * nz;
             var speed = into < 0.0f ? -into : 0.0f;
-            var impactA = new Impact(ImpactKind.Missile, second, pointX, pointY, pointZ, nx, ny, nz, speed, first.missileContact, first.impactDamage);
-            var impactB = new Impact(ImpactKind.Missile, first, pointX, pointY, pointZ, -nx, -ny, -nz, speed, second.missileContact, second.impactDamage);
+            var impactA = new Impact(ImpactKind.Missile, second, pointX, pointY, pointZ, nx, ny, nz, speed, first.missileContact, first.impactDamage, first);
+            var impactB = new Impact(ImpactKind.Missile, first, pointX, pointY, pointZ, -nx, -ny, -nz, speed, second.missileContact, second.impactDamage, second);
             if (reactsA)
             {
                 Flight.Impacted(first, impactA);

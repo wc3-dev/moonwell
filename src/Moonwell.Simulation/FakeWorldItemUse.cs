@@ -146,7 +146,7 @@ namespace Moonwell
             {
                 Inbound.SpellChannel(made, ability, target, x, y);
                 // A refusal in the channel event stops the unit: the use is not made.
-                if (CurrentOrderOf(made) != 852008 + slot || Gone(made) || SlotsOf(made)[slot] != item)
+                if (RawOrderOf(made) != 852008 + slot || Gone(made) || SlotsOf(made)[slot] != item)
                 {
                     return;
                 }
@@ -155,7 +155,7 @@ namespace Moonwell
                 Inbound.SpellFinished(made, ability);
             }
 
-            if (SlotsOf(made)[slot] == item && CurrentOrderOf(made) == 852008 + slot)
+            if (SlotsOf(made)[slot] == item && RawOrderOf(made) == 852008 + slot)
             {
                 FinishItemUse(made, item, slot, true);
             }

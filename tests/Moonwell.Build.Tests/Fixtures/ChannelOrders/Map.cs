@@ -10,6 +10,17 @@ namespace ChannelOrdersFixture
         public ChannelOrdersMap()
         {
             Name = "ChannelOrders";
+            Components.Add(new Hands());
+        }
+    }
+
+    /// <summary>Uses a Sorceress (her own spells include Invisibility) and an Archmage (Water Elemental), so their orders are the map's unit types'.</summary>
+    public sealed class Hands : GameComponent
+    {
+        public override void OnGameStart()
+        {
+            Unit.Create<Human.Units.Sorceress>(Player.One, 0f, 0f, Game.Instance);
+            Unit.Create<Human.Units.Archmage>(Player.One, 100f, 0f, Game.Instance);
         }
     }
 
@@ -48,6 +59,26 @@ namespace ChannelOrdersFixture
         {
             Default.Name = "Plain";
             Default.BaseOrderID = "channel";
+        }
+    }
+
+    /// <summary>Its name's hash falls on "invisibility", which the Sorceress has as an order of her own.</summary>
+    [ObjectId("A0C5")]
+    public sealed class Shroudward : Wave
+    {
+        public Shroudward()
+        {
+            Default.Name = "Shroudward";
+        }
+    }
+
+    /// <summary>Its name's hash falls on "waterelemental", which the Archmage has as an order of his own.</summary>
+    [ObjectId("A0C6")]
+    public sealed class Veils : Dash
+    {
+        public Veils()
+        {
+            Default.Name = "Veils";
         }
     }
 }

@@ -46,12 +46,17 @@ namespace Moonwell.Build.Tests
             },
             ["Spells"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["values.lua"] = "e8d1e5188bdee6a0837e304f56d97e6ec5a79798bf58831d899a1d7ed2567cee",
                 // Renewed once, for 0.45.0: a Channel class that sets no base order gets one of its own, so each of the 8 classes has Ncl6 at its 3 levels
                 // and nothing else differs from 0.42.0's file (the pins of the other files and of values.lua are 0.42.0's).
-                ["war3map.w3a"] = "c43b9487924dfae66e59db6f591c722c023c4fad847066b4564def0480483de2",
+                // Renewed again for 0.59.0: the fixture has three classes more (Mend, Smite and the buff Warded, so war3map.w3h and war3mapSkin.w3h
+                // exist), and a template cast at a unit writes its Targets Allowed, so A0B1 and A0B7 have "atar" at their 3 levels; the 8 older
+                // classes' other fields are 0.58.0's field for field, and war3map.w3u and war3mapSkin.w3u are unchanged.
+                ["values.lua"] = "ce4bd2683747ed7f4213cacd6ae9315f782ecba81b6996b5c3df40c75cb91a80",
+                ["war3map.w3a"] = "5daa7366add2594241544ecc7cd579431b720a78db8c57ab33d9f0eeeb638aae",
+                ["war3map.w3h"] = "162d5dc8ef7c9efcb750fc8087a11e599a83f199ea6b0d04cc1e727920aab0a2",
                 ["war3map.w3u"] = "c84fc7fe27edae8edf83d7dfd44e491e7bdd578a4461fca3ef4355af03e12089",
-                ["war3mapSkin.w3a"] = "931ba065944f83c69f3f6ccb5678eb989e613c3d6fa134faf516d2cec0a9e73b",
+                ["war3mapSkin.w3a"] = "ce5c16ea67d67a22dd8e6d8c029c4616a3b8f8a08d34c0b694fa1194d97e59b7",
+                ["war3mapSkin.w3h"] = "1d91ec571cec8c2b8a4f62cac860d4d21cce4b98f54e4590c90708490a5aed67",
                 ["war3mapSkin.w3u"] = "49212578092b81ad28fff26a2fc5b47aa8d34164d1685ce0d0bf4fa12a23a186",
             },
             ["Sample"] = new Dictionary<string, string>(StringComparer.Ordinal)

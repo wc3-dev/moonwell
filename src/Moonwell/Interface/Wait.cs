@@ -2,7 +2,7 @@ using System;
 
 namespace Moonwell
 {
-    /// <summary>What a cinematic's scene waits for at a <c>yield return</c>: some seconds, a line a unit says, a fade.</summary>
+    /// <summary>What a cinematic's scene, or a method run with <c>scope.Run</c>, waits for at a <c>yield return</c>: some seconds, a line a unit says, a fade.</summary>
     public abstract class Wait
     {
         internal Wait()

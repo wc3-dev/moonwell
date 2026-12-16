@@ -97,7 +97,7 @@ namespace Moonwell.Tests
             var gains = new System.Collections.Generic.List<int>();
             foreach (var level in new[] { 1, 2, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 })
             {
-                var victim = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.Two, 150f, 0f, Game.Instance);
+                var victim = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.NeutralAggressive, 150f, 0f, Game.Instance);
                 sim.World.SetLevel(victim.Handle, level);
                 gains.Add(KillBy(hero, victim));
             }
@@ -107,13 +107,95 @@ namespace Moonwell.Tests
             gains.Clear();
             foreach (var level in new[] { 2, 2, 3, 4 })
             {
-                var victim = MakeHeroOf(Player.Two, 150f, level);
+                var victim = MakeHeroOf(Player.NeutralAggressive, 150f, level);
                 gains.Add(KillBy(hero, victim));
             }
 
             Assert.Equal(new[] { 60, 60, 80, 94 }, gains);
             Assert.Equal(5, hero.Level);
             Assert.Equal(1400, hero.Experience);
+        }
+
+        /// <summary>With none of the killer's player's heroes within range, the game split the experience among all of them wherever they stood (seen 12-16): a footman's troll kill with heroes 1500 and 2500 away gave 16 each, one hero 2500 away 32, and one hero within range beside one outside gave the near one 32 and the far none.</summary>
+        [Fact]
+        public void WithNoHeroInRangeAllTheKillersHeroesShare()
+        {
+            Simulation.Start();
+            var near = MakeHero(1100f, 1);
+            var far = MakeHero(2500f, 1);
+            var footman = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.One, 0f, 0f, Game.Instance);
+            footman.Damage(Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance), 99999f);
+            Assert.Equal(32, near.Experience);
+            Assert.Equal(0, far.Experience);
+
+            near.Remove();
+            var farther = MakeHero(1500f, 1);
+            footman.Damage(Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance), 99999f);
+            Assert.Equal(16, far.Experience);
+            Assert.Equal(16, farther.Experience);
+        }
+
+        /// <summary>The percent of <c>HeroFactorXP</c> cuts only a kill of a unit of Neutral Aggressive, Victim or Extra; a Footman of Player Two gave 40 at hero levels 1, 3 and 5, a level 3 hero 160, Neutral Passive's none (seen 12-16, hero levels 1, 3, 5 and 10).</summary>
+        [Theory]
+        [InlineData(2, 1, 40, 160)]
+        [InlineData(2, 3, 40, 160)]
+        [InlineData(2, 5, 40, 160)]
+        [InlineData(2, 10, 0, 0)]
+        [InlineData(24, 1, 32, 128)]
+        [InlineData(24, 3, 24, 96)]
+        [InlineData(24, 5, 0, 0)]
+        [InlineData(25, 1, 32, 128)]
+        [InlineData(26, 5, 0, 0)]
+        [InlineData(27, 1, 0, 0)]
+        [InlineData(27, 5, 0, 0)]
+        public void OnlyAKillOfANeutralHostilesUnitIsCutByTheHeroLevel(int slot, int level, int footman, int hero)
+        {
+            Simulation.Start();
+            var killer = MakeHero(300f, level);
+            var owner = Player.Get(slot);
+            Assert.Equal(footman, KillBy(killer, Unit.Create<Moonwell.Objects.Human.Units.Footman>(owner, 0f, 0f, Game.Instance)));
+            Assert.Equal(hero, KillBy(killer, MakeHeroOf(owner, 0f, 3)));
+        }
+
+        /// <summary>A unit given to a player by a neutral before it died gave the whole share, and one a player gave to Neutral Aggressive the cut (seen 12-16, hero levels 1, 3 and 5).</summary>
+        [Fact]
+        public void TheOwnerAtTheDeathDecidesTheCut()
+        {
+            Simulation.Start();
+            var killer = MakeHero(300f, 5);
+            var given = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.NeutralAggressive, 0f, 0f, Game.Instance);
+            given.SetOwner(Player.Two, false);
+            Assert.Equal(40, KillBy(killer, given));
+            var taken = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.Two, 0f, 0f, Game.Instance);
+            taken.SetOwner(Player.NeutralAggressive, false);
+            Assert.Equal(0, KillBy(killer, taken));
+        }
+
+        /// <summary>Heroes of levels 5 and 1 sharing a player's Footman got 20 each, and a share that takes a hero over a level came whole: 190 and 40 made 230, where a Neutral Aggressive troll's made 219 (seen 12-16).</summary>
+        [Fact]
+        public void AShareOfAPlayersUnitIsWholeAcrossLevelsAndSharers()
+        {
+            Simulation.Start();
+            var five = MakeHero(300f, 5);
+            var one = MakeHero(300f, 1);
+            var before = five.Experience;
+            one.Damage(Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.Two, 0f, 0f, Game.Instance), 99999f);
+            Assert.Equal(20, five.Experience - before);
+            Assert.Equal(20, one.Experience);
+        }
+
+        /// <summary>A hero from 190 killing a player's Footman got 40 and reached level 2 at 230, where a Neutral Aggressive troll gave 29 and 219 (seen 12-16); a timed life of a player's gave 20.</summary>
+        [Fact]
+        public void AShareOfAPlayersUnitTakingAHeroOverALevelIsWhole()
+        {
+            Simulation.Start();
+            var crossing = MakeHero(300f, 1);
+            crossing.Experience = 190;
+            Assert.Equal(40, KillBy(crossing, Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.Two, 0f, 0f, Game.Instance)));
+            Assert.Equal(230, crossing.Experience);
+            var timed = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.Two, 0f, 0f, Game.Instance);
+            timed.Expire(60f);
+            Assert.Equal(20, KillBy(crossing, timed));
         }
 
         private static Unit MakeHeroOf(Player owner, float x, int level)
@@ -141,7 +223,7 @@ namespace Moonwell.Tests
         {
             Simulation.Start();
             var hero = MakeHero(0f, 1);
-            var footman = Unit.Create<Human.Units.Footman>(Player.Two, 150f, 0f, Game.Instance);
+            var footman = Unit.Create<Human.Units.Footman>(Player.NeutralAggressive, 150f, 0f, Game.Instance);
             footman.Expire(60f);
 
             Assert.Equal(16, KillBy(hero, footman));

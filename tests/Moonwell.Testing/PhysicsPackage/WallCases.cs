@@ -159,6 +159,12 @@ namespace Moonwell.Testing
             Expect.Equal(1, slow.Impacts.Count, "it slides on with no more impacts");
             Within(584.0f, slow.X, 0.01f, "along the wall");
             Within(y + 300.0f, slow.Y, 0.5f, "at 600 a second");
+
+            var flat = ShotAt(Contact.Slide, 400.0f, 1000.0f, 100.0f, 600.0f, 600.0f);
+            flat.Bounciness = 0.0f;
+            UntilImpacts(world, flat, 1, 64);
+            Within(0.0f, flat.VX, 0.01f, "with Bounciness 0 the speed into the wall is gone at the first touch");
+            Within(600.0f, flat.VY, 0.01f, "and the speed along it kept");
         }
 
         /// <summary>A wall's Height and Bounciness below 0 fail in a development build, at Create and when set, and leave it as it was (the checks are left out of a release build, and of the Lua cases); a Height of 0, endless, is allowed.</summary>

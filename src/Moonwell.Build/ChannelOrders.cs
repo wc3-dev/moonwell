@@ -48,12 +48,14 @@ namespace Moonwell.Build
         /// Gives each class a string of the pool, none of <paramref name="taken"/> (the orders the map sets and its stock abilities
         /// carry) and none to two classes while the pool lasts: a class starts at its name's hash and takes the next free string, the
         /// classes in name order, so the same class has the same string from build to build unless a class is added or removed that
-        /// competed for it. When the pool is out, a class takes the string at its hash and is listed in <paramref name="shared"/>.
+        /// competed for it. A string an ability of a unit type of the map brings is passed over too (<paramref name="avoided"/>), unless
+        /// the pool has no other. When the pool is out, a class takes the string at its hash and is listed in <paramref name="shared"/>.
         /// </summary>
         /// <param name="names">The full names of the classes that set no base order.</param>
         /// <param name="taken">The strings no class is given.</param>
         /// <param name="shared">The classes that share a string with another, as "Class (order)".</param>
-        internal static Dictionary<string, string> Assign(IReadOnlyList<string> names, ISet<string> taken, List<string> shared)
+        /// <param name="avoided">The strings of the abilities the map's unit types bring by themselves: left out too while the pool has another, and given before any class shares a string; null for none.</param>
+        internal static Dictionary<string, string> Assign(IReadOnlyList<string> names, ISet<string> taken, List<string> shared, ISet<string>? avoided = null)
         {
             var sorted = new List<string>(names);
             sorted.Sort(StringComparer.Ordinal);
@@ -63,12 +65,15 @@ namespace Moonwell.Build
             {
                 var start = (int)(Hash(name) % (uint)Pool.Length);
                 string? found = null;
-                for (var step = 0; step < Pool.Length && found == null; step++)
+                for (var pass = 0; pass < 2 && found == null; pass++)
                 {
-                    var candidate = Pool[(start + step) % Pool.Length];
-                    if (!used.Contains(candidate))
+                    for (var step = 0; step < Pool.Length && found == null; step++)
                     {
-                        found = candidate;
+                        var candidate = Pool[(start + step) % Pool.Length];
+                        if (!used.Contains(candidate) && (pass == 1 || avoided == null || !avoided.Contains(candidate)))
+                        {
+                            found = candidate;
+                        }
                     }
                 }
 

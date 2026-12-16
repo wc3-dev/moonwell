@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.58.0; the guide for 0.57.0 is at the
-[`v0.57.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.57.0/docs/guide.md).
+This guide describes Moonwell 0.59.0; the guide for 0.58.0 is at the
+[`v0.58.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.58.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -18,6 +18,7 @@ a member its package does not have (CS0103, CS1061).
   - <a id="objects"></a>[Objects](guide/objects.md#objects)
     - <a id="turning"></a>[Turning](guide/objects.md#turning)
     - <a id="setup-that-classes-share"></a>[Setup that classes share](guide/objects.md#setup-that-classes-share)
+    - <a id="an-item-that-only-runs-your-code"></a>[An item that only runs your code](guide/objects.md#an-item-that-only-runs-your-code)
     - <a id="the-default-object-and-the-name"></a>[The default object and the name](guide/objects.md#the-default-object-and-the-name)
     - <a id="what-the-game-keeps-for-each-graphics-mode"></a>[What the game keeps for each graphics mode](guide/objects.md#what-the-game-keeps-for-each-graphics-mode)
     - <a id="what-a-member-means"></a>[What a member means](guide/objects.md#what-a-member-means)

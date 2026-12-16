@@ -4,7 +4,7 @@ using Moonwell.Objects;
 
 namespace Moonwell.Spells
 {
-    /// <summary>Hits every unit it can within Radius of the place, once, with Damage and OnHit, playing Model there. Point target; with AroundCaster, no target, around the caster.</summary>
+    /// <summary>Hits every unit it can within Radius of the place, once, with Damage, Heal and OnHit, playing Model there. Point target; with AroundCaster, no target, around the caster.</summary>
     public abstract class Blast : SpellTemplate
     {
         /// <summary>Whether it blasts around the caster.</summary>
@@ -18,9 +18,9 @@ namespace Moonwell.Spells
 #endif
         }
 
-        /// <summary>How far from its middle it hits; 250 unless set.</summary>
+        /// <summary>How far from its middle it hits, by the cast's level; 250 unless set.</summary>
         [LocalSafe]
-        public float Radius { get; set; } = 250.0f;
+        public PerLevel Radius { get; set; } = 250.0f;
 
         /// <summary>The model played at its middle; none unless set.</summary>
         [LocalSafe]
@@ -50,7 +50,7 @@ namespace Moonwell.Spells
                 SpecialEffect.PlayOnce(Model, x, y);
             }
 
-            HitAround(cast, x, y, Radius, Damage.At(cast.Level));
+            HitAround(cast, x, y, Radius.At(cast.Level));
         }
     }
 }

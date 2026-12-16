@@ -191,6 +191,9 @@ namespace Moonwell.Testing
             world.SetCurrentOrder(unit.Handle, 851986);
             Is(Status.Succeeded, watch.Run(), "another order took over");
 
+            var own = ObjectTypes.FourCC("A0N1");
+            world.SetAbilityOrder(own, "nosuchorder");
+            world.SetAbilityLevel(unit.Handle, own, 1);
             Is(Status.Succeeded, new Tree(brain, Nodes.Cast("nosuchorder", () => 100f, () => 0f)).Run(), "an order the unit reads 0 just after succeeds at once");
             Expect.Equal("point nosuchorder", world.Orders[2], "at the place");
 

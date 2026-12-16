@@ -106,27 +106,30 @@ public class GuardTests
   message that says to build and compile again, and a release build returns false from the cast as before. It still
   gets none of the registrations that name a class (`WatchedBuff<T>`, `ListsBuff`, `BuffIcon<T>`), and none of what
   the build installs from the map's files: its ground, regions, bridges, cameras and the round icons.
-- A kill gives the heroes in range its experience, since 0.58.0, where a simulation gave none before. The base is
-  the dead unit's level in the map's gameplay constants (`GrantNormalXP` and its formula: 25, 40, 60, 85, 115, 150,
-  190 for levels 1 to 7; `GrantHeroXP` by the hero level for a killed hero: 100, 120, 160, 220, 300), split equally
-  among the living heroes of the killer's player within `HeroExpRange` (1200) of the dead unit, then each share is
-  cut to the percent of `HeroFactorXP` for the hero's level (80, 70, 60, 50 and 0). A share that takes a hero over a
-  level is cut by the old level's percent up to that level's experience and the rest of the base by the new level's,
-  and the sum is rounded once, at the end, inside the kill, before the death reactions run. Seen on 3.0.1.24371:
-  units of level 2 and 3 by hero level (Neutral Aggressive, 32 to 20 and 48 to 30, none from level 5), two heroes
-  splitting (levels 5 and 4 got 0 and 10), `MaxHeroLevel` 20 changing nothing, and one hero killing units of level 1
-  to 7 and 9 to 11 and then heroes of level 2, 3 and 4 from level 1 (20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203,
-  200, then 60, 60, 80, 94); a barracks gave nothing, as `BuildingKillsGiveExp` says. The constants are the map's
-  own (`war3mapMisc.txt` in the map or its assets, else the data set's), written by the last build like the hero
-  table, so a test sees a changed `HeroFactorXP` after a build and a compile. A unit with a timed life or a summon
-  gives half, the half cut to a whole number (85 gave 42, 40 gave 20), a hero of an ally within the same range
-  shares the base when the killer's player gives that ally Shared Experience (a `Team` does) and gets none
-  otherwise, and a Forest Troll killed with `Kill()` gives none, all seen. Not measured: a killed hero whose Stats -
-  Level is not the standard one (the game gave 80, 40 and 27 for 5, 1 and 9, where this plays them all as a hero of
-  its hero level), units of level 8, the kill of a unit that is the killer's own, and a hero whose experience is
-  suspended (`SuspendHeroXP` is not played). `sim.World.KillsGiveExperience = false` turns it off for a map whose
-  tests give the experience of a kill by hand; the map's own code that does so now sees the game's experience on top
-  of its own.
+- A kill gives the heroes in range its experience, since 0.58.0, where a simulation gave none before. The base is the
+  dead unit's level in the map's gameplay constants (`GrantNormalXP` and its formula: 25, 40, 60, 85, 115, 150, 190
+  for levels 1 to 7; `GrantHeroXP` by the hero level for a killed hero: 100, 120, 160, 220, 300), split equally among
+  the living heroes of the killer's player within `HeroExpRange` (1200) of the dead unit, or among all of them
+  wherever they are when none is within it (heroes 1,500 and 2,500 away got 16 each). For a unit of Neutral
+  Aggressive, Neutral Victim or Neutral Extra each share is then cut to the percent of `HeroFactorXP` for the hero's
+  level (80, 70, 60, 50 and 0), and a share that takes a hero over a level is cut by the old level's percent up to
+  that level's experience and the rest of the base by the new level's; a unit of a player, also one a neutral gave it
+  before it died, gives the whole share at any level below the top one (a Footman of Player Two gave 40 at hero levels
+  1, 3 and 5, a level 3 hero 160, and Neutral Passive's units none). The sum is rounded once, at the end, inside the
+  kill, before the death reactions run. Seen on 3.0.1.24371: units of level 2 and 3 by hero level (Neutral Aggressive,
+  32 to 20 and 48 to 30, none from level 5), two heroes splitting (levels 5 and 4 got 0 and 10), `MaxHeroLevel` 20
+  changing nothing, and one hero killing units of level 1 to 7 and 9 to 11 and then heroes of level 2, 3 and 4 from
+  level 1 (20, 32, 20, 32, 48, 66, 81, 105, 128, 171, 203, 200, then 60, 60, 80, 94, all of Neutral Aggressive's); a
+  barracks gave nothing, as `BuildingKillsGiveExp` says. The constants are the map's own (`war3mapMisc.txt` in the map
+  or its assets, else the data set's), written by the last build like the hero table, so a test sees a changed
+  `HeroFactorXP` after a build and a compile. A unit with a timed life or a summon gives half, the half cut to a whole
+  number (85 gave 42, 40 gave 20), a hero of an ally within the same range shares the base when the killer's player
+  gives that ally Shared Experience (a `Team` does) and gets none otherwise, and a unit killed with `Kill()` or by its
+  timed life gives none, nor does a hero killed so, all seen (a killed hero's Stats - Level
+  changes nothing). Not measured: units of level 8, the kill of a unit that is the killer's own, and a hero whose
+  experience is suspended (`SuspendHeroXP` is not played). Setting `sim.World.KillsGiveExperience = false` turns it
+  off for a map whose tests give the experience of a kill by hand; the map's own code that does so now sees the game's
+  experience on top of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
@@ -222,23 +225,25 @@ public class GuardTests
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
 - A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by
-  itself, so code that calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the
-  test installs them: `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is
-  flat at height 0 over the whole world (the map's own size, below) and, since 0.58.0, has the map's own pathing
-  (below); where a map has none it is open: walkable, flyable and buildable everywhere and with no water. Shape it
-  with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float`
-  too), `ground.Water(...)` and `ground.Clear(...)` (open ground, also where the map's pathing is a wall), each by
-  the 32 by 32 cells the rect touches; and give the types the code asks of with
-  `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
-  started with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0,
-  whether or not its code asks a type's size) and its building types when its code asks where a building fits (since
-  0.49.0): `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
-  `CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test
-  gives by `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a
-  build (an empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three
-  building calls throw for a type with no row. Give a building with `ground.Building("hhou", 4, 4)`: its id, its cells
-  across and up (cells of 32: a Farm is 4 by 4, a Town Hall 16 by 16), then the ground none of its cells may have
-  (`avoid`, by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
+  itself, except for a map that references the physics package (the Spells package does, through its missiles and
+  pushes), whose start installs the ground as `sim.InstallPathing()` does (since 0.59.0): a `Bolt`, `Wave`, `Dash` or
+  `Leap` flies and moves its caster in a test of such a map with no call. For any other map, code that calls
+  `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them: `var
+  ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is flat at height 0 over
+  the whole world (the map's own size, below) and, since 0.58.0, has the map's own pathing (below); where a map has
+  none it is open: walkable, flyable and buildable everywhere and with no water. Shape it with `ground.Block(minX,
+  minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too), `ground.Water(...)`
+  and `ground.Clear(...)` (open ground, also where the map's pathing is a wall), each by the 32 by 32 cells the rect
+  touches; and give the types the code asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game started
+  with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0, whether or
+  not its code asks a type's size) and its building types when its code asks where a building fits (since 0.49.0):
+  `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`, `CanBuild<T>`,
+  `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test gives by
+  `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a build (an
+  empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three building
+  calls throw for a type with no row. Give a building with `ground.Building("hhou", 4, 4)`: its id, its cells across
+  and up (cells of 32: a Farm is 4 by 4, a Town Hall 16 by 16), then the ground none of its cells may have (`avoid`,
+  by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
   `BuildingGround.Blighted` for an Undead building) and its `kind` (`BuildingKind.TakesGold` for a hall, refused
   within 768 of a gold mine; `GoldMine`). A footprint of only some cells of its rectangle cannot be given by hand.
   Units stand in the way as the package sees them in the game: a living, shown unit on the ground, a building too,
@@ -429,7 +434,14 @@ public class GuardTests
   enabled attack has a Normal weapon type (a Footman), so a unit with no enabled attack is neither; `AttacksAir` and
   `AttacksGround` hold when an enabled attack's targets allow air or ground (a Gryphon Rider is air only). A test gives
   them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
-  unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`.
+  unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`. `player.Sees(x, y)` is true
+  unless a `player.Hide(...)` of that player's covers the place (the newest vision over it says, as in the game), so a
+  test hides ground with `Hide` and reveals it with `Reveal`. In the game a `Hide` over a place where the player's own
+  unit stands leaves it seen (seen 12-16), while a simulation's `Sees` goes by the `Hide` alone. `player.IsObserver`
+  is false and `player.Difficulty` is `Normal` for a computer's slot until a test sets them:
+  `sim.World.SetObserver(slot, true)` and `sim.World.SetDifficulty(slot, AIDifficulty.Insane)`. A `Hint` or `Warning`
+  is shown on the machine of the local player, `sim.World.LocalSlot`; the seconds it was given are in
+  `sim.World.QuestMessageSeconds` (negative for the game's own time).
 - A unit whose type has Spell Immunity (`Amim`, `NightElf.Abilities.SpellImmunity`: a Dryad, or a map's class that
   lists it) starts spell immune (since 0.49.0): `IsSpellImmune` reads true and a magic hit does nothing to it, as the
   game's did (seen 0.46.0). The simulation reads the ability each time it is asked, so `AddAbility` makes a unit
@@ -480,7 +492,10 @@ public class GuardTests
   `stop` leaves
   the unit idle, patrol stands, and any other order that is no cast (`attackground`, `harvest`) ends after its hold.
 - The fake knows the game's id of every order string in its ability data and of its base orders, in any case of the
-  string. A name the game has no id for leaves the unit idle at once, and is neither counted nor held.
+  string. A string the game has no order for, such as a misspelled `"mvoe"`, answers false (since 0.59.0) and changes
+  nothing: no event, the unit goes on with what it was doing, as the game's `Issue*Order` does. The order string of an
+  ability the unit has is a string the game has an order for even where the table has no id for it (a map's own); it
+  is taken, with the id 0, and leaves the unit idle at once, neither counted nor held.
 - The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
   order the test or the map gives, whether or not the map's code reads it.
 - `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its
@@ -510,7 +525,9 @@ public class GuardTests
   the unit's level, and the unit is left idle, as the game leaves it at a cast's end. The cooldown and cost are the
   unit's own (`LiveCooldown`, `LiveManaCost`), from the object data unless code changed them. While the cooldown runs, or
   with less mana than the cost, the order is refused as the game refuses it: false, no order event, and the unit's
-  attack goes on. A spell's order of an ability the unit lacks is taken as a name the fake does not know.
+  attack goes on. A spell order at a unit (since 0.59.0) is refused too when the ability's Targets Allowed does not
+  take the unit, or the unit is immune to spells. A spell's order of an ability the unit lacks is taken as a name the
+  fake does not know.
 - An ability's `LiveRange` reads the cast range its object data declares at the ability's level (`Default.Range` of a
   class, a stock ability's), on .NET, as `LiveCooldown` and `LiveManaCost` do, unless code or `SetAbilityData` gave
   another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
@@ -849,6 +866,11 @@ var near = Find.InRange<Unit>(x, y, 500f);                // a new list; or Find
   again once it says yes, so `FireAura` stops burning a unit that changes sides (Charm, a new owner). Set
   `RecheckAccepts = false` in the constructor to ask only before a meeting, a call less per pair at each tick. Units
   with Locust pair like any other, so a map filters its dummies here.
+- Two things that each hold the same interaction and are in range of each other make two pairs, one from each end:
+  `a`'s aura with `b` as `Other` and `b`'s with `a`, each with its own `OnMeet`, `OnTick` and `OnPart`. What should
+  happen once for the two (a bolt drawn between them, a link) is done by one end only, the one with the lower serial:
+  `if (Holder.Serial < pair.Other.Serial) { ... }` in `OnMeet`. A pair whose other holds none has no twin, so such a
+  rule is for holders of one kind that all hold it.
 - A thing moved far in one jump (a teleport, a unit unloaded or revived, an item dropped far from where it was picked
   up) is found at its new place within `CellCheck` (0.1 s). A pair whose holder and other moved together stays paired.
 - From the first interaction or `Find` that asks for units, Moonwell takes in every unit in the game, and each one
@@ -932,11 +954,13 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
   `cast.Refuse` in `OnCasting` stops the cast and spends nothing. A spell whose effect a test gave through
   `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not measured.
-- A missile, `Push` or `Knockback` with no `sim.InstallPathing()` reports "Moonwell.Terrain is not installed" on every
-  step, and `sim.Errors` keeps each; since 0.57.0 the message names the call. `Terrain.IsInstalled` tells in code that
-  makes ground at its start whether the package is there.
-- Both are off by default: `PlaySpellEvents` on moves each cast's effect to its cast point and changes when mana and
-  cooldown are taken, and `InstallPathing()` takes memory and time for the ground (see the cost below).
+- A missile, `Push` or `Knockback` where nothing installed the ground (a game started with no map, or a map that does
+  not reference the physics package and gets its missiles from a component of the test) reports "Moonwell.Terrain is
+  not installed" on every step, and `sim.Errors` keeps each; since 0.57.0 the message names the call.
+  `Terrain.IsInstalled` tells in code that makes ground at its start whether the package is there.
+- `PlaySpellEvents` is off by default: on, it moves each cast's effect to its cast point and changes when mana and
+  cooldown are taken. `InstallPathing()` is off for a map that does not reference the physics package, as it takes
+  memory and time for the ground (see the cost below).
 - `unit.FindPath`, `CanStand` and `NearestSpot` throw for a unit whose type has no pathing row, as
   `Paths.CollisionOf(typeId)` and the building calls do. A built map has a row for each of its unit types without a
   call of those in its code (the build writes them for the simulation alone); the throw names `ground.UnitType(id,
@@ -974,14 +998,19 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   the tests); a map with no terrain data or no `war3map.wpm`, or one not built since 0.58.0, has open ground, which
   `new StartOptions { OpenGround = true }` gives any map. Not applied: the file's blight flag (the starting blight),
   a tile's variation and deformations.
-- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of
-  64 by 64 and holds about 2 MB more. The map's pathing is packed small in the generated file and read once for a
-  test run, not for each start; a large map's own file was not measured.
-- **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
-  package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
-  `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
-  placed bridges are not read, so no deck is ground; shadows and looping sounds are drawn and heard nowhere; a unit
-  that walks while a push moves it gets both moves, with no pathing round the push.
+- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of 64
+  by 64 and holds about 2 MB more. The call itself took 0.2 ms for a world of 128 by 128 tiles and 2.3 ms for 480 by
+  480 (the average of 10), and 0.1 ms and 0.0 ms for a map's own ground of those sizes with its pathing, which is read
+  in cells when asked, so the start of a map that references the physics package takes no more than that to start
+  (measured 0.59.0). The map's pathing is packed small in the generated file and read once for a test run, not for
+  each start; a large map's own file was not measured.
+- **In a simulation**: the package runs on the fake's own units, on the ground the package reads (flat at 0, as the
+  pathing chapter says; no cliffs or hills), which the start of a map that references the package installs (since
+  0.59.0; before it, `sim.InstallPathing()` had to be called first, and it is still the call for a game started with
+  no map). Missiles, `Push`, `Knockback`, walls and `Body` then move, fall, land and meet as in the game, a step at a
+  time (`Interactions.Step`, 1/32 second). Left out: placed bridges are not read, so no deck is ground; shadows and
+  looping sounds are drawn and heard nowhere; a unit that walks while a push moves it gets both moves, with no pathing
+  round the push.
 - Every missile moves the same way: `Acceleration` (up to `MaxSpeed`), `Gravity` (`Physics.Gravity` is 800), then the
   move. Set `Speed` or `Velocity`, and `Radius` (16), `Mass`, `Bounciness`, `Friction`, `Duration` or `MaxDistance`, in
   the constructor.
@@ -1004,6 +1033,20 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   `Physics.Gravity` whatever their own `Gravity`, cannot move them against it, or where walls take that pull (a corner
   on a hill: one resting against a wall wakes when the wall ends or moves away from it); with `Friction = 0` they never
   slow.
+- **A toss that lands on its mark.** An arc with `GroundContact = Bounce` keeps its sideways speed through the first
+  bounce and loses only `Friction` a second along the ground, so it comes to rest well past the mark it was fired at
+  (a thrown orb 180 past it). Set `VX = 0f; VY = 0f;` in `OnImpact` at the first ground contact (`impact.Kind ==
+  ImpactKind.Ground`, once: a field `landed` set there) and it bounces on the spot and rests on the mark.
+- **A push slows by `Body.Friction` in the air too.** `unit.Push(250f, 0f, 700f)` on a unit with `Friction = 400`
+  carries it 78 along (250 squared over twice 400) though it is up for 1.75 s, as it would on the ground. A long throw
+  wants a fast push or a low `Friction` (600 unless the unit's `Body` sets it); a longer time up does not lengthen it.
+- **`Slide` and `Bounce` look the same at speed.** Against a wall, `Slide` bounces with its `Bounciness` of the speed
+  into the wall (0.5 unless set) until it meets the wall slower than 5, and only then loses that speed and slides
+  along. A missile that should slide along a wall from the first touch has `Bounciness = 0`.
+- **The missile that struck** is `impact.Striker`, also in a unit's `OnStruck` (a component's or a buff's): its
+  `Source`, owner and class say whose it is and what it is, so a defender that turns missiles aside can let an ally's
+  pass.
+  Where two missiles meet, each reads itself as `Striker` and the other as `Missile`.
 - **Scope**: a missile is in the scope `Fire` or `Create` names. A `Stop` ends it right after `OnImpact`, so what should
   outlast it is made on another scope, such as the ability's or `Game.Instance`.
 - **Knockback** keeps the unit's order. It stops at trees, buildings, cliffs, walls (`Wall.Create`) and a bridge's
@@ -1077,11 +1120,46 @@ public sealed class Firebolt : Bolt
 | `Summon<T>` | summons units of class `T` in front of the caster ([Summons](spells.md#summons)) | `Count`, `Lifetime`, `Limit`, `DiesWithSummoner` |
 
 - Every template but `Summon<T>` deals `Damage` (by the cast's level, magic unless `DamageKind` says otherwise) to
-  each unit it hits, from the caster, with the ability as the hit's tag, then runs `OnHit`. `CanHit(cast, target)`
-  chooses whom it hits: living units of enemies of the caster's player unless overridden, as the game's own spells
-  with targets "enemy" take them. It leaves out an invulnerable unit and one with Locust (since 0.56.0), and Neutral
-  Passive's units, as that player is no enemy. A bolt flies on past such a unit and an area does not count it. A bolt
-  ordered at one (the game takes the order for a Neutral Passive footman) flies to it and hits nothing.
+  each unit it hits, from the caster, with the ability as the hit's tag, then gives it `Heal` (since 0.59.0), then
+  runs `OnHit`. With the `Moonwell.Damage` package started the heal is `caster.Heal(unit, amount, tag: ability)`,
+  through that package's stages; without it the life is added, never past the most. A hit with neither number is
+  `OnHit` alone.
+- `Affects` (since 0.59.0) says whose units the default `CanHit` takes: `Affected.Enemies` unless set, `Allies` (the
+  caster's player's units, the caster among them, and those of players allied to it, not Neutral Passive's) or
+  `Everyone`. `Heal = 40f; Affects = Affected.Allies;` is a heal. `CanHit(cast, target)` otherwise takes living units
+  that are not invulnerable and have no Locust (since 0.56.0), and the unit the cast is ordered at (since 0.59.0):
+  Neutral Passive's units are no enemy and no ally, so an area and a jump leave them out, as the game's Chain
+  Lightning does, and a bolt or a chain ordered at one hits it, as the game's Storm Bolt does. A bolt flies on past a
+  unit it cannot hit. Which templates take the caster when the side does (since 0.59.0): a `Bolt`, `Wave`, `Dash` and
+  `Leap` leave the caster out, as what travels away from it or carries it hits what it passes or lands on, unless the
+  cast is ordered at the caster; a `Blast`, `PulseChannel` and a `Chain`'s jump take it.
+- A template cast at a unit (`Bolt`, `Chain`) writes `Affects` to the ability's Targets Allowed (since 0.59.0):
+  ground, air and structures that are not invulnerable, of that side, Neutral Passive's units on the enemy side. The
+  game then refuses an order at a unit of the other side, or an invulnerable one, when it is given, before the spell
+  costs any mana (seen 12-16 for a `Bolt` and a `Chain` ordered at an enemy, an ally, the caster's own unit, the
+  caster, Neutral Passive's and Neutral Hostile's units, a building, and an invulnerable, a spell-immune and a dead
+  unit: the order answers false and spends nothing); the list is a build's, so it follows `Affects`, not `CanHit`. A
+  `CanHit` of the map's own that refuses the unit the cast is ordered at does not refuse the order: the game took it,
+  the mana goes at the cast, and nothing is hit. A stop at the start of a cast was seen to cost nothing for Storm
+  Bolt, and not seen for a Channel ability, so the package does not try one. A point-cast bolt (the map sets
+  `TargetType`) takes the list too, and cast at open ground or at a place with a unit on it it flew and hit as a
+  unit-cast one does (seen 12-16). The game refused a spell-immune unit with every list for a Storm Bolt copy and for
+  `Bolt` and `Chain` classes; an ultimate, or a stock spell the game lets through spell immunity, was not measured,
+  and a simulation refuses a spell-immune unit for all of them. A class that sets `Default.TargetsAllowed` itself sets
+  it after `Affects`, which writes over it.
+- A template's numbers (`Radius`, `Distance`, `Speed`, `Count`, `Jumps`, `Falloff` and the rest of the table) are
+  `PerLevel` like `Damage` (since 0.59.0): `Radius = new PerLevel(200f, 300f, 400f)`, or one number for every level as
+  before. A whole number is one too (`Count = 3`) and is read as `(int)Count.At(level)`. The tooltip takes them as it
+  takes a field, `Default.Describe("Mend", tip => $"Heals {tip[Heal]} within {tip[Radius]}.")`, so a number is written
+  once. A map that read one (`Radius * 2f`) reads `Radius.At(cast.Level)`.
+- A template class has Channel's 3 levels. One whose levels hold one value (`Default.Cooldown = Levels(7f)`) fails the
+  build, as another count does (the object has 3 levels): it sets `Default.LevelCount = 1` first in its constructor.
+  The template's own numbers need nothing: a level past the last number's takes the last.
+- A class that derives from a template and does its own work in `OnCast` reaches the template's hit with
+  `Hit(cast, target)` (since 0.59.0): the damage and heal at the cast's level, then `OnHit`. It takes a `scale`, a
+  share of both (1 by default), and `area: true` for a hit of a spread, which reactions read as an area's. In a
+  `Chain`'s `OnHit`, `JumpNumber` is 0 for the unit the cast is ordered at, 1 for the first jump and so on, so the
+  falloff is not worked out again by hand.
 - The map's class adds what the game needs, as fields on `Default` (`Default.Name`): its name, icon, hotkey and levels, an Area of Effect for the targeting
   circle, and, if the unit has two Channel abilities, nothing for their orders: the build gives each a Base Order ID of its own unless the class sets one (`unit.OrderAt<T>(x, y)` orders it). A channel's length is its Follow
   Through Time: 0 for every template but `PulseChannel`, so the cast ends at once. Each template's button sits at
@@ -1103,8 +1181,8 @@ public sealed class Firebolt : Bolt
   whether the lock matters for them was not seen.
 - `Dash` and `Leap` move the caster as a knockback does, so trees, buildings, cliffs and walls stop them short, and
   they land where Physics leaves the caster, with no search for a free spot.
-- A template's numbers are read inside `Local.For` (`Speed`, `Damage.At(level)`); setting one changes every cast after,
-  and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
+- A template's numbers are read inside `Local.For` (`Speed.At(level)`, `Damage.At(level)`); setting one changes
+  every cast after, and `OnCast`, `CanHit` and `OnHit` are not for `Local.For` (MW0001).
 
 ## Areas
 
@@ -1222,11 +1300,13 @@ public static class ArenaTests // each a [Fact] in the test project
   keyboard is installed only when the code names `Keyboard` or `IKeyWatch` (the build registers every key then, so a
   key reaches the keyboard whether or not a component writes a reaction for it, and none without it), the mouse
   listens only when it names `Mouse` or `IMouseWatch`, and the mouse's moves only when it reads a mouse's `X`, `Y`,
-  `Position` or `HasPosition` or writes `OnMouseMoved`. A key, a click or a move the game would not send for that map
-  throws `ExpectationFailed` and says why. A game started with no map, a map that does not reference the package, and
-  Lua (which cannot read the map's code) install nothing by themselves: `sim.InstallInput()` installs it all, or
-  `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it again starts afresh. An empty game's slots
-  are not seated, so seat the people first (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
+  `Position` or `HasPosition` or writes `OnMouseMoved` in an assembly that calls no `TrackMoves` (one that does has
+  `sim.MoveMouse` work while that player's tracker is held and throw when none is). A key, a click or a move the game
+  would not send for that map throws `ExpectationFailed` and says why. A game started with no map, a map that does
+  not reference the package, and Lua (which cannot read the map's code) install nothing by themselves:
+  `sim.InstallInput()` installs it all, or `sim.InstallInput(keyboard: false, moves: false)` as chosen; calling it
+  again starts afresh. An empty game's slots are not seated, so seat the people first
+  (`sim.World.SetSlot(0, SlotState.Playing, Controller.User)`).
 - It costs a test that does not use it a few objects: the keyboard's check, a timer every 0.25 s, only where the map's
   code names the keyboard, and nothing for a map that does not reference the package. A map's tests that reached the
   input package by hand (a component that installed a fake world by reflection) can drop that.

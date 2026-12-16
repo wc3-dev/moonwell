@@ -212,6 +212,11 @@ namespace Moonwell.Testing
             Expect.Equal("game pressed Left|own pressed Left|game released Left|own released Left", Joined(log), "no moves are listened for");
             Expect.Throws<ExpectationFailed>(() => still.MoveMouse(Player.One, 1f, 2f), "a move nothing registers");
             Expect.Throws<ExpectationFailed>(() => still.ClickGround(Player.Get(2), 1f, 2f), "a computer");
+            var tracking = Player.One.Mouse().TrackMoves(Game.Instance);
+            still.MoveMouse(Player.One, 7f, 8f);
+            Expect.Near(7f, Player.One.Mouse().X, "a move arrives while the player's moves are tracked");
+            tracking.End();
+            Expect.Throws<ExpectationFailed>(() => still.MoveMouse(Player.One, 1f, 2f), "none once the tracker ended");
         }
 
         /// <summary>The cursor's screen place and the unit under it are this machine's: a test sets them for a player, and they read inside Local.For for the local player; outside it the read is reported, as the analyzer refuses it.</summary>

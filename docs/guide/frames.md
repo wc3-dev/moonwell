@@ -8,7 +8,11 @@ Add the `Moonwell.Input` package (the template's `.csproj` has the line, comment
 camera.
 A map that never names `Mouse` or `IMouseWatch` listens to no mouse event. One that never reads a mouse's `X`, `Y`,
 `Position` or `HasPosition` and writes no `OnMouseMoved` listens to presses and releases only, not to the moves, which
-are synced events, 120 to 240 a second for each player moving the mouse.
+are synced events, 120 to 240 a second for each player moving the mouse. A map that calls `mouse.TrackMoves(scope)`
+listens to none from the start for what it reads itself: the moves of that player are listened for while the
+tracker is held, and `X`, `Y`, `Position` and `OnMouseMoved` follow the cursor for that time only. It is decided for
+each assembly (the map and each library of its own): one that reads the position and never calls `TrackMoves` has the
+moves from the start, whatever another assembly does.
 
 ```csharp
 public sealed class Aim : PlayerComponent, IMouseWatch // write only the reactions needed
@@ -25,6 +29,16 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - Online the events arrive after the network delay. A press over the command card, minimap or portrait arrives with the
   ground under it. The position does not follow a camera move, and (0, 0) and the world's top-right corner less 32 are
   not places: the mouse keeps its last position on them.
+- `var follow = player.Mouse().TrackMoves(aiming);` listens for the player's moves until the scope `aiming` ends or
+  `follow.End()`, so a targeting ring that follows the cursor costs the moves of the one player who is aiming. Several
+  trackers of one mouse share the listening, which ends with the last; it is not for `Local.For`, as it starts and
+  ends the game's events. Between trackers the position is the last press's or tracker's.
+- A press over the interface cannot be told from one on the ground: the game's press event gives the ground under the
+  cursor and nothing else, and no read says what is under it. The cursor's place on the screen (`mouse.ScreenX` and
+  `ScreenY`, pixels from the window's top left) is the one read of where it is, and it is this machine's own, so it
+  cannot decide for every machine what a synced press means. A click on a button or other frame of the map's own
+  arrives in the same instant as the press's release, with the frame's click, so a map ignores a press that comes with
+  its own frame's click; a click on the game's command card, minimap or portrait gives no such sign.
 - A camera is read inside `Local.For`, and a read is this machine's camera whichever player's it is read from; changing
   it (`PanTo`, `SetDistance`, `Follow`, `Apply`, `Reset`) is safe anywhere and moves only that player's camera.
   `CameraSetup.Named` may sit in a field: named before the package starts, it is looked up when applied.

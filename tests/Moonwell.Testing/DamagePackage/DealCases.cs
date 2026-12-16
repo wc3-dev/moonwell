@@ -53,6 +53,47 @@ namespace Moonwell.Testing
             Expect.Near(192f, fake.Body(target.Handle).Life + fake.Body(other.Handle).Life, "the eight hits took 1 each and the ninth nothing");
         }
 
+        /// <summary>A damage event with no target, and a death with no dying unit, run no reaction and report nothing, in the package and in core; a hit after them still runs its stages.</summary>
+        public static void EventWithNoTarget(FakeWorld world)
+        {
+            StageCases.Arena(world, out var source, out var target);
+            var fake = StageCases.Fake;
+            fake.HitWithNoTarget(source.Handle, 5f);
+            fake.HitWithNoTarget(null, 5f);
+            Expect.Equal(0, TestLog.Lines.Count, "no reaction ran for an event with no target");
+            Expect.Near(5f, Inbound.Damaged(null!, source.Handle, 5f, false), "core gives the amount back, unchanged");
+            Inbound.Died(null!, source.Handle);
+            var told = 0;
+            var logged = 0;
+            for (var i = 0; i < world.Printed.Count; i++)
+            {
+                if (world.Printed[i].Contains("gave a"))
+                {
+                    told++;
+                }
+            }
+
+            for (var i = 0; i < world.Logged.Count; i++)
+            {
+                if (world.Logged[i].Contains("gave a"))
+                {
+                    logged++;
+                }
+            }
+#if DEBUG
+            Expect.Equal(1, told, "a development build says it once on the screen, whatever the number of events");
+            Expect.Equal(1, logged, "and once in the log");
+            Expect.True(world.Printed[0].Contains("damaging") && world.Printed[0].Contains("amount 5"), "with the stage and the amount: " + world.Printed[0]);
+#else
+            Expect.Equal(0, told + logged, "a release build says nothing");
+#endif
+            Expect.Equal(told, world.Logged.Count, "and nothing else was reported");
+            Expect.True(KnownUnits.Find(null) == null, "nothing is known of no unit");
+            var hit = (Hit?)source.Damage(target, 30f);
+            Expect.True(hit != null, "a hit after them is dealt");
+            Expect.Near(70f, fake.Body(target.Handle).Life, "and takes its life");
+        }
+
         /// <summary>A hit of 0 from code is what the map asked for: it runs every stage, and Unit.Damage returns it.</summary>
         public static void CodeDealOfZeroRuns(FakeWorld world)
         {

@@ -19,6 +19,24 @@ namespace Moonwell.Testing
             Expect.Equal("clear", string.Join(",", world.ScreenCalls), "one clear, this machine's");
         }
 
+        /// <summary>A hint or a warning with seconds asks the game to show it that long, one without asks for the game's own time, and a team passes the seconds on to each player.</summary>
+        public static void HintAndWarningSeconds(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.MoveToTeam(world.PlayerAt(0), 0);
+            Player.One.Hint("a");
+            Player.One.Hint("b", 5.0f);
+            Player.One.Warning("c", 2.5f);
+            Player.One.Team.Hint("d", 7.0f);
+            Expect.Equal("Hint: a,Hint: b,Warning: c,Hint: d", string.Join(",", world.QuestMessages), "the messages");
+            Expect.Equal(4, world.QuestMessageSeconds.Count, "a seconds for each");
+            Expect.True(world.QuestMessageSeconds[0] < 0.0f, "the game's own time without seconds");
+            Expect.Near(5.0f, world.QuestMessageSeconds[1], "hint seconds");
+            Expect.Near(2.5f, world.QuestMessageSeconds[2], "warning seconds");
+            Expect.Near(7.0f, world.QuestMessageSeconds[3], "the team's seconds");
+        }
+
         /// <summary>An error shows its line to the player and plays the error sound, made on every machine and heard by that player alone.</summary>
         public static void Error(FakeWorld world)
         {

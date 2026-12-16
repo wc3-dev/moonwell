@@ -24,7 +24,8 @@ namespace Moonwell.Build.Tests
         [InlineData("class A { bool F(Player player) { return player.Mouse().IsDown(MouseButton.Left); } }")]
         [InlineData("class A { void F(Player player) { Local.For(player, () => { var x = player.Mouse().ScreenX; var u = player.Mouse().FocusUnit; var h = player.Mouse().IsHeldNow(MouseButton.Right); }); } }")]
         [InlineData("class A { void F(Player player) { player.Camera().Reset(); } }")]
-        public void a_map_that_reads_no_position_needs_no_moves(string source)
+        [InlineData("class A { float F(Player player, Scope scope) { player.Mouse().TrackMoves(scope); return player.Mouse().X; } }")]
+        public void a_map_that_reads_no_position_or_tracks_it_needs_no_moves(string source)
         {
             Assert.False(MapBuild.NeedsMouseMoves(Compile(source)));
         }
@@ -61,6 +62,17 @@ namespace Moonwell.Build.Tests
             Assert.True(InputUse.NamesMouse(new[] { assembly }));
             Assert.False(InputUse.NamesKeyboard(new[] { assembly }));
             Assert.False(InputUse.NamesMouse(new[] { Compile("class A { void F(Player player) { player.Camera().Reset(); } }") }));
+        }
+
+        [Fact]
+        public void a_library_that_tracks_does_not_silence_a_map_that_reads_the_position()
+        {
+            var reads = Compile("class A { float F(Player player) { return player.Mouse().X; } }");
+            var tracks = Compile("class B { float F(Player player, Scope scope) { player.Mouse().TrackMoves(scope); return player.Mouse().X; } }");
+            Assert.True(InputUse.NeedsMouseMoves(new[] { reads, tracks }));
+            Assert.True(InputUse.NeedsMouseMoves(new[] { tracks, reads }));
+            Assert.False(InputUse.NeedsMouseMoves(new[] { tracks }));
+            Assert.False(InputUse.NeedsMouseMoves(new[] { tracks, Compile("class C { void F(Player player) { player.Mouse().ShowCursor(true); } }") }));
         }
 
         // Compiles a map's code against the built Moonwell.Input and writes the assembly into a folder outside the repository.

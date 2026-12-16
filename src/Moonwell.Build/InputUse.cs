@@ -32,14 +32,40 @@ namespace Moonwell.Build
         /// Whether the code needs the mouse's move events: it reads a mouse's synced position (a member reference to <c>Mouse.X</c>,
         /// <c>Y</c>, <c>Position</c> or <c>HasPosition</c>), which only the moves keep up to date between presses, or it has a method
         /// named <c>OnMouseMoved</c>. A press, a release, <c>IsDown</c>, the cursor and the machine-local reads need none. A read
-        /// inside a press reaction counts too, as the build cannot tell where it is read.
+        /// inside a press reaction counts too, as the build cannot tell where it is read. It is decided for each assembly: one
+        /// that calls <c>Mouse.TrackMoves</c> itself needs none from the start for what it reads, as it listens for the moves of the
+        /// player it names while it holds them; an assembly that reads or writes them and does not track needs them from the start,
+        /// whatever another assembly of the map does.
         /// </summary>
         /// <param name="assemblies">The map's built assembly and the libraries of its own, as paths.</param>
         internal static bool NeedsMouseMoves(IEnumerable<string> assemblies)
         {
             foreach (var path in assemblies)
             {
-                if (ReadsMouseMoves(path))
+                if (ReadsMouseMoves(path) && !TracksMouseMoves(path))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TracksMouseMoves(string assemblyPath)
+        {
+            using var stream = File.OpenRead(assemblyPath);
+            using var pe = new PEReader(stream);
+            var metadata = pe.GetMetadataReader();
+            foreach (var handle in metadata.MemberReferences)
+            {
+                var member = metadata.GetMemberReference(handle);
+                if (member.Parent.Kind != HandleKind.TypeReference)
+                {
+                    continue;
+                }
+
+                var type = metadata.GetTypeReference((TypeReferenceHandle)member.Parent);
+                if (metadata.GetString(type.Name) == "Mouse" && metadata.GetString(type.Namespace) == "Moonwell" && metadata.GetString(member.Name) == "TrackMoves")
                 {
                     return true;
                 }

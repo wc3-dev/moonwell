@@ -23,8 +23,8 @@ namespace Moonwell.Hosting
         /// <summary>Sets a requirement's text and whether it is done.</summary>
         void SetRequirement(questitem requirement, string text, bool done);
 
-        /// <summary>On this machine: shows a quest message's lines, plays its sound and flashes the quest button, as QuestMessageBJ does.</summary>
-        void QuestNews(QuestNews kind, string text);
+        /// <summary>On this machine: shows a quest message's lines, plays its sound and flashes the quest button, as QuestMessageBJ does, for the seconds, or for the game's own time for the kind when they are negative.</summary>
+        void QuestNews(QuestNews kind, string text, float seconds);
 
         /// <summary>Listens for a person's Esc: the game's skip-cinematic event, which comes on every press.</summary>
         void ListenEsc(player player);

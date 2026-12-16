@@ -83,23 +83,23 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Shows each player of the team a hint as the game does, with its sound.</summary>
+        /// <summary>Shows each player of the team a hint as the game does, with its sound, for the seconds or the game's own time (see Player.Hint).</summary>
         [LocalSafe]
-        public void Hint(string text)
+        public void Hint(string text, float seconds = -1.0f)
         {
             foreach (var player in Players)
             {
-                player.Hint(text);
+                player.Hint(text, seconds);
             }
         }
 
-        /// <summary>Shows each player of the team a warning as the game does, with its sound.</summary>
+        /// <summary>Shows each player of the team a warning as the game does, with its sound, for the seconds or the game's own time (see Player.Warning).</summary>
         [LocalSafe]
-        public void Warning(string text)
+        public void Warning(string text, float seconds = -1.0f)
         {
             foreach (var player in Players)
             {
-                player.Warning(text);
+                player.Warning(text, seconds);
             }
         }
 

@@ -202,6 +202,24 @@ namespace Moonwell.Engine
             Natives.PauseUnit(unit, paused);
         }
 
+        /// <summary>Holds a unit or lets one hold go: BlzPauseUnitEx.</summary>
+        public void HoldUnit(unit unit, bool held)
+        {
+            Natives.BlzPauseUnitEx(unit, held);
+        }
+
+        /// <summary>The angle in radians a unit must face within to walk: GetUnitPropWindow.</summary>
+        public float PropWindowOf(unit unit)
+        {
+            return Natives.GetUnitPropWindow(unit);
+        }
+
+        /// <summary>Sets the angle in radians a unit must face within to walk: SetUnitPropWindow.</summary>
+        public void SetPropWindow(unit unit, float radians)
+        {
+            Natives.SetUnitPropWindow(unit, radians);
+        }
+
         /// <summary>Whether a unit is hidden: IsUnitHidden.</summary>
         public bool IsHidden(unit unit)
         {

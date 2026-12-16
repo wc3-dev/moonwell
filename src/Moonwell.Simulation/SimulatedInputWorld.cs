@@ -181,8 +181,25 @@ namespace Moonwell
         {
             var slot = SlotOf(p);
             moves[slot] = moved;
+            alwaysMoves[slot] = moved;
             presses[slot] = pressed;
             releases[slot] = released;
+        }
+
+        /// <summary>The move actions the package listens for from the start, by slot.</summary>
+        private readonly Action?[] alwaysMoves = new Action?[Player.MaxSlots];
+
+        /// <summary>Starts a person's move events while the game runs, for a tracker of the mouse.</summary>
+        public void ListenMoves(player p, Action moved)
+        {
+            moves[SlotOf(p)] = moved;
+        }
+
+        /// <summary>Stops the move events a tracker started; those the package listens for from the start go on.</summary>
+        public void StopMoves(player p)
+        {
+            var slot = SlotOf(p);
+            moves[slot] = alwaysMoves[slot];
         }
 
         /// <summary>Keeps what a person's leave runs.</summary>

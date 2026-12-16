@@ -515,7 +515,7 @@ namespace Moonwell.Engine
             missile.vx = vx;
             missile.vy = vy;
             missile.vz = vz;
-            var impact = new Impact(ImpactKind.Ground, null, hitX, hitY, hitZ, nx, ny, nz, into < 0.0f ? -into : 0.0f, setting, missile.impactDamage);
+            var impact = new Impact(ImpactKind.Ground, null, hitX, hitY, hitZ, nx, ny, nz, into < 0.0f ? -into : 0.0f, setting, missile.impactDamage, missile);
             Impacted(missile, impact);
             if (missile.ending || missile.HasEnded)
             {

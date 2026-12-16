@@ -9,6 +9,75 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.59.0
+
+- **A simulation of a map that references the physics package has the ground from its start.** Of Moonwell's packages
+  only Spells references it (Damage, Interactions, Areas, AI, Input and Stats do not); a map's own reference counts
+  too, also through a library of the map's own. `Simulation.Start` now calls `sim.InstallPathing()` before the first
+  `OnGameStart`, so `Terrain.IsInstalled` is true there, code that asks the terrain or the paths
+  (`Terrain.IsWalkable`, `Paths.CanStand` and the rest) answers where it threw, and a missile, a `Push` or a
+  `Knockback`, so a `Bolt`, a `Wave`, a `Dash` and a `Leap`, moves where it only reported "Moonwell.Terrain is not
+  installed" into `sim.Errors`. The map's own pathing holds from the start, so a unit cannot stand or walk through
+  what the real map forbids; `new StartOptions { OpenGround = true }` keeps the ground open. A test that calls
+  `sim.InstallPathing()` after the start gets a fresh ground: what the map or the test shaped on the one before
+  (`Block`, `Water`, a building given) is gone, and `sim.Ground` is the new one. A test that expected
+  `Terrain.IsInstalled` to be false after `Simulation.Start` of such a map, or counted on the missiles to do nothing,
+  needs a change.
+- **An order by a string the game has no order for answers false in a simulation.** `unit.Order("mvoe")`, `OrderAt`
+  and `OrderOn` with a string that is not one of the game's orders and not the order string of an ability the unit
+  has answered true and left the unit idle; they answer false now, with no order event, and the unit goes on with
+  what it was doing, as the game's do. A test that used a made-up string for an order that ends at once gives an
+  ability of the unit's that string, or a real order ([Simulation](guide/simulation.md)).
+- **A spell template's numbers are `PerLevel`, so reading one needs `.At(level)`.** `Speed`, `Arc`, `TurnRate`,
+  `Distance`, `Seconds`, `Radius`, `Interval`, `Jumps`, `JumpRange`, `Falloff`, `Delay`, `Count`, `Lifetime` and
+  `Limit` were a `float` or an `int` and are `PerLevel` now, as `Damage` was, so one number for every level is set as
+  before (`Radius = 300f`, `Count = 3`) and a different number for each level is `new PerLevel(200f, 300f, 400f)`. A
+  map that reads one (`Radius * 2f`, `if (Count > 1)`) reads `Radius.At(cast.Level)` or `(int)Count.At(cast.Level)`; a
+  map that had one array for each number and set the property from `cast.Level` at the top of `OnCast` can drop both
+  ([Spell templates](guide/simulation.md#spell-templates)).
+- **A `Bolt` or `Chain` writes its side to the ability's Targets Allowed, so the game refuses an order at the other
+  side.** The side is the enemies', as the template's default `CanHit` always was, but the game took an order at an
+  ally, or at any unit, and the spell took the mana and hit nothing. The game refuses such an order now, as it does
+  for its own spells. A class that overrides `CanHit` to hit allies (a heal made by hand) also sets `Affects`, to
+  `Affected.Allies` or `Affected.Everyone`, or its orders at allies are refused.
+- **The unit a `Bolt` or `Chain` is ordered at is hit by the default `CanHit`, Neutral Passive's too.** A bolt ordered
+  at a Neutral Passive unit flew to it and hit nothing, and hits it now, as the game's Storm Bolt does; an area, a
+  jump and a bolt that passes a unit on its way to another still leave Neutral Passive's units out. A class that
+  overrides `CanHit` and refuses the ordered unit still hits nothing, with the mana taken.
+- **A scope has a `Run` method, so a class of the map that derives from one and declares its own `Run` hides it.** A
+  game, player, map, unit or other component class with a member `Run` gets the compiler's CS0108 (a warning, an error
+  where the project turns warnings into errors) and calls the map's own as before: add `new` to it, or rename it
+  ([Components and reactions](guide/components.md#components-and-reactions)).
+- **A simulation refuses a spell order at a unit the spell's Targets Allowed does not take.** A played unit's order at
+  a unit of the wrong side, a dead or invulnerable one, or one immune to spells answers false and spends no mana, as
+  the game refuses it. A test that ordered a spell at such a unit and counted on the cast needs a target the spell
+  takes.
+- **A kill of a player's unit gives a hero its whole share in a simulation, and only a creep's is cut by the hero's
+  level.** `HeroFactorXP` (80, 70, 60, 50 and 0 percent) cut every kill on 0.58.0; the game cuts only the kill of a
+  unit of Neutral Aggressive, Neutral Victim or Neutral Extra, and a unit of a player gives the same share at any
+  level (a Footman 40 to a hero of level 1, 3 and 5), Neutral Passive's none. A test that read the cut from a kill of
+  a player's unit, or of a unit made for a test with `Player.Two`, sees the whole share now, and a hero of level 5 and
+  up gets experience from it. The build's note for a raised `MaxHeroLevel` says creeps now.
+- **A kill with no hero of the player within range is split among all its heroes in a simulation.** The experience
+  went to none when no hero stood within `HeroExpRange` (1200) of the dying unit; it is split equally among all the
+  heroes that may share it, wherever they stand, as the game does, so a test with a hero far from a kill sees it gain.
+- **`Unit` has `Stun`, `Root`, `IsStunned` and `IsRooted`, so a map's own member of those names changes meaning.** A
+  call `unit.Stun(2f)` that meant the map's own extension method now calls Moonwell's, with no warning, because an
+  instance method wins over an extension method whose parameters fit; the same goes for `Root`. Rename the extension
+  method, or call it as a plain static method of its class. A member of one of those names in a map's own unit or
+  hero class hides Moonwell's and the compiler warns (CS0108): rename it, or add `new` if it is to hide it
+  ([Components](guide/components.md)).
+- **A unit brain does not think while its unit's current order is the game's stunned one.** A brain went on thinking
+  while its unit was paused by the map or stunned (a Storm Bolt, `Stun`), and sent orders the unit held until the
+  stun ended. It forgets its last order and thinks again when the stun ends, so a brain whose thinks were what
+  unpaused its unit, or counted a stun's time, needs another component to do that ([AI](guide/ai.md)).
+- **In a simulation a paused or stunned unit's current order reads 851973, and an item used with no target casts its
+  ability.** `CurrentOrderId` of a paused unit, a unit under a Storm Bolt buff and a unit held by `Stun` reads the
+  game's stunned order, not the order it had, which it takes up again when the stun ends. A use of an item with no
+  target now runs its ability's `OnCast` before the unit's `OnItemUsed`, and starts the ability's cooldown, as the
+  game does; a test that counted casts or read the cooldown after such a use sees one more cast and the cooldown
+  ([Simulation](guide/simulation.md)).
+
 ## 0.58.0
 
 - **The stats package adds to `hit.Blocked` and `hit.Absorbed` where it set them.** A map's own reaction that wrote

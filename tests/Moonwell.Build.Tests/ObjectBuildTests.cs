@@ -712,7 +712,7 @@ namespace Moonwell.Build.Tests
 
             var notes = log.ToString().Split('\n').Where(line => line.Contains("HeroFactorXP")).ToList();
             Assert.Single(notes);
-            Assert.Equal("note: the map's war3mapMisc.txt raises MaxHeroLevel to 20 and leaves HeroFactorXP at 80,70,60,50,0, so a hero of level 5 and up gets no experience from kills; set HeroFactorXP in the file to change it", notes[0].TrimEnd('\r'));
+            Assert.Equal("note: the map's war3mapMisc.txt raises MaxHeroLevel to 20 and leaves HeroFactorXP at 80,70,60,50,0, so a hero of level 5 and up gets no experience from kills of creeps (units of Neutral Aggressive, Victim and Extra); set HeroFactorXP in the file to change it", notes[0].TrimEnd('\r'));
             Assert.DoesNotContain("InstallKillExperience", File.ReadAllText(Path.Combine(copy, "build", "generated", "SimulatedStart.g.cs")));
         }
 

@@ -107,11 +107,11 @@ each unit of the class.
   follows the strength. A hero starts at level 1: `Level` in a hero's constructor is error MW0012, and `Default.Level`
   has no setter on a hero; use `SetLevel` in the game. `Default.Set("ulev", 1)` in a hero's constructor declares World
   Editor's Stats - Level of the type, which standard heroes have as 5 and which the build writes into the object file
-  as for any unit. The game reads it for the experience a kill of the hero gives: a nearby level-1 Paladin gained 80
-  for a standard Paladin, 40 for one of `ulev` 1 and 27 for one of `ulev` 9, each of hero level 1, while `Level` read
-  the hero level, 1 (seen 12-11; the rule behind the numbers is not known). A unit's `Level` has no setter, since the
-  game has none: `Default.Level = 3` in its declared class's constructor declares it, and `unit.Level = 3` does not
-  compile (error CS0200).
+  as for any unit. `Level` reads the hero level, 1. The experience a kill of the hero gives did not follow it: a
+  level-1 Paladin got 100 from a Player Two Paladin of `ulev` 5, 1 and 9 alike, and the 80, 40 and 27 an older run
+  read for them are most likely the 100 cut to 80 percent for a Neutral Aggressive kill and split between 1, 2 and 3
+  heroes (seen 12-16). A unit's `Level` has no setter, since the game has none: `Default.Level = 3` in its declared
+  class's constructor declares it, and `unit.Level = 3` does not compile (error CS0200).
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`, each on `Default` (`Default.Abilities.Add<Smite>()`). Where the game's list differs by level, as a
   tiered upgrade's requirements do, the build makes the same changes to each level's own list:
@@ -199,6 +199,10 @@ each unit of the class.
   as `[ObjectId(Carrier = "A002")]` with `[Replaces]`; without it, that buff has its effect and no icon. An id is four ASCII
   characters, none of them a comma (the game splits a list field that names the object at a comma), and only a hero's
   starts with an upper-case letter (MW0014).
+  A buff the map applies itself, with no look of a game buff to keep, inherits one whose data has no model or icon of
+  its own: `Other.Buffs.SharedVision` has only a name and a race, so the class sets what its icon shows
+  (`Default.Icon`, `Default.Tooltip`, `Default.TooltipExtended`) and nothing else shows. Whether a copy of it shows
+  nothing in the game, as its data says, was not seen.
 - `[Replaces]` makes the class the game's object itself: every unit of that type is made as the class.
 - A library project of the map's own can name, make and inherit the standard classes, as an abstract base the map's
   classes inherit. An object class itself is declared in the map's own project: one in a library fails the build.
@@ -344,6 +348,34 @@ public sealed class ClanRaider : Orc.Units.Raider
   inside a helper and a helper nothing calls fail the same way. The analyzer reports a set through a `Default` anywhere
   but in a standard class's own constructor (MW0054), except on a helper's parameter, and does not follow a helper handed
   a `Default` from run-time code: the build catches that call.
+
+### An item that only runs your code
+
+The game refuses an item made from a healing or mana ability at full life or mana, with no event and no message, so a
+scroll made from one does nothing when clicked at full life. For an item whose use only runs the map's code, such as a
+town portal scroll, base its ability on Item Permanent Life Gain (`Other.Abilities.ItemPermanentLifeGain`) with a gain
+of 0: used at full life and mana (seen on 3.0.1.24371) the use is taken, the class's `OnCast` runs and then the unit's
+`OnItemUsed`, a charge is spent, the cooldown starts, and the unit's life and mana stay as they were. Item Temporary
+Speed Bonus with a speed bonus of 0 does the same, if the class should show a speed bonus's tooltip. The class sets
+`Default.Name` and `Default.Cooldown`, and its item lists it with `Default.Abilities.Add<TownPortal>()`, with
+`Default.Charges` for the uses and `Default.Perishable` for whether the last one uses the item up. A simulation does
+the same for a use with no target, and refuses a healing item at full life and mana as the game does.
+
+```csharp compile
+[ObjectId("A0F2")]
+public sealed class TownPortal : Other.Abilities.ItemPermanentLifeGain
+{
+    public TownPortal()
+    {
+        Default.Name = "Town Portal";
+        Default.MaxLifeGained = Levels(0);   // gains no life
+        Default.Caster = "";                 // and shows nothing on the unit
+        Default.Cooldown = Levels(30f);
+    }
+
+    public override void OnCast(Cast cast) => cast.Caster.Owner.Print("Back to town");
+}
+```
 
 ### The default object and the name
 

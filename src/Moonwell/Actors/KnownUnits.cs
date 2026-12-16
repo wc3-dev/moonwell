@@ -29,8 +29,14 @@ namespace Moonwell
         private static int preloading;
 
         /// <summary>The object of a game unit when the runtime holds it; null otherwise.</summary>
-        internal static Unit? Find(unit handle)
+        internal static Unit? Find(unit? handle)
         {
+            // An event can come with no unit (the game gave none): nothing is known of it, and a table asked for a nil key throws.
+            if (handle == null)
+            {
+                return null;
+            }
+
             if (known.TryGetValue(handle, out var found))
             {
                 return found;

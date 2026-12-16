@@ -91,6 +91,48 @@ namespace Moonwell
             itemNames[item] = name;
         }
 
+        private readonly Dictionary<item, string> itemTooltips = new Dictionary<item, string>();
+
+        private readonly Dictionary<item, string> itemExtendedTooltips = new Dictionary<item, string>();
+
+        /// <summary>The tooltip set on an item with SetItemTooltip, else its type's as the declared values hold it (seen 12-16: the text of a shop button); empty once it is removed or vanished.</summary>
+        public string ItemTooltipOf(item item)
+        {
+            if (vanishedItems.Contains(item))
+            {
+                return "";
+            }
+
+            return itemTooltips.TryGetValue(item, out var text) ? text : DeclaredText(ItemTypeId(item), "utip");
+        }
+
+        /// <summary>Sets the tooltip of an item, and records an item call "tooltip".</summary>
+        public void SetItemTooltip(item item, string text)
+        {
+            NoteGoneItem(item);
+            ItemCalls.Add("tooltip");
+            itemTooltips[item] = text;
+        }
+
+        /// <summary>The extended tooltip set on an item with SetItemExtendedTooltip, else its type's as the declared values hold it; empty once it is removed or vanished.</summary>
+        public string ItemExtendedTooltipOf(item item)
+        {
+            if (vanishedItems.Contains(item))
+            {
+                return "";
+            }
+
+            return itemExtendedTooltips.TryGetValue(item, out var text) ? text : DeclaredText(ItemTypeId(item), "utub");
+        }
+
+        /// <summary>Sets the extended tooltip of an item, and records an item call "tooltip extended".</summary>
+        public void SetItemExtendedTooltip(item item, string text)
+        {
+            NoteGoneItem(item);
+            ItemCalls.Add("tooltip extended");
+            itemExtendedTooltips[item] = text;
+        }
+
         /// <summary>The type id of an item; 0 once it is removed or vanished.</summary>
         public int ItemTypeId(item item)
         {

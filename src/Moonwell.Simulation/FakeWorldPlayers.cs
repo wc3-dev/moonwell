@@ -224,6 +224,18 @@ namespace Moonwell
             return races.TryGetValue(SlotOf(player), out var race) ? race : 0;
         }
 
+        /// <summary>Whether the slot was made an observer by SetObserver; no slot is one until then.</summary>
+        public bool IsObserverOf(player player)
+        {
+            return observers.Contains(SlotOf(player));
+        }
+
+        /// <summary>The difficulty set for a player's slot; normal until SetDifficulty sets it.</summary>
+        public int DifficultyOf(player player)
+        {
+            return difficulties.TryGetValue(SlotOf(player), out var difficulty) ? difficulty : 1;
+        }
+
         /// <summary>The alliance set from one slot to another; until one is set, what the game starts with (StartingAlliance).</summary>
         public int AllianceOf(player source, player other)
         {

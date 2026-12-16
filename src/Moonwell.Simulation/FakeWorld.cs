@@ -185,6 +185,12 @@ namespace Moonwell
         /// <summary>The units that are paused.</summary>
         public List<unit> PausedUnits = new List<unit>();
 
+        /// <summary>How many holds each unit has (BlzPauseUnitEx): a hold keeps a unit still as a stun does, a count that each hold let go lowers by one, and the pause is not touched.</summary>
+        private readonly Dictionary<unit, int> heldUnits = new Dictionary<unit, int>();
+
+        /// <summary>The prop window each unit was set to; a unit not in it has 1.0472 radians (60 degrees), the game's for a footman.</summary>
+        private readonly Dictionary<unit, float> propWindows = new Dictionary<unit, float>();
+
         /// <summary>How many times a unit's scale was set.</summary>
         public int ScaleCalls;
 
@@ -322,6 +328,12 @@ namespace Moonwell
         private float hourOfDay;
         private float dayScale = 1.0f;
         private bool dayStopped;
+
+        /// <summary>The slots made observers.</summary>
+        private readonly HashSet<int> observers = new HashSet<int>();
+
+        /// <summary>The AI difficulties set for player slots.</summary>
+        private readonly Dictionary<int, int> difficulties = new Dictionary<int, int>();
 
         /// <summary>The races set for player slots.</summary>
         private readonly Dictionary<int, int> races = new Dictionary<int, int>();
@@ -667,6 +679,27 @@ namespace Moonwell
         {
             PlayerAt(slot);
             races[slot] = (int)race;
+        }
+
+        /// <summary>Makes a player slot an observer, or not.</summary>
+        public void SetObserver(int slot, bool observer)
+        {
+            PlayerAt(slot);
+            if (observer)
+            {
+                observers.Add(slot);
+            }
+            else
+            {
+                observers.Remove(slot);
+            }
+        }
+
+        /// <summary>Sets how hard the AI plays a player slot; it is read for a slot a computer controls.</summary>
+        public void SetDifficulty(int slot, AIDifficulty difficulty)
+        {
+            PlayerAt(slot);
+            difficulties[slot] = (int)difficulty;
         }
 
         /// <summary>Sets the start location of a player slot.</summary>
@@ -1799,10 +1832,10 @@ namespace Moonwell
         {
             if (Listening.Contains(GameEvent.Order))
             {
-                var before = CurrentOrderOf(unit);
+                var before = RawOrderOf(unit);
                 currentOrders[unit] = id;
                 Inbound.Ordered(unit, id, OrderKind.None, 0f, 0f, null, null, null, 1);
-                if (CurrentOrderOf(unit) == id)
+                if (RawOrderOf(unit) == id)
                 {
                     currentOrders[unit] = before;
                 }

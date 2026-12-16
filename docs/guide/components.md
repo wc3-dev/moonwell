@@ -116,6 +116,11 @@ public sealed class KillCounter : UnitComponent
   `Strength` (set in the constructor) is the strongest of its applies still on: `OnApply` runs again whenever that
   changes, up or down, so a stronger aura takes over at once and a weaker one takes over again with no gap when it
   leaves. A buff class's own member named `Strength` hides it.
+- `unit.Apply(new Burn(), source, seconds: 2f)` (since 0.59.0) gives the buff its length at the apply: it lasts those
+  seconds from then, whatever its class's `Duration` is, and 0 lasts until it is removed. A refresh takes the seconds
+  of the apply that refreshes it, as it takes that apply's `Duration`, and each apply of a `Stacking.Strongest` buff
+  has its own. So a class with no `Duration` of its own (`Duration` is set in the constructor only) lasts as long as
+  whoever applies it says.
 - A buff class marks itself in its constructor, as it sets `Stacking`: `IsHarmful = true` for a buff that hurts the
   unit it is on, and `IsCrowdControl = true` for a stun, a slow, a root or a silence. A crowd control buff reads
   harmful too. A `BuffRow` can show only the harmful buffs or only the others.
@@ -128,6 +133,23 @@ public sealed class KillCounter : UnitComponent
   gave it) shortened the same way, and the time starts again each time it is given again. When that duration cannot be
   known (the buff has no `Source`, which has lost the ability, or the spell has no duration, as an aura's) the game ends
   it as before.
+- `unit.Stun(seconds)` and `unit.Root(seconds)` hold a unit from code, since 0.59.0, each with a source and a scope
+  as `Apply` takes them: `unit.Stun(2f, caster, heldBy: this)` lasts 2 s or until `this` ends, whichever is first, and
+  with only a scope, until it ends; with no seconds and no scope nothing is done. A stun and a root are each one buff
+  of the unit (`Stacking.Strongest`): a second one adds no time, the unit is held until the last ends, and a death
+  ends them. `CrowdControlReduction` shortens them, and a `BuffRow` shows them. `unit.IsStunned` and `unit.IsRooted`
+  read these two, not a stun or an ensnare the game gave.
+  - A stun holds the unit with the game's own hold, not the map's pause: it stands, shows the stun's stars over
+    its head, and its current order reads as the game's stunned order. `IsPaused` is left as the map set it, so a
+    stun, the map's pause and a Storm Bolt each hold the unit until its own end, and one ending does not free the
+    unit of the others. An order the unit is given meanwhile is taken, and waits: at the end the last of them is
+    carried out, and with none the unit goes on with the order it had. No hit lands while it lasts (the next comes
+    within a second of its end), a channel under way ends, and cooldowns, buffs and timed life run on.
+  - A root leaves the unit its attacks and casts: it walks no more. A walking order is taken and stays its current
+    order, though the unit does not go, and it is not walked to a target out of reach; it turns to attack and
+    casts at a target in range. A place the map gives it (`PlaceAt`, `MoveTo`) or a push is kept, and the
+    ensnare's net shows at its feet. The root ends with its time or scope, and the unit walks on with the order it
+    had. The game's own ensnare is not used.
 - The game's dispels (Dispel Magic, Abolish Magic, Purge) and spell immunity do not reach a buff put on by `Apply`: it
   goes on and its icon stays, on a spell-immune unit too. A dispel of the map's own removes it, with `unit.Remove<Burn>()`, which takes
   the first of a class, whoever added it.
@@ -220,6 +242,20 @@ static void Smoke(Scope scope, Unit unit) // a helper is told whose
   stopped in the frame it began. A halt or a step of the debug mode in between does not.
   Only the map's own timers count: those Moonwell makes for its work (a tween's, the kit's, a frame's, a spell
   template's) are left out, as a buff's tick is.
+
+- `scope.Run(Steps())` (since 0.59.0) plays a method that returns `IEnumerable<Wait>`, outside a cinematic: each
+  `yield return Wait.Seconds(3f)` waits, as does a `Game.FadeOut(1f)`, a `Transmission.Play(...)` or any other `Wait`
+  ([Cinematics](ui.md#cinematics)), and a `yield return null` waits the instant. It starts in the instant after the
+  call and gives a `Sequence`, a scope of its own: `End()` stops it at the wait it is at and runs the method's
+  `finally` blocks, what it makes (`sequence.After(...)`) ends with it, and it ends with the scope that runs it and at
+  the method's end. An error in the method is reported as one in a timer is, and ends the sequence. A scope that has
+  ended runs none.
+- `Run` beside `After` and `Every`: `After` runs one action later and `Every` the same action again and again, and an
+  action that has to know which step it is at keeps that in fields; `Run` keeps it in the method's own variables, so
+  it suits steps that follow each other (a boss's phases, a wave's events, a check that goes on after a fade). Each
+  wait is a timer of the sequence, one at a time, so a step costs what an `After` does, and a map that does not call
+  `Run` makes no timer and no object for it. A scope class of the map that has a member named `Run` of its own hides
+  this one (CS0108).
 
 **Ticks** (since 0.40.0). `Ticks` runs many small systems on one timer of the game's, in a fixed order, so a map with
 dozens of per-frame jobs pays for one timer and plays the same every time. `Ticks.Create(scope, perSecond: 30)` makes it
@@ -438,30 +474,40 @@ to 5400 for level 10. The build gives the map's own to the runtime, and `Hero.Ma
 (see [Fast simulation](simulation.md#fast-simulation)), so `SetLevel(14)` stops at 10 in a test until the map has
 been built and the tests compiled again after `MaxHeroLevel` changed, and a development build says so.
 
-A kill gives a hero less experience the higher its level. The game's `HeroFactorXP` is 80, 70, 60, 50 and 0 percent
-for a hero of level 1, 2, 3, 4 and 5 and up, and a kill's experience goes by it, for the kill of a unit and of a
-hero alike (seen on 3.0.1.24371): a Forest Troll, a unit worth 40, gave a hero of level 1 32 and one of level 4 20,
-and a hero of level 5 or more got nothing. The experience of a kill is split equally among the heroes within 1200 of
-the dead unit first, and each share is cut by its hero's percent after, so a hero of level 5 beside one of level 4
-takes a share and gets none of it. A share that takes a hero up a level is cut by the old level's percent up to that
-level and by the new level's for the rest. A higher `MaxHeroLevel` changes none of it: with 20 a hero of level 5
-still got nothing, so a map whose heroes go on to level 20 on what they kill sets `HeroFactorXP` too, in the same
-`war3mapMisc.txt` under `[Misc]`: `HeroFactorXP=100` gives every level its whole share (a list gives one percent for
-each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
-The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
-experience with `AddExperience` can leave it. A kill of a summoned unit, or of one with a timed life, gives half
-(a footman's 40 gave 20, a water elemental's 85 gave 42), and a Forest Troll killed with `Kill()` gave none, as it has
-no killer (the death of a hero by it is not measured). A hero of an ally within the same range shares the base as the
-killer's own heroes do when the killer's player gives that ally Shared Experience (`Alliance.SharedXp`, which a `Team`
-gives): a level 1 hero and an ally's beside it got 16 each from the troll, where the hero alone got 32, and an ally's
-hero beside a footman got the 32. Only when the ally gives it, or neither does, the ally's hero gets none and takes no
-share, and nor does a dead hero. Not measured: a killed hero whose Stats - Level is not the standard one.
-A [simulation](simulation.md#fast-simulation) plays all of this.
+A kill of a creep gives a hero less experience the higher its level. The game's `HeroFactorXP` is 80, 70, 60, 50 and 0
+percent for a hero of level 1, 2, 3, 4 and 5 and up, and it cuts the experience of a kill of a unit of Neutral
+Aggressive, Neutral Victim or Neutral Extra, a unit or a hero alike (seen on 3.0.1.24371): a Forest Troll, a unit
+worth 40, gave a hero of level 1 32 and one of level 4 20, and a hero of level 5 or more got nothing. A kill of a unit
+of a player gives the whole share at any hero level below the top one: a Footman of Player Two gave a hero of level 1,
+3 and 5 the full 40, a level 3 hero of Player Two 160, and a unit of Neutral Passive gave none. The owner when the
+unit dies decides: a Footman given from Neutral Aggressive to Player Two before it died gave 40 to a hero of level 1,
+3 and 5, and one given the other way the cut 32, 24 and none. A hero at the top level (10 as standard) gets nothing
+more. The experience of a kill is split equally among the heroes within 1200 of the dead unit first, and for a creep
+each share is cut by its hero's percent after, so a hero of level 5 beside one of level 4 takes a share and gets none
+of it, where beside a player's Footman heroes of levels 5 and 1 got 20 each. A share that takes a hero up a level is
+cut by the old level's percent up to that level and by the new level's for the rest when the unit was a creep's (190
+and a troll's 40 made 219), and comes whole when it was a player's (190 and a Footman's 40 made 230). A higher
+`MaxHeroLevel` changes none of it: with 20 a hero of level 5 still got nothing from a troll, so a map whose heroes go
+on to level 20 on what they kill sets `HeroFactorXP` too, in the same `war3mapMisc.txt` under `[Misc]`:
+`HeroFactorXP=100` gives every level its whole share (a list gives one percent for each level, and the last holds for
+the rest; the game's own melee constants use the single 100, not measured here). The build says so once when the file
+raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its experience with `AddExperience` can leave
+it. A kill of a summoned unit, or of one with a timed life, gives half, a creep's or a player's (a footman's 40 gave
+20, a water elemental's 85 gave 42). A unit killed with `Kill()` or by its timed life gave no hero anything, and nor
+did a hero killed so, whoever it belonged to and wherever the heroes stood. A hero of an ally within the same range
+shares the base as the killer's own heroes do when the killer's player gives that ally Shared Experience
+(`Alliance.SharedXp`, which a `Team` gives): a level 1 hero and an ally's beside it got 16 each from the troll, where
+the hero alone got 32, and an ally's hero beside a footman got the 32. Only when the ally gives it, or neither does,
+the ally's hero gets none and takes no share, and nor does a dead hero. When none of those heroes is within the range,
+the base is split among all of them wherever they are (two heroes 1,500 and 2,500 away got 16 each, one alone 2,500
+away got 32). A killed level 1 hero of a player gave a level 1 hero 100, whatever its Stats - Level
+(`ulev` 5, 1 and 9 alike). A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |
 |---|---|
 | `Charges`, `Owner` | read and set; 0 charges leaves the item in place; `Owner` is the player the item belongs to: each pick-up makes it the carrier's player, and a drop leaves it |
 | `Name` | its type's name until set; read inside `Local.For` only (each player's language), set anywhere outside it: it renames this item only; the name every item of the class starts with is `Default.Name`, set in its class's constructor |
+| `TooltipText`, `TooltipExtendedText` | the text of its button and the text its inventory slot shows, since 0.59.0; its type's until set (a shop's "Purchase ..." for the button); read inside `Local.For` only, set anywhere outside it for this item only: a piece with rolled bonuses shows its own, another item of the type keeps the type's. A set lasts through a pick-up, a drop and a change of charges; a save is not measured |
 | `Item.InRange(x, y, radius)`, `Item.InRect(left, bottom, right, top)` | the items lying on the ground there, as a new list, or into a list you keep as `Unit.InRange` does, with the same last argument, a filter; an item counts by its place; one a unit carries is not in it; not for `Local.For`. For where a unit can stand, `Terrain.CanStand` (Moonwell.Terrain) is the walkability check |
 | `X`, `Y` | read; `MoveTo(x, y)` goes to a pathable spot; while a unit holds the item, in its inventory, bag or equipment slots, they read the unit's place |
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |

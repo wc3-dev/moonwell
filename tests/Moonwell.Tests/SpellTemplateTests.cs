@@ -1,3 +1,4 @@
+using System.Linq;
 using Moonwell.Spells;
 using Moonwell.Testing;
 
@@ -66,6 +67,10 @@ namespace Moonwell.Tests
                 Damage = 75.0f;
             }
 
+            public bool Picky { get; set; }
+
+            public override bool CanHit(Cast cast, Unit target) => !Picky && base.CanHit(cast, target);
+
             public override void OnHit(Cast cast, Unit target) => TestLog.Lines.Add("bolt " + (int)target.X);
         }
 
@@ -102,6 +107,58 @@ namespace Moonwell.Tests
             public override void OnHit(Cast cast, Unit target) => TestLog.Lines.Add("leap " + (int)target.X);
         }
 
+        private sealed class TestHeal : Blast
+        {
+            public TestHeal()
+            {
+                Radius = 300.0f;
+                Heal = new PerLevel(30.0f, 60.0f);
+                Affects = Affected.Allies;
+            }
+
+            public override void OnHit(Cast cast, Unit target) => TestLog.Lines.Add("healed " + (int)target.X);
+        }
+
+        /// <summary>A template of the map's own that sends two hits of its own, a half and a whole, through Hit.</summary>
+        private sealed class TestFan : Wave
+        {
+            public TestFan()
+            {
+                Damage = 100.0f;
+            }
+
+            public override void OnCast(Cast cast)
+            {
+                var found = Find.InRange<Unit>(cast.X, cast.Y, 100.0f, unit => CanHit(cast, unit));
+                Hit(cast, found[0], 0.5f);
+                Hit(cast, found[0], area: true);
+            }
+        }
+
+        private sealed class TestJumps : Chain
+        {
+            public TestJumps()
+            {
+                Damage = 10.0f;
+                Look = string.Empty;
+                Jumps = new PerLevel(1.0f, 2.0f);
+                JumpRange = new PerLevel(300.0f, 500.0f);
+                Delay = 0.1f;
+            }
+
+            public override void OnHit(Cast cast, Unit target) => TestLog.Lines.Add("jump " + JumpNumber + " at " + (int)target.X);
+        }
+
+        private sealed class TestWolves : Summon<SpiritWolf>
+        {
+            public TestWolves()
+            {
+                Count = new PerLevel(1.0f, 3.0f);
+                Lifetime = new PerLevel(10.0f, 20.0f);
+                Limit = new PerLevel(0.0f, 2.0f);
+            }
+        }
+
         /// <summary>Installs the interactions, physics and terrain packages on fake worlds, with flat ground.</summary>
         private static void Packages()
         {
@@ -110,6 +167,13 @@ namespace Moonwell.Tests
             var flat = GridText.Corner(0.0f, 2);
             Terrain.Install(new FakeTerrainWorld(), 2, 2, 0.0f, 0.0f, GridText.Tile(flat, flat, flat, flat));
             TestLog.Lines.Clear();
+        }
+
+        /// <summary>Gives a unit 500 most life and the life.</summary>
+        private static void Hurt(FakeWorld world, Unit unit, float life)
+        {
+            world.SetMaxLife(unit.Handle, 500.0f);
+            world.SetLife(unit.Handle, life);
         }
 
         /// <summary>A footman of a slot at a place.</summary>
@@ -189,9 +253,9 @@ namespace Moonwell.Tests
             Expect.Equal("bolt 600", string.Join(",", TestLog.Lines), "the enemy behind hit once");
         }
 
-        /// <summary>A bolt cast at a unit the template cannot hit, as the game's order takes Neutral Passive's footman for Storm Bolt, flies to it and hits nothing.</summary>
+        /// <summary>A bolt cast at a unit of Neutral Passive's, which the game's order takes as its Storm Bolt does, hits it: the ordered unit is the one the default CanHit takes, whoever it belongs to.</summary>
         [Fact]
-        public void BoltAtAUnitItCannotHitHitsNothing()
+        public void BoltHitsTheUnitItIsOrderedAt()
         {
             var world = FakeWorld.Install();
             Packages();
@@ -200,8 +264,146 @@ namespace Moonwell.Tests
             var target = At(world, world.NeutralPassiveSlot(), 400.0f, 500.0f);
             Cast(world, caster, target, 400.0f, 500.0f);
             Steps(world, 64);
+            Expect.Equal("bolt 400", string.Join(",", TestLog.Lines), "the ordered unit hit");
+            Expect.Equal(1, world.Dealt.Count, "its damage");
+        }
+
+        /// <summary>A bolt of the allies' side does not hit its own caster as it leaves: it flies to the ally it is ordered at and hits that one.</summary>
+        [Fact]
+        public void ABoltOfTheAlliesSideLeavesItsCasterAlone()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBolt { Affects = Affected.Allies });
+            var caster = At(world, 0, 100.0f, 500.0f);
+            var target = At(world, 0, 400.0f, 500.0f);
+            Cast(world, caster, target, 400.0f, 500.0f);
+            Steps(world, 64);
+            Expect.Equal("bolt 400", string.Join(",", TestLog.Lines), "only the ordered ally");
+        }
+
+        /// <summary>With Affects = Allies a template that travels away from the caster or carries it (Bolt, Wave, Dash, Leap) leaves the caster out, and one that works where it is cast or jumps (Blast, PulseChannel, a Chain's jump) takes the caster as an ally; each hits the ally it was aimed at or passes.</summary>
+        [Theory]
+        [InlineData("bolt", false)]
+        [InlineData("wave", false)]
+        [InlineData("dash", false)]
+        [InlineData("leap", false)]
+        [InlineData("blast", true)]
+        [InlineData("pulse", true)]
+        [InlineData("chain", true)]
+        public void TemplatesOfTheAlliesSideAndTheCaster(string kind, bool takesCaster)
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            SpellTemplate template = kind switch
+            {
+                "bolt" => new SideBolt(),
+                "wave" => new SideWave(),
+                "dash" => new SideDash(),
+                "leap" => new SideLeap(),
+                "blast" => new SideBlast(),
+                "pulse" => new SidePulse(),
+                _ => new SideChain(),
+            };
+            template.Affects = Affected.Allies;
+            ObjectTypes.Ability(Id, () => template);
+            var caster = At(world, 0, 0.0f, 500.0f);
+            var ally = At(world, 0, 200.0f, 500.0f);
+            Unit? aimed = kind == "bolt" || kind == "chain" ? ally : null;
+            Cast(world, caster, aimed, kind == "blast" || kind == "pulse" ? 100.0f : 400.0f, 500.0f);
+            Steps(world, 96);
+            var lines = TestLog.Lines.OrderBy(line => line, System.StringComparer.Ordinal).ToList();
+            Expect.True(lines.Contains("other"), kind + " hits the ally: " + string.Join(",", lines));
+            Expect.Equal(takesCaster, lines.Contains("caster"), kind + " and the caster: " + string.Join(",", lines));
+        }
+
+        private static void Side(Cast cast, Unit target) => TestLog.Lines.Add(target == cast.Caster ? "caster" : "other");
+
+        private sealed class SideBolt : Bolt
+        {
+            public SideBolt() { Damage = 10.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideWave : Wave
+        {
+            public SideWave() { Damage = 10.0f; Distance = 700.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideDash : Dash
+        {
+            public SideDash() { Damage = 10.0f; Distance = 500.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideLeap : Leap
+        {
+            public SideLeap() { Damage = 10.0f; Radius = 300.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideBlast : Blast
+        {
+            public SideBlast() { Damage = 10.0f; Radius = 300.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SidePulse : PulseChannel
+        {
+            public SidePulse() { Damage = 10.0f; Interval = 1.0f; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        private sealed class SideChain : Chain
+        {
+            public SideChain() { Damage = 10.0f; Jumps = 1; Falloff = 1.0f; Look = string.Empty; }
+
+            public override void OnHit(Cast cast, Unit target) => Side(cast, target);
+        }
+
+        /// <summary>A bolt whose class refuses the unit it is ordered at in CanHit flies to it and hits nothing: the game took the order, and the mana with it.</summary>
+        [Fact]
+        public void BoltAtAUnitCanHitRefusesHitsNothing()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBolt { Picky = true });
+            var caster = At(world, 0, 100.0f, 500.0f);
+            var target = At(world, 1, 400.0f, 500.0f);
+            Cast(world, caster, target, 400.0f, 500.0f);
+            Steps(world, 64);
             Expect.Equal(string.Empty, string.Join(",", TestLog.Lines), "no hit");
             Expect.Equal(0, world.Dealt.Count, "no damage");
+        }
+
+        /// <summary>Affects says whose units the default CanHit takes: allies are the player's own and its allies', the caster among them, and not Neutral Passive's; everyone is every unit; enemies the default.</summary>
+        [Theory]
+        [InlineData(Affected.Enemies, "hit 1001,hit 1004")]
+        [InlineData(Affected.Allies, "hit 1000,hit 1002,hit 1003")]
+        [InlineData(Affected.Everyone, "hit 1000,hit 1001,hit 1002,hit 1003,hit 1004,hit 1005")]
+        public void AffectsChoosesTheSide(Affected affects, string expected)
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBlast(false) { Affects = affects });
+            var caster = At(world, 0, 0.0f, 0.0f);
+            At(world, 0, 1000.0f, 0.0f);
+            At(world, 1, 1001.0f, 0.0f);
+            Player.Get(0).SetAlliance(Player.Get(2), Alliance.Passive);
+            At(world, 2, 1002.0f, 0.0f);
+            At(world, 0, 1003.0f, 0.0f);
+            At(world, world.NeutralVictimSlot(), 1004.0f, 0.0f);
+            At(world, world.NeutralPassiveSlot(), 1005.0f, 0.0f);
+            Cast(world, caster, null, 1000.0f, 0.0f);
+            var order = TestLog.Lines.OrderBy(line => line, System.StringComparer.Ordinal);
+            Expect.Equal(expected, string.Join(",", order), "the units hit");
         }
 
         /// <summary>A blast around the caster hits near the caster, wherever the cast's place reads.</summary>
@@ -365,6 +567,132 @@ namespace Moonwell.Tests
             Steps(world, 96);
             Expect.Equal("leap 500", string.Join(",", TestLog.Lines), "the unit at the landing");
             Expect.True(caster.X > 400.0f, "the caster landed near the place: " + caster.X);
+        }
+
+        /// <summary>A heal template gives each unit it hits the heal of the cast's level, never past the most life, to the units of its side and no others; without the damage package it adds to the life.</summary>
+        [Fact]
+        public void HealGivesLifeToAlliesAtTheLevel()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestHeal());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            var hurt = At(world, 0, 1000.0f, 0.0f);
+            var nearlyWhole = At(world, 0, 1001.0f, 0.0f);
+            var enemy = At(world, 1, 1002.0f, 0.0f);
+            Hurt(world, hurt, 400.0f);
+            Hurt(world, nearlyWhole, 490.0f);
+            Hurt(world, enemy, 400.0f);
+            Cast(world, caster, null, 1000.0f, 0.0f, level: 2);
+            Expect.Near(460.0f, hurt.Life, "level 2's heal added");
+            Expect.Near(500.0f, nearlyWhole.Life, "not past the most");
+            Expect.Near(400.0f, enemy.Life, "an enemy not healed");
+            Expect.Equal(0, world.Dealt.Count, "no damage");
+            Expect.Equal("healed 1000,healed 1001", string.Join(",", TestLog.Lines), "OnHit ran for the allies");
+        }
+
+        /// <summary>With the damage package started, a template's heal is the caster's heal through its stages, with the ability as its tag.</summary>
+        [Fact]
+        public void HealGoesThroughTheDamagePackageWhenItIsStarted()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            var seen = new System.Collections.Generic.List<string>();
+            Events.HealDealer = (source, target, amount, tag) => seen.Add((int)amount + " " + (tag is TestHeal));
+            ObjectTypes.Ability(Id, () => new TestHeal());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            var hurt = At(world, 0, 1000.0f, 0.0f);
+            Hurt(world, hurt, 400.0f);
+            Cast(world, caster, null, 1000.0f, 0.0f);
+            Expect.Equal("30 True", string.Join(",", seen), "the heal handed over, tagged with the ability");
+            Expect.Near(400.0f, hurt.Life, "the package does the adding");
+        }
+
+        /// <summary>A class that derives from a template reaches the template's hit: a share of the damage at the cast's level, then OnHit, and the area mark when asked.</summary>
+        [Fact]
+        public void ADerivedClassHitsThroughTheTemplate()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            var watch = new AreaWatch();
+            Game.Instance.Add(watch);
+            ObjectTypes.Ability(Id, () => new TestFan());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            At(world, 1, 500.0f, 0.0f);
+            Cast(world, caster, null, 500.0f, 0.0f);
+            Expect.Equal(2, world.Dealt.Count, "two hits");
+            Expect.True(world.Dealt[0].StartsWith("50 ", System.StringComparison.Ordinal) && world.Dealt[1].StartsWith("100 ", System.StringComparison.Ordinal), "a half, then a whole: " + string.Join(",", world.Dealt));
+            Expect.Equal("plain 10|area 10", string.Join("|", watch.Seen), "marked as asked");
+        }
+
+        /// <summary>A chain says which jump OnHit runs for: 0 for the ordered unit, then 1, 2.</summary>
+        [Fact]
+        public void ChainSaysWhichJumpItIs()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestJumps());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            var first = At(world, 1, 100.0f, 0.0f);
+            At(world, 1, 250.0f, 0.0f);
+            At(world, 1, 400.0f, 0.0f);
+            Cast(world, caster, first, 100.0f, 0.0f, level: 2);
+            world.Advance(0.15f);
+            world.Advance(0.15f);
+            Expect.Equal("jump 0 at 100,jump 1 at 250,jump 2 at 400", string.Join(",", TestLog.Lines), "the number of each hit");
+        }
+
+        /// <summary>A chain's numbers take a value for each level: level 1 has one jump of 300, level 2 two of 500.</summary>
+        [Theory]
+        [InlineData(1, "jump 0 at 100,jump 1 at 250")]
+        [InlineData(2, "jump 0 at 100,jump 1 at 250,jump 2 at 600")]
+        public void AChainsNumbersTakeAValueForEachLevel(int level, string expected)
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestJumps());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            var first = At(world, 1, 100.0f, 0.0f);
+            At(world, 1, 250.0f, 0.0f);
+            At(world, 1, 600.0f, 0.0f);
+            Cast(world, caster, first, 100.0f, 0.0f, level: level);
+            world.Advance(0.15f);
+            world.Advance(0.15f);
+            Expect.Equal(expected, string.Join(",", TestLog.Lines), "the jumps");
+        }
+
+        /// <summary>A summon's count, time and limit take a value for each level.</summary>
+        [Fact]
+        public void ASummonsNumbersTakeAValueForEachLevel()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Unit(Wolf, () => new SpiritWolf());
+            ObjectTypes.Ability(Id, () => new TestWolves());
+            var caster = At(world, 0, 0.0f, 0.0f);
+            Cast(world, caster, null, 0.0f, 0.0f, level: 1);
+            Expect.Equal(1, caster.Summons.Count, "level 1 summons one");
+            Expect.Near(10.0f, world.TimedLives[caster.Summons[0].Handle], "level 1's time");
+            Cast(world, caster, null, 0.0f, 0.0f, level: 2);
+            Expect.Equal(2, caster.Summons.Count, "three came and level 2's limit is two");
+            Expect.Near(20.0f, world.TimedLives[caster.Summons[caster.Summons.Count - 1].Handle], "level 2's time");
+        }
+
+        /// <summary>A template cast at a unit writes its side to the ability's Targets Allowed, so the game refuses an order at the wrong side before it costs anything; an area template writes none (the build test reads it from the built object).</summary>
+        [Fact]
+        public void UnitTemplatesWriteTheirSideToTargetsAllowed()
+        {
+            var bolt = new TestBolt();
+            var enemies = bolt.Default.TargetsAllowed[1];
+            Expect.True((enemies & Moonwell.Objects.Targets.Enemies) != 0 && (enemies & Moonwell.Objects.Targets.Neutral) != 0 && (enemies & Moonwell.Objects.Targets.Allies) == 0 && (enemies & Moonwell.Objects.Targets.Invulnerable) == 0, "enemies and Neutral Passive's, not allies nor the invulnerable: " + enemies);
+            bolt.Affects = Affected.Allies;
+            var allies = bolt.Default.TargetsAllowed[1];
+            Expect.True((allies & Moonwell.Objects.Targets.Allies) != 0 && (allies & Moonwell.Objects.Targets.Player) != 0 && (allies & Moonwell.Objects.Targets.Self) != 0 && (allies & Moonwell.Objects.Targets.Enemies) == 0, "the player's and allies', itself too: " + allies);
+            bolt.Affects = Affected.Everyone;
+            var everyone = bolt.Default.TargetsAllowed[1];
+            Expect.True((everyone & (Moonwell.Objects.Targets.Enemies | Moonwell.Objects.Targets.Allies | Moonwell.Objects.Targets.Player | Moonwell.Objects.Targets.Neutral)) == 0 && (everyone & Moonwell.Objects.Targets.Ground) != 0, "no owner named takes any");
+            var chain = new TestChain();
+            Expect.True((chain.Default.TargetsAllowed[1] & Moonwell.Objects.Targets.Enemies) != 0, "a chain too");
         }
 
         /// <summary>Runs a scenario with a game component that records each damage as an area's or not, and returns what it saw.</summary>

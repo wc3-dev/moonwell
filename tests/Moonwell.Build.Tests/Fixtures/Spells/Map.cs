@@ -105,6 +105,44 @@ namespace SpellsFixture
         }
     }
 
+    [ObjectId("A0B9")]
+    public sealed class Mend : Blast
+    {
+        public Mend()
+        {
+            Default.Name = "Mend";
+            Affects = Affected.Allies;
+            Heal = new PerLevel(30.0f, 60.0f, 90.0f);
+            Radius = new PerLevel(200.0f, 300.0f, 400.0f);
+            Default.Describe("Mend", tip => "Heals " + tip[Heal] + " within " + tip[Radius] + ".");
+        }
+    }
+
+    [ObjectId("A0BA")]
+    public sealed class Smite : Bolt
+    {
+        public Smite()
+        {
+            Default.LevelCount = 1;
+            Default.Name = "Smite";
+            Default.Cooldown = Levels(7.0f);
+            Affects = Affected.Allies;
+            Heal = 50.0f;
+        }
+    }
+
+    [ObjectId("B0B1", Carrier = "A0BB")]
+    public sealed class Warded : Other.Buffs.SharedVision
+    {
+        public Warded()
+        {
+            Default.Name = "Warded";
+            Default.Icon = @"ReplaceableTextures\CommandButtons\BTNDefend.blp";
+            Default.Tooltip = "Warded";
+            Default.TooltipExtended = "This unit is warded.";
+        }
+    }
+
     /// <summary>Orders a unit's abilities by their classes, so the build registers what each takes as its target.</summary>
     public static class Orders
     {
@@ -112,6 +150,7 @@ namespace SpellsFixture
         {
             unit.OrderAt<Quake>(0.0f, 0.0f);
             unit.Order<Storm>();
+            unit.Apply(new Warded(), seconds: 2.0f);
         }
     }
 }

@@ -409,6 +409,29 @@ namespace Moonwell.Testing
             Expect.Equal(3, unit.Pushers.Count, "OnPushed at each push");
         }
 
+        /// <summary>A push slows by the unit's Body.Friction while it is up as on the ground: Push(250, 0, 700) with Friction 400 carries the unit 250 * 250 / 800 = 78 along though it is up for 1.75 seconds.</summary>
+        public static void FrictionInTheAir(FakeWorld world)
+        {
+            FakeTerrainWorld terrain;
+            FakeInteractionWorld interactions;
+            Fresh(out terrain, out interactions);
+            var unit = PusheeAt(world, 512.0f, 512.0f);
+            unit.Add(new Body { Friction = 400.0f });
+            unit.Push(250.0f, 0.0f, 700.0f);
+            var up = 0;
+            for (var i = 0; i < 160 && unit.IsPushed(); i++)
+            {
+                Steps(world, 1);
+                if (unit.FlyHeight > 0.5f)
+                {
+                    up++;
+                }
+            }
+
+            Expect.True(up >= 50, "it was up for about 1.75 seconds, " + up + " steps");
+            Within(512.0f + 78.0f, unit.X, 2.0f, "and was carried 78 along");
+        }
+
         /// <summary>A pushed unit that dies, is removed, is hidden or is loaded: its push ends, it is moved no more and no reaction runs, though each was about to slam into a line; a lifted one that dies is put down with no OnGrounded.</summary>
         public static void EndsOnDeath(FakeWorld world)
         {
