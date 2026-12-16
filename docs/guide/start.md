@@ -22,6 +22,8 @@ cd MyMap
 moonwell run
 ```
 
+The first build of a new map downloads the Moonwell packages and the 30 or so they need, so it takes longer than the later ones.
+
 `dotnet new moonwell -n MyMap` makes the same project, after `dotnet new install Moonwell.Templates`.
 
 The folder keeps the name as you give it. The project file and the code's namespace come from it: the name is split at

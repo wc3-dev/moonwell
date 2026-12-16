@@ -679,6 +679,24 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void objects_of_a_map_whose_generated_files_are_not_there_says_what_the_compiler_found()
+        {
+            // As after moonwell clean: the code names Data, which only a build writes.
+            var folder = folders.TemporaryCopyOfSample();
+            Directory.CreateDirectory(Path.Combine(folder, "data"));
+            File.WriteAllText(Path.Combine(folder, "data", "waves.json"), "[ { \"Wave\": 1 } ]");
+            File.WriteAllText(Path.Combine(folder, "Reader.cs"), "public static class Reader { public static int One() => Moonwell.Data.Waves.All.Length; }\n");
+
+            var (exitCode, output, error, _) = Run("objects", folder);
+
+            Assert.Equal(1, exitCode);
+            Assert.Equal(string.Empty, output);
+            Assert.StartsWith("error    dotnet build failed:", error.Trim());
+            Assert.Contains("Reader.cs", error);
+            Assert.Contains("error CS", error);
+        }
+
+        [Fact]
         public void objects_to_map_writes_the_object_files_the_assets_and_their_list_and_the_next_build_lets_code_win()
         {
             var folder = folders.TemporaryCopyOfSample();
