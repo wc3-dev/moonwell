@@ -56,6 +56,16 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A start that gives the Night Elf computer no race, so no start.</summary>
+    public sealed class NoElfStart : MeleeStart
+    {
+        /// <summary>The lobby's race, but none for the Night Elves.</summary>
+        protected override MeleeRace? RaceOf(Player player)
+        {
+            return player.Race == Race.NightElf ? null : base.RaceOf(player);
+        }
+    }
+
     /// <summary>A map component that counts the units sold.</summary>
     public sealed class SaleWatcher : GameComponent
     {
@@ -583,6 +593,49 @@ namespace Moonwell.Testing
             Expect.True(Player.Three.HasLost && Player.Four.HasLost, "the computers had nothing left of their own");
             Expect.True(Player.One.HasWon, "the person who stayed wins");
             Expect.True(!HasResult(Player.Two), "the leaver has no result of its own");
+        }
+
+        /// <summary>A computer taken out of the game while it plays is not made to lose, and the rest goes on.</summary>
+        public static void RemovedSlotIsNotMadeToLose(FakeWorld world)
+        {
+            var sim = Start(new MeleeComputersMap());
+            StartBoth(new MeleeStart(), new MeleeVictory(), false);
+            sim.World.SetSlot(3, SlotState.Left, Controller.Computer);
+            Find(Player.Four, "etol")!.Kill();
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported");
+            Expect.True(!Player.Four.HasLost, "no result for a slot that is not in the game");
+            Expect.True(!HasResult(Player.Three), "its ally plays on");
+            Find(Player.Three, "unpl")!.Kill();
+            Expect.True(Player.Three.HasLost, "the last computer is out");
+            Expect.True(!HasResult(Player.Four), "and the slot that is not in the game has no result");
+            Expect.True(Player.One.HasWon && Player.Two.HasWon, "the other team wins");
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported at the end");
+        }
+
+        /// <summary>A computer whose race gives no start has no building: nothing is refused, its team stays while its ally has one, and goes out with the ally's last.</summary>
+        public static void ComputerWithNoStartLoses(FakeWorld world)
+        {
+            var sim = Start(new MeleeComputersMap());
+            StartBoth(new NoElfStart(), new MeleeVictory(), false);
+            Expect.Equal(0, Count(Player.Four, "etol"), "no building for it");
+            sim.Run(3.0f);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported");
+            Expect.True(!HasResult(Player.Four), "its ally has buildings, so the team stays");
+            Expect.True(!HasResult(Player.Three) && !HasResult(Player.One), "the rest plays on");
+            Find(Player.Three, "unpl")!.Kill();
+            Expect.True(Player.Three.HasLost && Player.Four.HasLost, "the team is out with its last building");
+            Expect.True(Player.One.HasWon && Player.Two.HasWon, "the other team wins");
+        }
+
+        /// <summary>A person who leaves with no ally left hands the buildings to the neutral victim without a refusal, and the other wins.</summary>
+        public static void LeaverIsNotRefused(FakeWorld world)
+        {
+            var sim = Start(new MeleeMap());
+            Begin(sim);
+            Judge();
+            sim.Leave(Player.One);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported");
+            Expect.True(Player.Two.HasWon, "the computer is the last");
         }
 
         /// <summary>One person alone: no check is made, whatever is lost, cancelled or started, and nobody is crippled.</summary>
