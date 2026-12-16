@@ -397,6 +397,7 @@ namespace Moonwell.Build
         /// <param name="set">The tables standard values are read from (<see cref="GameData.ValueSet"/>): null for the base tables.</param>
         /// <param name="mapTypes">The types the map makes or changes in World Editor (<see cref="MapTypes.Read"/>).</param>
         /// <param name="trees">Whether the map calls IsTree or references the interactions package, which reads the table of tree types.</param>
+        /// <param name="stock">The map class's <c>StockAssets</c> setting; null for <c>None</c>: a unit's or item's look value (<see cref="Moonwell.GameData.ClassicLooks"/>) the class does not set is the Classic one where the build writes it beside the Classic model.</param>
         /// <returns>The script with the values table at its end.</returns>
         /// <exception cref="BuildException">A declared list or reference names a class that has no object id.</exception>
         public static string Values(
@@ -406,7 +407,8 @@ namespace Moonwell.Build
             StandardData standard,
             string? set,
             IReadOnlyList<MapType> mapTypes,
-            bool trees = false)
+            bool trees = false,
+            StockAssets? stock = null)
         {
             var used = declarations.Used;
             var read = GettersCalled(script);
@@ -440,7 +442,7 @@ namespace Moonwell.Build
                     continue;
                 }
 
-                var reader = new FieldValues(one.FullName, one.Kind, root, changed, ids, standard, set);
+                var reader = new FieldValues(one.FullName, one.Kind, root, changed, ids, standard, set, stock);
                 var entries = new SortedDictionary<string, string>(StringComparer.Ordinal);
                 for (var chain = one; chain != null; chain = byName.GetValueOrDefault(chain.BaseFullName))
                 {
@@ -466,7 +468,7 @@ namespace Moonwell.Build
             text.Append("}\n");
             if (declarations.TypeFields.Count > 0)
             {
-                AppendTypeValues(text, declarations, ids, standard, set, mapTypes);
+                AppendTypeValues(text, declarations, ids, standard, set, mapTypes, stock);
             }
 
             if (trees)
@@ -632,7 +634,8 @@ namespace Moonwell.Build
             IReadOnlyDictionary<string, string> ids,
             StandardData standard,
             string? set,
-            IReadOnlyList<MapType> mapTypes)
+            IReadOnlyList<MapType> mapTypes,
+            StockAssets? stock = null)
         {
             var none = new Dictionary<string, object?>(StringComparer.Ordinal);
             var types = new SortedDictionary<string, SortedDictionary<string, string>>(StringComparer.Ordinal);
@@ -643,7 +646,7 @@ namespace Moonwell.Build
                     return;
                 }
 
-                var reader = new FieldValues(name, kind, root, changed, ids, standard, set);
+                var reader = new FieldValues(name, kind, root, changed, ids, standard, set, stock);
                 var entries = new SortedDictionary<string, string>(StringComparer.Ordinal);
                 foreach (var field in fields)
                 {

@@ -48,6 +48,7 @@ namespace Moonwell.Build
             var importedMap = OldMapImport.IsImported(project);
             var keptAll = new List<string>();
             var stockWritten = 0;
+            var looksWritten = 0;
             var trees = stock?.Trees(standard);
 
             Directory.CreateDirectory(stagedFolder);
@@ -92,7 +93,9 @@ namespace Moonwell.Build
                 }
 
                 WarnDropped(dropped, declared, main, skin, texts, log);
-                stockWritten += stock?.Write(fileKind, standard, main, skin, trees) ?? 0;
+                var (paths, looks) = stock?.Write(fileKind, standard, main, skin, trees) ?? (0, 0);
+                stockWritten += paths;
+                looksWritten += looks;
 
                 if (main.Existed || !main.IsEmpty)
                 {
@@ -107,7 +110,7 @@ namespace Moonwell.Build
 
             if (stock != null)
             {
-                log.WriteLine(StockAssets.Note(stockWritten));
+                log.WriteLine(StockAssets.Note(stockWritten, looksWritten));
                 if (stock.LeftNote() is { } left)
                 {
                     log.WriteLine(left);

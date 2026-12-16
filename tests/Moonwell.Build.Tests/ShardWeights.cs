@@ -123,6 +123,7 @@ namespace Moonwell.Build.Tests
             ["Moonwell.Build.Tests.SayTests"] = 1,
             ["Moonwell.Build.Tests.ScriptTrimTests"] = 1,
             ["Moonwell.Build.Tests.StockAssetsTests"] = 1,
+            ["Moonwell.Build.Tests.StockLooksBuildTests"] = 30,
             ["Moonwell.Build.Tests.TerrainWriterTests"] = 1,
             ["Moonwell.Build.Tests.ToolViewTests"] = 1,
             ["Moonwell.Build.Tests.UnitTrainsTests"] = 1,

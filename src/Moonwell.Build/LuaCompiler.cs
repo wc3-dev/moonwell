@@ -48,6 +48,7 @@ namespace Moonwell.Build
         /// <param name="trees">Whether the map calls IsTree or references the interactions package, so that the script gets the table of tree types.</param>
         /// <param name="log">Where the time of each part goes, as a line only a verbose build shows; none when null.</param>
         /// <param name="orderedDictionaries">Whether the script is linked with the insertion-ordered <c>Dictionary</c> (the map class's <c>OrderedDictionaries</c>).</param>
+        /// <param name="stock">The map class's <c>StockAssets</c> setting; null for <c>None</c>. The default values of a unit or item type the build writes the Classic look of (a footman's scale) are read as Classic.</param>
         /// <returns>The script, also set on <paramref name="map"/>.</returns>
         /// <exception cref="BuildException">There is no game to read common.j and Blizzard.j from, the C# does not compile to Lua, a declared list names a class with no id, an object file cannot be read, or Lua does not load the script.</exception>
         public static string Compile(
@@ -61,7 +62,8 @@ namespace Moonwell.Build
             string? set,
             bool trees = false,
             TextWriter? log = null,
-            bool orderedDictionaries = false)
+            bool orderedDictionaries = false,
+            StockAssets? stock = null)
         {
             ObjectStubs.Write(project, declarations.Used, declarations.Support);
 
@@ -89,7 +91,7 @@ namespace Moonwell.Build
             {
                 // A standard class reads its type as World Editor changed it, and a type's default object any type World Editor makes.
                 var mapTypes = MapTypes.Read(project.MapFolder, map.TriggerStrings, standard);
-                return ObjectLua.Values(script, declarations, named, standard, set, mapTypes, trees);
+                return ObjectLua.Values(script, declarations, named, standard, set, mapTypes, trees, stock);
             });
             script = Timed(log, "check that Lua loads the script", () =>
             {

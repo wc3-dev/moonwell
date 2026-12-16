@@ -129,7 +129,7 @@ namespace Moonwell
         /// <summary>The graphics mode the player picked.</summary>
         None = 0,
 
-        /// <summary>The Classic models, whatever the graphics mode: the build writes each stock object's model fields with a <c>war3.w3mod:</c> prefix.</summary>
+        /// <summary>The Classic models and icons, whatever the graphics mode: the build writes each stock object's model and icon fields with a <c>war3.w3mod:</c> prefix, and the Classic scale, animation speeds and tints beside the models.</summary>
         Classic = 1,
     }
 
