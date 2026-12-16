@@ -20,6 +20,9 @@ another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
 
+A CSV file can make a class of each of its rows, from a class of the map's that takes the row (since 0.61.0); see
+[Data files](multiplayer.md#data-files).
+
 A class sets a field for every graphics mode, so one value it writes holds in Reforged and in Classic. The game keeps
 some unit values one for each mode in its `Units\UnitSkin.txt` (`run:sd`, `run:hd`, `modelScale:hd`, `Art:hd`):
 Reforged reads `:de`, else `:hd`, and Classic `:sd`, each else the plain key. A value a class writes replaces all of
@@ -52,10 +55,16 @@ each unit of the class.
 - A field's hover in the editor gives World Editor's label, its id and what it allows:
   `Acquisition Range (uacq), 0 to 20000.`
 - A field with levels takes `Levels(75f, 150f, 225f)`, one value for each level (another count fails the build),
-  `PerLevel(level => ...)` to compute each level, or one value for every level: an upgrade's
+  `PerLevel(level => ...)` to compute each level (a method of the class, not the type `new PerLevel(...)` of the
+  [spell templates](simulation.md#spell-templates)), or one value for every level: an upgrade's
   `Default.Name = "Sharpened Blades"`. Raising an ability's `LevelCount` past the game's writes every level you give; a field
   you leave keeps the game's own data there (a Storm Bolt of 6 levels deals 325 at levels 4 to 6, its table's 4th
   level), and reads so.
+- A worker's `Race` (`Default.Race = UnitRace.Undead`) sets how it builds, whatever unit it is based on. A Peasant
+  ordered to build a Farm, each second for 20 s: with `Human` it kept the order `repair` in view; with `Orc` or
+  `NightElf` it was hidden, its order the building's id throughout; with `Undead` it stayed in view with no order from
+  the second second on, the building rising by itself. The building's life rose alike in all four, 12.9 a second from
+  50 (seen, Reforged; other buildings and the workers of other bases were not tried).
 - A field World Editor offers a list of values for holds an enum of them, named as the game's data spells them, or
   from World Editor's label where the data has a code, which stays in the hover (`WeaponType.MissileSplash`,
   `UpgradeEffect.HitPointBonus`): `Default.AttackType = AttackType.Magic`. One that takes several, such as the targets, holds flags:
@@ -341,6 +350,9 @@ public sealed class ClanRaider : Orc.Units.Raider
   (`Human.Abilities.StormBolt.Fields`). A hero's fields are not a `StandardUnit.Fields`, so heroes take a helper of their
   own. A helper that takes the object itself (`StandardUnit unit`) no longer reaches the fields: `unit.GoldCost` is not a
   member, error CS1061.
+- A class looks its base's members up before the names around it, so a helper class named like one is the member
+  inside a constructor: a static class `Build` is `Unit.Build<T>` in a unit class (CS0119 at `Build.Hall(Default)`).
+  Name it otherwise, or write its namespace in front (`MyMap.Build.Hall(Default)`).
 - It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id and `Describe` are on
   the fields, so a helper calls them on what it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the
   type and the limits as for a class's own `Set`, against the fields the helper is given. For a kind base

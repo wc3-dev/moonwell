@@ -32,6 +32,10 @@ starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <
 digit and not a reserved C# keyword such as `class`, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
 too; before it `moonwell new` refused a name that was no namespace.
 
+The project references only `Moonwell.Objects`, and lists the other packages as comments to turn on.
+`moonwell new MyMap --packages AI,Kit` (since 0.61.0) turns the ones named on, `--packages all` every one; a name is
+a package's with or without `Moonwell.` in front, such as `AI.Combat`.
+
 The template's ground is 64 by 64 tiles. `moonwell new MyMap --size 128 128` (since 0.39.0) makes it that size: the
 width and height in tiles, each a multiple of 32 from 32 to 480. To change the size of a map
 that exists, see [Another size for the ground](old-maps.md#another-size-for-the-ground).
@@ -72,7 +76,8 @@ three footmen to fight. Learn Smite and cast it: the screen names the target. Ea
 Code can sit in any folder and any namespace not named like a native (MW0044): the build finds objects and the map
 class by what they inherit. The template keeps one folder per feature, each with its own namespace (`MyMap.Heroes`).
 Don't name one after a group of `Moonwell.Objects` (`Human`, `Items`): with `MyMap.Items` in the project, `Items.X`
-finds that namespace and fails with CS0234.
+finds that namespace and fails with CS0234. A folder called `Items` is the likely one: inside it,
+`using Std = Moonwell.Objects.Items;` names the group (`Std.ClawsOfAttack15`).
 
 Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
 `Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas` and `Interactions`, and `using Moonwell.Frames;` is
@@ -129,12 +134,15 @@ public sealed class Arena : Map
 
 The build writes them into the map's `war3map.w3i` with fixed player settings: the lobby shows the teams, nobody changes
 their team or race there, and the game starts with each team's alliances set. Teams are numbered in the order the
-slots first name them. A slot starts at its start location placed in World Editor; one without starts in the map's
-middle, and the build notes it. `Start` sets it in code instead, `new Slot(0, West, Controller.User) { Start = new(64,
-5120) }`, and two slots may share one. The game reads only the code's start then: World Editor's start location for
-that slot is left in the map but not used, and the build notes a slot whose two starts are in different places. The lobby's map preview still shows
-World Editor's markers, as it draws them from `war3map.mmp`. Fixed settings lock alliance changes: the Allies menu (F11) is greyed out, and only
-code changes alliances. A map with no slots keeps World Editor's setup.
+slots first name them. A team is the object, not its name: two `new Team("West")` are two teams, and their
+players are enemies. The build notes it (since 0.61.0), naming the slots of each, so that a map makes the team once
+and gives it to every slot that means it. A slot starts at its start location placed in World Editor; one without
+starts in the map's middle, and the build notes it. `Start` sets it in code instead,
+`new Slot(0, West, Controller.User) { Start = new(64, 5120) }`, and two slots may share one. The game reads only the
+code's start then: World Editor's start location for that slot is left in the map but not used, and the build notes a
+slot whose two starts are in different places. The lobby's map preview still shows World Editor's markers, as it draws
+them from `war3map.mmp`. Fixed settings lock alliance changes: the Allies menu (F11) is greyed out, and only code
+changes alliances. A map with no slots keeps World Editor's setup.
 
 A `moonwell run` game seats the computers World Editor's players set up on a map without custom forces, or with custom
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves

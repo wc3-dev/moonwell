@@ -401,6 +401,7 @@ namespace Moonwell.Build
                     || listed.Contains(declared.ClassName)
                     || code.Named.Contains(declared.ClassName)
                     || code.AllowUnused.Contains(declared.ClassName)
+                    || declared.ClassName.StartsWith(DataClasses.Namespace + ".", StringComparison.Ordinal)
                     || (ids.TryGetValue(declared.ClassName, out var id) && (placed.Contains(id) || (namedByKept?.Contains(id) ?? false))))
                 {
                     continue;
@@ -437,10 +438,34 @@ namespace Moonwell.Build
                     (name == AllowUnusedName ? allowUnused : name == AllowClashName ? allowClash : null)?.Add(MapClasses.Describe(type));
                 }
 
+                if (InheritsAllowUnused(type))
+                {
+                    allowUnused.Add(MapClasses.Describe(type));
+                }
+
                 Scan(type, named);
             }
 
             return new MapCode(named, allowUnused, allowClash);
+        }
+
+        // Whether a base class or an interface of the type has [AllowUnused], which counts for the classes that derive from it.
+        private static bool InheritsAllowUnused(Type type)
+        {
+            for (var parent = type.BaseType; parent != null; parent = parent.BaseType)
+            {
+                if (HasAllowUnused(parent))
+                {
+                    return true;
+                }
+            }
+
+            return type.GetInterfaces().Any(HasAllowUnused);
+        }
+
+        private static bool HasAllowUnused(Type type)
+        {
+            return type.GetCustomAttributesData().Any(attribute => attribute.AttributeType.FullName == AllowUnusedName);
         }
 
         // The classes a type's code names, other than itself and the types inside it: what it creates, calls, reads or passes as a type argument.

@@ -163,6 +163,42 @@ namespace Moonwell.Build.Tests
             Assert.Empty(Tool.ModelView.Read(Encoding.ASCII.GetBytes("MDLVersion 800")).Paths);
         }
 
+        [Fact]
+        public void mdx_shows_a_models_extents_and_animations()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "moonwell-mdx-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var model = Path.Combine(folder, "Mine.mdx");
+                File.WriteAllBytes(model, Model(Chunk("SEQS", Sequence("Stand", 0, 2500), Sequence("Walk", 3000, 4000)), Chunk("GEOS", Part(new[] { (-42f, -37f, 0f), (42f, 37f, 112f) }))));
+
+                var (exitCode, output, error) = Mdx(model);
+
+                Assert.True(exitCode == 0, error);
+                Assert.Contains("extents    x -42 to 42, y -37 to 37, z 0 to 112", output);
+                Assert.Contains("animations Stand 2.5 s, Walk 1.0 s", output);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public void a_shape_that_differs_much_between_classic_and_reforged_is_said_and_one_turned_round_is_named()
+        {
+            var classic = new ModelShape(new[] { -100f, -480f, 0f }, new[] { 100f, -240f, 354f }, Array.Empty<(string, int, int)>());
+            var reforged = new ModelShape(new[] { -100f, 240f, 0f }, new[] { 100f, 480f, 402f }, Array.Empty<(string, int, int)>());
+
+            var said = ModelShape.Difference(classic, reforged);
+
+            Assert.Equal("its Classic and Reforged shapes differ much: Classic x -100 to 100, y -480 to -240, z 0 to 354; Reforged x -100 to 100, y 240 to 480, z 0 to 402; along y the Reforged one is the Classic one turned the other way round", said);
+            Assert.Null(ModelShape.Difference(classic, new ModelShape(new[] { -104f, -470f, 0f }, new[] { 98f, -236f, 360f }, Array.Empty<(string, int, int)>())));
+            Assert.StartsWith("its Classic and Reforged shapes differ much", ModelShape.Difference(classic, new ModelShape(new[] { -200f, -480f, 0f }, new[] { 200f, -240f, 700f }, Array.Empty<(string, int, int)>())));
+            Assert.DoesNotContain("turned", ModelShape.Difference(classic, new ModelShape(new[] { -200f, -480f, 0f }, new[] { 200f, -240f, 700f }, Array.Empty<(string, int, int)>())));
+        }
+
         [InstallFact]
         public void mdx_shows_the_games_files_a_model_names_and_what_those_name()
         {
@@ -224,6 +260,22 @@ namespace Moonwell.Build.Tests
         {
             var body = entries.SelectMany(entry => entry).ToArray();
             return Encoding.ASCII.GetBytes(tag).Concat(BitConverter.GetBytes(body.Length)).Concat(body).ToArray();
+        }
+
+        private static byte[] Sequence(string name, int start, int end)
+        {
+            var bytes = new byte[132];
+            Encoding.ASCII.GetBytes(name).CopyTo(bytes, 0);
+            BitConverter.GetBytes(start).CopyTo(bytes, 80);
+            BitConverter.GetBytes(end).CopyTo(bytes, 84);
+            return bytes;
+        }
+
+        // A part of the GEOS chunk as far as its points: its size, VRTX, the count, the points.
+        private static byte[] Part(IReadOnlyList<(float X, float Y, float Z)> points)
+        {
+            var body = Encoding.ASCII.GetBytes("VRTX").Concat(BitConverter.GetBytes(points.Count)).Concat(points.SelectMany(point => BitConverter.GetBytes(point.X).Concat(BitConverter.GetBytes(point.Y)).Concat(BitConverter.GetBytes(point.Z)))).ToArray();
+            return BitConverter.GetBytes(body.Length + 4).Concat(body).ToArray();
         }
 
         private static byte[] Texture(int replaceable, string path) => BitConverter.GetBytes(replaceable).Concat(Fixed(path)).Concat(new byte[4]).ToArray();

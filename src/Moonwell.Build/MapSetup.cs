@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Numerics;
 using Moonwell.MapFiles;
 using War3Net.Build.Common;
@@ -32,6 +33,14 @@ namespace Moonwell.Build
             if (slots == null || slots.Count == 0 || teams == null)
             {
                 return;
+            }
+
+            // Teams are told apart by the object, not by the name: two made with one name are two teams, whose players are enemies.
+            foreach (var same in teams.Select((team, index) => (team.Name, Index: index)).GroupBy(team => team.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+            {
+                var held = string.Join(", and ", same.Select(team => (slots.Count(slot => slot.Team == team.Index) == 1 ? "slot " : "slots ")
+                    + string.Join(", ", slots.Where(slot => slot.Team == team.Index).Select(slot => slot.Number.ToString(CultureInfo.InvariantCulture)))));
+                log.WriteLine($"note: {same.Count()} teams are named \"{same.Key}\": {held}, one each. Players of different teams are enemies; for allies, make the team once, as a static field, and give it to all their slots");
             }
 
             var info = map.Info!;

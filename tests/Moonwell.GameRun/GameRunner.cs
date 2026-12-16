@@ -190,6 +190,9 @@ public sealed record GameRunResult(
     /// <summary>The errors the map's own log (<c>CustomMapData\Moonwell\log.txt</c>) holds from this run, as it wrote them: the lines that start "Moonwell: " and say "failed". An error in the map class's constructor or start is in it though no run file came.</summary>
     public IReadOnlyList<string> LogErrors { get; init; } = Array.Empty<string>();
 
+    /// <summary>The last line the game's own log (<c>Logs\War3Log.txt</c>) holds from this run, the last start-up phase it shows; null when the log holds none from this run (the game holds its log back while it runs, and a game that is ended may never have written it).</summary>
+    public string? StartPhase { get; init; }
+
     /// <summary>What became of <c>War3Preferences.txt</c> when the run kept it; null when it did not.</summary>
     public PreferencesReport? Preferences { get; init; }
 
@@ -246,7 +249,10 @@ public sealed record GameRunResult(
                 RunOutcome.Over => $"the run is over; {Failing.Count} of {Lines.Count} line(s) failing, and no line starts with: {string.Join("; ", Missing)}",
                 RunOutcome.NoFile when MapOpened && LogErrors.Count > 0 => $"the game loaded the map, but no run file came: the map's log names an error: {LogErrors[0]}{(LogErrors.Count > 1 ? $" (and {LogErrors.Count - 1} more in Documents\\Warcraft III\\CustomMapData\\Moonwell\\log.txt)" : "")}",
                 RunOutcome.NoFile when MapOpened => "the game loaded the map, but no run file came, and the map's log names no error: the map wrote none before an error the log could not hold (a Lua error in the script's top level or before the runtime started), or the game never got past its loading screen",
-                RunOutcome.NoFile => "the game never opened the map: is the Battle.net app running and logged in? (started from a sandboxed shell the game may never log in: start the run from PowerShell or a normal terminal)",
+                RunOutcome.NoFile => "the game never opened the map: is the Battle.net app running and logged in? (started from a sandboxed shell the game may never log in: start the run from PowerShell or a normal terminal); "
+                    + (StartPhase == null
+                        ? "the game's log holds no line from this run, so the start-up phase it got to is not known"
+                        : $"the last start-up phase in the game's log is \"{StartPhase}\", which is a line it wrote, not proof of where it stopped (the log may name no login error either way)"),
                 RunOutcome.StuckLoading => "the run's file kept its loading line, also after the game was resumed: the game did not get past its loading screen, or the map wrote nothing after it",
                 RunOutcome.Stalled => "the run's file stopped changing, also after the game was resumed: no game time passes, or the map waits for something (a step waits for Esc?)",
                 RunOutcome.TimedOut => "the time limit was over before the run was",
@@ -399,6 +405,13 @@ public static class GameRunner
     }
 
     /// <summary>The starts that no line starts with, in the order given.</summary>
+    public static string? LastPhase(IReadOnlyList<string>? log)
+    {
+        var last = log?.Select(line => line.Trim()).LastOrDefault(line => line.Length > 0);
+        return last == null ? null : last.Length > 160 ? last[..160] + "..." : last;
+    }
+
+    /// <summary>The starts that no line starts with, in the order given.</summary>
     public static IReadOnlyList<string> MissingStarts(IReadOnlyList<string> lines, IReadOnlyList<string> expected)
     {
         return expected.Where(start => !lines.Any(line => line.StartsWith(start, StringComparison.Ordinal))).ToList();
@@ -474,7 +487,7 @@ public static class GameRunner
                 desktop == null ? null : desktopLeft ? "the hidden desktop was still there 5 s after the run's job had ended (a program outside it may use it)" : "the hidden desktop is gone",
                 $"run took {clock.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s",
             }.OfType<string>());
-        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { LogErrors = LogErrorLines(RunFile.ReadIfWrittenSince(Path.Combine(options.Documents, "CustomMapData", "Moonwell", "log.txt"), started) ?? Array.Empty<string>()), Captures = FinishCaptures(options, captures), WindowNote = sizing?.Note, WindowMissed = sizing is { Held: false } ? sizing.Note : null, AllowBlankCaptures = options.AllowBlankCaptures };
+        return new GameRunResult(watch.Outcome, lines, FailingLines(lines, options.FailWhen), detail, version, watch.MapOpenedAt.HasValue, watch.ResumedAt, watch.LinesAtResume, watch.ResumedEarly, watch.FocusLostAt, watch.FocusBackAt, desktop != null, MissingStarts(lines, options.Expect)) { StartPhase = LastPhase(RunFile.ReadIfWrittenSince(Path.Combine(options.Documents, "Logs", "War3Log.txt"), started)), LogErrors = LogErrorLines(RunFile.ReadIfWrittenSince(Path.Combine(options.Documents, "CustomMapData", "Moonwell", "log.txt"), started) ?? Array.Empty<string>()), Captures = FinishCaptures(options, captures), WindowNote = sizing?.Note, WindowMissed = sizing is { Held: false } ? sizing.Note : null, AllowBlankCaptures = options.AllowBlankCaptures };
     }
 
     // The turns of one run, from the game's start until it is to be ended; the job ends it and all it started on the way out.

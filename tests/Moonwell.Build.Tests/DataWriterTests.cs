@@ -40,6 +40,25 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_csv_whose_first_column_is_marked_unnamed_is_a_list_of_rows_that_may_repeat_it()
+        {
+            var written = Write(("barks.csv", "Event:unnamed,Line\nHit,Ow\nHit,Argh\nDeath,Aah\n"));
+
+            Assert.Contains("public readonly string Event;\n", written);
+            Assert.Contains("public static readonly Row[] All = new Row[] { new Row(\"Hit\", \"Ow\"), new Row(\"Hit\", \"Argh\"), new Row(\"Death\", \"Aah\") };", written);
+            Assert.DoesNotContain("public static readonly Row Hit", written);
+        }
+
+        [Fact]
+        public void a_column_empty_in_every_row_is_an_int_unless_the_header_says_text()
+        {
+            var written = Write(("notes.csv", "Id,Note,Said:text\nA,,\nB,,\n"));
+
+            Assert.Contains("public readonly int Note;\n", written);
+            Assert.Contains("public readonly string Said;\n", written);
+        }
+
+        [Fact]
         public void a_csv_whose_first_column_is_numbers_has_its_rows_in_all_only()
         {
             var written = Write(("waves.csv", "Wave,Unit,Count\r\n1,Footman,10\r\n2,Knight,4\r\n"));
@@ -121,6 +140,8 @@ namespace Moonwell.Build.Tests
         [InlineData("bad.csv", "Id,A\n\"x,1\n", @"data\bad.csv:2: a quoted value has no closing quote")]
         [InlineData("bad.csv", "", @"data\bad.csv has no header line")]
         [InlineData("bad.csv", "Id,A\nx,1\nx,2\n", @"data\bad.csv:3:1: the row's name X is taken by an earlier row")]
+        [InlineData("bad.csv", "Id,Row\nx,1\n", @"data\bad.csv:1:4: the column Row makes the name Row, which the rows' class has; name the column otherwise, such as Tier or Number")]
+        [InlineData("bad.csv", "Id,A:unnamed\nx,1\n", @"data\bad.csv:1:4: the column A:unnamed is unnamed, which only the first column can be: its values are what name the rows")]
         [InlineData("bad.csv", "Id,A:number\nx,1\n", @"data\bad.csv:1:4: the column A:number asks for the type number; use int, float or text")]
         [InlineData("bad.csv", "Id,A\nÅsa,1\n", @"data\bad.csv:2:1: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only")]
         [InlineData("bad.json", "[1, \"a\"]", @"data\bad.json:1:5: All holds a number in one place and text in another; a list's items share one shape")]
@@ -425,6 +446,84 @@ namespace Moonwell.Build.Tests
         private static string[] Lines(BuildException error)
         {
             return error.Message.Split(Environment.NewLine);
+        }
+
+        private const string RowBase = """
+            namespace Sample
+            {
+                public abstract class ItemFromRow : Moonwell.Objects.Items.ClawsOfAttack15
+                {
+                    protected ItemFromRow(Moonwell.Data.Items.Row row)
+                    {
+                        Default.Name = row.Name;
+                    }
+                }
+            }
+            """;
+
+        [Fact]
+        public void a_column_of_ids_that_names_a_class_makes_a_class_of_each_row_with_its_id_and_a_type_id()
+        {
+            var written = WriteWith(RowBase, ("items.csv", "Name,Id:Sample.ItemFromRow,Gold\nAshbreaker,I001,450\nSun Shield,I0A2,300\n"));
+
+            Assert.Contains("                public readonly int TypeId;\n", written);
+            Assert.Contains("public static readonly Row Ashbreaker = new Row(\"Ashbreaker\", \"I001\", 450, " + ObjectLua.FourCC("I001") + ");", written);
+            Assert.Contains("public static Row ByTypeId(int typeId)", written);
+            Assert.Contains("namespace Moonwell.DataTypes.Items\n", written);
+            Assert.Contains("    [global::Moonwell.Objects.ObjectId(\"I0A2\")]\n    public sealed class SunShield : global::Sample.ItemFromRow\n", written);
+            Assert.Contains("public SunShield() : base(global::Moonwell.Data.Items.SunShield)", written);
+        }
+
+        [Fact]
+        public void a_rows_type_id_is_the_number_the_games_creating_calls_take()
+        {
+            Assert.Equal(ObjectTypes.FourCC("I0A1"), DataClasses.TypeIdOf("I0A1"));
+            Assert.Equal(ObjectTypes.FourCC("hfoo"), DataClasses.TypeIdOf("hfoo"));
+        }
+
+        [Fact]
+        public void a_data_file_without_such_a_header_has_no_type_ids_and_no_classes()
+        {
+            var written = Write(("items.csv", "Name,Id,Gold\nAshbreaker,I001,450\n"));
+
+            Assert.DoesNotContain("TypeId", written);
+            Assert.DoesNotContain("DataTypes", written);
+        }
+
+        [Theory]
+        [InlineData("Name,Id:Sample.ItemFromRow\nA,I001\nB,I00\n", @"data\items.csv:3:3: the id 'I00' of the row B is not four characters of letters and digits; an object id is four, such as I001")]
+        [InlineData("Name,Id:Sample.ItemFromRow\nA,I001\nB,I001\n", @"data\items.csv:3:3: the id I001 of the row B is also the id of the row A on line 2; each row needs an id of its own")]
+        [InlineData("Name,Id:Sample.ItemFromRow\nA,H001\n", @"data\items.csv:2:3: the id H001 of the row A is the id of the class Sample.Arthas in the map's code ([ObjectId(""H001"")]); give the row or the class another id")]
+        [InlineData("Name,Id:Sample.Missing\nA,I001\n", @"data\items.csv:1:6: the class Sample.Missing is not in the map's code; write it, a class of the map's own on a standard object, with a constructor that takes the row: public abstract class Missing : Moonwell.Objects.Items.ClawsOfAttack15 { protected Missing(Data.Items.Row row) { ... } }")]
+        [InlineData("Name,Id:Sample.Sealed\nA,I001\n", @"data\items.csv:1:6: the class Sample.Sealed is sealed, and a class for each row cannot inherit it; make it abstract")]
+        [InlineData("Name,Id:Sample.NoRow\nA,I001\n", @"data\items.csv:1:6: the class Sample.NoRow has no constructor that takes the row; add protected NoRow(Data.Items.Row row) { ... } to it, which sets what the row gives")]
+        [InlineData("Name:unnamed,Id:Sample.ItemFromRow\nA,I001\n", @"data\items.csv:1:14: a class is made for each row, named by the row, and the rows have no names; put a column of names first, with no :unnamed")]
+        public void a_class_made_from_rows_that_cannot_be_made_is_said_where_the_file_has_it(string text, string expected)
+        {
+            var more = """
+                namespace Sample
+                {
+                    public sealed class Sealed : Moonwell.Objects.Items.ClawsOfAttack15 { public Sealed(Moonwell.Data.Items.Row row) { } }
+                    public abstract class NoRow : Moonwell.Objects.Items.ClawsOfAttack15 { protected NoRow() { } }
+                }
+                """;
+            var error = Assert.Throws<BuildException>(() => WriteWith(RowBase + "\n" + more, ("items.csv", text)));
+
+            Assert.Equal(expected, error.Message);
+        }
+
+        private string WriteWith(string code, params (string Name, string Text)[] files)
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            File.WriteAllText(Path.Combine(project.Folder, "RowBase.cs"), code);
+            Directory.CreateDirectory(project.DataFolder);
+            foreach (var (name, text) in files)
+            {
+                File.WriteAllText(Path.Combine(project.DataFolder, name), text);
+            }
+
+            DataWriter.Write(project);
+            return File.ReadAllText(Path.Combine(project.GeneratedFolder, DataWriter.FileName));
         }
 
         private string Write(params (string Name, string Text)[] files)

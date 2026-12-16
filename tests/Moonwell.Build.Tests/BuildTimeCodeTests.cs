@@ -122,6 +122,23 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_map_reader_has_its_cells_with_the_placed_trees_closed()
+        {
+            var folder = folders.TemporaryCopyOf("BuildTime");
+            Doodads(folder, ("LTlt", 608f, 608f), ("LTbr", 800f, 800f));
+            var map = new MapReader(Path.Combine(folder, "map"));
+
+            var open = map.Cells.Where(cell => cell.CanWalk).Count;
+            var withTrees = map.CellsWithTrees.Where(cell => cell.CanWalk).Count;
+
+            // One tree of 4 by 4 cells, which the pathing file does not hold; the barrel is no tree.
+            Assert.Equal(open - 16, withTrees);
+            Assert.False(map.CellsWithTrees.Where(cell => cell.CanWalk).Contains(608f, 608f));
+            Assert.True(map.Cells.Where(cell => cell.CanWalk).Contains(608f, 608f));
+            Assert.Same(map.CellsWithTrees, map.CellsWithTrees);
+        }
+
+        [Fact]
         public void a_report_and_a_picture_go_to_the_build_folder_only()
         {
             var folder = folders.TemporaryCopyOf("BuildTime");
@@ -189,6 +206,141 @@ namespace Moonwell.Build.Tests
             finally
             {
                 File.Delete(runs);
+            }
+        }
+
+        [Fact]
+        public void a_step_runs_again_when_a_file_it_named_with_reads_has_changed()
+        {
+            var folder = folders.TemporaryCopyOf("BuildTime");
+            Directory.CreateDirectory(Path.Combine(folder, "Chapters", "One"));
+            File.WriteAllText(Path.Combine(folder, "Chapters", "One", "Intro.cs"), "// intro\n");
+            File.WriteAllText(Path.Combine(folder, "Chapters", "Notes.txt"), "not code\n");
+            var runs = Path.Combine(Path.GetTempPath(), "moonwell-reads-" + Path.GetFileName(folder));
+            File.WriteAllText(Path.Combine(folder, "buildtime", "Counter.cs"), """
+                using System.IO;
+                using Moonwell.BuildTime;
+
+                public sealed class Counter : BuildStep
+                {
+                    public override void Run()
+                    {
+                        File.AppendAllText(@"RUNS", "run\n");
+                        Reads("Chapters/**/*.cs");
+                        Reads("Missing/*.cs");
+                    }
+                }
+                """.Replace("RUNS", runs));
+            try
+            {
+                int Count() => File.ReadAllLines(runs).Length;
+
+                var (_, first) = Run(folder);
+                Assert.Equal(1, Count());
+                Assert.Contains(@"warning: Reads(""Missing/*.cs"") names no file", first);
+
+                Run(folder);
+                Assert.Equal(1, Count());
+
+                // A file the pattern names runs it again, and so does one made under it; one the pattern does not name does not.
+                File.WriteAllText(Path.Combine(folder, "Chapters", "Notes.txt"), "still not code, and longer\n");
+                Run(folder);
+                Assert.Equal(1, Count());
+
+                File.WriteAllText(Path.Combine(folder, "Chapters", "One", "Intro.cs"), "// intro, changed\n");
+                Run(folder);
+                Assert.Equal(2, Count());
+                Run(folder);
+                Assert.Equal(2, Count());
+
+                File.WriteAllText(Path.Combine(folder, "Chapters", "Two.cs"), "// two\n");
+                Run(folder);
+                Assert.Equal(3, Count());
+
+                File.Delete(Path.Combine(folder, "Chapters", "Two.cs"));
+                Run(folder);
+                Assert.Equal(4, Count());
+            }
+            finally
+            {
+                File.Delete(runs);
+            }
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("../Other/*.cs")]
+        [InlineData("Chapters/../../x.cs")]
+        public void reads_refuses_a_pattern_outside_the_project(string pattern)
+        {
+            var result = BuildSteps.Run(new Reading(pattern), new MapReader(Path.GetTempPath()));
+
+            Assert.True(result.Failed);
+            Assert.Contains("name files inside the project", result.Failure);
+        }
+
+        [Fact]
+        public void a_step_run_from_a_test_keeps_the_patterns_it_read()
+        {
+            var result = BuildSteps.Run(new Reading("Chapters/**/*.cs"), new MapReader(Path.GetTempPath()));
+
+            Assert.False(result.Failed);
+            Assert.Equal(new[] { "Chapters/**/*.cs" }, result.Reads);
+        }
+
+        [Fact]
+        public void a_check_run_from_a_test_reads_the_settings_a_reader_was_given_and_the_ground_with_their_tiles()
+        {
+            var folder = folders.TemporaryCopyOf("BuildTime");
+            var plain = new MapReader(Path.Combine(folder, "map"));
+            var settings = new MapClassSettings { Name = "Own", CameraBounds = new MapBounds(-512f, -512f, 512f, 512f), Tiles = new[] { "Wsnw", "Bdsr" } };
+            var given = plain.WithSettings(settings);
+
+            Assert.Same(settings, given.Settings);
+            Assert.Equal(plain.Environment.TerrainTypes.Count + 2, given.Environment.TerrainTypes.Count);
+            Assert.True(given.Environment.IsCustomTileset);
+            Assert.Equal("Bdsr", System.Text.Encoding.ASCII.GetString(BitConverter.GetBytes((int)given.Environment.TerrainTypes.Last())));
+            Assert.False(plain.Environment.IsCustomTileset);
+
+            // A step has no settings: it runs before the game's code is compiled.
+            var step = BuildSteps.Run(new Reading("x"), plain);
+            Assert.False(step.Failed);
+            var early = Assert.Throws<BuildFailure>(() => plain.Settings);
+            Assert.Contains("derive from BuildCheck instead", early.Message);
+
+            var result = BuildSteps.Run(new Checking(), given);
+            Assert.Equal("-512,512", result.Warnings.Single());
+            Assert.Contains("a BuildCheck runs once the game's code is compiled, too late to give it anything", BuildSteps.Run(new Giving(), given).Failure);
+        }
+
+        private sealed class Checking : BuildCheck
+        {
+            public override void Run()
+            {
+                Warn(Map.Settings.CameraBounds!.Left + "," + Map.Settings.CameraBounds.Right);
+            }
+        }
+
+        private sealed class Giving : BuildCheck
+        {
+            public override void Run()
+            {
+                Give("Early", 1);
+            }
+        }
+
+        private sealed class Reading : BuildStep
+        {
+            private readonly string pattern;
+
+            public Reading(string pattern)
+            {
+                this.pattern = pattern;
+            }
+
+            public override void Run()
+            {
+                Reads(pattern);
             }
         }
 

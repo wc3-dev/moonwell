@@ -141,7 +141,10 @@ Terrain.Ripple(x, y, 400f, 30f, 2f);                                // Wave and 
   crater waits and a second apart after. It also paints its tiles again at a load, before `OnGameLoaded`, as a load
   shows the map's own. Pathing, blight and the water's tint last by themselves (the tint was seen in classic graphics
   only). Craters and tiles a map makes with natives are not looked after.
-- Pathing changes are per 32 cell, and the reads see them at once. A tile is painted per 128 corner; the game draws only
+- Pathing changes are per 32 cell, and the reads see them at once. `Block` and `Allow` take the cells whose centre is
+  in the rect or circle, so a wall with an edge off a multiple of 32 can leave out the row a grid's `Block(bounds)`
+  (every cell it covers) takes: put each edge on a multiple of 32.
+  A tile is painted per 128 corner; the game draws only
   the map's own tiles, so a development build reports another. The map class lists the tiles its code paints,
   `Tiles.Add(Tile.LordaeronWinterSnow, Tile.BarrensDesert);`, and the build adds those World Editor's list lacks to its
   end, painted ground unchanged, and marks the list custom as World Editor does when its list is changed: Reforged

@@ -33,6 +33,21 @@ public class GuideContentsTests
         Assert.Contains("the guide for ", Guide.Lines[2] + Guide.Lines[3]);
     }
 
+    // The sample projects name the Moonwell package of the release the guide describes; the release's change of line 3 changes them.
+    [Fact]
+    public void the_sample_projects_name_the_release_the_guide_describes()
+    {
+        var release = Regex.Match(Guide.Lines[2], @"^This guide describes Moonwell (\d+\.\d+\.\d+)").Groups[1].Value;
+        var named = Guide.Chapters
+            .SelectMany(c => c.Lines.Select(l => Regex.Match(l, @"<PackageReference Include=""Moonwell\.\w+"" Version=""([^""]+)""")))
+            .Where(m => m.Success)
+            .Select(m => m.Groups[1].Value)
+            .ToList();
+
+        Assert.NotEmpty(named);
+        Assert.All(named, version => Assert.Equal(release, version));
+    }
+
     [Fact]
     public void each_chapter_starts_with_its_title_and_a_link_back_to_the_contents()
     {

@@ -49,6 +49,11 @@ namespace Moonwell.BuildTime
                 throw new BuildFailure($"Give(\"{name}\"): the name becomes a class in Data, so it is letters, digits and _, starting with a letter");
             }
 
+            if (this is BuildCheck)
+            {
+                throw new BuildFailure($"Give(\"{name}\"): a BuildCheck runs once the game's code is compiled, too late to give it anything; derive from BuildStep");
+            }
+
             if (value == null)
             {
                 throw new BuildFailure($"Give(\"{name}\"): there is no value to give");
@@ -67,6 +72,30 @@ namespace Moonwell.BuildTime
             catch (Exception failure) when (failure is NotSupportedException or JsonException or ArgumentException)
             {
                 throw new BuildFailure($"Give(\"{name}\"): the value cannot be written: {failure.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Says that the step reads files besides those in <c>buildtime</c>, <c>map</c>, <c>assets</c> and <c>data</c>, which the build
+        /// watches, so that it runs the steps again when one of them has changed: <c>Reads("Chapters/**/*.cs")</c>. Call it in
+        /// <see cref="Run"/> for each place the step reads; a build that finds the steps' last run with none of the files changed
+        /// since runs nothing. Since 0.61.0.
+        /// </summary>
+        /// <param name="pattern">
+        /// The files, from the project's folder, with <c>/</c> or <c>\</c> between folders: <c>*</c> stands for any letters in a name,
+        /// <c>?</c> for one, and <c>**</c> for any folders, so <c>Chapters/**/*.cs</c> is every C# file under <c>Chapters</c>.
+        /// </param>
+        /// <exception cref="BuildFailure">The pattern is empty, is a full path, or leaves the project's folder.</exception>
+        protected void Reads(string pattern)
+        {
+            if (string.IsNullOrWhiteSpace(pattern) || Path.IsPathRooted(pattern) || pattern.Replace('\\', '/').Split('/').Contains(".."))
+            {
+                throw new BuildFailure($"Reads(\"{pattern}\"): name files inside the project, from its folder, as Chapters/**/*.cs");
+            }
+
+            if (!Current.Reads.Contains(pattern))
+            {
+                Current.Reads.Add(pattern);
             }
         }
 
@@ -310,6 +339,9 @@ namespace Moonwell.BuildTime
         public Dictionary<string, object> Values { get; } = new Dictionary<string, object>(StringComparer.Ordinal);
 
         public List<string> Warnings { get; } = new List<string>();
+
+        // The patterns the steps said they read besides the build's four folders.
+        public List<string> Reads { get; } = new List<string>();
 
         public Dictionary<string, byte[]> Reports { get; } = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
     }

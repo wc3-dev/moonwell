@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
@@ -15,15 +16,19 @@ namespace Moonwell.Tool
         // The template's name in quotes, the name alone, and the version's mark: the quoted one first, as it holds the second.
         private static readonly Regex Placeholders = new Regex("\"" + TemplateName + "\"|" + TemplateName + "|MOONWELL_VERSION", RegexOptions.CultureInvariant);
 
+        // A package the template's project leaves commented out: the whole reference, and the name after Moonwell.
+        private static readonly Regex Commented = new Regex(@"<!--\s*(<PackageReference Include=""Moonwell\.([\w.]+)"" Version=""MOONWELL_VERSION"" />)\s*-->", RegexOptions.CultureInvariant);
+
         /// <summary>Writes the project into a new folder of the map's name in <paramref name="parent"/>.</summary>
         /// <param name="name">The map's name: the folder as given, and the project file's name and the code's namespace as <see cref="ProjectName"/> derives them.</param>
         /// <param name="parent">The folder to make it in.</param>
         /// <param name="version">The Moonwell version its packages reference.</param>
         /// <param name="codeNamespace">The code's namespace, or null to use the project's name.</param>
         /// <param name="size">The ground's width and height in tiles (J532), as <c>moonwell resize</c> makes it, centered on 0, 0; null keeps the template's.</param>
+        /// <param name="packages">The packages to reference besides Moonwell.Objects, by their names with or without <c>Moonwell.</c> (<c>AI</c>, <c>Kit</c>), or <c>all</c>; null for none.</param>
         /// <returns>The project's folder.</returns>
         /// <exception cref="BuildException">The name or namespace is not usable, or the folder exists and is not empty, or the size is not one World Editor allows.</exception>
-        public static string Write(string name, string parent, string version, string? codeNamespace = null, (int Width, int Height)? size = null)
+        public static string Write(string name, string parent, string version, string? codeNamespace = null, (int Width, int Height)? size = null, IReadOnlyList<string>? packages = null)
         {
             var project = ProjectName(name);
             codeNamespace ??= project;
@@ -43,13 +48,14 @@ namespace Moonwell.Tool
                 MapResize.CheckSize(wanted.Height, "height");
             }
 
+            var assembly = typeof(NewMap).Assembly;
+            var chosen = Chosen(packages, assembly);
             var folder = Path.Combine(Path.GetFullPath(parent), name);
             if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
             {
                 throw new BuildException($"{folder} is not empty; pick another name or folder");
             }
 
-            var assembly = typeof(NewMap).Assembly;
             foreach (var resource in assembly.GetManifestResourceNames().Where(resource => resource.StartsWith(Prefix, StringComparison.Ordinal)))
             {
                 var relative = resource[Prefix.Length..].Replace('\\', '/').Replace(TemplateName, project, StringComparison.Ordinal);
@@ -62,7 +68,13 @@ namespace Moonwell.Tool
                     // The name in quotes (the map's name in its code, in the strings file) is the project's; the rest is namespace.
                     var isStrings = relative.EndsWith(".wts", StringComparison.Ordinal);
                     // One pass, so a value put in is never read again as a placeholder.
-                    var text = Placeholders.Replace(reader.ReadToEnd(), match => match.Value switch
+                    var read = reader.ReadToEnd();
+                    if (relative.EndsWith(".csproj", StringComparison.Ordinal))
+                    {
+                        read = Commented.Replace(read, match => chosen.Contains(match.Groups[2].Value) ? match.Groups[1].Value : match.Value);
+                    }
+
+                    var text = Placeholders.Replace(read, match => match.Value switch
                     {
                         "\"" + TemplateName + "\"" => $"\"{project}\"",
                         TemplateName => isStrings ? project : codeNamespace,
@@ -84,6 +96,41 @@ namespace Moonwell.Tool
             }
 
             return folder;
+        }
+
+        // The package names to turn on; a name the template has no package of stops the new project before any file is written.
+        private static HashSet<string> Chosen(IReadOnlyList<string>? packages, Assembly assembly)
+        {
+            var chosen = new HashSet<string>(StringComparer.Ordinal);
+            var available = Template(assembly).Select(match => match.Groups[2].Value).ToList();
+            foreach (var asked in packages ?? Array.Empty<string>())
+            {
+                var name = asked.Trim();
+                if (name.Equals("all", StringComparison.OrdinalIgnoreCase))
+                {
+                    chosen.UnionWith(available);
+                    continue;
+                }
+
+                var bare = name.StartsWith("Moonwell.", StringComparison.OrdinalIgnoreCase) ? name["Moonwell.".Length..] : name;
+                if (bare.Equals("Objects", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var found = available.FirstOrDefault(have => have.Equals(bare, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new BuildException($"\"{asked}\" is no package of the template: use {string.Join(", ", available)}, or all (Objects is always on)");
+                chosen.Add(found);
+            }
+
+            return chosen;
+        }
+
+        private static IEnumerable<Match> Template(Assembly assembly)
+        {
+            var resource = assembly.GetManifestResourceNames().First(one => one.StartsWith(Prefix, StringComparison.Ordinal) && one.EndsWith(".csproj", StringComparison.Ordinal));
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
+            return Commented.Matches(reader.ReadToEnd());
         }
 
         /// <summary>The project's name, and the namespace unless one is given, from the map's name: split at <c>-</c>, <c>.</c> and spaces, each part starting with a capital, <c>_</c> kept, and a <c>_</c> in front of a leading digit.</summary>

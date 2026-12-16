@@ -598,6 +598,13 @@ public sealed partial class SyncAnalyzer
                     return null;
                 }
 
+                // A property marked [LocalSafe] is safe to read only: say so, where the mark is on the property being set.
+                var marked = member as IPropertySymbol ?? (member as IMethodSymbol)?.AssociatedSymbol as IPropertySymbol;
+                if (write && marked != null && Has(marked, localSafe, false))
+                {
+                    return new Finding(name, "is set, which may change game state ([LocalSafe] on a property covers its getter only)");
+                }
+
                 return new Finding(name, "may change game state (it is not marked [LocalSafe])");
             }
 

@@ -1095,6 +1095,17 @@ public class LocalTests
     }
 
     [Fact]
+    public void setting_a_property_marked_local_safe_says_the_mark_covers_the_getter_only()
+    {
+        var message = MapCode.Message("""
+            var image = new AnimatedImage();
+            Local.For(p, () => image.Index = 1);
+            """, "");
+
+        Assert.Contains("[LocalSafe] on a property covers its getter only", message);
+    }
+
+    [Fact]
     public void playing_and_stopping_an_animated_image_inside_local_for_is_refused()
     {
         var found = MapCode.Check("""

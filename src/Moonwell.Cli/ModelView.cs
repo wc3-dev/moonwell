@@ -76,7 +76,43 @@ namespace Moonwell.Tool
                 var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { AssetChecks.Key(model) };
                 Add(tree.AddNode, root.Bytes, custom, game, mode, shown);
                 say.Console.Write(tree);
+
+                // After the tree: its first line is the model's own.
+                if (ModelShape.Read(root.Bytes) is { } shape)
+                {
+                    say.Line();
+                    if (shape.Extents().Length > 0)
+                    {
+                        say.Line($"[dim]extents[/]    {shape.Extents()}");
+                    }
+
+                    if (shape.Sequences.Count > 0)
+                    {
+                        say.Line($"[dim]animations[/] {shape.Animations().EscapeMarkup()}");
+                    }
+
+                    // A model of the game's: the Classic and Reforged files may not be the one shape.
+                    if (!local && game != null && !custom.ContainsKey(AssetChecks.Key(model)) && Differing(game, model) is { } differing)
+                    {
+                        say.Message("note", differing);
+                    }
+                }
             }
+        }
+
+        // What differs between the model's Classic and Reforged files, when the game has both and their shapes are not alike.
+        private static string? Differing(GameFiles game, string model)
+        {
+            var classic = AssetChecks.FindInGame(game, model, "sd");
+            var reforged = AssetChecks.FindInGame(game, model, "hd");
+            if (classic == null || reforged == null || classic == reforged)
+            {
+                return null;
+            }
+
+            var first = game.Read(classic, "sd") is { } classicBytes ? ModelShape.Read(classicBytes) : null;
+            var second = game.Read(reforged, "hd") is { } reforgedBytes ? ModelShape.Read(reforgedBytes) : null;
+            return first != null && second != null ? ModelShape.Difference(first, second) : null;
         }
 
         /// <summary>The paths a model (.mdx) names: each texture's path or replaceable id (TEXS), and the path of each particle emitter's model (PREM) and popcorn effect (CORN).</summary>

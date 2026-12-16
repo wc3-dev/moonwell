@@ -161,10 +161,11 @@ namespace Moonwell
             InputSystem.World.SetField(Player.Handle, CameraFields.Distance, distance, seconds);
         }
 
-        /// <summary>Sets the angle of attack, in degrees, over some seconds. It changes only that player's camera, so it is safe anywhere.</summary>
+        /// <summary>Sets the angle of attack over some seconds. It changes only that player's camera, so it is safe anywhere. The angle counts from 360 (level) down to 270 (straight down) and the game's own view is 304, 56 degrees down, so 40 degrees down is 320; 0 to 180 puts the eye under the ground, looking up; a development build reports 30 to 150, and lets a shallow look up pass.</summary>
         [LocalSafe]
         public void SetAngleOfAttack(float degrees, float seconds = 0f)
         {
+            CameraFields.CheckAngle("Camera.SetAngleOfAttack", degrees);
             InputSystem.World.SetField(Player.Handle, CameraFields.AngleOfAttack, degrees, seconds);
         }
 

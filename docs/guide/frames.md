@@ -42,6 +42,12 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - A camera is read inside `Local.For`, and a read is this machine's camera whichever player's it is read from; changing
   it (`PanTo`, `SetDistance`, `Follow`, `Apply`, `Reset`) is safe anywhere and moves only that player's camera.
   `CameraSetup.Named` may sit in a field: named before the package starts, it is looked up when applied.
+- The angle of attack (`SetAngleOfAttack`, `CameraSetup.Create`'s `angle`) is in degrees and counts from 360, level,
+  down to 270, straight down: the game's own view is 304, 56 degrees down, and 40 degrees down is 320 (`360f - 40f`).
+  An angle from 0 to 180 puts the eye under the ground looking up (seen at a distance of 1000: 304
+  put the eye 829 above the target and 56 put it 829 below). A development build reports 30 to 150 once at its line
+  (since 0.61.0), where the likely mistake is, 56 for "56 degrees down"; a shallow look up (0 to 30, 150 to 180), as
+  at a hero from a raised target, passes.
 - `player.Camera().Keep(scope)` (since 0.60.0) puts that player's camera back as it was when the scope ends: the place
   it looks at, the distance, the angle of attack, the rotation, the roll, the field of view, the far clipping distance
   and the height offset. Each machine reads and holds its own camera inside the call and nothing reaches the game's
@@ -81,6 +87,23 @@ public sealed class Dash : PlayerComponent, IKeyWatch // write only the reaction
   fire nothing. `Key` has .NET's names (`Key.Enter`, `Key.D0` for the 0 above the letters, `Key.LeftShift`); the
   punctuation keys are numbered (`Key.Oem1`), as each keyboard layout puts other characters there.
 
+A key a map binds should be one the game leaves alone, or the player does both. Each player picks the layout, and a
+map does not see which; the game's 3.0.1.24371 hotkeys are:
+
+| Keys | Grid hotkeys | Classic hotkeys |
+|---|---|---|
+| The 12 command buttons | Q W E R / A S D F / Z X C V, by place on the card, whatever the order | M move, A attack, G attack ground, B build, S stop, H hold, P patrol, Y rally, O learn a skill, Esc cancel; an ability, a building and a unit have a letter of their own (the object's `Hotkey`), which only classic hotkeys use |
+| The six inventory slots | T Y / G H / B N | not measured |
+| Letters left | I J K L M O P U | I J K L U, and the letters no selected unit's card uses |
+| Not letters | Esc, Enter (chat), Space, Tab, F1, F9 (quests), F10 (menu), F11 (allies), F12 (messages) and the arrows are the game's; the others are not measured | the same |
+
+I J K L U are left in both layouts. The grid letters are read off the buttons in the game: the key of the
+skill-learning button and of buttons not seen were not read, and a key doing both its game work and the map's was
+not tried. The F10 menu has its own letters, S for Save Game and R for Return, which follow its buttons. A map that
+takes `Key.Space` or `Key.Enter` should ignore presses in its first second: the key that closes the loading screen
+may arrive as a press (a person's was not tried, and a posted space did not arrive in three runs, but one map of
+five picked its race on one).
+
 ## Frames
 
 Add the `Moonwell.Frames` package (the template's `.csproj` has the line, commented) for the map's own UI: panels, labels,
@@ -119,10 +142,13 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   draws over it; `Screen.AddOver` puts one over the HUD, within the screen's 4:3 middle, for what must cover it. No frame
   a map makes can do both (seen). Beneath the HUD, the top bar covers the top 0.022 of the whole width, a hero's
   button the window's left edge below it (0.04 wide, down to 0.075), and the console the bottom of the 4:3 middle, up
-  to 0.16 (seen, Classic graphics); the screen's sides and the wide-screen margins are clear. Places and sizes are in
-  the game's units: the 4:3 middle is 0.8 wide and 0.6 high from its bottom left, and the whole width runs from 0.4 -
-  0.3 * the window's width / height to 0.4 + 0.3 * it. Frames placed by the screen's edges follow the window when it is
-  resized, within half a second.
+  to 0.16 (seen, Classic graphics); the screen's sides and the wide-screen margins are clear. Under the top bar the
+  game can also write a line "Ping: 0.00ms Time: 00:01:47", about 0.033 to 0.045 down and 0.21 to 0.36 across the 4:3
+  middle (seen in Classic and in Reforged graphics, 1600 by 900, in the same place): start a frame there below 0.047.
+  What switches it on is not measured.
+  Places and sizes are in the game's units: the 4:3 middle is 0.8 wide and 0.6 high from its bottom left, and the
+  whole width runs from 0.4 - 0.3 * the window's width / height to 0.4 + 0.3 * it. Frames placed by the screen's
+  edges follow the window when it is resized, within half a second.
 - A frame sits by its `Anchor` on the same point of its parent, the screen or the frame it was added to, moved by
   `Offset`; `Center` unless set. `Attach(point, other, otherPoint, x, y)` ties one of its points to another frame's in
   place of the anchor, and a second `Attach` stretches it between the two; `Fill(other)` covers another frame. A frame
