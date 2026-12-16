@@ -35,6 +35,28 @@ namespace Moonwell.Testing
             Expect.True(GameCache.Open("cases.w3v") != cache, "every open makes a new cache");
         }
 
+        /// <summary>Close empties the cache with the game's flush and ends its use: reads give the defaults, stores and a save do nothing, a second Close changes nothing; another cache of the file is its own (since 0.60.0).</summary>
+        public static void CloseCache(FakeWorld world)
+        {
+            var cache = GameCache.Open("closing.w3v");
+            var other = GameCache.Open("closing-other.w3v");
+            cache.StoreInteger("m", "k", 7);
+            other.StoreInteger("m", "k", 8);
+            Expect.Equal(false, cache.IsClosed, "open at first");
+            cache.Close();
+            Expect.Equal(true, cache.IsClosed, "closed");
+            Expect.Equal(0, cache.GetInteger("m", "k"), "emptied");
+            Expect.Equal(0, world.CacheOf("closing.w3v")!.Integers.Count, "the game's cache is empty");
+            cache.StoreInteger("m", "k", 9);
+            Expect.Equal(0, cache.GetInteger("m", "k"), "a store after does nothing");
+            Expect.Equal(0, world.CacheOf("closing.w3v")!.Integers.Count, "and does not reach the game's cache");
+            Expect.Equal(false, cache.Has("m", "k", CacheKind.Integer), "Has gives false");
+            Expect.Equal(false, cache.Save(), "a save gives false");
+            Expect.Equal(0, world.CacheOf("closing.w3v")!.Saves, "and is not made");
+            cache.Close();
+            Expect.Equal(8, other.GetInteger("m", "k"), "another cache is its own");
+        }
+
         /// <summary>W3Mmd builds the format's message lines, starts with init lines for each person, stores each in MMD.Dat under val:N with its check, and the first person's machine syncs it.</summary>
         public static void W3MmdMessages(FakeWorld world)
         {

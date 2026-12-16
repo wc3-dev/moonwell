@@ -216,6 +216,7 @@ namespace Moonwell.Testing
         private static void AddRelease032Cache(List<Case> list)
         {
             list.Add(new Case { Name = "release032.game-cache", Run = Release032CacheCases.StoreAndRead });
+            list.Add(new Case { Name = "release032.game-cache-close", Run = Release032CacheCases.CloseCache });
             list.Add(new Case { Name = "release032.w3mmd-messages", Run = Release032CacheCases.W3MmdMessages });
         }
 

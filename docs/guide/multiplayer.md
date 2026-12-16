@@ -196,6 +196,7 @@ var best = cache.GetInteger("wave", "best");       // 0 (false, "") for a value 
 cache.Has("wave", "best", CacheKind.Integer);
 cache.Flush("wave", "best", CacheKind.Integer);    // FlushMission("wave"), FlushAll()
 cache.Save();                                      // SaveGameCache: false when the game could not
+cache.Close();                                     // since 0.60.0: empties it, and it does nothing after
 ```
 
 - Sync rules. The stores, the flushes, `Save` and `Open` change the game on every machine, so the analyzer refuses them
@@ -204,6 +205,10 @@ cache.Save();                                      // SaveGameCache: false when 
   records it. Called on every machine after the same stores, which is how W3MMD uses it, the machines already agree and
   only the record is made. Moonwell has no store for one machine alone (it would be a store inside `Local.For`); to give
   every machine a value only one player knows, see [Files and sharing](#files-and-sharing): a scope's `ReadFile` hands one machine's text to every machine over the sync messages.
+- `Close()` (since 0.60.0) lets go of a cache: it flushes it with the game's own `FlushGameCache`, after which the
+  game's handle reads and stores nothing (seen), and every call on the cache does nothing, reads give 0, false or `""`,
+  and `Save` gives false (`IsClosed` tells). The game has no call that destroys a cache, and whether a closed one gives
+  back one of the 255 is not known: code that runs again and again opens a file's cache once and keeps it.
 - Units (StoreUnit, RestoreUnit) are not offered.
 - Not checked in the game: what a sync of each kind costs, how often it can be called, and what the replay keeps of it.
 
