@@ -123,7 +123,9 @@ it was read from the test.
 - Lists kept by hand, which no test fails for when the package is left out: `tests/Moonwell.Tests/Packages.cs`,
   the packages of `ClassMethodsShadowingNativesTests`, `BuiltMoonwell.Projects` and the text and path property of
   `PackedMoonwell` in `tests/Moonwell.Build.Tests`, and `tests/Moonwell.Analyzers.Tests`' project references.
-- Its status, a <MoonwellStatus> in the project (Finished, In development, or Part of Moonwell's tools), and its row in the\n  tables of the README and the guide; PackageStatusTests fails for a package with no status or a table that differs.\n- Its chapter of the guide. `GuideContentsTests` keeps the chapters and the contents in step, but none asks for a
+- Its status, a `<MoonwellStatus>` in the project (Finished, In development, or Part of Moonwell's tools), and its row in the
+  tables of the README and the guide; `PackageStatusTests` fails for a package with no status or a table that differs.
+- Its chapter of the guide. `GuideContentsTests` keeps the chapters and the contents in step, but none asks for a
   chapter for a package.
 
 `.github/workflows/release.yml` counts the packable projects of `Moonwell.slnx`, so a new package needs no edit there.
@@ -290,6 +292,9 @@ a map that inherits the class uses), a changed parameter or return type, a chang
 the script turns that rule on), an abstract member added to a class a map inherits, and a changed attribute. What it
 does not see: a changed default value of a parameter, a changed value of a constant or enum member (both are compiled
 into the map's Lua), and a changed behaviour. Those are for [breaking.md](breaking.md) and the reviewer.
+
+It is strict about an optional parameter added to a method (`M(int a)` to `M(int a, int b = 0)`): a map that calls `M(1)` still builds, but the tool reports `M(int)` as removed. A fix version adds an overload instead. A package with no library, such as `Moonwell.Cli` and `Moonwell.Templates`, is reported as having nothing to compare, not as unchanged.
+
 ## What is generated from the game
 
 `generator/Moonwell.Generator` writes the files that come from the game's own data. The C# and Lua files it writes

@@ -14,6 +14,7 @@ param(
   [int] $Show = 100
 )
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $work = Join-Path ([IO.Path]::GetTempPath()) ('moonwell-api-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 $full = Join-Path (Split-Path (Resolve-Path $Feed)) 'api-changes.txt'
@@ -38,7 +39,19 @@ foreach ($nupkg in Get-ChildItem $Feed -Filter *.nupkg | Where-Object { $_.Name 
   }
 
   $oldFile = Join-Path $work "$id.$old.nupkg"
-  Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$($id.ToLower())/$old/$($id.ToLower()).$old.nupkg" -OutFile $oldFile
+  try { Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$($id.ToLower())/$old/$($id.ToLower()).$old.nupkg" -OutFile $oldFile }
+  catch {
+    # Only with -Baseline: the package did not exist in that version yet, so it is new.
+    if ($Baseline -and $_.Exception.Response.StatusCode -eq 404) { Write-Host "$id $($version): no release $old, nothing to compare with"; continue }
+    throw
+  }
+  # A package with no library (the tool, the template) has no API for the tool to read: say so, and do not call it unchanged.
+  $libraries = @($nupkg.FullName, $oldFile | ForEach-Object {
+    $zip = [IO.Compression.ZipFile]::OpenRead($_)
+    try { @($zip.Entries | Where-Object { $_.FullName -like 'lib/*.dll' }).Count } finally { $zip.Dispose() }
+  })
+  if ($libraries[0] -eq 0) { Write-Host "$id $($old) to $($version): no library in the package, nothing to compare"; Add-Content $full "== $id $old to $($version): no library"; continue }
+  if ($libraries[1] -eq 0) { Write-Host "$id $($old) to $($version): no library in $old, nothing to compare"; Add-Content $full "== $id $old to $($version): no library in $old"; continue }
   $strict = ([version]$old).Major -eq $version.Major -and ([version]$old).Minor -eq $version.Minor
 
   $out = @(dotnet tool run apicompat -- package $nupkg.FullName --baseline-package $oldFile --enable-rule-cannot-change-parameter-name --enable-rule-attributes-must-match 2>&1 | ForEach-Object { "$_" })
