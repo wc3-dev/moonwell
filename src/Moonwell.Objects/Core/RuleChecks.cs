@@ -204,20 +204,10 @@ namespace Moonwell.Objects
                 known = Enum.IsDefined(type, choice);
             }
 
-            // The member as written (WeaponSound.ClawMediumSlice (20)) when the number is one; else the number alone.
-            var text = number.ToString(CultureInfo.InvariantCulture);
-            var written = Enum.GetName(type, choice);
-            var shown = written == null ? text : type.Name + "." + written + " (" + text + ")";
+            var shown = ChoiceText.Value(type.Name, Enum.GetName(type, choice), number);
             if (!known)
             {
-                var names = new List<string>();
-                foreach (var name in Enum.GetNames(type))
-                {
-                    names.Add(name);
-                }
-
-                var allowed = "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty) + ": " + Names(names);
-                throw rules.Error(shown, allowed, level, putAt);
+                throw rules.Error(shown, ChoiceText.Allowed(type.Name, flags, false, new List<string>(Enum.GetNames(type))), level, putAt);
             }
 
             if (rules.Listed != null && Array.IndexOf(rules.Listed, (int)number) < 0)
@@ -228,20 +218,8 @@ namespace Moonwell.Objects
                     listed.Add(Enum.GetName(type, Enum.ToObject(type, one)) ?? one.ToString(CultureInfo.InvariantCulture));
                 }
 
-                throw rules.Error(shown, "only the values of " + type.Name + " that World Editor lists: " + Names(listed), level, putAt);
+                throw rules.Error(shown, ChoiceText.Allowed(type.Name, flags, true, listed), level, putAt);
             }
-        }
-
-        /// <summary>The first few names, with how many more there are when there are many.</summary>
-        private static string Names(List<string> names)
-        {
-            const int Shown = 8;
-            if (names.Count <= Shown)
-            {
-                return string.Join(", ", names);
-            }
-
-            return string.Join(", ", names.GetRange(0, Shown)) + " and " + Count(names.Count - Shown) + " more (" + Count(names.Count) + " in all)";
         }
 
         private static string Range(double min, double max)
