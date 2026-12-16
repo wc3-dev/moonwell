@@ -268,6 +268,20 @@ namespace Moonwell.Tests
             Expect.Equal(1, world.Dealt.Count, "its damage");
         }
 
+        /// <summary>A bolt of the allies' side does not hit its own caster as it leaves: it flies to the ally it is ordered at and hits that one.</summary>
+        [Fact]
+        public void ABoltOfTheAlliesSideLeavesItsCasterAlone()
+        {
+            var world = FakeWorld.Install();
+            Packages();
+            ObjectTypes.Ability(Id, () => new TestBolt { Affects = Affected.Allies });
+            var caster = At(world, 0, 100.0f, 500.0f);
+            var target = At(world, 0, 400.0f, 500.0f);
+            Cast(world, caster, target, 400.0f, 500.0f);
+            Steps(world, 64);
+            Expect.Equal("bolt 400", string.Join(",", TestLog.Lines), "only the ordered ally");
+        }
+
         /// <summary>A bolt whose class refuses the unit it is ordered at in CanHit flies to it and hits nothing: the game took the order, and the mana with it.</summary>
         [Fact]
         public void BoltAtAUnitCanHitRefusesHitsNothing()
