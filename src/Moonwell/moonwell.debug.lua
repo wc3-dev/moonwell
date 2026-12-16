@@ -269,7 +269,7 @@ local guardChanged = {
   "BlzQueuePointOrderById", "BlzQueueSpecialEffectAnimation", "BlzQueueTargetOrderById", "BlzRemoveEffect",
   "BlzSetAbilityIntegerLevelField", "BlzSetAbilityPosX", "BlzSetAbilityPosY", "BlzSetAbilityRealLevelField",
   "BlzSetEventAttackType", "BlzSetEventDamage", "BlzSetEventDamageType", "BlzSetEventWeaponType",
-  "BlzSetHeroProperName", "BlzSetItemName",
+  "BlzSetHeroProperName", "BlzSetItemExtendedTooltip", "BlzSetItemName", "BlzSetItemTooltip",
   "BlzSetUnitAbilityCooldown", "BlzSetUnitAbilityManaCost", "BlzSetUnitArmor",
   "BlzSetUnitAttackCooldown", "BlzSetUnitBaseDamage", "BlzSetUnitDiceNumber", "BlzSetUnitDiceSides",
   "BlzSetUnitFacingEx", "BlzSetUnitIntegerField", "BlzSetUnitMaxHP", "BlzSetUnitMaxMana", "BlzSetUnitName",

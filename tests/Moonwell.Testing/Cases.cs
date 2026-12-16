@@ -3364,6 +3364,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "items.registered-class", Run = ItemCases.RegisteredClass });
             list.Add(new Case { Name = "items.in-range-and-rect", Run = ItemCases.InRangeAndRect });
             list.Add(new Case { Name = "items.name", Run = ItemCases.ItemName });
+            list.Add(new Case { Name = "items.tooltips", Run = ItemCases.ItemTooltips });
             list.Add(new Case { Name = "items.fallback-class", Run = ItemCases.FallbackClass });
             list.Add(new Case { Name = "items.pickup-order", Run = ItemCases.PickupOrder });
             list.Add(new Case { Name = "items.drop-order", Run = ItemCases.DropOrder });

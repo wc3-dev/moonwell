@@ -151,6 +151,43 @@ namespace Moonwell.Testing
             Expect.Equal("", seen, "empty once gone");
         }
 
+        /// <summary>An item's tooltip and extended tooltip are its type's until set, read inside Local.For, set for this item only, kept by the simulation through a pick-up, a drop and a change of charges, and empty once the item is gone.</summary>
+        public static void ItemTooltips(FakeWorld world)
+        {
+            var type = ObjectTypes.FourCC("ofoo");
+            world.SetTypeValue(type, "utip", "Purchase Ring");
+            world.SetTypeValue(type, "utub", "A ring.");
+            var made = Item.Create(type, 0f, 0f, Game.Instance);
+            var other = Item.Create(type, 10f, 0f, Game.Instance);
+            var seen = "";
+            Local.For(Player.Get(0), () => seen = made.TooltipText + "|" + made.TooltipExtendedText);
+            Expect.Equal("Purchase Ring|A ring.", seen, "its type's until set");
+            made.TooltipText = "Ring of Embers";
+            made.TooltipExtendedText = "+4 Strength";
+            Local.For(Player.Get(0), () => seen = made.TooltipText + "|" + made.TooltipExtendedText);
+            Expect.Equal("Ring of Embers|+4 Strength", seen, "set");
+            Local.For(Player.Get(0), () => seen = other.TooltipText + "|" + other.TooltipExtendedText);
+            Expect.Equal("Purchase Ring|A ring.", seen, "this item only");
+            Expect.Equal("tooltip", world.ItemCalls[world.ItemCalls.Count - 2], "the call for the tooltip");
+            Expect.Equal("tooltip extended", world.ItemCalls[world.ItemCalls.Count - 1], "the call for the extended tooltip");
+
+            var hero = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            hero.Give(made);
+            made.Charges = 3;
+            Local.For(Player.Get(0), () => seen = made.TooltipText);
+            Expect.Equal("Ring of Embers", seen, "after a pick-up and a change of charges");
+            hero.Drop(made);
+            Local.For(Player.Get(0), () => seen = made.TooltipExtendedText);
+            Expect.Equal("+4 Strength", seen, "after a drop");
+
+            made.Remove();
+            Local.For(Player.Get(0), () => seen = made.TooltipText + "|" + made.TooltipExtendedText);
+            Expect.Equal("|", seen, "empty once gone");
+            made.TooltipText = "Again";
+            Local.For(Player.Get(0), () => seen = made.TooltipText);
+            Expect.Equal("", seen, "a set on a gone item does nothing");
+        }
+
         /// <summary>A hero's inventory: Give puts an item in the first free slot, ItemIn reads a slot (0-based), Drop takes the item out, and the pick-up and the drop come back through the game's events, once each.</summary>
         public static void Inventory(FakeWorld world)
         {
