@@ -67,14 +67,14 @@ namespace Moonwell
         /// <summary>Whether a game aura gave it last, so the watch follows the strongest holder in reach.</summary>
         internal bool byAura;
 
-        /// <summary>The caster whose cast gave it again last, and when, so that cast's own hit does not give it a second time.</summary>
-        internal Unit? castBy;
+        /// <summary>The serial (Unit.Serial) of the caster whose cast gave it again last, 0 for none, and when, so that cast's own hit does not give it a second time. A serial, not the unit: a buff that lasts keeps no ended unit alive.</summary>
+        internal int castBy;
 
         /// <summary>When castBy gave it again.</summary>
         internal float castAt;
 
-        /// <summary>The source that gave it last, and when, so one source gives it once in an instant (a spell's hit of 0 and its cast).</summary>
-        internal Unit? givenBy;
+        /// <summary>The serial of the source that gave it last, 0 for none, and when, so one source gives it once in an instant (a spell's hit of 0 and its cast).</summary>
+        internal int givenBy;
 
         /// <summary>When givenBy gave it; -1 before.</summary>
         internal float givenAt = -1.0f;
@@ -87,9 +87,23 @@ namespace Moonwell
         [LocalSafe]
         public bool EndsOnDeath { get; protected set; } = true;
 
-        /// <summary>The unit that applied the buff last; null when none did.</summary>
+        /// <summary>The unit that applied the buff last; null when none did, and null once that unit has ended: the buff keeps its handle, not the unit.</summary>
         [LocalSafe]
-        public Unit? Source { get; internal set; }
+        public Unit? Source
+        {
+            get => KnownUnits.Find(sourceHandle, sourceSerial);
+            internal set
+            {
+                sourceHandle = value?.Handle;
+                sourceSerial = value == null ? 0 : value.serial;
+            }
+        }
+
+        /// <summary>The game's handle of the source, so that a buff on a unit for long does not keep an ended source alive.</summary>
+        private unit? sourceHandle;
+
+        /// <summary>The serial the source had, as a unit the pool gives out again has its handle with another serial.</summary>
+        private int sourceSerial;
 
         /// <summary>The seconds until the buff expires; 0 without an expiry. For a strongest buff, until the last of its applies with a duration ends.</summary>
         [LocalSafe]

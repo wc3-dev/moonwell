@@ -1108,6 +1108,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "reentry.damage-on-immune-deals-nothing", Run = ReentryCases.DamageOnImmuneDealsNothing });
             list.Add(new Case { Name = "spell-buffs.package-code-hit-of-zero-gives-nothing", Run = SpellBuffCases.PackageCodeHitOfZeroGivesNothing });
             list.Add(new Case { Name = "buff-reentry.strongest-renewed-in-expire", Run = BuffReentryCases.StrongestRenewedInExpire });
+            list.Add(new Case { Name = "buff-reentry.source-that-ended-reads-null", Run = BuffReentryCases.SourceThatEndedReadsNull });
             list.Add(new Case { Name = "buff-reentry.reapplied-by-death-stays", Run = BuffReentryCases.ReappliedByDeathStays });
             list.Add(new Case { Name = "buff-reentry.cleanse-inside-removal", Run = BuffReentryCases.CleanseInsideRemoval });
             list.Add(new Case { Name = "buff-reentry.applied-inside-removal", Run = BuffReentryCases.AppliedInsideRemoval });
