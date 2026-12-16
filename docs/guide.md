@@ -6,6 +6,45 @@ A type, member, map setting or analyzer rule added in 0.35.0 or later is marked 
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
 
+## Status of the packages
+
+**Finished** means the design is settled. A change that breaks maps is rare and comes with instructions in
+[breaking.md](breaking.md).
+
+**In development** means the package is ready to use, but its design can still change between versions such as 0.70 and
+0.71.
+
+**Part of Moonwell's tools** means a package that the `moonwell` command uses and a map does not name.
+
+| Package | Status |
+|---|---|
+| `Moonwell` (with the analyzers it carries) | Finished |
+| `Moonwell.Natives` | Finished |
+| `Moonwell.Objects` | Finished |
+| `Moonwell.Maths` | Finished |
+| `Moonwell.Damage` | Finished |
+| `Moonwell.Interactions` | Finished |
+| `Moonwell.Areas` | Finished |
+| `Moonwell.Cli` | Finished |
+| `Moonwell.Input` | In development |
+| `Moonwell.Physics` | In development |
+| `Moonwell.Terrain` | In development |
+| `Moonwell.Pathing` | In development |
+| `Moonwell.Stats` | In development |
+| `Moonwell.Json` | In development |
+| `Moonwell.Frames` | In development |
+| `Moonwell.Kit` | In development |
+| `Moonwell.Spells` | In development |
+| `Moonwell.AI` | In development |
+| `Moonwell.AI.Combat` | In development |
+| `Moonwell.Procgen` | In development |
+| `Moonwell.Simulation` | In development |
+| `Moonwell.BuildTime` | In development |
+| `Moonwell.Melee` | In development |
+| `Moonwell.GameData` | Part of Moonwell's tools |
+| `Moonwell.MapFiles` | Part of Moonwell's tools |
+| `Moonwell.Templates` | Part of Moonwell's tools |
+
 - [Getting started](guide/start.md)
   - <a id="start-a-map"></a>[Start a map](guide/start.md#start-a-map)
   - <a id="the-project"></a>[The project](guide/start.md#the-project)

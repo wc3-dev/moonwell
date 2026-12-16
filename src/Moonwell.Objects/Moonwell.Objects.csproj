@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Warcraft III's standard units, abilities, items, buffs and other objects as C# classes to inherit, for Moonwell.</Description>
+    <MoonwellStatus>Finished</MoonwellStatus>
   </PropertyGroup>
 
   <!--

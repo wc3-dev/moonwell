@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Brains for Moonwell maps: components that think on a shared loop, and blackboards of facts they read up a chain from the unit to its player and the game.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

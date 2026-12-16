@@ -15,6 +15,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>moonwell</ToolCommandName>
     <Description>The moonwell command: makes a Moonwell map project, builds it into a Warcraft III map, and starts the game with it.</Description>
+    <MoonwellStatus>Finished</MoonwellStatus>
     <!-- The machine's regional format never reaches the map: numbers are written as the game reads them (MapBuild.Run sets the same culture). -->
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Terrain height, pathing and ground raycasts for Moonwell maps.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

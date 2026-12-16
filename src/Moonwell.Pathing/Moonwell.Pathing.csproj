@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Pathing for Moonwell maps: where a unit fits, the nearest spot it can stand, free spots for a group, and paths by the unit's size.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>
