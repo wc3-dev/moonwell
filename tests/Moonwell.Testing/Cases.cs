@@ -3856,6 +3856,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.compare-to-gives-difference", Run = SilentFormCases.CompareToGivesDifference });
             list.Add(new Case { Name = "compiler.equals-of-other-types", Run = SilentFormCases.EqualsOfOtherTypes });
             list.Add(new Case { Name = "compiler.least-value-divided-by-minus-one", Run = SilentFormCases.LeastValueDividedByMinusOne });
+            list.Add(new Case { Name = "compiler.nested-reads-outer-statics", Run = SilentFormCases.NestedReadsOuterStatics });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });
