@@ -56,6 +56,38 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void two_teams_of_one_name_are_two_teams_and_the_build_notes_which_slots_hold_each()
+        {
+            var folder = SampleWithSlots(
+                "Slots.Add(new Slot(0, new Team(\"T0\"), Controller.User), new Slot(1, new Team(\"T0\"), Controller.User), new Slot(2, new Team(\"T0\"), Controller.User), new Slot(3, East, Controller.User), new Slot(4, East, Controller.User));");
+            var project = MapProject.Find(folder);
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var log = new StringWriter();
+
+            var settings = MapSettingsReader.Read(assembly, project);
+            SourceMap.Open(project, settings, log);
+
+            Assert.Equal(new[] { "T0", "T0", "T0", "East" }, settings.Teams!.Select(team => team.Name));
+            Assert.Contains("note: 3 teams are named \"T0\": slot 0, and slot 1, and slot 2, one each. Players of different teams are enemies; for allies, make the team once", log.ToString());
+            Assert.DoesNotContain("East\"", log.ToString());
+        }
+
+        [Fact]
+        public void a_team_given_to_several_slots_and_teams_of_other_names_are_not_noted()
+        {
+            var folder = SampleWithSlots(
+                "Slots.Add(new Slot(0, West, Controller.User), new Slot(1, West, Controller.User), new Slot(2, East, Controller.User));");
+            var project = MapProject.Find(folder);
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var log = new StringWriter();
+
+            var settings = MapSettingsReader.Read(assembly, project);
+            SourceMap.Open(project, settings, log);
+
+            Assert.DoesNotContain("teams are named", log.ToString());
+        }
+
+        [Fact]
         public void a_start_in_code_replaces_world_editors()
         {
             var folder = SampleWithSlots(
