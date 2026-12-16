@@ -153,6 +153,9 @@ StartHidden = true;                                            // black screen a
   MDX, static and track) for the directional and the ambient colour, with Reforged graphics; classic graphics were not looked at.
   So every colour in MDL and every colour track in MDX is blue, green, red, and only MDX's two static fields are red, green, blue.
 
+  The code below runs in a console program of your own, on your computer, not in the map: the game has no files for a
+  map to write, and `File` in the map's code is MW0030.
+
   ```csharp
   using Moonwell.MapFiles;
 
