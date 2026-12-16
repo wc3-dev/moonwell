@@ -349,6 +349,34 @@ public sealed class ClanRaider : Orc.Units.Raider
   but in a standard class's own constructor (MW0054), except on a helper's parameter, and does not follow a helper handed
   a `Default` from run-time code: the build catches that call.
 
+### An item that only runs your code
+
+The game refuses an item made from a healing or mana ability at full life or mana, with no event and no message, so a
+scroll made from one does nothing when clicked at full life. For an item whose use only runs the map's code, such as a
+town portal scroll, base its ability on Item Permanent Life Gain (`Other.Abilities.ItemPermanentLifeGain`) with a gain
+of 0: used at full life and mana (seen on 3.0.1.24371) the use is taken, the class's `OnCast` runs and then the unit's
+`OnItemUsed`, a charge is spent, the cooldown starts, and the unit's life and mana stay as they were. Item Temporary
+Speed Bonus with a speed bonus of 0 does the same, if the class should show a speed bonus's tooltip. The class sets
+`Default.Name` and `Default.Cooldown`, and its item lists it with `Default.Abilities.Add<TownPortal>()`, with
+`Default.Charges` for the uses and `Default.Perishable` for whether the last one uses the item up. A simulation does
+the same for a use with no target, and refuses a healing item at full life and mana as the game does.
+
+```csharp compile
+[ObjectId("A0F2")]
+public sealed class TownPortal : Other.Abilities.ItemPermanentLifeGain
+{
+    public TownPortal()
+    {
+        Default.Name = "Town Portal";
+        Default.MaxLifeGained = Levels(0);   // gains no life
+        Default.Caster = "";                 // and shows nothing on the unit
+        Default.Cooldown = Levels(30f);
+    }
+
+    public override void OnCast(Cast cast) => cast.Caster.Owner.Print("Back to town");
+}
+```
+
 ### The default object and the name
 
 `Default` is the class's declared values as an object (since 0.43.0, with `Unit.DefaultOf<T>()` and the `Fields` types), which never changes when the unit does. Every unit, hero and

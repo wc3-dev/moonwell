@@ -425,6 +425,11 @@ namespace Moonwell
                         }
                         else
                         {
+                            if (call == "useitem" && !CastItemAbility(unit, item, i))
+                            {
+                                return OrderAnswer;
+                            }
+
                             FinishItemUse(unit, item, i, call == "useitem");
                         }
                     }
@@ -467,6 +472,37 @@ namespace Moonwell
             return lifeFull && manaFull;
         }
 #endif
+
+        /// <summary>
+        /// A use of an item with no aim casts its ability (seen 12-16 with an Item Permanent Life Gain and an Item Temporary Speed Bonus of 0, used at full
+        /// life and mana): the ability's channel, effect and finish events come before the use event, and the ability's cooldown starts. False when a
+        /// reaction in the channel event gave the unit another order or took the item, which ends the use.
+        /// </summary>
+        private bool CastItemAbility(unit unit, item item, int slot)
+        {
+            var ability = ItemUseAbility(item, out _);
+            if (ability == 0)
+            {
+                return true;
+            }
+
+            if (Listening.Contains(GameEvent.Spell))
+            {
+                var x = UnitX(unit);
+                var y = UnitY(unit);
+                Inbound.SpellChannel(unit, ability, null, x, y);
+                if (RawOrderOf(unit) != 852008 + slot || Gone(unit) || SlotsOf(unit)[slot] != item)
+                {
+                    return false;
+                }
+
+                Inbound.SpellEffect(unit, ability, null, x, y);
+                Inbound.SpellFinished(unit, ability);
+            }
+
+            StartAbilityCooldown(unit, ability, AbilityCooldown(unit, ability, 0));
+            return true;
+        }
 
         /// <summary>A use of an item is done: with takesCharge, one charge comes off an item that started with its type's charges before the use event (a wand of 3 reads 2 in it, a potion of 1 reads 0, seen 12-09), a perishable item whose last charge it took is removed as the use takes it (seen 12-14), the use event comes, and the unit is idle again unless a reaction gave it another order (seen 11-30).</summary>
         private void FinishItemUse(unit unit, item item, int slot, bool takesCharge)
