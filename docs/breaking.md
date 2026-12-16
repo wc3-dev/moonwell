@@ -17,6 +17,13 @@ the notes of each release and from the guide's "since" remarks.
   class with a member of one of these names gets the compiler's CS0108 (a warning, an error where the project turns
   warnings into errors) and calls the map's own as before: add `new` to it, or rename it
   ([UI kit](guide/ui.md#the-ui-kit)).
+- **A buff's `Source` is null once that unit has ended.** `buff.Source` gave the unit that applied the buff until
+  the buff ended, which kept a removed unit alive in the game's memory for as long as the buff stayed on. It gives
+  null from the end of the source, so a map that reads `Source` of a buff whose source may have been removed checks
+  for null. A source that is dead but still in the game is still given.
+- **In a simulation a played unit's cast ends with its caster's death.** The end-cast event comes inside the kill,
+  with no finish, as the game's does, so a channel's pulses stop with the caster. A test that let a dead caster's
+  channel go on, or set the Follow Through Time by hand to keep it going, no longer sees the pulses.
 
 ## 0.59.0
 

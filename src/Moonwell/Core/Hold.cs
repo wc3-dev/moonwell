@@ -15,8 +15,20 @@ namespace Moonwell
         /// <summary>For an apply of a strongest buff, the strength it brings.</summary>
         internal float Strength;
 
-        /// <summary>For an apply of a strongest buff, the unit that applied it.</summary>
-        internal Unit? Source;
+        /// <summary>For an apply of a strongest buff, the unit that applied it; null once it has ended, as the hold keeps its handle and serial, not the unit.</summary>
+        internal Unit? Source
+        {
+            get => KnownUnits.Find(sourceHandle, sourceSerial);
+            set
+            {
+                sourceHandle = value?.Handle;
+                sourceSerial = value == null ? 0 : value.Serial;
+            }
+        }
+
+        private unit? sourceHandle;
+
+        private int sourceSerial;
 
         /// <summary>For an apply of a strongest buff with a duration, the timer that ends this apply.</summary>
         internal Timer? Expiry;

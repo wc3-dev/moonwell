@@ -172,10 +172,11 @@ public sealed class KillCounter : UnitComponent
 - A buff class a spell lists (`Default.Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
-  strongest aura holder in reach, and its `Level` that ability's level (null and 0 when nothing matched). A second cast,
-  a hit or a stronger aura gives it again: the new `Source` and `Level`, and `OnApply` again. The game decides when it
-  ends (the spell's duration, a dispel, death), and `Remove<Frozen>()` takes the game's buff off too, which ends its slow
-  or stun. Such a class is not applied with `Apply`, does not set `Duration`, `Stacking` or `EndsOnDeath`, and has a
+  strongest aura holder in reach, and its `Level` that ability's level (null and 0 when nothing matched). `Source` of
+  any buff is null once that unit has ended (since 0.60.0). A second cast, a hit or a stronger aura gives it again:
+  the new `Source` and `Level`, and `OnApply` again. The game decides when it ends (the spell's duration, a dispel,
+  death), and `Remove<Frozen>()` takes the game's buff off too, which ends its slow or stun.
+  Such a class is not applied with `Apply`, does not set `Duration`, `Stacking` or `EndsOnDeath`, and has a
   constructor with no parameters (error MW0051); for the same effect from code, write a second class that shares the
   code through a base class.
 - A component or buff belongs to the actor it is added to, whoever added it: it ends when it is removed or that actor
