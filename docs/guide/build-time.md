@@ -193,7 +193,7 @@ MyMap\tests\BuildTime\CreepPathTests.cs
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Moonwell.BuildTime" Version="0.22.0" />
+    <PackageReference Include="Moonwell.BuildTime" Version="0.59.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -237,7 +237,7 @@ public class CreepPathTests
 | On the result | What it holds |
 |---|---|
 | `Given["Trees"]` | A value as the step gave it, to cast to its type |
-| `GivenJson["Trees"]` | The same as the JSON the build writes `Data` from |
+| `GivenJson["Trees"]` | The same as the JSON the build writes `Data` from, indented: read a value with `JsonDocument.Parse`, not by a piece of the text |
 | `Warnings` | Each warning, in order |
 | `Failed`, `Failure` | Whether it stopped the build, and its line; what it gave and warned before is kept |
 | `Reports["water.png"]`, `ReportText("trees.txt")` | A report's bytes, or a text report's text |

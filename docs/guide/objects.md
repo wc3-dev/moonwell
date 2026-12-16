@@ -55,7 +55,8 @@ each unit of the class.
 - A field's hover in the editor gives World Editor's label, its id and what it allows:
   `Acquisition Range (uacq), 0 to 20000.`
 - A field with levels takes `Levels(75f, 150f, 225f)`, one value for each level (another count fails the build),
-  `PerLevel(level => ...)` to compute each level, or one value for every level: an upgrade's
+  `PerLevel(level => ...)` to compute each level (a method of the class, not the type `new PerLevel(...)` of the
+  [spell templates](simulation.md#spell-templates)), or one value for every level: an upgrade's
   `Default.Name = "Sharpened Blades"`. Raising an ability's `LevelCount` past the game's writes every level you give; a field
   you leave keeps the game's own data there (a Storm Bolt of 6 levels deals 325 at levels 4 to 6, its table's 4th
   level), and reads so.
@@ -344,6 +345,9 @@ public sealed class ClanRaider : Orc.Units.Raider
   (`Human.Abilities.StormBolt.Fields`). A hero's fields are not a `StandardUnit.Fields`, so heroes take a helper of their
   own. A helper that takes the object itself (`StandardUnit unit`) no longer reaches the fields: `unit.GoldCost` is not a
   member, error CS1061.
+- A class looks its base's members up before the names around it, so a helper class named like one is the member
+  inside a constructor: a static class `Build` is `Unit.Build<T>` in a unit class (CS0119 at `Build.Hall(Default)`).
+  Name it otherwise, or write its namespace in front (`MyMap.Build.Hall(Default)`).
 - It sets fields, changes lists (`unit.Requires.Clear()`) and may call other helpers. `Set` by id and `Describe` are on
   the fields, so a helper calls them on what it is given, `ability.Set("acdn", 1, 99f)`; the analyzers check the id, the
   type and the limits as for a class's own `Set`, against the fields the helper is given. For a kind base

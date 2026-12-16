@@ -76,7 +76,8 @@ three footmen to fight. Learn Smite and cast it: the screen names the target. Ea
 Code can sit in any folder and any namespace not named like a native (MW0044): the build finds objects and the map
 class by what they inherit. The template keeps one folder per feature, each with its own namespace (`MyMap.Heroes`).
 Don't name one after a group of `Moonwell.Objects` (`Human`, `Items`): with `MyMap.Items` in the project, `Items.X`
-finds that namespace and fails with CS0234.
+finds that namespace and fails with CS0234. A folder called `Items` is the likely one: inside it,
+`using Std = Moonwell.Objects.Items;` names the group (`Std.ClawsOfAttack15`).
 
 Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
 `Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas` and `Interactions`, and `using Moonwell.Frames;` is
