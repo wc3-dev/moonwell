@@ -325,8 +325,49 @@ namespace Moonwell.Build.Tests
             Assert.Null(GameRunner.LastPhase(null));
             Assert.Null(GameRunner.LastPhase(new[] { " " }));
             Assert.Contains("the game's log holds no line from this run", none.Verdict);
-            Assert.Contains("the last start-up phase in the game's log is \"12/15 10:00:09 Scanning map list in Downloads\"", with.Verdict);
+            Assert.Contains("the last start-up step in the game's log is \"12/15 10:00:09 Scanning map list in Downloads\"", with.Verdict);
             Assert.Contains("the game never opened the map", with.Verdict);
+        }
+
+        // The start of a War3Log.txt as 3.0.1.24371 writes it (seen 12-16): the command line, a graphics report of some 200 lines, and
+        // a line for each map in the game's folders, whatever the map the run loads.
+        private static readonly string[] Log =
+        {
+            "12/16 18:09:17.361  GameMain Started",
+            "12/16 18:09:17.361  Command Line: \"C:\\Program Files (x86)\\Warcraft III\\_retail_\\x86_64\\Warcraft III.exe\" -launch -loadfile \"C:\\Maps\\Mine.w3x\"",
+            "12/16 18:09:17.949  prism: Info: name: AMD Radeon RX 6600",
+            "12/16 18:09:17.949  prism: Info: api: Dx11",
+            "12/16 18:09:19.768  Opening map - C:/Users/x/Documents/Warcraft III/Maps/Download/Other.w3x",
+            "12/16 18:09:19.768  Opening mod - C:/Users/x/Documents/Warcraft III/Maps/Download/Other.w3x",
+            string.Empty,
+        };
+
+        [Fact]
+        public void the_last_start_up_step_leaves_out_the_graphics_report_and_the_maps_the_game_lists()
+        {
+            Assert.Equal("12/16 18:09:17.361  Command Line: \"C:\\Program Files (x86)\\Warcraft III\\_retail_\\x86_64\\Warcraft III.exe\" -launch -loadfile \"C:\\Maps\\Mine.w3x\"", GameRunner.LastPhase(Log, @"C:\Maps\Mine.w3x"));
+
+            var opened = Log.Append("12/16 18:09:20.100  Opening map - C:/Maps/Mine.w3x").ToArray();
+            Assert.Equal("12/16 18:09:20.100  Opening map - C:/Maps/Mine.w3x", GameRunner.LastPhase(opened, @"C:\Maps\Mine.w3x"));
+            Assert.Equal("12/16 18:09:17.361  Command Line: \"C:\\Program Files (x86)\\Warcraft III\\_retail_\\x86_64\\Warcraft III.exe\" -launch -loadfile \"C:\\Maps\\Mine.w3x\"", GameRunner.LastPhase(opened, @"C:\Maps\Another.w3x"));
+            Assert.Null(GameRunner.LastPhase(new[] { "12/16 18:09:17.949  prism: Info: api: Dx11" }));
+        }
+
+        [Fact]
+        public void a_log_that_shows_a_login_does_not_send_the_reader_to_the_login()
+        {
+            var shown = Log.Take(1).Append("12/16 18:09:18.500  Login Queue: position 1").Concat(Log.Skip(1)).ToArray();
+            Assert.Null(GameRunner.LoginLine(Log));
+            Assert.Equal("12/16 18:09:18.500  Login Queue: position 1", GameRunner.LoginLine(shown));
+
+            var without = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371", false) { StartPhase = GameRunner.LastPhase(Log), LoginLine = GameRunner.LoginLine(Log) };
+            var with = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371", false) { StartPhase = GameRunner.LastPhase(shown), LoginLine = GameRunner.LoginLine(shown) };
+
+            Assert.Contains("is the Battle.net app running and logged in?", without.Verdict);
+            Assert.DoesNotContain("is the Battle.net app running and logged in?", with.Verdict);
+            Assert.DoesNotContain("sandboxed shell", with.Verdict);
+            Assert.Contains("the game never opened the map, though its log shows a login (\"12/16 18:09:18.500  Login Queue: position 1\")", with.Verdict);
+            Assert.Contains("the last start-up step in the game's log is", with.Verdict);
         }
 
         [Fact]
