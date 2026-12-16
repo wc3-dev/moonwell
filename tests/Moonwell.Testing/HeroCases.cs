@@ -286,7 +286,13 @@ namespace Moonwell.Testing
             Expect.Equal(113, KillOne(world, hero, 3, 800.0f), "level 3 is 2 * 50 + 3 + 10");
             Expect.Equal(240, KillOne(world, hero, 4, 800.0f), "level 4 is 2 * 113 + 4 + 10");
             Expect.Equal(240, KillOne(world, hero, 9, 800.0f), "level 9 counts as the top unit level, 4");
+            var near = HeroAt(world, 1500.0f, 1);
+            var nearBefore = world.ExperienceOf(near);
             Expect.Equal(0, KillOne(world, hero, 1, 950.0f), "950 away is out of the range of 900");
+            Expect.Equal(30, world.ExperienceOf(near) - nearBefore, "the hero within 900 of the kill takes it all");
+            nearBefore = world.ExperienceOf(near);
+            Expect.Equal(15, KillOne(world, hero, 1, 3000.0f), "none within 900: all the player's heroes share");
+            Expect.Equal(15, world.ExperienceOf(near) - nearBefore, "the other hero's half, wherever it is");
         }
 
         /// <summary>The stats are the game's base values, and With Bonus adds what items and auras give; setting changes the base for good.</summary>
