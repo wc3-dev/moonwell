@@ -1124,12 +1124,15 @@ public sealed class Firebolt : Bolt
 - A template cast at a unit (`Bolt`, `Chain`) writes `Affects` to the ability's Targets Allowed (since 0.59.0):
   ground, air and structures that are not invulnerable, of that side, Neutral Passive's units on the enemy side. The
   game then refuses an order at a unit of the other side, or an invulnerable one, when it is given, before the spell
-  costs any mana (seen for Storm Bolt on an invulnerable unit); the list is a build's, so it follows `Affects`, not
-  `CanHit`. A `CanHit` of the map's own that refuses the unit the cast is ordered at does not refuse the order: the
-  game took it, the mana goes at the cast, and nothing is hit. A stop at the start of a cast was seen to cost nothing
-  for Storm Bolt, and not seen for a Channel ability, so the package does not try one. A point-cast bolt (the map sets
-  `TargetType`) takes the list too, which was not seen in the game. A class that sets `Default.TargetsAllowed` itself
-  sets it after `Affects`, which writes over it.
+  costs any mana (seen 12-16 for a `Bolt` and a `Chain` ordered at an enemy, an ally, the caster's own unit, the
+  caster, Neutral Passive's and Neutral Hostile's units, a building, and an invulnerable, a spell-immune and a dead
+  unit: the order answers false and spends nothing); the list is a build's, so it follows `Affects`, not `CanHit`.
+  A `CanHit` of the map's own that refuses the unit the cast is ordered at does not refuse the order: the game took
+  it, the mana goes at the cast, and nothing is hit. A stop at the start of a cast was seen to cost nothing for Storm
+  Bolt, and not seen for a Channel ability, so the package does not try one. A point-cast bolt (the map sets
+  `TargetType`) takes the list too, and cast at open ground or at a place with a unit on it it flew and hit as a
+  unit-cast one does (seen 12-16). A class that sets `Default.TargetsAllowed` itself sets it after `Affects`, which
+  writes over it.
 - A template's numbers (`Radius`, `Distance`, `Speed`, `Count`, `Jumps`, `Falloff` and the rest of the table) are
   `PerLevel` like `Damage` (since 0.59.0): `Radius = new PerLevel(200f, 300f, 400f)`, or one number for every level as
   before. A whole number is one too (`Count = 3`) and is read as `(int)Count.At(level)`. The tooltip takes them as it
