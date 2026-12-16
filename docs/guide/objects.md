@@ -107,11 +107,11 @@ each unit of the class.
   follows the strength. A hero starts at level 1: `Level` in a hero's constructor is error MW0012, and `Default.Level`
   has no setter on a hero; use `SetLevel` in the game. `Default.Set("ulev", 1)` in a hero's constructor declares World
   Editor's Stats - Level of the type, which standard heroes have as 5 and which the build writes into the object file
-  as for any unit. `Level` reads the hero level, 1. An older reading had a nearby level-1 Paladin gain 80, 40 and 27
-  for a standard Paladin and one of `ulev` 1 and 9; a later one with a single hero on the map gave it 100 for each of
-  the three, so `ulev` is not known to change a kill's experience (seen 12-16). A unit's `Level` has no setter, since
-  the game has none: `Default.Level = 3` in its declared class's constructor declares it, and `unit.Level = 3` does
-  not compile (error CS0200).
+  as for any unit. `Level` reads the hero level, 1. The experience a kill of the hero gives did not follow it: a
+  level-1 Paladin got 100 from a Player Two Paladin of `ulev` 5, 1 and 9 alike, and the 80, 40 and 27 an older run
+  read for them are most likely the 100 cut to 80 percent for a Neutral Aggressive kill and split between 1, 2 and 3
+  heroes (seen 12-16). A unit's `Level` has no setter, since the game has none: `Default.Level = 3` in its declared
+  class's constructor declares it, and `unit.Level = 3` does not compile (error CS0200).
 - A list takes `Set<A, B, C>()` (the whole list, in order), `Replace<Old, New>()` (in the old one's place), `Add<T>()`
   and `Remove<T>()`, each on `Default` (`Default.Abilities.Add<Smite>()`). Where the game's list differs by level, as a
   tiered upgrade's requirements do, the build makes the same changes to each level's own list:

@@ -40,6 +40,18 @@ the notes of each release and from the guide's "since" remarks.
   a unit of the wrong side, a dead or invulnerable one, or one immune to spells answers false and spends no mana, as
   the game refuses it. A test that ordered a spell at such a unit and counted on the cast needs a target the spell
   takes.
+- **A simulation refuses a spell order at a unit the spell's Targets Allowed does not take.** A played unit's order at a
+  unit of the wrong side, a dead or invulnerable one, or one immune to spells answers false and spends no mana, as the
+  game refuses it. A test that ordered a spell at such a unit and counted on the cast needs a target the spell takes.
+- **A kill of a player's unit gives a hero its whole share in a simulation, and only a creep's is cut by the hero's
+  level.** `HeroFactorXP` (80, 70, 60, 50 and 0 percent) cut every kill on 0.58.0; the game cuts only the kill of a
+  unit of Neutral Aggressive, Neutral Victim or Neutral Extra, and a unit of a player gives the same share at any
+  level (a Footman 40 to a hero of level 1, 3 and 5), Neutral Passive's none. A test that read the cut from a kill of
+  a player's unit, or of a unit made for a test with `Player.Two`, sees the whole share now, and a hero of level 5 and
+  up gets experience from it. The build's note for a raised `MaxHeroLevel` says creeps now.
+- **A kill with no hero of the player within range is split among all its heroes in a simulation.** The experience
+  went to none when no hero stood within `HeroExpRange` (1200) of the dying unit; it is split equally among all the
+  heroes that may share it, wherever they stand, as the game does, so a test with a hero far from a kill sees it gain.
 
 ## 0.58.0
 
