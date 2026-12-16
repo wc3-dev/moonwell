@@ -315,6 +315,21 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_run_that_never_opened_the_map_names_the_last_line_of_the_games_log()
+        {
+            var phase = GameRunner.LastPhase(new[] { "12/15 10:00:01 Activating WebUI", "12/15 10:00:09 Scanning map list in Downloads", string.Empty });
+            var none = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371", false);
+            var with = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371", false) { StartPhase = phase };
+
+            Assert.Equal("12/15 10:00:09 Scanning map list in Downloads", phase);
+            Assert.Null(GameRunner.LastPhase(null));
+            Assert.Null(GameRunner.LastPhase(new[] { " " }));
+            Assert.Contains("the game's log holds no line from this run", none.Verdict);
+            Assert.Contains("the last start-up phase in the game's log is \"12/15 10:00:09 Scanning map list in Downloads\"", with.Verdict);
+            Assert.Contains("the game never opened the map", with.Verdict);
+        }
+
+        [Fact]
         public void a_map_that_writes_nothing_or_only_its_loading_line_is_not_resumed_early()
         {
             var nothing = new RunWatch(Focused);

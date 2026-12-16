@@ -32,6 +32,10 @@ starts with a digit gets a `_` in front (`2maps` gives `_2maps`). `--namespace <
 digit and not a reserved C# keyword such as `class`, and the build stops at a name that gives none. The `--namespace` option is since 0.38.0, and the hyphen in a name
 too; before it `moonwell new` refused a name that was no namespace.
 
+The project references only `Moonwell.Objects`, and lists the other packages as comments to turn on.
+`moonwell new MyMap --packages AI,Kit` (since 0.61.0) turns the ones named on, `--packages all` every one; a name is
+a package's with or without `Moonwell.` in front, such as `AI.Combat`.
+
 The template's ground is 64 by 64 tiles. `moonwell new MyMap --size 128 128` (since 0.39.0) makes it that size: the
 width and height in tiles, each a multiple of 32 from 32 to 480. To change the size of a map
 that exists, see [Another size for the ground](old-maps.md#another-size-for-the-ground).
