@@ -510,7 +510,8 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
     {
         var number = ToLong(value);
         var flags = type.GetAttributes().Any(a => a.AttributeClass is { Name: "FlagsAttribute", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } });
-        var members = type.GetMembers().OfType<IFieldSymbol>().Where(m => m.HasConstantValue).Select(m => ToLong(m.ConstantValue!)).ToList();
+        var named = type.GetMembers().OfType<IFieldSymbol>().Where(m => m.HasConstantValue).Select(m => (Number: ToLong(m.ConstantValue!), m.Name)).ToList();
+        var members = named.Select(m => m.Number).ToList();
         bool known;
         if (flags)
         {
@@ -527,14 +528,27 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             known = members.Contains(number);
         }
 
+        // The member as written (WeaponSound.ClawLightSlice (19)) when the number is one; else the number alone.
+        var text = number.ToString(CultureInfo.InvariantCulture);
+        var written = named.FirstOrDefault(m => m.Number == number).Name;
+        var shown = written == null ? text : type.Name + "." + written + " (" + text + ")";
         if (!known)
         {
-            return (number.ToString(CultureInfo.InvariantCulture), "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty));
+            return (shown, "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty) + ": " + Names(named.Select(m => m.Name).ToList()));
         }
 
         return field.Listed is { } listed && !listed.Contains((int)number)
-            ? (number.ToString(CultureInfo.InvariantCulture), "only the values of " + type.Name + " that World Editor lists")
+            ? (shown, "only the values of " + type.Name + " that World Editor lists: " + Names(listed.Select(one => named.FirstOrDefault(m => m.Number == one).Name ?? one.ToString(CultureInfo.InvariantCulture)).ToList()))
             : null;
+    }
+
+    /// <summary>The first few names, with how many more there are when there are many.</summary>
+    private static string Names(List<string> names)
+    {
+        const int Shown = 8;
+        return names.Count <= Shown
+            ? string.Join(", ", names)
+            : string.Join(", ", names.Take(Shown)) + " and " + Count(names.Count - Shown) + " more (" + Count(names.Count) + " in all)";
     }
 
     private static long ToLong(object value) => value is ulong big ? unchecked((long)big) : Convert.ToInt64(value, CultureInfo.InvariantCulture);

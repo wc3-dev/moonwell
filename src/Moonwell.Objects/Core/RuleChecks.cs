@@ -24,9 +24,11 @@ namespace Moonwell.Objects
     /// <item>An empty or null name: <c>any text that is not empty</c>.</item>
     /// <item>A text too long: <c>at most 50 characters; [BeyondLimits] goes past it</c>.</item>
     /// <item>A list too long: <c>at most 12 entries; [BeyondLimits] goes past it</c>.</item>
-    /// <item>A choice that is no value of its enum: <c>only the values of AttackType</c>, and for a flags enum
-    /// <c>only the values of Targets and their combinations</c>; a value World Editor does not list for the field
-    /// (<see cref="ListedValuesAttribute"/>): <c>only the values of WeaponSound that World Editor lists</c>.</item>
+    /// <item>A choice that is no value of its enum: <c>only the values of AttackType: Normal, Pierce, ...</c>, and for a flags
+    /// enum <c>only the values of Targets and their combinations: ...</c>; a value World Editor does not list for the field
+    /// (<see cref="ListedValuesAttribute"/>): <c>only the values of WeaponSound that World Editor lists: ...</c>. The value is
+    /// shown as the member written and its number (<c>WeaponSound.ClawMediumSlice (20)</c>) when it is one, and the names
+    /// allowed are the first eight and how many more there are.</item>
     /// <item>A part of a number list that is no number: <c>only numbers separated by commas</c>.</item>
     /// </list>
     /// <para>
@@ -202,16 +204,44 @@ namespace Moonwell.Objects
                 known = Enum.IsDefined(type, choice);
             }
 
+            // The member as written (WeaponSound.ClawMediumSlice (20)) when the number is one; else the number alone.
+            var text = number.ToString(CultureInfo.InvariantCulture);
+            var written = Enum.GetName(type, choice);
+            var shown = written == null ? text : type.Name + "." + written + " (" + text + ")";
             if (!known)
             {
-                var allowed = "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty);
-                throw rules.Error(number.ToString(CultureInfo.InvariantCulture), allowed, level, putAt);
+                var names = new List<string>();
+                foreach (var name in Enum.GetNames(type))
+                {
+                    names.Add(name);
+                }
+
+                var allowed = "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty) + ": " + Names(names);
+                throw rules.Error(shown, allowed, level, putAt);
             }
 
             if (rules.Listed != null && Array.IndexOf(rules.Listed, (int)number) < 0)
             {
-                throw rules.Error(number.ToString(CultureInfo.InvariantCulture), "only the values of " + type.Name + " that World Editor lists", level, putAt);
+                var listed = new List<string>();
+                foreach (var one in rules.Listed)
+                {
+                    listed.Add(Enum.GetName(type, Enum.ToObject(type, one)) ?? one.ToString(CultureInfo.InvariantCulture));
+                }
+
+                throw rules.Error(shown, "only the values of " + type.Name + " that World Editor lists: " + Names(listed), level, putAt);
             }
+        }
+
+        /// <summary>The first few names, with how many more there are when there are many.</summary>
+        private static string Names(List<string> names)
+        {
+            const int Shown = 8;
+            if (names.Count <= Shown)
+            {
+                return string.Join(", ", names);
+            }
+
+            return string.Join(", ", names.GetRange(0, Shown)) + " and " + Count(names.Count - Shown) + " more (" + Count(names.Count) + " in all)";
         }
 
         private static string Range(double min, double max)

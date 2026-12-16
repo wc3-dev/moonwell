@@ -76,6 +76,10 @@ each unit of the class.
   stab, claw and wood slice sounds are for hits, and are error MW0009 there, as what the game does with them on a
   unit is not known. In a unit's class the field goes straight into a hit:
   `this.Damage(target, 10f, sound: Default.Attack1WeaponSound)`.
+  A choice the field does not take is refused with the member as written and its number, and the names it takes (since
+  0.60.0): `Attack1WeaponSound is WeaponSound.ClawMediumSlice (20); ... allows only the values of WeaponSound that World
+  Editor lists: AxeMediumChop, MetalHeavyBash, ... and 6 more (14 in all)`. A list of more than eight names gives the
+  first eight.
 - A field that a `Unit`, `Hero`, `Item` or `Destructable` also has as a live value has the same name there and on
   `Default`, and the two mean two things (since 0.43.0): `MaxLife += 10` in `OnKill` is this unit's, and
   `Default.MaxLife += 200` in the constructor is what every unit of the class starts with. In a declared class's
