@@ -249,7 +249,7 @@ namespace Moonwell.Build
 
                 ObjectFiles.CheckInheritedBuffTooltips(declared, standard, set);
                 var warnings = new List<string>();
-                declared = GiveChannelOrders(declared, used, standard, set, project, comparer, warnings);
+                declared = GiveChannelOrders(declared, used, standard, set, project, comparer, warnings, standardClasses);
 
                 var named = new SortedDictionary<string, string>(StringComparer.Ordinal);
                 foreach (var one in declared)
@@ -276,9 +276,10 @@ namespace Moonwell.Build
         /// Gives each declared class based on Channel that put no Base Order ID a base order of its own (<see cref="ChannelOrders"/>),
         /// as a Channel ability's order from code reaches only one of the Channel abilities of a unit that share it (seen 12-13). Orders
         /// the map sets, those of the stock abilities its code names and those of the source map's own Channel abilities are left out of
-        /// what is given. A class past the pool's end shares one, and a warning says which.
+        /// what is given, and so, while the pool has others, those of the abilities of the unit types the map uses
+        /// (<see cref="UnitAbilityOrders"/>). A class past the pool's end shares one, and a warning says which.
         /// </summary>
-        private static List<DeclaredObject> GiveChannelOrders(List<DeclaredObject> declared, IReadOnlyList<UsedClass> used, StandardData standard, string? set, MapProject project, ChangedFields comparer, List<string> warnings)
+        private static List<DeclaredObject> GiveChannelOrders(List<DeclaredObject> declared, IReadOnlyList<UsedClass> used, StandardData standard, string? set, MapProject project, ChangedFields comparer, List<string> warnings, IReadOnlyDictionary<string, string> standardClasses)
         {
             var unset = declared.Where(one => one.Kind == "ability" && one.StandardRoot == "ANcl" && !one.OrderPut).Select(one => one.ClassName).ToList();
             if (unset.Count == 0)
@@ -313,7 +314,7 @@ namespace Moonwell.Build
             }
 
             var shared = new List<string>();
-            var given = ChannelOrders.Assign(unset, taken, shared);
+            var given = ChannelOrders.Assign(unset, taken, shared, UnitAbilityOrders.Of(declared, used, standard, set, project, standardClasses));
             if (shared.Count > 0)
             {
                 warnings.Add($"warning: the game's order strings that a Channel class can have as its Base Order ID ran out: {string.Join(", ", shared)} share one with another class, so two of them on one unit cannot both be ordered from code; set a BaseOrderID of its own on some of them");

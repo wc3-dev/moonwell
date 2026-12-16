@@ -130,6 +130,16 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("blizzard", given);
         }
 
+        /// <summary>A Channel class whose name's hash falls on an order that a unit type of the map has as its own spell (a Sorceress's Invisibility, an Archmage's Water Elemental) is given another, so the unit's own ability does not share it.</summary>
+        [Fact]
+        public void a_base_order_is_not_the_order_of_a_spell_of_a_unit_type_the_map_uses()
+        {
+            var folder = fixtures.Of("ChannelOrders").Folder;
+            Assert.NotEqual("invisibility", Value(AbilityIn(folder, "A0C5", map: "ChannelOrders"), "Ncl6"));
+            Assert.NotEqual("waterelemental", Value(AbilityIn(folder, "A0C6", map: "ChannelOrders"), "Ncl6"));
+            Assert.NotNull(Value(AbilityIn(folder, "A0C5", map: "ChannelOrders"), "Ncl6"));
+        }
+
         [Fact]
         public void a_template_cast_at_a_unit_writes_its_side_as_targets_allowed_and_a_template_at_a_place_writes_none()
         {
