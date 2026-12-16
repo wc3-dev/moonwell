@@ -17,7 +17,21 @@ namespace Moonwell
         /// order, one at a time from the building's queue, done after the type's build time. False unless set; it needs a Simulation to
         /// run its clock, and a type's cost and time from its object data (on .NET) or from SetProduction and SetUpgrade.
         /// </summary>
-        public bool RunProduction;
+        public bool RunProduction
+        {
+            get { return runProduction; }
+            set
+            {
+                var was = runProduction;
+                runProduction = value;
+                if (value && !was)
+                {
+                    CountStanding();
+                }
+            }
+        }
+
+        private bool runProduction;
 
         /// <summary>How many orders a building holds at once, the one under way and those that wait (seen 11-29: seven fit, the eighth was refused).</summary>
         private const int QueueLength = 7;
@@ -67,8 +81,28 @@ namespace Moonwell
 
         private readonly Dictionary<unit, int> capCounted = new Dictionary<unit, int>();
 
-        /// <summary>Set while production makes a unit whose food it counts itself: a trained unit's food was taken as it started, a rising building gives its cap when it stands.</summary>
-        private bool placing;
+        /// <summary>The units whose food and cap production has counted, those with none too, so that a unit is counted once whenever the switch is set.</summary>
+        private readonly HashSet<unit> counted = new HashSet<unit>();
+
+        /// <summary>
+        /// Set just before production makes a unit whose food it counts itself, to the food it already holds: a trained unit's food
+        /// was taken as it started, and a rising building holds none and gives its cap when it stands. The first unit counted takes it,
+        /// before any reaction to the unit runs, so a reaction that makes or kills a unit leaves the food right.
+        /// </summary>
+        private int? placeFood;
+
+        /// <summary>Counts the food and the cap of every unit that stands when the switch is set: a map's own start made its hall and its workers before a test could set it.</summary>
+        private void CountStanding()
+        {
+            var standing = madeUnits.ToArray();
+            for (var i = 0; i < standing.Length; i++)
+            {
+                if (!Gone(standing[i]) && !IsHelperUnit(standing[i]) && unitTypes.TryGetValue(standing[i], out var typeId) && typeId != 0)
+                {
+                    CountFood(standing[i]);
+                }
+            }
+        }
 
         /// <summary>
         /// With production on, a unit made counts its type's food in the player's food used and its food made in the cap, in what a test
@@ -77,8 +111,20 @@ namespace Moonwell
         /// </summary>
         private void CountFood(unit made)
         {
-            if (!RunProduction || placing)
+            if (!RunProduction || !counted.Add(made))
             {
+                return;
+            }
+
+            if (placeFood != null)
+            {
+                var held = placeFood.Value;
+                placeFood = null;
+                if (held != 0)
+                {
+                    foodCounted[made] = held;
+                }
+
                 return;
             }
 
@@ -743,16 +789,11 @@ namespace Moonwell
             var owner = PlayerAt(UnitSlot(building));
             if (work.Kind == WorkTrain)
             {
-                placing = true;
+                placeFood = work.Food;
                 var made = SpawnUnit(owner, work.Id, UnitX(building), UnitY(building), 270.0f);
-                placing = false;
+                placeFood = null;
                 if (made != null)
                 {
-                    if (work.Food != 0)
-                    {
-                        foodCounted[made] = work.Food;
-                    }
-
                     FinishTraining(building, made);
                 }
             }

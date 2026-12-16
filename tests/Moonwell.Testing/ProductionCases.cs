@@ -1062,5 +1062,119 @@ Expect.Equal(12, footmen, "twelve Footmen stand again after the six killed");
 
             return 0;
         }
+
+        /// <summary>A game component that makes a hall, five Peasants and a hero as a map's own start does.</summary>
+        private sealed class StartingUnits : GameComponent
+        {
+            public override void OnGameStart()
+            {
+                Unit.Create(HallId, Player.One, 0.0f, 0.0f, Game.Instance);
+                for (var i = 0; i < 5; i++)
+                {
+                    Unit.Create(PeasantId, Player.One, -200.0f + i * 50.0f, 0.0f, Game.Instance);
+                }
+
+                Unit.Create(HeroId, Player.One, 0.0f, 300.0f, Game.Instance);
+            }
+        }
+
+        /// <summary>The map of the starting-units case: two slots and the start above.</summary>
+        private sealed class StartingMap : Map
+        {
+            public StartingMap()
+            {
+                Slots.Add(new Slot(0, MarchMap.Blue, Controller.User), new Slot(1, MarchMap.Red, Controller.User));
+                Components.Add(new StartingUnits());
+            }
+        }
+
+        /// <summary>The units a map's own start made count when the switch is set, once, however often it is turned off and on; an upgrade, a death and a change of owner afterwards move the food and the cap.</summary>
+        public static void StandingUnitsCountWhenSwitchedOn(FakeWorld world)
+        {
+            var sim = Simulation.Start(new StartingMap());
+            sim.SetProduction(HallId, new ProductionNumbers { GoldCost = 385, LumberCost = 205, BuildTime = 150, FoodMade = 12, Trains = new[] { PeasantId }, Researches = new int[0], UpgradesTo = new[] { KeepId } });
+            sim.SetProduction(KeepId, new ProductionNumbers { GoldCost = 320, LumberCost = 210, BuildTime = 140, FoodMade = 14, Trains = new[] { PeasantId }, Researches = new int[0], UpgradesTo = new int[0] });
+            sim.SetProduction(PeasantId, new ProductionNumbers { GoldCost = 75, LumberCost = 0, BuildTime = 15, Food = 1 });
+            sim.SetProduction(HeroId, new ProductionNumbers { GoldCost = 425, LumberCost = 100, BuildTime = 55, Food = 5 });
+            var player = Player.One;
+            player.Gold = 2000;
+            player.Lumber = 500;
+            Expect.Equal(7, sim.Alive(player), "the map's start made a hall, five Peasants and a hero");
+            Expect.Equal("0/0", player.FoodUsed + "/" + player.FoodCap, "nothing counts while the switch is off");
+            sim.World.RunProduction = true;
+            Expect.Equal("10/12", player.FoodUsed + "/" + player.FoodCap, "five Peasants and the hero, and the hall's cap");
+            sim.World.RunProduction = false;
+            sim.World.RunProduction = true;
+            Expect.Equal("10/12", player.FoodUsed + "/" + player.FoodCap, "turned off and on, they count once");
+            Unit hall = null!;
+            Unit hero = null!;
+            Unit peasant = null!;
+            foreach (var one in player.Units)
+            {
+                if (one.TypeId == HallId)
+                {
+                    hall = one;
+                }
+                else if (one.TypeId == HeroId)
+                {
+                    hero = one;
+                }
+                else if (one.TypeId == PeasantId)
+                {
+                    peasant = one;
+                }
+            }
+
+            Expect.True(hall.Train(KeepId), "the hall upgrades");
+            sim.Run(140.0f);
+            Expect.Equal("10/14", player.FoodUsed + "/" + player.FoodCap, "the Keep makes 14");
+            peasant.Kill();
+            Expect.Equal(9, player.FoodUsed, "a dead Peasant holds none");
+            hero.SetOwner(Player.Two);
+            Expect.Equal("4/14", player.FoodUsed + "/" + player.FoodCap, "the hero left");
+            Expect.Equal(5, Player.Two.FoodUsed, "and is the other player's");
+            sim.World.RunProduction = false;
+            Unit.Create(PeasantId, player, 0.0f, 600.0f, Game.Instance);
+            Expect.Equal(4, player.FoodUsed, "off, a unit made counts nothing");
+            sim.World.RunProduction = true;
+            Expect.Equal(5, player.FoodUsed, "and is counted when it is turned on again");
+        }
+
+        /// <summary>A game component whose reaction to a Footman's coming in makes a Peasant or kills the Footman.</summary>
+        private sealed class Reacting : GameComponent
+        {
+            public static int Mode;
+
+            public override void OnUnitCreated(Unit created)
+            {
+                if (Mode == 1 && created.TypeId == FootmanId)
+                {
+                    Unit.Create(PeasantId, created.Owner, 0.0f, 500.0f, Game.Instance);
+                }
+                else if (Mode == 2 && created.TypeId == FootmanId)
+                {
+                    created.Kill();
+                }
+            }
+        }
+
+        /// <summary>A trained unit's food is counted before the map's reaction to it runs: a reaction that makes a unit has it counted, and one that kills the trained unit gives its food back.</summary>
+        public static void ReactionsSeeTheFoodRight(FakeWorld world)
+        {
+            var sim = Start();
+            var player = Rich();
+            var barracks = Unit.Create(BarracksId, player, 0.0f, 0.0f, Game.Instance);
+            Game.Instance.Add(new Reacting());
+            sim.SetProduction(PeasantId, new ProductionNumbers { GoldCost = 75, LumberCost = 0, BuildTime = 15, Food = 1 });
+            Reacting.Mode = 1;
+            barracks.Train(FootmanId);
+            sim.Run(20.0f);
+            Expect.Equal(3, player.FoodUsed, "the Footman's 2 and the Peasant its reaction made");
+            Reacting.Mode = 2;
+            barracks.Train(FootmanId);
+            sim.Run(20.0f);
+            Expect.Equal(3, player.FoodUsed, "a Footman killed as it came in gave its food back");
+            Reacting.Mode = 0;
+        }
     }
 }
