@@ -122,6 +122,23 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_map_reader_has_its_cells_with_the_placed_trees_closed()
+        {
+            var folder = folders.TemporaryCopyOf("BuildTime");
+            Doodads(folder, ("LTlt", 608f, 608f), ("LTbr", 800f, 800f));
+            var map = new MapReader(Path.Combine(folder, "map"));
+
+            var open = map.Cells.Where(cell => cell.CanWalk).Count;
+            var withTrees = map.CellsWithTrees.Where(cell => cell.CanWalk).Count;
+
+            // One tree of 4 by 4 cells, which the pathing file does not hold; the barrel is no tree.
+            Assert.Equal(open - 16, withTrees);
+            Assert.False(map.CellsWithTrees.Where(cell => cell.CanWalk).Contains(608f, 608f));
+            Assert.True(map.Cells.Where(cell => cell.CanWalk).Contains(608f, 608f));
+            Assert.Same(map.CellsWithTrees, map.CellsWithTrees);
+        }
+
+        [Fact]
         public void a_report_and_a_picture_go_to_the_build_folder_only()
         {
             var folder = folders.TemporaryCopyOf("BuildTime");
@@ -269,6 +286,47 @@ namespace Moonwell.Build.Tests
 
             Assert.False(result.Failed);
             Assert.Equal(new[] { "Chapters/**/*.cs" }, result.Reads);
+        }
+
+        [Fact]
+        public void a_check_run_from_a_test_reads_the_settings_a_reader_was_given_and_the_ground_with_their_tiles()
+        {
+            var folder = folders.TemporaryCopyOf("BuildTime");
+            var plain = new MapReader(Path.Combine(folder, "map"));
+            var settings = new MapClassSettings { Name = "Own", CameraBounds = new MapBounds(-512f, -512f, 512f, 512f), Tiles = new[] { "Wsnw", "Bdsr" } };
+            var given = plain.WithSettings(settings);
+
+            Assert.Same(settings, given.Settings);
+            Assert.Equal(plain.Environment.TerrainTypes.Count + 2, given.Environment.TerrainTypes.Count);
+            Assert.True(given.Environment.IsCustomTileset);
+            Assert.Equal("Bdsr", System.Text.Encoding.ASCII.GetString(BitConverter.GetBytes((int)given.Environment.TerrainTypes.Last())));
+            Assert.False(plain.Environment.IsCustomTileset);
+
+            // A step has no settings: it runs before the game's code is compiled.
+            var step = BuildSteps.Run(new Reading("x"), plain);
+            Assert.False(step.Failed);
+            var early = Assert.Throws<BuildFailure>(() => plain.Settings);
+            Assert.Contains("derive from BuildCheck instead", early.Message);
+
+            var result = BuildSteps.Run(new Checking(), given);
+            Assert.Equal("-512,512", result.Warnings.Single());
+            Assert.Contains("a BuildCheck runs once the game's code is compiled, too late to give it anything", BuildSteps.Run(new Giving(), given).Failure);
+        }
+
+        private sealed class Checking : BuildCheck
+        {
+            public override void Run()
+            {
+                Warn(Map.Settings.CameraBounds!.Left + "," + Map.Settings.CameraBounds.Right);
+            }
+        }
+
+        private sealed class Giving : BuildCheck
+        {
+            public override void Run()
+            {
+                Give("Early", 1);
+            }
         }
 
         private sealed class Reading : BuildStep

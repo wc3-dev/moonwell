@@ -9,7 +9,8 @@ namespace Moonwell.BuildTime
     /// </summary>
     /// <remarks>
     /// The pathing file holds the ground, cliffs, water, doodads and bridges as World Editor saved them. Trees and other
-    /// destructables, and placed units and buildings, are not in it: the game adds those while it runs.
+    /// destructables, and placed units and buildings, are not in it: the game adds those while it runs. <see cref="MapReader.CellsWithTrees"/>
+    /// closes the cells of the placed trees.
     /// </remarks>
     public sealed class Cells : IEnumerable<Cell>
     {
@@ -210,6 +211,101 @@ namespace Moonwell.BuildTime
             }
 
             return new Cells(grid, reached);
+        }
+
+        /// <summary>
+        /// The cells a ground unit of a collision size can stand on: those whose square of cells lies wholly in the set. The square is
+        /// 32 for each 16 of the collision, at least one cell (a footman's 31 is one cell, a knight's 32 two, an abomination's 48
+        /// three), and of an even number of cells it reaches one cell more up and to the right, as the game puts a unit off a footprint.
+        /// <c>ground.ForUnit(48).FloodFrom(x, y)</c> is where a unit that size can go from a point. The rule is the one the game
+        /// moves a unit off a footprint by; a path's own clearance is not measured. Since 0.61.0.
+        /// </summary>
+        /// <param name="collision">The unit type's collision size, such as 16 for a peasant.</param>
+        public Cells ForUnit(float collision)
+        {
+            var size = Math.Max(1, (int)MathF.Floor(collision / 16f));
+            var before = (size - 1) / 2;
+            var after = size / 2;
+            var kept = new bool[inside.Length];
+            for (var row = 0; row < grid.Rows; row++)
+            {
+                for (var column = 0; column < grid.Columns; column++)
+                {
+                    var fits = row - before >= 0 && row + after < grid.Rows && column - before >= 0 && column + after < grid.Columns;
+                    for (var up = row - before; fits && up <= row + after; up++)
+                    {
+                        for (var across = column - before; fits && across <= column + after; across++)
+                        {
+                            fits = inside[(up * grid.Columns) + across];
+                        }
+                    }
+
+                    kept[(row * grid.Columns) + column] = fits;
+                }
+            }
+
+            return new Cells(grid, kept);
+        }
+
+        /// <summary>
+        /// How far it is to walk from a point to every cell of the set: along the set's cells, one cell beside another (32) or
+        /// across a corner (about 45), a corner only where both cells beside it are in the set too. Infinite for a cell the set does
+        /// not join to the point, and everywhere when the point's cell is not in the set. It is a length along cells, between
+        /// centres, not the game's own path, which is not measured. Since 0.61.0.
+        /// </summary>
+        /// <param name="x">The start's x.</param>
+        /// <param name="y">The start's y.</param>
+        /// <returns>The distances, to read by cell or by point: <c>ground.WalkingFrom(x, y).At(goalX, goalY)</c>.</returns>
+        public Distances WalkingFrom(float x, float y)
+        {
+            var found = new float[inside.Length];
+            Array.Fill(found, float.PositiveInfinity);
+            var start = grid.IndexAt(x, y);
+            if (start >= 0 && inside[start])
+            {
+                var waiting = new PriorityQueue<int, float>();
+                found[start] = 0f;
+                waiting.Enqueue(start, 0f);
+                var diagonal = PathingGrid.CellSize * MathF.Sqrt(2f);
+                while (waiting.TryDequeue(out var index, out var length))
+                {
+                    if (length > found[index])
+                    {
+                        continue;
+                    }
+
+                    var column = index % grid.Columns;
+                    var row = index / grid.Columns;
+                    for (var down = -1; down <= 1; down++)
+                    {
+                        for (var along = -1; along <= 1; along++)
+                        {
+                            var nextColumn = column + along;
+                            var nextRow = row + down;
+                            if ((down == 0 && along == 0) || nextColumn < 0 || nextRow < 0 || nextColumn >= grid.Columns || nextRow >= grid.Rows)
+                            {
+                                continue;
+                            }
+
+                            var next = (nextRow * grid.Columns) + nextColumn;
+                            var corner = down != 0 && along != 0;
+                            if (!inside[next] || (corner && (!inside[(row * grid.Columns) + nextColumn] || !inside[(nextRow * grid.Columns) + column])))
+                            {
+                                continue;
+                            }
+
+                            var total = length + (corner ? diagonal : PathingGrid.CellSize);
+                            if (total < found[next])
+                            {
+                                found[next] = total;
+                                waiting.Enqueue(next, total);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return new Distances(grid, found);
         }
 
         /// <summary>How far every cell of the map is from the nearest cell of this set, in a straight line between centres.</summary>
@@ -444,6 +540,13 @@ namespace Moonwell.BuildTime
             }
         }
 
+        // Distances worked out by another rule, one for each cell.
+        internal Distances(PathingGrid grid, float[] distances)
+        {
+            this.grid = grid;
+            this.distances = distances;
+        }
+
         private const double Far = 1e18;
 
         /// <summary>The distance from a cell to the nearest cell of the set; 0 for a cell of the set, infinite when the set is empty.</summary>
@@ -510,6 +613,11 @@ namespace Moonwell.BuildTime
 
         public PathingGrid(MapPathingMap pathing, MapEnvironment ground)
             : this((int)pathing.Width, (int)pathing.Height, ground.Left, ground.Bottom, pathing.Cells.Select(cell => (byte)cell).ToArray())
+        {
+        }
+
+        public PathingGrid(PathingGrid like, byte[] flags)
+            : this(like.Columns, like.Rows, like.Left, like.Bottom, flags)
         {
         }
 

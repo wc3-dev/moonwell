@@ -178,6 +178,66 @@ namespace Moonwell.Build.Tests
             Assert.Contains(message, error.ToString() + output);
         }
 
+        [Fact]
+        public void a_build_check_reads_the_map_classs_settings_and_the_ground_with_its_tiles_and_runs_again_when_they_change()
+        {
+            var project = WithTiles("CameraBounds = new CameraBounds(-1024f, -512f, 1024f, 512f);\n            Tiles.Add(Tile.LordaeronWinterSnow, Tile.LordaeronSummerDirt);");
+            Directory.CreateDirectory(Path.Combine(project, "buildtime"));
+            File.WriteAllText(Path.Combine(project, "buildtime", "Fits.cs"), """
+                using System;
+                using System.Linq;
+                using Moonwell.BuildTime;
+
+                public sealed class Fits : BuildCheck
+                {
+                    public override void Run()
+                    {
+                        var bounds = Map.Settings.CameraBounds!;
+                        var tiles = Map.Environment.TerrainTypes.Select(type => System.Text.Encoding.ASCII.GetString(BitConverter.GetBytes((int)type)));
+                        Warn($"bounds {bounds.Left},{bounds.Bottom},{bounds.Right},{bounds.Top} tiles {string.Join(",", tiles)} and {string.Join(",", Map.Settings.Tiles)}");
+                    }
+                }
+                """);
+
+            var first = Built(project);
+            Assert.Contains("bounds -1024,-512,1024,512 tiles Ldrt,Ldro,Ldrg,Lrok,Lgrs,Lgrd,Wsnw and Wsnw,Ldrt", first);
+
+            // Nothing changed: the check is not run, and what it said is said again.
+            var second = Built(project);
+            Assert.Contains("bounds -1024,-512,1024,512 tiles Ldrt,Ldro,Ldrg,Lrok,Lgrs,Lgrd,Wsnw and Wsnw,Ldrt", second);
+
+            // The map class's CameraBounds changed, which no file the check reads has: it runs again.
+            var map = Path.Combine(project, "Map.cs");
+            File.WriteAllText(map, File.ReadAllText(map).Replace("-1024f, -512f, 1024f, 512f", "-768f, -384f, 768f, 384f"));
+            var third = Built(project);
+            Assert.Contains("bounds -768,-384,768,384 tiles", third);
+        }
+
+        [Fact]
+        public void a_build_step_that_reads_the_map_classs_settings_stops_the_build_and_names_build_check()
+        {
+            var project = WithTiles("CameraBounds = new CameraBounds(-1024f, -512f, 1024f, 512f);");
+            Directory.CreateDirectory(Path.Combine(project, "buildtime"));
+            File.WriteAllText(Path.Combine(project, "buildtime", "Early.cs"), "using Moonwell.BuildTime;\n\npublic sealed class Early : BuildStep\n{\n    public override void Run() { Warn(Map.Settings.Name); }\n}\n");
+            var output = new StringWriter();
+            var error = new StringWriter();
+
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("the map class's settings are read once the game's code is compiled, after a BuildStep has run: derive from BuildCheck instead", error.ToString() + output);
+        }
+
+        // What the build printed, which went well.
+        private static string Built(string project)
+        {
+            var output = new StringWriter();
+            var error = new StringWriter();
+            var exitCode = Cli.Run(new[] { "build", project }, output, error, (_, _) => throw new InvalidOperationException("build starts nothing"));
+            Assert.True(exitCode == 0, error.ToString() + output);
+            return output.ToString();
+        }
+
         private static (byte[] Source, byte[] Built) Build(string project)
         {
             var output = new StringWriter();

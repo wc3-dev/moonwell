@@ -49,6 +49,11 @@ namespace Moonwell.BuildTime
                 throw new BuildFailure($"Give(\"{name}\"): the name becomes a class in Data, so it is letters, digits and _, starting with a letter");
             }
 
+            if (this is BuildCheck)
+            {
+                throw new BuildFailure($"Give(\"{name}\"): a BuildCheck runs once the game's code is compiled, too late to give it anything; derive from BuildStep");
+            }
+
             if (value == null)
             {
                 throw new BuildFailure($"Give(\"{name}\"): there is no value to give");

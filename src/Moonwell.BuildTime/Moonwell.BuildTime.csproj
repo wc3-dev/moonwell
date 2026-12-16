@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The game's trees and the pathing texture of each, which Map.CellsWithTrees closes the cells of. -->
+    <EmbeddedResource Include="tree-footprints.txt" LogicalName="Moonwell.BuildTime.tree-footprints.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Moonwell.War3Net.Build.Core" Version="6.1.2-moonwell.6" />
   </ItemGroup>
 
