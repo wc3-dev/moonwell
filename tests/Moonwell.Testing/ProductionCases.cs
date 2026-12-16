@@ -145,9 +145,10 @@ namespace Moonwell.Testing
             Expect.True(barracks.Train(FootmanId), "first");
             Expect.True(barracks.Train(FootmanId), "second");
             Expect.Equal(1730, player.Gold, "both paid at their orders");
-            Expect.Equal(4, player.FoodUsed, "both food");
+            Expect.Equal(2, player.FoodUsed, "only the first one's food, the second takes it as it starts");
             Expect.Equal("start h0pf", string.Join(",", TestLog.Lines), "only the first has started");
             sim.Run(20.0f);
+            Expect.Equal(4, player.FoodUsed, "the second's food");
             Expect.Equal("start h0pf,trained h0pf h0pb,start h0pf", string.Join(",", TestLog.Lines), "the second starts as the first is done");
             Expect.Equal(2, sim.Alive(player), "one made");
             sim.Run(19.98f);
@@ -174,7 +175,7 @@ namespace Moonwell.Testing
             Unit.Create(TowerId, player, 300.0f, 0.0f, Game.Instance);
             barracks.Train(KnightId);
             Expect.Equal(1620, player.Gold, "both paid");
-            Expect.Equal(6, player.FoodUsed, "both food");
+            Expect.Equal(2, player.FoodUsed, "the Footman's food, the Knight waits for its own");
             Expect.Equal(440, player.Lumber, "the Knight's lumber");
             TestLog.Lines.Clear();
             Expect.True(barracks.Cancel(), "cancel");
@@ -211,10 +212,10 @@ namespace Moonwell.Testing
             player.Gold = 500;
             Expect.True(!barracks.Train(KnightId), "no lumber or food for another Knight");
             Expect.Equal(500, player.Gold, "a refusal takes nothing");
-            Expect.True(!barracks.Train(FootmanId), "no food left for a Footman");
-            player.FoodCap = 6;
-            Expect.True(barracks.Train(FootmanId), "a Footman fits when the food does");
-            Expect.Equal(6, player.FoodUsed, "the food");
+            var other = Unit.Create(BarracksId, player, 500.0f, 0.0f, Game.Instance);
+            Expect.True(!other.Train(FootmanId), "an idle building refuses a Footman with no food for it");
+            Expect.True(barracks.Train(FootmanId), "a Footman behind the Knight is taken, and waits");
+            Expect.Equal(4, player.FoodUsed, "only the Knight's food");
             sim.World.SetTechMax(player.Handle, FootmanId, 1);
             player.FoodCap = 20;
             Expect.True(!barracks.Train(FootmanId), "a limit of 1 with one waiting");
@@ -551,6 +552,26 @@ namespace Moonwell.Testing
             Expect.Equal("upgrade started,upgrade cancelled,upgrade started,upgrade finished h0pe from h0pl", string.Join(",", TestLog.Lines), "the finish reaction sees the new type");
             Expect.Equal(32, player.FoodCap, "the Keep makes 12 where the Hall made none");
             Expect.True(hall.Train(PeasantId), "training again");
+        }
+
+        /// <summary>A queued unit takes its food as it starts and waits at the front of the queue while the cap is full, then begins when it rises, its time counted from then.</summary>
+        public static void WaitsForFood(FakeWorld world)
+        {
+            var sim = Start();
+            var player = Rich();
+            player.FoodCap = 2;
+            var barracks = Unit.Create(BarracksId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.True(barracks.Train(FootmanId), "first");
+            Expect.True(barracks.Train(FootmanId), "second, taken at 2 of 2");
+            sim.Run(25.0f);
+            Expect.Equal(2, sim.Alive(player), "one made");
+            Expect.Equal(2, player.FoodUsed, "the second has not begun");
+            player.FoodCap = 4;
+            sim.Run(19.98f);
+            Expect.Equal(2, sim.Alive(player), "it begins when the cap allows");
+            sim.Run(0.1f);
+            Expect.Equal(3, sim.Alive(player), "and takes its 20 s from then");
+            Expect.Equal(4, player.FoodUsed, "food");
         }
     }
 }
