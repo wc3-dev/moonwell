@@ -40,8 +40,10 @@ a member declared in `IWorld<Subject>.cs` is in `FakeWorld<Subject>.cs`, and `Fa
 has a world of its own: an interface in its `Hosting` folder, a native in its `Engine` folder, and a scripted fake for
 the cases in `tests/Moonwell.Testing` (named `Fake...World`). Some also have a simulated world in
 `src/Moonwell.Simulation`, which `Simulation.Begin` installs (areas, damage, interactions and physics) or a call asks
-for (`InstallPathing`; `InstallFrames` is made in every simulation; `InstallInput` is made by `Simulation.Start` for a
-map that references the input package, and called by a test for the rest). A world interface is `internal`.
+for (`InstallPathing`, which `Simulation.Start` also calls for a map that references the physics package;
+`InstallFrames` is made in every simulation; `InstallInput` is made by `Simulation.Start` for a map that references
+the input package, and called by a test for the rest). A world interface is `internal`.
+
 
 | World | Interface | Native (the game) | Test fake | Simulated side |
 |---|---|---|---|---|

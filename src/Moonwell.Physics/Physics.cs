@@ -103,7 +103,7 @@ namespace Moonwell
                 {
 #if !MOONWELL_LUA
                     // On .NET there is no game: a Simulation gives the package its world, and nothing else does.
-                    throw new InvalidOperationException("Moonwell.Physics has no world here: the package runs on the game's own, or in a Simulation (Simulation.Start, then InstallPathing for the ground). See the Simulation chapter of the guide, 'Physics and missiles'.");
+                    throw new InvalidOperationException("Moonwell.Physics has no world here: the package runs on the game's own, or in a Simulation (Simulation.Start of a map that references this package, or InstallPathing for the ground). See the Simulation chapter of the guide, 'Physics and missiles'.");
 #else
                     native = new NativePhysicsWorld();
 #endif

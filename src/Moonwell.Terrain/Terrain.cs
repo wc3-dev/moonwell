@@ -46,7 +46,7 @@ namespace Moonwell
             Events.TerrainSaveListener = null;
         }
 
-        /// <summary>Whether the package is installed: the build installs it at the start of a map that references the package, and a simulation with <c>sim.InstallPathing()</c>. Every other call throws until it is, so a component that makes ground at its start asks this first.</summary>
+        /// <summary>Whether the package is installed: the build installs it at the start of a map that references the package, and a simulation at the start of a map that references the physics package or with <c>sim.InstallPathing()</c>. Every other call throws until it is, so a component that makes ground at its start asks this first.</summary>
         [LocalSafe]
         public static bool IsInstalled
         {
