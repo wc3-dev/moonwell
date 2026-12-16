@@ -22,8 +22,9 @@ the notes of each release and from the guide's "since" remarks.
   null from the end of the source, so a map that reads `Source` of a buff whose source may have been removed checks
   for null. A source that is dead but still in the game is still given.
 - **In a simulation a played unit's cast ends with its caster's death.** The end-cast event comes inside the kill,
-  with no finish, as the game's does, so a channel's pulses stop with the caster. A test that let a dead caster's
-  channel go on, or set the Follow Through Time by hand to keep it going, no longer sees the pulses.
+  with no finish, as the game's does, so a channel's pulses stop with the caster. A stun from a buff (a Storm Bolt)
+  ends the channel of a Channel class with Disable Other Abilities off the same way; one with it on runs its whole
+  time, as in the game. A test that counted on the pulses of a dead or stunned caster no longer sees them.
 - **An extension method of the map's with the name of a new member is no longer called.** An instance member wins
   over an extension method with the same parameters, so a map's own `Pick(list, weight)` on `Dice`, `Keep(scope)` on
   `Camera`, `Click(player, index)` on `Dialog`, or `Close()` on `GameCache` is not reached any more, and the call runs
