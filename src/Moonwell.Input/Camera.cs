@@ -319,6 +319,22 @@ namespace Moonwell
             InputSystem.World.PlayModel(Player.Handle, path);
         }
 
+        /// <summary>
+        /// Puts the player's camera back as it is now when the scope ends (since 0.60.0): the place it looks at, the distance,
+        /// the angle of attack, the rotation, the roll, the field of view, the far clipping distance and the height offset,
+        /// each as this player's own machine had it. They are read and held on that machine alone and never reach the game's
+        /// state, so Keep may be called anywhere but inside Local.For, and nothing synced can read them. Locks, bounds and a
+        /// shake are not kept. Call it before the camera is moved, as a read after a pan still gives the old place, and before
+        /// starting a follow camera in the same scope, so the follow camera lets go first. In a scope that has ended it ends at once and
+        /// puts back what it just read.
+        /// </summary>
+        public void Keep(Scope scope)
+        {
+            var kept = new CameraKeep(this);
+            kept.Take();
+            scope.Adopt(kept);
+        }
+
         /// <summary>Gives the player's input what a follow camera took, as the camera's own locks say.</summary>
         internal void GiveInputBack()
         {

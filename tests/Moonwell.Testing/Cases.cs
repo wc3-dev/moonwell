@@ -1769,6 +1769,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "input.camera.follow-paused", Run = CameraWorkCases.Paused });
         }
 
+            list.Add(new Case { Name = "input.camera.keep", Run = CameraWorkCases.Keep });
         /// <summary>Adds the terrain package's cases.</summary>
         private static void AddTerrain(List<Case> list)
         {
