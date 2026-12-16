@@ -748,6 +748,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "code.decode-tolerant", Run = CodeLetterCases.DecodeTolerant });
             list.Add(new Case { Name = "code.decode-bad", Run = CodeLetterCases.DecodeBad });
             list.Add(new Case { Name = "code.round-trip", Run = CodeLetterCases.RoundTrip });
+            list.Add(new Case { Name = "objects.id-text", Run = ObjectIdTextCases.IdText });
             list.Add(new Case { Name = "bytes.int-sizes", Run = ByteCases.IntSizes });
             list.Add(new Case { Name = "bytes.round-trip", Run = ByteCases.RoundTrip });
             list.Add(new Case { Name = "bytes.layout", Run = ByteCases.Layout });
@@ -1033,9 +1034,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dice.real-and-chance", Run = DiceCases.RealAndChance });
             list.Add(new Case { Name = "dice.real-top-draw", Run = DiceCases.RealTopDraw });
             list.Add(new Case { Name = "dice.pick-and-shuffle", Run = DiceCases.PickAndShuffle });
+            list.Add(new Case { Name = "dice.weighted-pick", Run = DiceCases.WeightedPick });
             list.Add(new Case { Name = "dice.game-generator", Run = DiceCases.GameGenerator });
             list.Add(new Case { Name = "dice.native-real", Run = DiceCases.NativeRealDraw });
-            list.Add(new Case { Name = "dice.weighted-pick", Run = DiceCases.WeightedPick });
             list.Add(new Case { Name = "lua-library.call-through-binding", Run = LuaLibraryCases.CallThroughBinding });
         }
 
@@ -1184,9 +1185,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.profile.timers-and-sections", Run = ToolsCases.ProfileTimersAndSections });
             list.Add(new Case { Name = "debug.profile.reactions", Run = ToolsCases.ProfileReactions });
             list.Add(new Case { Name = "debug.tools.map-command-wins", Run = ToolsCases.MapCommandWins });
+            list.Add(new Case { Name = "debug.tools.map-command-in-scope", Run = ToolsCases.MapCommandInScope });
             list.Add(new Case { Name = "debug.tools.built-in-step-aside", Run = ToolsCases.BuiltInDebugCommandsStepAside });
             list.Add(new Case { Name = "debug.tools.cheats", Run = ToolsCases.Cheats });
-            list.Add(new Case { Name = "debug.tools.map-command-in-scope", Run = ToolsCases.MapCommandInScope });
             list.Add(new Case { Name = "debug.tools.cheats-on-the-selection", Run = ToolsCases.CheatsOnTheSelection });
             list.Add(new Case { Name = "debug.tools.sections", Run = ToolsCases.Sections });
             list.Add(new Case { Name = "debug.session.halt-holds", Run = SessionCases.HaltHolds });
@@ -1768,10 +1769,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "input.camera.created", Run = CameraWorkCases.Created });
             list.Add(new Case { Name = "input.camera.third-person", Run = CameraWorkCases.ThirdPerson });
             list.Add(new Case { Name = "input.camera.top-down", Run = CameraWorkCases.TopDown });
+            list.Add(new Case { Name = "input.camera.keep", Run = CameraWorkCases.Keep });
             list.Add(new Case { Name = "input.camera.follow-paused", Run = CameraWorkCases.Paused });
         }
 
-            list.Add(new Case { Name = "input.camera.keep", Run = CameraWorkCases.Keep });
         /// <summary>Adds the terrain package's cases.</summary>
         private static void AddTerrain(List<Case> list)
         {
@@ -2946,10 +2947,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "boards.leaderboard-limit", Run = BoardCases.LeaderboardLimit });
             list.Add(new Case { Name = "dialogs.click", Run = BoardCases.Dialogs });
             list.Add(new Case { Name = "dialogs.queue", Run = BoardCases.DialogQueue });
+            list.Add(new Case { Name = "dialogs.answered-by-code", Run = BoardCases.DialogClick });
             list.Add(new Case { Name = "dialogs.ends", Run = BoardCases.DialogEnds });
             list.Add(new Case { Name = "timer-windows.counts", Run = BoardCases.TimerWindowCounts });
             list.Add(new Case { Name = "timer-windows.repeats", Run = BoardCases.TimerWindowRepeats });
-            list.Add(new Case { Name = "dialogs.answered-by-code", Run = BoardCases.DialogClick });
             list.Add(new Case { Name = "timer-windows.follows-end", Run = BoardCases.TimerWindowFollowsEnd });
             list.Add(new Case { Name = "timer-windows.scope", Run = BoardCases.TimerWindowScope });
             list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
@@ -2989,9 +2990,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.move-speed-member", Run = StatCases.MoveSpeedMember });
             list.Add(new Case { Name = "stats.limits", Run = StatCases.Limits });
             list.Add(new Case { Name = "stats.capped-by", Run = StatCases.CappedBy });
+            list.Add(new Case { Name = "stats.links-in-scope", Run = StatCases.LinksInScope });
             list.Add(new Case { Name = "stats.named", Run = StatCases.Named });
             list.Add(new Case { Name = "stats.bases", Run = StatCases.Bases });
-            list.Add(new Case { Name = "stats.links-in-scope", Run = StatCases.LinksInScope });
             list.Add(new Case { Name = "stats.stages", Run = StatCases.Stages });
             list.Add(new Case { Name = "stats.game-stages", Run = StatCases.GameStages });
             list.Add(new Case { Name = "stats.change", Run = StatCases.Change });

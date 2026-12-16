@@ -953,6 +953,13 @@ namespace Moonwell
             return ((Code(code, 0) * 256 + Code(code, 1)) * 256 + Code(code, 2)) * 256 + Code(code, 3);
         }
 
+        /// <summary>The four characters of an object id, as World Editor shows them ("hfoo", "h00X"), the first from the highest byte; FourCC's reverse (since 0.60.0). A byte that is no letter or digit comes as its own character.</summary>
+        [LocalSafe]
+        public static string IdText(int id)
+        {
+            return Names.IdText(id);
+        }
+
         /// <summary>The function that makes the object of a registered unit type; null for an id that is not registered.</summary>
         internal static Func<Unit>? UnitMaker(int id)
         {
