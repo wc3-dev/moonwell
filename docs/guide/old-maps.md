@@ -271,7 +271,6 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | a `float` made into text in exponent form (`1e20f.ToString()`, `3e30f.ToString()`) | a small `e`, and in the Lua the tests run three digits: `1e+020`, `3e+030`, where .NET writes `1E+20`, `3E+30` | `ToString("F2")` and the like, or numbers in range |
 | `char.CompareTo` (`'c'.CompareTo('a')`) | -1, 0 or 1, where .NET gives the difference (2) | `c - 'a'` for the difference |
 | the `ToString()` of an empty `ReadOnlySpan<char>` (`ReadOnlySpan<char>.Empty`, `default`) | the type's name, where .NET gives `""` | test `IsEmpty` first |
-| a nullable enum cast to `object`, or an enum cast to `Enum` or `IComparable`, then joined with `+` or put in a hole (`"x" + (object)maybeColor`) | its number; with a plain enum or `char` cast to `object` there it is the name | the value without the cast, or `.ToString()` |
 | a record that also implements `IEquatable<int>` (or another type) with an `Equals` of its own | `Equals` of an equal record through `IEquatable` of the record is `false` | a method of another name for the other comparison |
 | the `P` format (`0.256f.ToString("P1", CultureInfo.InvariantCulture)`) | `25.6%`, where .NET gives `25.6 %` | `(x * 100).ToString("F1") + " %"` |
 
