@@ -255,6 +255,26 @@ namespace Moonwell.Testing
             return false;
         }
 
+#if DEBUG
+        /// <summary>A development build reports an angle of attack that looks up from under the ground, from a set and from a created setup, once for each line, and says nothing for the game's own 304 or a level one.</summary>
+        public static void CameraAngleUnderTheGroundIsSaid(FakeWorld world)
+        {
+            var sim = Start(new List<string>());
+            Player.One.Camera().SetAngleOfAttack(304f);
+            Player.One.Camera().SetAngleOfAttack(360f - 40f);
+            Player.One.Camera().SetAngleOfAttack(0f);
+            CameraSetup.Create(0f, 0f, angle: 300f);
+            CameraSetup.Create(0f, 0f);
+            Expect.Equal(0, sim.Errors.Count, "a view that looks down says nothing");
+            Player.One.Camera().SetAngleOfAttack(50f);
+            Expect.Equal(1, sim.Errors.From("Camera.SetAngleOfAttack").Count, "a set that looks up is said");
+            Expect.True(sim.Errors[0].Message.Contains("looks up from under the ground") && sim.Errors[0].Message.Contains("310"), "with what to write: " + sim.Errors[0].Message);
+            CameraSetup.Create(0f, 0f, angle: 56f);
+            Expect.Equal(1, sim.Errors.From("CameraSetup.Create").Count, "a created setup is said");
+            Expect.Equal(2, sim.Errors.Count, "and nothing else");
+        }
+#endif
+
         /// <summary>A camera starts with the numbers the game gave, a set or a pan shows at once to the test and to the game's own read in the next instant, and a change with seconds glides.</summary>
         public static void CameraSetPanAndGlide(FakeWorld world)
         {
