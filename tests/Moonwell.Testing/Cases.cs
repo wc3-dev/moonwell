@@ -130,6 +130,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "melee.computer-loses", Run = MeleeCases.ComputerLoses });
             list.Add(new Case { Name = "melee.teams-win-together", Run = MeleeCases.TeamsWinTogether });
             list.Add(new Case { Name = "melee.leaver-is-out", Run = MeleeCases.LeaverIsOut });
+            list.Add(new Case { Name = "melee.hired-hero-gets-the-scroll", Run = MeleeCases.HiredHeroGetsTheScroll });
+            list.Add(new Case { Name = "melee.sold-unit-is-heard", Run = MeleeCases.SoldUnitIsHeard });
+            list.Add(new Case { Name = "melee.observer-is-left-out", Run = MeleeCases.ObserverIsLeftOut });
         }
 
         private static void AddProduction(List<Case> list)

@@ -11,13 +11,13 @@ namespace Moonwell
         /// <summary>
         /// A sale. For an item sold the shop is the selling unit, for a pawn the buying unit (seen 11-08). Runs only for a shop
         /// Moonwell knows (of a registered class, or holding components); the sold item or unit is taken in then. When a map
-        /// component wants OnItemSold, an item sold at any shop runs it: the shop is taken in too. Order: the shop's own
+        /// component wants OnItemSold or OnUnitSold, an item or unit sold at any shop runs it: the shop is taken in too. Order: the shop's own
         /// reaction, its components', then the game's map components', the buyer's player's and the shop's player's.
         /// </summary>
         internal static void FromGame(int kind, unit selling, unit buying, item? soldItem, unit? soldUnit)
         {
             var shop = KnownUnits.Find(kind == ItemPawned ? buying : selling);
-            var mapHears = kind == ItemSold && Events.Wants2(Hook2.OnMapSale);
+            var mapHears = kind != ItemPawned && Events.Wants2(Hook2.OnMapSale);
             if (shop == null && mapHears)
             {
                 shop = Unit.Of(selling);
@@ -68,27 +68,27 @@ namespace Moonwell
             }
 
             shop.EndDispatch();
-            if (mapHears && item != null && !shop.HasEnded)
+            if (mapHears && !shop.HasEnded)
             {
                 var shopSlot = shop.Owner.Slot;
                 var buyerSlot = other.Owner.Slot;
-                MapSold(Game.Instance, item, shop, other);
+                MapSold(Game.Instance, item, unit, shop, other);
                 var first = Player.Existing(buyerSlot);
                 if (first != null)
                 {
-                    MapSold(first, item, shop, other);
+                    MapSold(first, item, unit, shop, other);
                 }
 
                 var second = Player.Existing(shopSlot);
                 if (second != null && shopSlot != buyerSlot)
                 {
-                    MapSold(second, item, shop, other);
+                    MapSold(second, item, unit, shop, other);
                 }
             }
         }
 
-        /// <summary>Runs OnItemSold on the map components of an actor, in add order.</summary>
-        private static void MapSold(Actor actor, Item item, Unit shop, Unit buyer)
+        /// <summary>Runs OnItemSold, or OnUnitSold for a unit, on the map components of an actor, in add order.</summary>
+        private static void MapSold(Actor actor, Item? item, Unit? unit, Unit shop, Unit buyer)
         {
             var count = actor.BeginDispatch();
             for (var i = 0; i < count; i++)
@@ -101,11 +101,18 @@ namespace Moonwell
 
                 try
                 {
-                    component.OnItemSold(item, shop, buyer);
+                    if (item != null)
+                    {
+                        component.OnItemSold(item, shop, buyer);
+                    }
+                    else
+                    {
+                        component.OnUnitSold(unit!, shop, buyer);
+                    }
                 }
                 catch (Exception error)
                 {
-                    Errors.Report(component, ".OnItemSold", error);
+                    Errors.Report(component, item != null ? ".OnItemSold" : ".OnUnitSold", error);
                 }
             }
 

@@ -80,7 +80,8 @@ finds that namespace and fails with CS0234. A folder called `Items` is the likel
 `using Std = Moonwell.Objects.Items;` names the group (`Std.ClawsOfAttack15`).
 
 Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
-`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas`, `Melee` and `Interactions`, and `using Moonwell.Frames;` is
+`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas`, `Melee` and `Interactions`, and
+`using Moonwell.Frames;` is
 CS0234; only `Moonwell.Objects`, `Moonwell.AI`, `Moonwell.AI.Combat`, `Moonwell.Procgen`, `Moonwell.Spells`, `Moonwell.Json` and
 `Moonwell.BuildTime` have a namespace of their own.
 
@@ -184,9 +185,11 @@ reads the data set Default as Melee, with the Melee tables' values, so the build
 those, and notes that it sets or clears the flag. A map of `Slots.Open` that plays by the melee rules sets it. The
 rules themselves, the start and the victory, are the package `Moonwell.Melee`'s, in [Melee rules](melee.md).
 
-A `moonwell run` game has no lobby: it seats you in the first slot and a computer in the second, each on a team of
-its own and with a random race, the other slots empty. What only the lobby shows, the picking of race, team and
-colour and the placing of teams, is not seen there.
+A `moonwell run` game has no lobby: it seats you in the first slot, with a random race, and the other slots stay
+empty (seen three times in the game, 3.0.1.24371), so a map of `Slots.Open` is a game of one player there. The melee
+victory gives one player the win at once, as the game's own does; [Melee rules](melee.md#the-victory) says how a
+development build holds that off. What only the lobby shows, the picking of race, team and colour and the placing of
+teams, is not seen there.
 
 ### The playable area, lighting and sounds
 

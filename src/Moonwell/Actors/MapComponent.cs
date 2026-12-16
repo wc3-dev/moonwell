@@ -18,7 +18,7 @@ namespace Moonwell
             {
                 if (mapHooks == null)
                 {
-                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnUnitCastEnded", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived", "OnUnitTypeChanged" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnCastEnd, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive, Hook2.OnTypeChange });
+                    mapHooks = new HookTable(typeof(MapComponent), new[] { "OnGameStart", "OnUnitCreated", "OnUnitDamaged", "OnUnitDied", "OnUnitCast", "OnLeave", "OnHeroLevelUp", "OnHeroSkillLearned", "OnUnitOrdered", "OnUnitSelected", "OnUnitDeselected", "OnSelectionChanged", "OnAllianceChanged", "OnUnitSummoned", "OnUnitLoaded", "OnUnitUnloaded" }, new[] { Hook.OnGameStart, Hook.OnUnitCreated, Hook.OnUnitDamaged, Hook.OnUnitDied, Hook.OnUnitCast, Hook.OnLeave, Hook.OnHeroLevelUp, Hook.OnHeroSkillLearned, Hook.OnUnitOrdered, Hook.OnSelection, Hook.OnSelection, Hook.OnSelection, Hook.OnAllianceChanged, Hook.OnSummon, Hook.OnTransport, Hook.OnTransport }, names2: new[] { "OnUnitStatChanged", "OnPlayerStatChanged", "OnConstructionStarted", "OnConstructionCancelled", "OnConstructionFinished", "OnDelivered", "OnUnitPetChanged", "OnItemPickedUp", "OnItemDropped", "OnItemSold", "OnUnitSold", "OnUpgradeStarted", "OnUpgradeCancelled", "OnUpgradeFinished", "OnUnitRemoved", "OnUnitAttacked", "OnItemUsed", "OnUnitCasting", "OnUnitOwnerChanged", "OnUnitCastEnded", "OnTrainStarted", "OnTrainCancelled", "OnTrained", "OnHeroRevived", "OnUnitTypeChanged" }, bits2: new[] { Hook2.OnStatChanged, Hook2.OnStatChanged, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnConstruction, Hook2.OnDelivered, Hook2.OnPetChanged, Hook2.OnMapItem, Hook2.OnMapItem, Hook2.OnMapSale, Hook2.OnMapSale, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUpgrade, Hook2.OnUnitRemoved, Hook2.OnAttack, Hook2.OnItemUse, Hook2.OnCastStart, Hook2.OnOwnerChange, Hook2.OnCastEnd, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnMapTrain, Hook2.OnRevive, Hook2.OnTypeChange });
                 }
 
                 return mapHooks;
@@ -205,6 +205,14 @@ namespace Moonwell
         /// <param name="sellingShop">The shop that sold it.</param>
         /// <param name="buyingUnit">The unit that receives it.</param>
         public virtual void OnItemSold(Item soldItem, Unit sellingShop, Unit buyingUnit)
+        {
+        }
+
+        /// <summary>Runs when a shop sells a unit, a mercenary or a hero of a tavern (since 0.63.0), for the game's components, then the buying unit's player's, then the shop's player's, after the shop and its components saw it (see Unit.OnUnitSold).</summary>
+        /// <param name="soldUnit">The unit that was sold.</param>
+        /// <param name="sellingShop">The shop that sold it.</param>
+        /// <param name="buyingUnit">The unit that bought it.</param>
+        public virtual void OnUnitSold(Unit soldUnit, Unit sellingShop, Unit buyingUnit)
         {
         }
 

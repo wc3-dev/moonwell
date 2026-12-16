@@ -34,6 +34,9 @@ namespace Moonwell
         // Set while a check hands units over, whose change of owner would ask for a check inside the check.
         private bool Checking { get; set; }
 
+        // Set in a development build when one player alone is in the game: no check is made.
+        private bool Held { get; set; }
+
         /// <summary>
         /// Whether a player still has what keeps its team in the game: a building, one still being built or upgraded too.
         /// Overridden by a map whose rule is another, such as one with a monument that must stand. The default asks the game
@@ -79,9 +82,18 @@ namespace Moonwell
         {
             for (var slot = 0; slot < Player.PlayableSlots; slot++)
             {
-                Done[slot] = Player.Get(slot).SlotState != SlotState.Playing;
+                var seat = Player.Get(slot);
+                Done[slot] = seat.SlotState != SlotState.Playing || seat.IsObserver;
             }
-
+#if DEBUG
+            // A game of one player has nobody to win against, and the game's own start ends it at once with a victory; a development
+            // build, which is how a map is started alone, leaves it be, and says so.
+            if (MeleeStart.Seated().Count <= 1)
+            {
+                Held = true;
+                Runtime.World.Log("Moonwell.Melee: only one player is in the game, so the victory check is held off; a release build would give it the victory at once, as the game does.");
+            }
+#endif
             Game.Instance.After(2.0f, CheckAll);
         }
 
@@ -154,6 +166,11 @@ namespace Moonwell
         // The game's check of losers and victors, then of the crippled.
         private void CheckLost()
         {
+            if (Held)
+            {
+                return;
+            }
+
             if (!Over && !Checking)
             {
                 Checking = true;
@@ -372,7 +389,7 @@ namespace Moonwell
             for (var slot = 0; slot < Player.PlayableSlots; slot++)
             {
                 var other = Player.Get(slot);
-                if (other != player && other.SlotState == SlotState.Playing && !MeleeStart.Allied(player, other))
+                if (other != player && other.SlotState == SlotState.Playing && !other.IsObserver && !MeleeStart.Allied(player, other))
                 {
                     to.Add(other.Handle);
                 }

@@ -84,7 +84,7 @@ namespace Moonwell
         /// <summary>Makes the start, once the game has started.</summary>
         public override void OnGameStart()
         {
-            var playing = Player.Playing;
+            var playing = Seated();
             if (TimeOfDay != null)
             {
                 Game.TimeOfDay = TimeOfDay.Value;
@@ -142,12 +142,37 @@ namespace Moonwell
         /// <summary>Gives a trained hero the town portal scroll, while the player's first heroes have not all had one.</summary>
         public override void OnTrained(Unit building, Unit trainedUnit)
         {
-            var owner = trainedUnit.Owner;
-            if (TownPortals > 0 && Runtime.World.IsHero(trainedUnit.Handle) && Portals[owner.Slot] < TownPortals)
+            GiveScroll(trainedUnit);
+        }
+
+        /// <summary>Gives a hero hired at a tavern the town portal scroll, as a trained one gets it, while the player's first heroes have not all had one.</summary>
+        public override void OnUnitSold(Unit soldUnit, Unit sellingShop, Unit buyingUnit)
+        {
+            GiveScroll(soldUnit);
+        }
+
+        private void GiveScroll(Unit hero)
+        {
+            var owner = hero.Owner;
+            if (TownPortals > 0 && Runtime.World.IsHero(hero.Handle) && Portals[owner.Slot] < TownPortals)
             {
                 Portals[owner.Slot]++;
-                Item.Create(ObjectTypes.FourCC("stwp"), trainedUnit, Game.Instance);
+                Item.Create(ObjectTypes.FourCC("stwp"), hero, Game.Instance);
             }
+        }
+        /// <summary>The players in the game, people and computers, but no observer: the game gives an observer no start and no result.</summary>
+        internal static List<Player> Seated()
+        {
+            var found = Player.Playing;
+            for (var i = found.Count - 1; i >= 0; i--)
+            {
+                if (found[i].IsObserver)
+                {
+                    found.RemoveAt(i);
+                }
+            }
+
+            return found;
         }
 
         /// <summary>The x or the y of the point <paramref name="distance"/> from a point toward another.</summary>
