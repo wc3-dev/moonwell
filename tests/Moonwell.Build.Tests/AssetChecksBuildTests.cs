@@ -49,7 +49,7 @@ namespace Moonwell.Build.Tests
             var objects = Path.Combine(project, "Objects.cs");
             File.WriteAllText(objects, File.ReadAllText(objects).Replace(
                 "Name = \"Arthas\";",
-                "Name = \"Arthas\";\n            Icon = @\"war3mapImported\\BTNArthas.blp\";\n            Model = @\"Units\\Human\\Footman\\Footman.mdl\";"));
+                "Name = \"Arthas\";\n            Default.Icon = @\"war3mapImported\\BTNArthas.blp\";\n            Default.Model = @\"Units\\Human\\Footman\\Footman.mdl\";"));
             File.WriteAllText(Path.Combine(project, "Looks.cs"), """
                 using Moonwell;
 
