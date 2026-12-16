@@ -298,6 +298,8 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         "System.Collections.Generic.IAsyncEnumerable`1", "System.Collections.Generic.IAsyncEnumerator`1", "System.IAsyncDisposable");
 
     // The game's Lua has no io library: CoreSystem defines System.IO.File and IOException only where io exists, and nothing else of System.IO.
+    private const string Waiting = "needs Task, which the game's Lua does not have; there are no threads. To wait, use After(seconds, action), Every(seconds, action) or Run(steps), whose method yields Wait.Seconds(seconds)";
+
     private const string NoFiles = "is not in the game's Lua core, which has no files; it fails when it runs. A player's own file is PlayerFile; what the map ships with goes in a file in data\\, read as Data";
 
     private const string Ticks = "counts its time in 64-bit ticks, which the game's 32-bit integers cannot hold, so it fails when it runs; use Moonwell's RealTime";
@@ -423,7 +425,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
 
     private static void Await(SyntaxNodeAnalysisContext context)
     {
-        context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, context.Node.GetLocation(), "await", "needs Task, which the game's Lua does not have; there are no threads. Use a Timer"));
+        context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, context.Node.GetLocation(), "await", Waiting));
     }
 
     // await foreach and await using: an await with no await expression.
@@ -438,7 +440,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         };
         if (awaited.IsKind(SyntaxKind.AwaitKeyword))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, awaited.GetLocation(), "await", "needs Task, which the game's Lua does not have; there are no threads. Use a Timer"));
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, awaited.GetLocation(), "await", Waiting));
         }
     }
 
