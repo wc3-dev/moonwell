@@ -89,8 +89,9 @@ scope: `scope.Run(Phases())` ([Components and reactions](components.md#component
   of the fade, at the same time as the frames over it or up to 0.15 s before them (seen). Frames on the F10 menu's
   panel, and a saved game loaded during a cinematic or the fade, are not tested in the game.
 - Esc skips it once every person watching has pressed it (one press in single player). `skippable: false` turns that
-  off, and `cine.Skip()` skips it from code. Esc is the game's skip-cinematic event, which comes on every press, also with
-  the controls off (seen); a map that names `Keyboard` hears it too, as `Key.Escape`.
+  off, and `cine.Skip()` skips it from code. Esc is the game's skip-cinematic event, which comes on every press, also
+  with the controls off, but not the press that closes the F10 menu (seen); a map that names `Keyboard` hears it too,
+  as `Key.Escape`.
 - `shownTo: player` plays it on that player's screen only, and only their Esc counts. A player watches one cinematic at a
   time: a new one for them ends the one before (not as a skip). `Cinematic.Of(player)` is the one they watch, or null.
 - `cine.Say(unit, text, voice)` is a line of the scene, to its watchers: the unit's talking portrait in its owner's
@@ -153,9 +154,10 @@ heroes.Picked += (who, hero) => who.Select(hero);
   (`shownTo`) closes only that player's; one made for everyone closes the group's for all and is closed by any other's
   opening. Only a window added to the screen counts, and `Closed` does not run for one hidden this way.
   `ClosesOnEscape = true` has Esc hide the open windows that have it, for the player who pressed it, and run `Closed`
-  with them: all the open ones, not the last opened. Esc is the game's own key too: it skips a cinematic and closes
-  the game's menus, and the game's skip-cinematic event reaches the map beside them, on every press. Which the game
-  does first is not measured.
+  with them: all the open ones, not the last opened. Esc is the game's own key too, and the map hears it as the game's
+  skip-cinematic event. In a skippable cinematic the one press skips it and closes the window, `Closed` running first.
+  With the game's F10 menu open the press closes the menu and the map hears nothing, so the window stays. A press
+  after a click on a button of the window is not tried. Seen in Reforged graphics.
 
   ```csharp
   var stash = new Window { Title = "Stash", Group = "main", ClosesOnEscape = true };
@@ -202,7 +204,8 @@ heroes.Picked += (who, hero) => who.Select(hero);
   screen, the centre unless set; at the centre, a window taller than 0.28 reaches the console's top on a 4:3 screen.
   With `WindowAnchor = FramePoint.Top` and `WindowOffset = new Vector2(0f, -0.05f)` windows hang from under the game's
   top bar, clear of the console (up to 0.16 from the bottom of the 4:3 middle) while a window is at most 0.39 high;
-  the ping and time line, when the game shows it, reaches 0.045 down in the middle. A window the map placed itself
+  the ping and time line, when the game shows it, reaches 0.045 down in the middle. A window 0.39 high at that place
+  cleared the console at 1600 by 900 and at 1024 by 768 (seen in Reforged graphics). A window the map placed itself
   keeps its place when its theme changes.
 - Every part, the HUD parts below too, takes `Kit.Theme` when it is made unless it is given a `Theme` of its own
   (`new UnitFrame { Theme = wow }`), and passes it down to its pieces: a unit frame to its bars, buffs and stats, a
