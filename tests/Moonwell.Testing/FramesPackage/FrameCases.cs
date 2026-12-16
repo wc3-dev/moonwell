@@ -466,6 +466,16 @@ namespace Moonwell.Testing
             Expect.Equal("war3mapImported\\ProbeComic.ttf", comic.Font, "Font kept once made");
             Expect.True(comic.Shadow, "Shadow kept once made");
             Expect.Equal(3, world.Logged.FindAll(line => line.Contains("read when the label is made")).Count, "each reported: " + string.Join(" | ", world.Logged));
+            Expect.Equal(3, world.Logged.FindAll(line => line.Contains("(a label with no text yet)")).Count, "each says which label: one with no text");
+            world.Logged.Clear();
+            var named = Screen.Add(new Label { Text = "A very long line of text that goes on" }, Game.Instance);
+            named.Size = 0.02f;
+            Expect.Equal(1, world.Logged.FindAll(line => line.Contains("(the label \"A very long line of text...\")")).Count, "its text, cut at 24 letters: " + string.Join(" | ", world.Logged));
+            named.Text = "Gold";
+            named.foundName = "GoldText";
+            world.Logged.Clear();
+            named.Font = "x";
+            Expect.Equal(1, world.Logged.FindAll(line => line.Contains("(the label \"Gold\", found as \"GoldText\")")).Count, "its text and the name it was found by: " + string.Join(" | ", world.Logged));
         }
 
         /// <summary>An ended label is given again only to a label of the same text template.</summary>
