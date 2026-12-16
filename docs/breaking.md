@@ -24,6 +24,11 @@ the notes of each release and from the guide's "since" remarks.
 - **In a simulation a played unit's cast ends with its caster's death.** The end-cast event comes inside the kill,
   with no finish, as the game's does, so a channel's pulses stop with the caster. A test that let a dead caster's
   channel go on, or set the Follow Through Time by hand to keep it going, no longer sees the pulses.
+- **An extension method of the map's with the name of a new member is no longer called.** An instance member wins
+  over an extension method with the same parameters, so a map's own `Pick(list, weight)` on `Dice`, `Keep(scope)` on
+  `Camera`, `Click(player, index)` on `Dialog`, or `Close()` on `GameCache` is not reached any more, and the call runs
+  Moonwell's. Rename the map's, or delete it and call Moonwell's ([Random numbers](guide/players.md#random-numbers),
+  [Cameras](guide/frames.md), [Dialogs](guide/ui.md), [Game cache](guide/multiplayer.md#game-cache-and-w3mmd)).
 
 ## 0.59.0
 
