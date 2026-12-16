@@ -195,6 +195,22 @@ namespace Moonwell.Build
             return !own && standard.Classic.TryGetValue(key, out var classic) ? classic : Value(standardId, field, level, set);
         }
 
+        /// <summary>The Classic graphics' reading of a look field (<see cref="Moonwell.GameData.ClassicLooks"/>: a unit's scale, a doodad's scale) that differs from the values' own, which are the Definitive Edition's and Reforged's.</summary>
+        /// <param name="standardId">The id of the standard object.</param>
+        /// <param name="field">The field's id.</param>
+        /// <param name="set">Null for the base tables, else <c>melee_v0</c>, <c>custom_v0</c> or <c>custom_v1</c>; a set that sets the field itself keeps its value.</param>
+        /// <returns>The Classic value as the game's text; null when Classic reads the same as the values, and for an object that does not exist.</returns>
+        public string? ClassicLook(string standardId, string field, string? set)
+        {
+            if (!objects.TryGetValue(standardId, out var standard) || !standard.Classic.TryGetValue(field, out var classic))
+            {
+                return null;
+            }
+
+            var own = set != null && standard.Sets.TryGetValue(set, out var changed) && changed.TryGetValue(field, out var inSet) && inSet.Length > 0;
+            return own ? null : classic;
+        }
+
         /// <summary>Whether a field's value in the base tables or in a set's differs between the graphics modes (an icon that is another file in Classic).</summary>
         /// <remarks>
         /// A set's tables replace whole files of the base's, and the data lists the keys by mode of each set that does not read

@@ -566,6 +566,7 @@ public static class ObjectsWriter
     // field holds, whose Classic reading is not the values' own (the Definitive Edition's). A mode that has none leaves the key out.
     // A destructable's replaceable texture (btxf) is held too: StockAssets writes it with its model, and a tree bridge's differs.
     // So is its number of variations (bvar): a canopy tree has 3 in Classic and 0 in the Definitive Edition, which decides how its model is reached.
+    // The look fields (Moonwell.GameData.ClassicLooks: scale, animation speeds, tints and the like) are held the same way: StockAssets writes them with the Classic model.
     private static Dictionary<string, string> ClassicAssets(StandardObject obj, HashSet<string> assets)
     {
         var classic = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -650,7 +651,7 @@ public static class ObjectsWriter
                 text.Append(']');
             }
 
-            var classic = ClassicAssets(obj, assets.Append("btxf").Append("btxi").Append("bvar").ToHashSet(StringComparer.Ordinal));
+            var classic = ClassicAssets(obj, assets.Append("btxf").Append("btxi").Append("bvar").Concat(Moonwell.GameData.ClassicLooks.Of(obj.Kind.ToString().ToLowerInvariant())).ToHashSet(StringComparer.Ordinal));
             if (classic.Count > 0)
             {
                 text.Append(",\"classic\":");

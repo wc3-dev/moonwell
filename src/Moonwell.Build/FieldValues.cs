@@ -13,6 +13,7 @@ namespace Moonwell.Build
         private readonly IReadOnlyDictionary<string, string> ids;
         private readonly StandardData standard;
         private readonly string? set;
+        private readonly StockAssets? stock;
         private readonly Dictionary<string, StandardData.ObjectField> fields = new Dictionary<string, StandardData.ObjectField>(StringComparer.Ordinal);
 
         /// <param name="name">The class's full name, or the type's id, for messages.</param>
@@ -22,8 +23,9 @@ namespace Moonwell.Build
         /// <param name="ids">The object id of each class a changed list or reference may name.</param>
         /// <param name="standard">The standard data.</param>
         /// <param name="set">The tables values are read from (<see cref="GameData.ValueSet"/>): null for the base tables.</param>
-        public FieldValues(string name, string kind, string root, IReadOnlyDictionary<string, object?> changed, IReadOnlyDictionary<string, string> ids, StandardData standard, string? set)
+        public FieldValues(string name, string kind, string root, IReadOnlyDictionary<string, object?> changed, IReadOnlyDictionary<string, string> ids, StandardData standard, string? set, StockAssets? stock = null)
         {
+            this.stock = stock;
             this.name = name;
             this.kind = kind;
             this.root = root;
@@ -196,7 +198,21 @@ namespace Moonwell.Build
         private object? Raw(string field, int level)
         {
             var key = level > 0 ? field + ":" + level.ToString(CultureInfo.InvariantCulture) : field;
-            return changed.TryGetValue(key, out var value) ? value : standard.Value(root, field, level, set);
+            return changed.TryGetValue(key, out var value) ? value : ClassicLook(field, level) ?? standard.Value(root, field, level, set);
+        }
+
+        // With StockAssets.Classic, a unit's or item's look value the class does not set (a footman's scale) is the Classic one, as the build
+        // writes it beside the Classic model, unless the class sets the model itself: so the value read is the value drawn on every machine.
+        private string? ClassicLook(string field, int level)
+        {
+            var file = kind == "hero" ? "unit" : kind;
+            if (stock == null || level != 0 || (file != "unit" && file != "item"))
+            {
+                return null;
+            }
+
+            var model = file == "unit" ? "umdl" : "ifil";
+            return changed.ContainsKey(model) ? null : stock.ClassicLook(standard, file, root, field);
         }
 
         private int LevelCount()

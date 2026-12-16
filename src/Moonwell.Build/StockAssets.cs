@@ -10,6 +10,24 @@ namespace Moonwell.Build
     /// modes read the Classic file (the game's base storage holds it). Seen in the game (12-14) for a unit's, an ability's and an
     /// item's icon and a doodad's model; the other kinds of field are taken alike.
     /// </summary>
+    /// <remarks>
+    /// <para>Trees: Reforged trees take bark and leaves from the destructable's replaceable texture, which the game ignores on a standard entry
+    /// (seen 12-14), so a Classic tree model alone draws garbled. The 38 standard destructables that use the tree textures (28 trees, 8 tree
+    /// bridges, <c>DTsh</c>, <c>GTsh</c>) are made Classic by the Classic model plus the Classic texture put into the map as <c>&lt;name&gt;_Diffuse.dds</c>
+    /// (and <c>&lt;name&gt;Blight_Diffuse.dds</c> where the Reforged tier has a twin); a texture name that kinds share is Classic for all or none
+    /// (<see cref="StockTrees"/>). The four canopy trees need their three Classic model files and a copy of the first carried into the map as
+    /// <c>moonwell\classic\AshenCanopyTree0.mdx</c> to <c>2.mdx</c> and <c>AshenCanopyTree.mdx</c>, with the Classic variation count in <c>bvar</c>.
+    /// A texture with an extension (<c>Cliff0.blp</c>) is never prefixed and the replaceable texture id is never written: both draw white (seen 12-14),
+    /// so those kinds get the Classic model with the tileset's Reforged cliff texture. The city gates <c>YTc1</c>, <c>YTc2</c>, <c>YTc4</c> get their
+    /// Classic id and file beside the model (<c>ClassicTexture</c>).</para>
+    /// <para>Left as Reforged (3.0.1.24371, seen 12-15): 22 models with a light node (16 doodads, 6 destructables), which Reforged lights the ground
+    /// with, and 50 cave and cliff doodads whose replaceable id 11 no doodad field fills. The Ruins Tomb doodads <c>EMt0</c>, <c>ET00</c>, <c>EW00</c>
+    /// hold only numbered Classic files while their count is 1, and drew nothing when written; five doodads (<c>LOic</c>, <c>LOlp</c>, <c>LPrs</c>,
+    /// <c>ZPsh</c>, <c>VSvb</c>) have more variations than Classic files. A path the Classic storage lacks is left out: 13 ability icons, one buff icon,
+    /// one unit icon, 88 ability, 34 buff, 25 destructable, 66 unit, 329 item and 211 doodad models. A doodad's variation count (<c>dvar</c>) and a
+    /// destructable's lightweight flag (<c>blit</c>) are not written (<c>Moonwell.GameData.ClassicLooks</c>).</para>
+    /// <para>Cost on that install: 8,385 paths and 2,642 look values, the object files about 55 KB larger, 44 tree files of 3,265,664 bytes.</para>
+    /// </remarks>
     public sealed record StockAssets(string? Set)
     {
         /// <summary>
@@ -40,6 +58,9 @@ namespace Moonwell.Build
 
         /// <summary>The standard objects whose Classic model file could not be read as an MDX, left as Reforged.</summary>
         internal HashSet<string> LeftUnreadable { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+        // The plan for the standard trees, made once and shared by the copies of the setting (the map's code and the object files read the same).
+        private readonly (StandardData Standard, StockTrees Trees)?[] plan = new (StandardData, StockTrees)?[1];
 
         private readonly Dictionary<string, MdxChecks.Content?> modelContents = new Dictionary<string, MdxChecks.Content?>(StringComparer.OrdinalIgnoreCase);
 
@@ -97,20 +118,20 @@ namespace Moonwell.Build
         /// <param name="standard">The standard data.</param>
         /// <param name="main">The main file of the kind, edited in place.</param>
         /// <param name="skin">The skin file of the kind, edited in place.</param>
-        /// <returns>The number of values written, for the log.</returns>
+        /// <returns>The number of paths written and the number of look values written (<see cref="WriteLooks"/>), for the log.</returns>
         /// <param name="trees">The plan for the standard trees (<see cref="Trees"/>); null makes it here.</param>
-        internal int Write(Kind fileKind, StandardData standard, SourceObjectFile main, SourceObjectFile skin, StockTrees? trees = null)
+        internal (int Paths, int Looks) Write(Kind fileKind, StandardData standard, SourceObjectFile main, SourceObjectFile skin, StockTrees? trees = null)
         {
             var kind = Moonwell.MapFiles.Kinds.Key(fileKind);
             if (!Covered.Contains(kind))
             {
-                return 0;
+                return (0, 0);
             }
 
             var fields = standard.Fields(kind).Where(field => field.Asset).ToList();
             if (fields.Count == 0)
             {
-                return 0;
+                return (0, 0);
             }
 
             trees ??= kind == "destructable" ? Trees(standard) : null;
@@ -240,7 +261,169 @@ namespace Moonwell.Build
                 }
             }
 
+            return (written, WriteLooks(kind, standard, main, skin, trees));
+        }
+
+        // The field that holds a kind's model: umdl, ifil, bfil or dfil; empty for a kind whose standard objects have no model field here.
+        private static string ModelFieldOf(string kind)
+        {
+            return kind switch { "unit" => "umdl", "item" => "ifil", "destructable" => "bfil", "doodad" => "dfil", _ => string.Empty };
+        }
+
+        /// <summary>
+        /// The text the build writes in a model field for the Classic model of a standard object, or of an object of the map based on it
+        /// (<paramref name="custom"/>); null where the model stays as it is: a kind with no model field, an object the set's tables
+        /// leave out, a path the Classic storage lacks, a tree kind the plan does not write, a model with a light or a texture nothing
+        /// fills. The one decision, which <see cref="Write"/> and the values of the map's code (<see cref="ClassicLook"/>) both rest on.
+        /// </summary>
+        /// <param name="kind">The kind's file key.</param>
+        /// <param name="standard">The standard data.</param>
+        /// <param name="id">The standard object's id (the object the map's own is based on, for <paramref name="custom"/>).</param>
+        /// <param name="trees">The plan for the standard trees; null for a kind with none.</param>
+        /// <param name="custom">Whether it is the map's own object (a declared class's or one World Editor made).</param>
+        /// <param name="ownVariations">The number of variations the map's object sets itself; null reads the standard object's.</param>
+        /// <returns>The text; null for none.</returns>
+        internal string? ModelText(string kind, StandardData standard, string id, StockTrees? trees, bool custom, string? ownVariations = null)
+        {
+            var field = ModelFieldOf(kind);
+            if (field.Length == 0 || (!custom && standard.IsMissing(id, Set)))
+            {
+                return null;
+            }
+
+            var variations = CountOf(kind, VariationsOf(kind, ownVariations ?? standard.Value(id, VariationField(kind), 0, Set)));
+            var texture = TextureOf(kind, standard.ClassicValue(id, "btxf", Set));
+            var tree = trees?.IsTree(id) == true;
+            string? text;
+            if (field == "bfil")
+            {
+                if (!custom && (trees != null && tree ? !trees.Writes(id) : texture.Text != null || texture.Lacking))
+                {
+                    return null;
+                }
+
+                text = trees?.CarriedOf(id) is { } carried ? carried.Path : custom && texture.Lacking ? null : Prefixed(standard.ClassicValue(id, field, Set), HoldsFor(kind, field, variations));
+            }
+            else
+            {
+                text = Prefixed(standard.ClassicValue(id, field, Set), HoldsFor(kind, field, variations));
+            }
+
+            return text != null && field == ModelField(kind) && !tree && ModelFlaw(kind, text, variations) != null ? null : text;
+        }
+
+        /// <summary>
+        /// The Classic reading of a look field (<c>Moonwell.GameData.ClassicLooks</c>) of a standard object, as the game's text, when the build writes
+        /// it beside the Classic model: the field is one the graphics modes read differently, and the model of the object is the Classic one
+        /// the build writes (<see cref="ModelText"/>). Null for the other fields and for an object whose model stays as it is.
+        /// </summary>
+        /// <param name="standard">The standard data.</param>
+        /// <param name="kind">The kind's file key.</param>
+        /// <param name="id">The standard object's id.</param>
+        /// <param name="field">The field's id.</param>
+        /// <param name="trees">The plan for the standard trees; null for a kind with none.</param>
+        /// <param name="custom">Whether it is the map's own object.</param>
+        /// <param name="ownVariations">The number of variations the map's object sets itself; null reads the standard object's.</param>
+        /// <returns>The text; null for none.</returns>
+        internal string? ClassicLook(StandardData standard, string kind, string id, string field, StockTrees? trees = null, bool custom = false, string? ownVariations = null)
+        {
+            if (!ClassicLooks.Of(kind).Contains(field) || !standard.DiffersByMode(id, field, 0, Set))
+            {
+                return null;
+            }
+
+            return standard.ClassicLook(id, field, Set) is { } look && ModelText(kind, standard, id, trees, custom, ownVariations) != null ? look : null;
+        }
+
+        // The look fields of a kind that the standard data holds, with the model field.
+        private static (List<StandardData.ObjectField> Looks, StandardData.ObjectField? Model) LooksOf(StandardData standard, string kind)
+        {
+            var all = standard.Fields(kind);
+            var looks = ClassicLooks.Of(kind).Select(id => all.FirstOrDefault(field => field.Id == id)).OfType<StandardData.ObjectField>().ToList();
+            return (looks, all.FirstOrDefault(field => field.Id == ModelFieldOf(kind)));
+        }
+
+        private static FieldValue LookValue(StandardData.ObjectField field, string text)
+        {
+            return field.Store switch
+            {
+                "int" => new FieldValue.Int(int.Parse(text, NumberStyles.Integer, CultureInfo.InvariantCulture)),
+                "unreal" => new FieldValue.Unreal(float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)),
+                _ => new FieldValue.Real(float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)),
+            };
+        }
+
+        // The look values that belong to the Classic model: for each object (standard or the map's own) whose model entry holds the
+        // Classic model the build just wrote, the Classic reading of each look field the graphics modes read differently, unless the
+        // object has a value of its own for it. An object whose model is the map's own, or stays as Reforged, keeps its Reforged values.
+        private int WriteLooks(string kind, StandardData standard, SourceObjectFile main, SourceObjectFile skin, StockTrees? trees)
+        {
+            var (looks, model) = LooksOf(standard, kind);
+            if (looks.Count == 0 || model == null)
+            {
+                return 0;
+            }
+
+            var written = 0;
+            var modelTable = model.Skin ? skin : main;
+            var originals = new[] { main, skin }.ToDictionary(table => table, OriginalsOf);
+            foreach (var id in standard.Ids(kind).OrderBy(id => id, StringComparer.Ordinal))
+            {
+                var text = ModelText(kind, standard, id, trees, false);
+                if (text == null || !originals[modelTable].TryGetValue(id, out var modelEntry) || !HoldsText(modelEntry, model.Id, 0, text))
+                {
+                    continue;
+                }
+
+                foreach (var look in looks)
+                {
+                    if (ClassicLook(standard, kind, id, look.Id, trees) is { } value)
+                    {
+                        var table = look.Skin ? skin : main;
+                        if (!originals[table].TryGetValue(id, out var entry))
+                        {
+                            originals[table][id] = entry = table.File.AddOriginal(id);
+                        }
+
+                        if (entry.Find(look.Id, 0) == null)
+                        {
+                            entry.Set(look.Id, 0, 0, LookValue(look, value));
+                            written++;
+                        }
+                    }
+                }
+            }
+
+            foreach (var modelEntry in modelTable.File.Custom.ToList())
+            {
+                var own = modelEntry.Find(VariationField(kind), 0)?.Value is FieldValue.Int count ? count.Value.ToString(CultureInfo.InvariantCulture) : null;
+                var text = ModelText(kind, standard, modelEntry.BaseId, trees, true, own);
+                if (text == null || !HoldsText(modelEntry, model.Id, 0, text))
+                {
+                    continue;
+                }
+
+                foreach (var look in looks)
+                {
+                    if (ClassicLook(standard, kind, modelEntry.BaseId, look.Id, trees, true, own) is { } value)
+                    {
+                        var table = look.Skin ? skin : main;
+                        var entry = table.File.Custom.FirstOrDefault(one => one.Id == modelEntry.Id) ?? table.File.AddCustom(modelEntry.BaseId, modelEntry.Id);
+                        if (entry.Find(look.Id, 0) == null)
+                        {
+                            entry.Set(look.Id, 0, 0, LookValue(look, value));
+                            written++;
+                        }
+                    }
+                }
+            }
+
             return written;
+        }
+
+        private static bool HoldsText(ObjectEntry entry, string field, int level, string text)
+        {
+            return entry.Find(field, level)?.Value is FieldValue.Text held && held.Value == text;
         }
 
         private static string ModelField(string kind)
@@ -424,7 +607,12 @@ namespace Moonwell.Build
         /// <returns>The plan.</returns>
         internal StockTrees Trees(StandardData standard)
         {
-            return StockTrees.Plan(this, standard);
+            if (plan[0] is not { } made || !ReferenceEquals(made.Standard, standard))
+            {
+                plan[0] = made = (standard, StockTrees.Plan(this, standard));
+            }
+
+            return made.Trees;
         }
 
         /// <summary>
@@ -475,11 +663,13 @@ namespace Moonwell.Build
         }
 
         /// <summary>The line of the build log that says how many values the setting wrote.</summary>
-        /// <param name="count">The number of values written over every kind.</param>
+        /// <param name="count">The number of paths written over every kind.</param>
+        /// <param name="looks">The number of look values written beside the Classic models (scale, animation speeds, tints and the like).</param>
         /// <returns>The note.</returns>
-        public static string Note(int count)
+        public static string Note(int count, int looks = 0)
         {
-            return $"note: StockAssets.Classic wrote {count.ToString(CultureInfo.InvariantCulture)} model and icon paths with the {Fields.AssetPrefix} prefix";
+            var more = looks == 0 ? string.Empty : $" and {looks.ToString(CultureInfo.InvariantCulture)} look values (scale, animation speed, tints) of those models";
+            return $"note: StockAssets.Classic wrote {count.ToString(CultureInfo.InvariantCulture)} model and icon paths with the {Fields.AssetPrefix} prefix{more}";
         }
 
         // The standard objects the file changes already, by id: a declared class that replaces one, or World Editor's change to it.

@@ -73,17 +73,16 @@ namespace Moonwell
         public bool TerrainDds { get; protected set; }
 
         /// <summary>
-        /// Which graphics the game's own units, heroes, abilities, buffs, items and destructables draw with, as the map's models.
+        /// Which graphics the game's own objects (units, heroes, abilities, buffs, items, destructables, doodads and upgrades) draw with.
         /// <c>StockAssets.None</c>, the default, leaves them to the graphics mode the player picked. <c>StockAssets.Classic</c> has the
-        /// build write, for each of them and for each object of the map based on one, the Classic path of every model field the map
-        /// does not set (<c>war3.w3mod:</c> before the path), so the Reforged and Definitive Edition modes draw the Classic models.
-        /// Covered: the fields of the kinds unit, ability, buff, item and destructable whose type in the game's metadata is a model or
-        /// a list of models (a unit's model, portrait, missile, special and target art; an ability's or buff's caster, target,
-        /// missile, special, effect and area art; an item's or destructable's model), also on an object based on a standard one
-        /// that does not set the field. Not covered: icons, doodads (every other kind), the effect-id lists of abilities
-        /// (<c>EfctID</c>), and any value that already has a storage in front of it or that a class sets: a path a class gives
-        /// keeps exactly the path it was given (write <c>war3.w3mod:</c> by hand to point it at the Classic file). A path the
-        /// Classic storage does not hold is left out.
+        /// build write, for each of them and for each object of the map based on one, the Classic path of every model and icon field
+        /// the map does not set (<c>war3.w3mod:</c> before the path) and, beside each Classic model, the values the game keeps for
+        /// each graphics mode that belong to it (a unit's scale and animation speeds, tints), so the Reforged and Definitive Edition
+        /// modes draw the Classic objects. A stock type's <c>Default.Scale</c> then reads the Classic value. A value a class sets
+        /// keeps exactly what it was given (write <c>war3.w3mod:</c> by hand to point a path at the Classic file); a path the Classic
+        /// storage does not hold is left out, and 72 doodads and destructables with a light node or an unfilled texture stay as
+        /// Reforged, as does every object whose model is not written. Not covered: the effect-id lists of abilities
+        /// (<c>EfctID</c>), shadows, pathing textures and sounds. The guide's start page says the rest.
         /// Needs the map to use <c>Moonwell.Objects</c>.
         /// </summary>
         public StockAssets StockAssets { get; protected set; }

@@ -9,6 +9,17 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.64.0
+
+- **With `StockAssets = Moonwell.StockAssets.Classic`, a stock unit, item, destructable or doodad is drawn with its
+  Classic scale, animation speeds, tints and the like in every graphics mode, and a stock type's `Default.Scale` reads
+  the Classic value.** The build writes these values beside each Classic model it writes (a footman is 1.0, not 0.8,
+  and walks at 210, not 270), so a stock unit looks as it does in Classic graphics, and the object files are about 55 KB
+  larger. An unset `unit.Scale` and `Default.Scale` of such a type read 1.0 for a footman where they read 0.8, so a map
+  that scales from them (`Scale *= 1.5f`) gets another number. A class that sets a value itself, or its own model, keeps
+  it; a map that wants the Reforged values sets them in the class, or leaves `StockAssets` at `None`
+  ([What the game keeps for each graphics mode](guide/objects.md#what-the-game-keeps-for-each-graphics-mode)).
+
 ## 0.63.0
 
 - **A game or player component has a new reaction, `OnUnitSold(soldUnit, sellingShop, buyingUnit)`, so a component

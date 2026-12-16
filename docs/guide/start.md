@@ -385,126 +385,28 @@ StartHidden = true;                                            // black screen a
   stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
   first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
   sheet as the game's own has not been checked in a game.
-- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build
-  write the Classic model and icon of the game's own objects: every standard unit, hero, ability, buff, item,
-  destructable, doodad and upgrade gets, in the map's object files, each model field (a unit's model, portrait,
-  missile, special and target art; an ability's or buff's caster, target, missile, special, effect and area art; an
-  item's, destructable's or doodad's model) and, since 0.51.0, each icon field (a unit's `Icon`, `IconScoreScreen`
-  and `CasterUpgradeArt`; an ability's `Icon`, `IconTurnOff` and `IconResearch`; a buff's, an item's and an
-  upgrade's `Icon`) with `war3.w3mod:` in front of the Classic path, so the Reforged and Definitive Edition modes
-  read the Classic file. A list of paths takes the prefix on each, and an upgrade's icon is written for each of its
-  levels. The same goes for each object of the map based on a standard one, declared or kept from World Editor's
-  files, for each model and icon it does not set; one a class sets, and a value that already has a storage in front
-  of it, stay as they are. Where the Definitive Edition's tables name another file than Classic's (337 units, among
-  them Cenarius, whose Classic model is the Keeper of the Grove's; 5 units, 4 abilities and 2 items with another
-  icon), the Classic name is written. A path the game's Classic storage does not hold is left out, so the asset
-  check has nothing false to report; with no game install found the build writes every path and says so. On the
-  3.0.1.24371 install that leaves out 13 ability icons, one buff icon, one unit icon, 88 ability models, 34 buff
-  models, 25 destructable models, 66 unit models, 329 item models and 211 doodad models (203 of the doodads have no
-  Classic file at all, being Reforged only), and writes 4,045 model paths of the kinds of 0.50.0, 3,905 icons and
-  494 doodad models, some of them for doodads whose Classic files are numbered (`Obelisk0.mdx`, the data's path has
-  no number). The build log says how many paths it wrote. It needs the map to use `Moonwell.Objects`. Seen in the
-  game 12-14 (Warcraft III 3.0.1.24371, Reforged graphics, hidden pictures of each prefixed object beside the stock
-  one and beside the same object in classic graphics): the prefix in front of the stock path gives the Classic art
-  for a unit's icon (the hero bar and the group panel), an ability's icon on the command card, an item's icon in the
-  inventory and a doodad's model (a custom doodad type placed in the map); the icons of a prefixed object differed
-  from the classic picture by 1.6 to 2.8 (mean absolute difference of the icon's pixels), the stock ones by 11 to
-  20. An asset that is one file for both tiers looks the same with the prefix; the torch doodad `TorchHuman` was
-  taken for one, but its Classic model holds a light node that Reforged graphics lights the ground with (below).
-  Seen 12-14 for doodads with variations (Obelisk Glowing, 3 variations, Cactus, 10, and Rocks, 10; 69 placed, every
-  variation drew the Classic model): a custom doodad type whose model is `war3.w3mod:` and the path with no number
-  draws the Classic model of each variation, as the game appends the number itself. The build writes the bare path
-  for a doodad whose Classic storage lacks it but holds a file for each variation, `0` to the count less one; one
-  with more variations than files (5 doodads, among them `ImpaledBody`) is left out. A doodad with one variation is
-  written only when the Classic storage holds the bare file, as the game asks for the bare name then: the Ruins Tomb
-  doodads `EMt0`, `ET00` and `EW00` (main tower, tower and wall) hold only `...0.mdx` and `...1.mdx` there, and drew
-  nothing in either graphics mode when written (seen 12-15), so they stay as Reforged draws them; 0.52.0 and 0.53.0
-  wrote them. With more than one variation and only the bare file held, the path is written: seen 12-15, the game
-  falls back to the bare file when a numbered one is missing, so such kinds (`NOal`, `NOfl`, `YPtp`,
-  `YSw5`, `WD00`) draw the one Classic mesh at every variation in both graphics modes. A destructable with
-  variations takes the same rule on its variation count: 21 destructables whose Classic files are numbered (walls,
-  the barricade, crates, rock chunks, the clear ice rock, the Dalaran Building, the egg sack and a shroom kind) are
-  written, seen right at variation 0 for all 21 and at every variation for two kinds (a wall and crates); 25 have no
-  Classic file and stay out. The other 29 of the 50 destructables with numbered files are tree-textured (the 28
-  trees and the underground mushroom tree), seen garbled with the model alone. Trees are the exception: a tree takes
-  its bark and leaves from the destructable's replaceable texture, and a Classic model with the Reforged texture
-  draws garbled. The game ignores a changed texture on a standard destructable's entry (seen 12-14: the field in
-  either file, with a changed id, with flags and with every form of the string were tried), but a file in the map
-  wins over the game's own. So, since 0.53.0, the build makes the 38 standard destructables that use the tree
-  textures (the 28 trees, the 8 tree bridges and the two mushroom trees `DTsh` and `GTsh`; the first 37 have a
-  Classic texture with no extension, `DTsh`'s is a `.blp`) Classic by writing the Classic model (`war3.w3mod:` in
-  front, as above) and putting the Classic texture into the map under the name Reforged graphics looks for:
-  `<name>_Diffuse.dds`, where `<name>` is the texture the Definitive Edition's data names, with the bytes of the
-  Classic tier's texture, and, for ground with blight, `<name>Blight_Diffuse.dds` from the Classic `...Blight.dds`
-  where the Reforged tier has a blight twin of that name (the tree bridges have none). The Silvermoon, Scorched and
-  Icy trees, the underground mushroom tree and the tree bridges are named differently in the two tiers
-  (`SilvermoonTree\SilverMoonTree` is the Reforged name of a tree whose Classic texture is
-  `LordaeronTree\LordaeronSummerTree`), so one Classic file can go in under more than one name. Seen in the game
-  12-15 (Reforged graphics, a picture of each kind beside classic graphics; a map built by the build was pictured
-  12-15: all 38 kinds, blight, harvest, own classes, run-time and preplaced trees): 34 kinds drew as in classic
-  graphics, 19 wall trees, the Silvermoon, Scorched and Icy trees, both mushroom trees, the Ashenvale and Felwood
-  canopies and the 8 tree bridges, also on blighted ground; a stock tree made this way dies, leaves its stump,
-  regrows and is harvested as the stock one. The files are copies of the game's own texture files, put into the map
-  by the build (not left in your folder; a file of the same name in the map or its assets stays, and the log says
-  so), and they make the map larger: 44 files, 3,265,664 bytes (3.1 MiB) on the 3.0.1.24371 install, 22 textures and
-  18 blight twins of 87,536 or 22,000 bytes each and 4 model files of 26,368 bytes in all. A texture name that kinds
-  share is made Classic for all of them or none (a Reforged mesh with the Classic texture draws broken), so a group
-  whose Classic model or texture the storage lacks stays as Reforged and the log names it; on this install no group
-  does. The four canopy trees (`BTtc`, `NTtc`, `ZTtc`, `ITtc`) need another route, which the build takes for a tree
-  kind whose Classic variation count differs from the Definitive Edition's (`BTtc`: 3 and 0): Reforged graphics asks
-  for their model by the bare name, with no variation number, which the Classic tier does not hold (it holds
-  `AshenCanopyTree0.mdx` to `2.mdx`), so the prefixed path draws nothing. The build puts those three files into the
-  map as `moonwell\classic\AshenCanopyTree0.mdx` to `2.mdx`, with a copy of the first as
-  `moonwell\classic\AshenCanopyTree.mdx`, and writes the entry's model as `moonwell\classic\AshenCanopyTree` with no
-  storage prefix, and writes the Classic variation count (`bvar`, 3) on the entry beside it, in the same file. Seen
-  12-15 in both graphics modes: all four draw the Classic shape and, with their tileset's texture imported, the
-  Classic texture. With no count Reforged graphics asks for the bare-named file only, so every variation drew the
-  shape of variation 0; with the count the build writes (seen 12-15 on a map built by the build) it asked for
-  `...0.mdx` to `2.mdx` and drew the three Classic shapes, and the picture in classic graphics was unchanged. The
-  bare-named copy stays as a guard. In classic graphics the picture is the stock one. A canopy left stock is not
-  broken by the texture import (its Reforged mesh uses its own texture). That
-  makes all 38 kinds Classic. With no game install found, or no readable texture, the trees stay as Reforged. The
-  build log counts the kinds, the files and the bytes and names the kinds left. The tree bridges were written with
-  the model alone on 0.47.0 to 0.51.0 and drew garbled, and were Reforged on 0.52.0. A map's own class that inherits
-  one of them gets both, the model and the texture (`ReplaceableTextureFile`) with `war3.w3mod:` in front (seen
-  right for a class derived from Summer Tree Wall and one derived from a tree bridge); its model is left out when
-  the Classic storage lacks the texture (none today). A class based on a canopy tree gets the model carried in the
-  map (seen 12-15 on a map built by the build: it drew the Classic canopy); it gets the count on its entry too,
-  unless the class sets its own variation count, which then wins. The replaceable texture id is never written, as
-  any value written draws the object white. A texture with an extension (`Cliff0.blp`: bridges, ramps, gates and
-  doors) is never prefixed, as that draws the object white; those get the Classic model with the tileset's Reforged
-  cliff texture, which matches the terrain's cliffs and differs from classic graphics (a rock bridge is
-  rock-textured where classic graphics shows dirt). The three city gates `YTc1`, `YTc2` and `YTc4` had no texture at
-  all in Reforged graphics on 0.47.0 to 0.53.0 (white pillars): their Classic mesh takes the cliff texture from the
-  entry's texture id and file, which the Definitive Edition's values leave empty for them. The build now writes the
-  Classic texture id (11) and file (`Cliff1.blp`) beside their model, and a class based on one gets both unless it
-  sets them, so they draw with the tileset's Reforged cliff texture like the other cliff-textured kinds (seen 12-15
-  on a map built by the build, also for a class based on one). This is done for a kind whose
-  Definitive Edition texture is empty and whose Classic model is another file than the Definitive Edition's, and no
-  file is imported. Two kinds of
-  Classic model are left as Reforged, found by reading each written model's Classic file when the build runs (about
-  0.8 s on the 3.0.1.24371 install, nothing kept on disk): 22 objects whose model holds a light node, and 50 doodads
-  whose model has a replaceable texture other than team colour and team glow. Seen 12-15 in Reforged graphics:
-  Reforged lights the ground with a Classic light node, a large yellow-green pool around the torches (`LOth`,
-  `LOtz`), the whole ground intensely green around the lantern post `YOlp` and the brazier `LObz`, and a yellow tint
-  around `ZOfp` and `YSll`, none of it in classic graphics or with the Reforged models; the 16 doodads are `DRfc`,
-  `GPsh`, `GRfc`, `LObz`, `LOth`, `LOtz`, `XOcs`, `YOf1`, `YOf2`, `YOlb`, `YOlp`, `YOr1`, `YOr2`, `YSll`, `ZOfp` and
-  `ZZys`, and the 6 destructables `DTs0` to `DTs3`, `ITag` and `ITtg`. A doodad has no field that fills a
-  replaceable texture, so the cave and cliff doodads (`LCc0`, `LCc2` and the `YCc1` to `YCx8` series, 50 in all)
-  drew white and garbled with the Classic model, where their Reforged models draw right. For a kind with variations
-  every file the game may read is checked. A file that cannot be read as a model also leaves its kind out. The build
-  log counts the kinds left, and the 72 take the doodad models written from 560 to 494.
-  Seen 12-15 on a map built by the build, in Reforged graphics: the lantern post, the
-  brazier and both torches light the ground as with the setting off (daylight and night), and eight of the cliff and
-  cave doodads draw as with the setting off; the gates, canopies and a wall tree stayed Classic.
-  Taken alike and not seen: a buff's and an upgrade's icon, an ability's turn-off
-  and research icon and the score-screen icon. Not seen either: the disabled (`DISBTN`) icon, which the game derives
-  from the icon's path. Not written: the effect lists of abilities (`EfctID`, which hold effect ids, not paths) and
-  the other kinds of art (shadows, pathing textures, sounds). A path a class sets itself, or a value with a storage in
-  front of it, keeps exactly the path it was given, so a path of your own wants `war3.w3mod:` written by hand to read
-  the Classic file. Whether the game reads `war3.w3mod:` before a model path without an extension (the units' own), or
-  before each path of a list, and whether a new object keeps its base's value as a map's own is not checked in the
-  game. The prefix is the form a map has used by hand (`war3.w3mod:Abilities\Spells\Human\Brilliance\Brilliance.mdl`).
+- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build make
+  the game's own units, heroes, abilities, buffs, items, destructables, doodads and upgrades draw their Classic models and
+  icons in every graphics mode, so a map built on stock objects looks the same in Reforged and Classic. It writes, for
+  each standard object and each object of the map based on one, the Classic path of every model and icon field (with
+  `war3.w3mod:` in front) and, beside each Classic model, the values the game keeps per graphics mode that belong to
+  it: a unit's scale, selection scale, walk and run animation speed, selection circle height, missile launch and impact
+  heights and tints, an item's tints, and the scale limits of a destructable and doodad (since 0.64.0; a footman is
+  drawn at 1.0, not 0.8, and walks at 210). A value a class or World Editor's file sets stays, and balance values
+  (life, damage, speed, cost) are never touched. The 38 standard destructables that use tree textures become Classic by
+  the build putting the Classic textures into the map. It needs the map to use `Moonwell.Objects`.
+  With it on, a stock type's `Default.Scale` and an unset `unit.Scale` outside `Local.For` read the Classic value
+  (1.0 for a footman), the value drawn, on every machine; a class that sets its own model keeps the Reforged values.
+  - Stays Reforged: any object whose Classic file the game's Classic storage lacks (counted per kind in the log);
+    22 models with a light node, which Reforged lights the ground with; 50 cave and cliff doodads that draw white; a few
+    doodads whose Classic files are numbered while the data says one variation, or have fewer files than variations;
+    names, texts and sounds; and a path or value a class sets itself (write `war3.w3mod:` by hand to point a path at
+    the Classic file).
+  - Cost, on the 3.0.1.24371 install: about 8,400 paths and 2,600 look values, which makes the object files about 55 KB
+    larger, and 3.1 MiB of tree textures and models put into the map; the build takes about a second longer. The log
+    says how many of each it wrote and which kinds it left.
+  - Limits: the look values are not yet checked in the game, and neither is whether the game reads `war3.w3mod:` before a
+    model path with no extension or before each path of a list. A simulation reads a stock type's Reforged values.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
 
