@@ -271,7 +271,9 @@ be meant:
   `[AllowClash]` on the unit keeps it quiet.
 - A declared object nothing uses: no other object lists it, no code of another class names it, and the map places
   none. `[AllowUnused]` keeps it quiet, for an object kept for later or used where the build doesn't look (World
-  Editor's own objects, item tables). An object an object kept in the map's files lists (a unit World Editor made that
+  Editor's own objects, item tables, classes made for the rows of a data table). On a base class or an interface
+  (since 0.61.0) it counts for every class that derives from it or implements it: one marked interface keeps a
+  whole table's classes quiet. Nothing marks a namespace. An object an object kept in the map's files lists (a unit World Editor made that
   lists the class's ability) counts as a use. An imported map ([Old maps](old-maps.md#old-maps)) whose old script could not be
   read, a protected one, gets no such warning: what its script uses is unknown.
 

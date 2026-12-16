@@ -67,6 +67,27 @@ namespace Moonwell.Build.Tests
                     {
                     }
 
+                    [AllowUnused]
+                    public interface IRow
+                    {
+                    }
+
+                    [AllowUnused]
+                    public abstract class RowBase : Moonwell.Objects.Human.Abilities.HolyLight
+                    {
+                    }
+
+                    // Quiet by what they derive from or implement.
+                    [ObjectId("A004")]
+                    public sealed class ByInterface : Moonwell.Objects.Human.Abilities.HolyLight, IRow
+                    {
+                    }
+
+                    [ObjectId("A005")]
+                    public sealed class ByBase : RowBase
+                    {
+                    }
+
                     [ObjectId("h001")]
                     public sealed class Grunt : Moonwell.Objects.Human.Units.Footman
                     {
@@ -88,6 +109,8 @@ namespace Moonwell.Build.Tests
             Assert.DoesNotContain("Sample.Quiet:", log);
             Assert.Contains("warning: Sample.Spare is declared but nothing uses it: no other object lists it, no code names it and the map places none ([AllowUnused] keeps it quiet)", log);
             Assert.DoesNotContain("Sample.Kept is declared", log);
+            Assert.DoesNotContain("Sample.ByInterface is declared", log);
+            Assert.DoesNotContain("Sample.ByBase is declared", log);
             Assert.DoesNotContain("Sample.Grunt is declared", log);
             Assert.DoesNotContain("Sample.Smash is declared", log);
         }
