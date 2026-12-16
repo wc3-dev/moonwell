@@ -142,6 +142,37 @@ public class ClockTests
     }
 
     [Fact]
+    public void a_game_enum_as_text_is_mw0002_and_says_to_write_its_number_which_is_no_mw0003()
+    {
+        var found = MapCode.Check("""
+            var a = "difficulty " + Natives.GetAIDifficulty(p.Handle);
+            var b = $"{Natives.RACE_HUMAN}";
+            var c = Natives.GetPlayerColor(p.Handle).ToString();
+            var d = "player " + p.Handle;
+            var e = "difficulty " + Natives.GetHandleId(Natives.GetAIDifficulty(p.Handle));
+            var f = Natives.GetHandleId(u);
+            """);
+
+        Assert.Equal(new[] { "MW0002: Natives.GetAIDifficulty(p.Handle)", "MW0002: Natives.RACE_HUMAN", "MW0002: Natives.GetPlayerColor(p.Handle).ToString()", "MW0002: p.Handle", "MW0003: Natives.GetHandleId(u)" }, found);
+        var said = MapCode.MessagesOfFile("""
+            using Moonwell;
+
+            namespace Map
+            {
+                public static class Use
+                {
+                    public static string Run(player p, race r) => "a " + r + " b " + p;
+                }
+            }
+            """);
+        Assert.Equal(new[]
+        {
+            "'r' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; in the game's Lua a handle as text is its address, a race or a difficulty too: write Natives.GetHandleId(value), the number it was made from, which is the same on every machine",
+            "'p' gives a different answer on each machine; use it only inside Local.For(player, ...) or a [MachineLocal] method; in the game's Lua a handle as text is its address",
+        }, said);
+    }
+
+    [Fact]
     public void sync_unchecked_silences_them()
     {
         Assert.Empty(MapCode.Check("Clock(u);", """
