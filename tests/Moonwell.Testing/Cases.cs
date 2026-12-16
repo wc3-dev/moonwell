@@ -286,6 +286,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "ai.combat.targets", Run = CombatCases.Targets });
             list.Add(new Case { Name = "ai.combat.ruled-out", Run = CombatCases.RuledOut });
             list.Add(new Case { Name = "ai.combat.weights", Run = CombatCases.Weights });
+            list.Add(new Case { Name = "ai.combat.fighter-conditions", Run = CombatCases.FighterConditions });
             list.Add(new Case { Name = "ai.combat.spells", Run = CombatCases.Spells });
             list.Add(new Case { Name = "ai.combat.cast-ends", Run = CombatCases.CastEnds });
             list.Add(new Case { Name = "ai.combat.refused", Run = CombatCases.Refused });

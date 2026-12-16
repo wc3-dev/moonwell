@@ -35,14 +35,18 @@ namespace Moonwell.AI.Combat
         /// <summary>The condition on the fighter, for a spell with no target or on the fighter's own unit; null holds always.</summary>
         internal readonly Func<Fighter, bool>? whenFighter;
 
+        /// <summary>The condition on the fighter and the unit the spell is aimed at, added by <c>When</c>; null holds always.</summary>
+        internal readonly Func<Fighter, Unit, bool>? also;
+
         /// <summary>Makes a spell.</summary>
-        private Spell(int abilityId, string order, int aim, Func<Unit, bool>? whenUnit, Func<Fighter, bool>? whenFighter)
+        private Spell(int abilityId, string order, int aim, Func<Unit, bool>? whenUnit, Func<Fighter, bool>? whenFighter, Func<Fighter, Unit, bool>? also = null)
         {
             AbilityId = abilityId;
             Order = order;
             this.aim = aim;
             this.whenUnit = whenUnit;
             this.whenFighter = whenFighter;
+            this.also = also;
         }
 
         /// <summary>The ability's id.</summary>
@@ -50,6 +54,24 @@ namespace Moonwell.AI.Combat
 
         /// <summary>The order string it is cast with, as <c>"thunderbolt"</c>.</summary>
         public string Order { get; }
+
+        /// <summary>
+        /// The same spell with one more condition, given the fighter and the unit the spell is aimed at: the target for
+        /// <c>On</c> and <c>At</c>, the ally being weighed for <c>Ally</c>, the fighter's own unit for <c>Self</c> and
+        /// <c>OnSelf</c>. It must hold as well as the condition the spell was made with, and as well as any added before:
+        /// <c>Spell.On&lt;Bolt&gt;().When((f, t) =&gt; t.Life &lt; f.Unit.Life)</c>. The spell itself is not changed.
+        /// A null condition throws an ArgumentNullException.
+        /// </summary>
+        public Spell When(Func<Fighter, Unit, bool> condition)
+        {
+            if (condition == null)
+            {
+                throw new ArgumentNullException(nameof(condition));
+            }
+
+            var before = also;
+            return new Spell(AbilityId, Order, aim, whenUnit, whenFighter, before == null ? condition : (fighter, unit) => before(fighter, unit) && condition(fighter, unit));
+        }
 
         /// <summary>A spell cast on the fighter's target, when the condition holds for the target: <c>Spell.On(StormBoltId, "thunderbolt", when: t =&gt; t is Hero)</c>.</summary>
         public static Spell On(int abilityId, string order, Func<Unit, bool>? when = null)
