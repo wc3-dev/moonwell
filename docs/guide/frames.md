@@ -86,6 +86,23 @@ public sealed class Dash : PlayerComponent, IKeyWatch // write only the reaction
   fire nothing. `Key` has .NET's names (`Key.Enter`, `Key.D0` for the 0 above the letters, `Key.LeftShift`); the
   punctuation keys are numbered (`Key.Oem1`), as each keyboard layout puts other characters there.
 
+A key a map binds should be one the game leaves alone, or the player does both. Each player picks the layout, and a
+map does not see which; the game's 3.0.1.24371 hotkeys are:
+
+| Keys | Grid hotkeys | Classic hotkeys |
+|---|---|---|
+| The 12 command buttons | Q W E R / A S D F / Z X C V, by place on the card, whatever the order | M move, A attack, G attack ground, B build, S stop, H hold, P patrol, Y rally, O learn a skill, Esc cancel; an ability, a building and a unit have a letter of their own (the object's `Hotkey`), which only classic hotkeys use |
+| The six inventory slots | T Y / G H / B N | not measured |
+| Letters left | I J K L M O P U | I J K L U, and the letters no selected unit's card uses |
+| Not letters | Esc, Enter (chat), Space, Tab, F1, F9 (quests), F10 (menu), F11 (allies), F12 (messages) and the arrows are the game's; the others are not measured | the same |
+
+I J K L U are left in both layouts. The grid letters are read off the buttons in the game: the key of the
+skill-learning button and of buttons not seen were not read, and a key doing both its game work and the map's was
+not tried. The F10 menu has its own letters, S for Save Game and R for Return, which follow its buttons. A map that
+takes `Key.Space` or `Key.Enter` should ignore presses in its first second: the key that closes the loading screen
+may arrive as a press (a person's was not tried, and a posted space did not arrive in three runs, but one map of
+five picked its race on one).
+
 ## Frames
 
 Add the `Moonwell.Frames` package (the template's `.csproj` has the line, commented) for the map's own UI: panels, labels,
