@@ -48,6 +48,11 @@ player.Blackboard().Set(Guard.Alarm, raider);                    // every guard 
 - `Wake()` has the brain think at the next step: once, however many wakes come and with a tick due then too. A wake from
   inside a `Think` goes to the step after, unless the woken brain still waits to think from a wake in this one: then that
   think answers it.
+- A unit brain does not think while its unit's current order is the game's stunned one, which a `unit.Stun` (see
+  [Components](components.md)), a Storm Bolt and a pause by the map all give, since 0.59.0: it forgets its last order,
+  so the unit is ordered anew when the stun ends, and a brain with no `ThinkEvery` looks again at each step. A rooted
+  unit's brain is refused an order to a place (`MoveTo`, `FollowRoute`, an attack-move), and a fight with a target out
+  of the unit's reach goes on, as the unit stays.
 - One loop runs every brain: a timer of 0.02 s steps, on while any brain is. Brains spread their first thinks over
   their tick, each on a phase of its own among the step numbers, so 1,000 brains started at once at 0.25 s think about
   77 a step, not 1,000 in one, and neither do brains started at a steady rate land on one step. Within a step, brains

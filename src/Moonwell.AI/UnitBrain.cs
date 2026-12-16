@@ -76,7 +76,7 @@ namespace Moonwell.AI
         [ChangesState]
         protected UnitBrain()
         {
-            mind = new Mind(this, Think);
+            mind = new Mind(this, ThinkUnlessStunned);
         }
 
         /// <summary>The seconds between thinks, rounded to whole milliseconds, then to whole steps of 0.02 s, a half step up (a quarter second is 13 steps, 0.03 s is 2), and at least one step; 0, the default, and it thinks only when woken. Set it at any time, in OnAdded too: a change thinks within the new tick from now, then at every tick, and brains started together spread their first thinks over their tick.</summary>
@@ -280,6 +280,31 @@ namespace Moonwell.AI
             }
         }
 
+        /// <summary>The game's stunned order, which a unit reads as its current order while it is stunned, paused or held.</summary>
+        private const int StunnedOrder = 851973;
+
+        /// <summary>
+        /// Thinks, unless the unit's current order is the game's stunned order (a <c>Unit.Stun</c>, a Storm Bolt, the map's
+        /// pause): what a unit is told then waits for the stun's end, so the brain forgets its last order, to send it anew
+        /// once the stun ends, and thinks again at its next tick, or at the next step when it has none.
+        /// </summary>
+        private void ThinkUnlessStunned()
+        {
+            if (Unit.CurrentOrderId == StunnedOrder)
+            {
+                sentOrder = null;
+                retried = false;
+                if (ThinkEvery <= 0f)
+                {
+                    mind.Wake();
+                }
+
+                return;
+            }
+
+            Think();
+        }
+
         /// <summary>The brain has ended: so has its blackboard, the loop counts it out, and it gives back its unit's full control.</summary>
         internal override void Finish()
         {
@@ -303,6 +328,14 @@ namespace Moonwell.AI
             if (unit.IsBoarding)
             {
                 return true;
+            }
+
+            if (kind == AtPlace && unit.IsRooted && (order == Orders.Move || order == Orders.Attack))
+            {
+                // A rooted unit stays where it is, so an order to go to a place could not be carried out.
+                sentOrder = null;
+                retried = false;
+                return false;
             }
 
             var repeat = Repeats(order, kind, x, y, target);

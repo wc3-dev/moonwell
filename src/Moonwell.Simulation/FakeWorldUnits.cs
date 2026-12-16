@@ -228,7 +228,7 @@ namespace Moonwell
             UnitCalls.Add("move");
             unitXs[unit] = x;
             unitYs[unit] = y;
-            if (CurrentOrderOf(unit) != 0)
+            if (RawOrderOf(unit) != 0)
             {
                 DeliverOrder(unit, 851972, OrderKind.None, 0f, 0f, null, null);
             }
@@ -312,6 +312,42 @@ namespace Moonwell
             {
                 PausedUnits.Add(unit);
             }
+        }
+
+        /// <summary>Holds a unit or lets one hold go, as BlzPauseUnitEx counts them (seen 12-16): the count never goes below 0, and the pause is not touched.</summary>
+        public void HoldUnit(unit unit, bool held)
+        {
+            NoteGone(unit);
+            var count = HeldCount(unit);
+            count = held ? count + 1 : (count > 0 ? count - 1 : 0);
+            if (count == 0)
+            {
+                heldUnits.Remove(unit);
+            }
+            else
+            {
+                heldUnits[unit] = count;
+            }
+        }
+
+        /// <summary>How many holds a unit has now.</summary>
+        internal int HeldCount(unit unit)
+        {
+            return heldUnits.TryGetValue(unit, out var count) ? count : 0;
+        }
+
+        /// <summary>The prop window of a unit: what it was set to, else 60.</summary>
+        public float PropWindowOf(unit unit)
+        {
+            NoteGone(unit);
+            return propWindows.TryGetValue(unit, out var angle) ? angle : 60.0f;
+        }
+
+        /// <summary>Sets the prop window of a unit; a unit with 0 does not walk, though its orders stay as they are (seen 12-16).</summary>
+        public void SetPropWindow(unit unit, float degrees)
+        {
+            NoteGone(unit);
+            propWindows[unit] = degrees;
         }
 
         /// <summary>The name of a unit; "" until set.</summary>

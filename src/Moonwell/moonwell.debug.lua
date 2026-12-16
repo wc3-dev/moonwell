@@ -265,11 +265,12 @@ local guardMade = {
 }
 local guardChanged = {
   "AddHeroXP", "AddItemToStock", "AddUnitAnimationProperties", "AttachSoundToUnit", "BlzCameraSetupSetCameraType",
-  "BlzEndUnitAbilityCooldown", "BlzLoadTOCFile", "BlzPlaySpecialEffect", "BlzQueueImmediateOrderById",
+  "BlzEndUnitAbilityCooldown", "BlzLoadTOCFile", "BlzPauseUnitEx", "BlzPlaySpecialEffect", "BlzQueueImmediateOrderById",
   "BlzQueuePointOrderById", "BlzQueueSpecialEffectAnimation", "BlzQueueTargetOrderById", "BlzRemoveEffect",
   "BlzSetAbilityIntegerLevelField", "BlzSetAbilityPosX", "BlzSetAbilityPosY", "BlzSetAbilityRealLevelField",
   "BlzSetEventAttackType", "BlzSetEventDamage", "BlzSetEventDamageType", "BlzSetEventWeaponType",
-  "BlzSetHeroProperName", "BlzSetItemName", "BlzSetUnitAbilityCooldown", "BlzSetUnitAbilityManaCost", "BlzSetUnitArmor",
+  "BlzSetHeroProperName", "BlzSetItemName",
+  "BlzSetUnitAbilityCooldown", "BlzSetUnitAbilityManaCost", "BlzSetUnitArmor",
   "BlzSetUnitAttackCooldown", "BlzSetUnitBaseDamage", "BlzSetUnitDiceNumber", "BlzSetUnitDiceSides",
   "BlzSetUnitFacingEx", "BlzSetUnitIntegerField", "BlzSetUnitMaxHP", "BlzSetUnitMaxMana", "BlzSetUnitName",
   "BlzSetUnitRealField", "BlzSetUnitWeaponBooleanField", "BlzSetUnitWeaponRealField", "BlzSpecialEffectAddSubAnimation",
@@ -304,7 +305,7 @@ local guardChanged = {
   "SetResourceAmount", "SetSoundDuration", "SetSoundParamsFromLabel", "SetTerrainPathable", "SetTerrainType",
   "SetTimeOfDayScale", "SetUnitAbilityLevel", "SetUnitAcquireRange", "SetUnitAnimation", "SetUnitAnimationByIndex",
   "SetUnitColor", "SetUnitExploded", "SetUnitFacing", "SetUnitFlyHeight", "SetUnitInvulnerable", "SetUnitMoveSpeed",
-  "SetUnitOwner", "SetUnitPathing", "SetUnitPosition", "SetUnitScale", "SetUnitState", "SetUnitTimeScale",
+  "SetUnitOwner", "SetUnitPathing", "SetUnitPosition", "SetUnitPropWindow", "SetUnitScale", "SetUnitState", "SetUnitTimeScale",
   "SetUnitVertexColor", "SetUnitX", "SetUnitY", "SetWaterBaseColor", "SetWidgetLife", "ShowDestructable", "ShowUnit",
   "StoreBoolean", "StoreInteger", "StoreReal", "StoreString", "SuspendTimeOfDay", "TimerDialogSetTimeColor",
   "TimerDialogSetTitle", "TimerDialogSetTitleColor", "TimerStart", "UnitAddAbility", "UnitAddItem", "UnitAddSleep",

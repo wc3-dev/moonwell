@@ -473,7 +473,7 @@ namespace Moonwell.Testing
             Expect.Equal(0, sim.World.QueueOf(corpse.Handle).Length, "nothing queued on it");
         }
 
-        /// <summary>A paused unit answers false to every immediate order but a stop, by string and by id, to a place and on a unit: no order is given and no event comes, and once unpaused the same order is taken. A stop answers true with its event and leaves the unit's current order as it was (seen 12-15).</summary>
+        /// <summary>A paused unit answers false to every immediate order but a stop, by string and by id, to a place and on a unit: no order is given and no event comes, and once unpaused the same order is taken. A stop answers true with its event and leaves the unit's current order as it was, the stunned order (seen 12-15).</summary>
         public static void OrderRefusedPaused(FakeWorld world)
         {
             var sim = Simulation.Start();
@@ -497,7 +497,7 @@ namespace Moonwell.Testing
             unit.IsPaused = true;
             Expect.True(unit.Order(Orders.Stop), "a stop is taken");
             Expect.True(unit.Order(851972), "and by id");
-            Expect.Equal("move", unit.CurrentOrder, "the current order stays");
+            Expect.Equal(851973, unit.CurrentOrderId, "the current order stays the stunned order, which a paused unit reads");
         }
 
         /// <summary>A dead unit answers false to every immediate order, a stop too, with no event and no order (seen 12-15).</summary>
