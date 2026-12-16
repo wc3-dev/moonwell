@@ -136,5 +136,24 @@ namespace Moonwell.Testing
             sim.Click(button, Player.One);
             Expect.Equal(1, clicked, "the click");
         }
+
+        /// <summary>A progress bar is drawn from parts, so the fake frame reads what the map set: its value within the range, and the range itself.</summary>
+        public static void ProgressBarValue(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var bar = Screen.Add(new ProgressBar { Width = 0.1f, Height = 0.01f }, Game.Instance);
+            Expect.Near(0.0f, sim.Of(bar).Value, "empty until set");
+            Expect.Near(1.0f, sim.Of(bar).Max, "from 0 to 1 at first");
+            bar.Value = 0.25f;
+            Expect.Near(0.25f, sim.Of(bar).Value, "what the map set");
+            bar.Max = 100.0f;
+            bar.Value = 120.0f;
+            Expect.Near(100.0f, sim.Of(bar).Value, "within the range, as the bar reads it");
+            Expect.Near(100.0f, sim.Of(bar).Max, "the range's end");
+            bar.Min = 10.0f;
+            bar.Value = 0.0f;
+            Expect.Near(10.0f, sim.Of(bar).Value, "and not under its start");
+            Expect.Near(10.0f, sim.Of(bar).Min, "the range's start");
+        }
     }
 }

@@ -254,7 +254,8 @@ public class GuardTests
   ground, not the game's: not checked in the game, so check a route's exact points there.
 - With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
-  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
+  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest; a
+  `ProgressBar`'s `Value`, `Min` and `Max` as the bar reads them, since 0.62.0), and
   `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in have not ended, are `Visible`
   (honouring `Visible` set inside `Local.For` on `sim.World.LocalSlot`), and none is
   another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws

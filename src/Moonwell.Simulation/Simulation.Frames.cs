@@ -15,7 +15,7 @@ namespace Moonwell
             FramesSystem.Install(Frames);
         }
 
-        /// <summary>The fake behind a frame the map made, which holds what was set on it: its text, value, range, opacity and the rest. Throws for a frame not added to the screen yet.</summary>
+        /// <summary>The fake behind a frame the map made, which holds what was set on it: its text, value, range, opacity and the rest. A ProgressBar is drawn from parts, so its Value, Min and Max are what the map set, as the bar reads them (since 0.62.0). Throws for a frame not added to the screen yet.</summary>
         public FakeFrame Of(Frame frame)
         {
             if (frame.Handle == null)
@@ -23,7 +23,15 @@ namespace Moonwell
                 throw new ExpectationFailed("the frame has not been added to the screen, so the game has none of it yet");
             }
 
-            return Frames.FrameOf(frame.Handle);
+            var fake = Frames.FrameOf(frame.Handle);
+            if (frame is ProgressBar bar)
+            {
+                fake.Value = bar.Value;
+                fake.Min = bar.Min;
+                fake.Max = bar.Max;
+            }
+
+            return fake;
         }
 
         /// <summary>Whether a player sees the frame: it and every frame it is in have not ended, are shown (honouring what Local.For set for the local player), and none is another player's.</summary>
