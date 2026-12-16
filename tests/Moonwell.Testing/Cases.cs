@@ -3851,6 +3851,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.enum-and-char-cast-to-box", Run = SilentFormCases.EnumAndCharCastToBox });
             list.Add(new Case { Name = "compiler.exponent-text", Run = SilentFormCases.ExponentText });
             list.Add(new Case { Name = "compiler.span-to-string", Run = SilentFormCases.SpanToString });
+            list.Add(new Case { Name = "compiler.type-named-like-key", Run = SilentFormCases.TypeNamedLikeKey });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });
