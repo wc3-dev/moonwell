@@ -29,6 +29,7 @@ namespace Moonwell.Objects.Tests
     }
 
     /// <summary>A class's default is one thing: any two reads of it are equal, as the game's Lua has one object for it.</summary>
+    [Collection(StandardValuesCollection.Name)]
     public class ObjectDefaultEqualityTests
     {
         [Fact]

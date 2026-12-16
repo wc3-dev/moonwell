@@ -22,6 +22,7 @@ namespace Moonwell.Objects.Tests
         }
     }
 
+    [Collection(StandardValuesCollection.Name)]
     public class ChoicesTests
     {
         private static readonly Assembly Objects = typeof(StandardAttribute).Assembly;
