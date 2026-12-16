@@ -354,23 +354,6 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_log_that_shows_a_login_does_not_send_the_reader_to_the_login()
-        {
-            var shown = Log.Take(1).Append("12/16 18:09:18.500  Login Queue: position 1").Concat(Log.Skip(1)).ToArray();
-            Assert.Null(GameRunner.LoginLine(Log));
-            Assert.Equal("12/16 18:09:18.500  Login Queue: position 1", GameRunner.LoginLine(shown));
-
-            var without = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371", false) { StartPhase = GameRunner.LastPhase(Log), LoginLine = GameRunner.LoginLine(Log) };
-            var with = new GameRunResult(RunOutcome.NoFile, Array.Empty<string>(), Array.Empty<string>(), "", "3.0.1.24371", false) { StartPhase = GameRunner.LastPhase(shown), LoginLine = GameRunner.LoginLine(shown) };
-
-            Assert.Contains("is the Battle.net app running and logged in?", without.Verdict);
-            Assert.DoesNotContain("is the Battle.net app running and logged in?", with.Verdict);
-            Assert.DoesNotContain("sandboxed shell", with.Verdict);
-            Assert.Contains("the game never opened the map, though its log shows a login (\"12/16 18:09:18.500  Login Queue: position 1\")", with.Verdict);
-            Assert.Contains("the last start-up step in the game's log is", with.Verdict);
-        }
-
-        [Fact]
         public void a_map_that_writes_nothing_or_only_its_loading_line_is_not_resumed_early()
         {
             var nothing = new RunWatch(Focused);
