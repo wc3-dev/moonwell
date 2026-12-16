@@ -116,6 +116,25 @@ namespace Moonwell.Tests
             Assert.Equal(1400, hero.Experience);
         }
 
+        /// <summary>With none of the killer's player's heroes within range, the game split the experience among all of them wherever they stood (seen 12-16): a footman's troll kill with heroes 1500 and 2500 away gave 16 each, one hero 2500 away 32, and one hero within range beside one outside gave the near one 32 and the far none.</summary>
+        [Fact]
+        public void WithNoHeroInRangeAllTheKillersHeroesShare()
+        {
+            Simulation.Start();
+            var near = MakeHero(1100f, 1);
+            var far = MakeHero(2500f, 1);
+            var footman = Unit.Create<Moonwell.Objects.Human.Units.Footman>(Player.One, 0f, 0f, Game.Instance);
+            footman.Damage(Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance), 99999f);
+            Assert.Equal(32, near.Experience);
+            Assert.Equal(0, far.Experience);
+
+            near.Remove();
+            var farther = MakeHero(1500f, 1);
+            footman.Damage(Unit.Create<Creeps.Units.ForestTroll>(Player.NeutralAggressive, 150f, 0f, Game.Instance), 99999f);
+            Assert.Equal(16, far.Experience);
+            Assert.Equal(16, farther.Experience);
+        }
+
         private static Unit MakeHeroOf(Player owner, float x, int level)
         {
             var hero = (Hero)Unit.Create<Moonwell.Objects.Human.Units.Paladin>(owner, x, 0f, Game.Instance);
