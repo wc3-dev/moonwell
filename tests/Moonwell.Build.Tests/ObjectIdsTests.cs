@@ -225,6 +225,34 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void two_classes_with_one_id_name_the_file_and_line_of_each()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "moonwell-ids-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(folder, "Heroes"));
+            try
+            {
+                var dup = Path.Combine(folder, "Dup.cs");
+                var smite = Path.Combine(folder, "Heroes", "Smite.cs");
+                File.WriteAllText(dup, "namespace MyMap\n{\n    public sealed class Dup { }\n}\n");
+                File.WriteAllText(smite, "namespace MyMap.Heroes\n{\n\n    [ObjectId(\"A001\")]\n    public sealed class Smite { }\n}\n");
+
+                Assert.Equal(
+                    "Dup.cs(3,25): MyMap.Dup has the id A001, which MyMap.Heroes.Smite has too\n"
+                    + @"Heroes\Smite.cs(5,25): MyMap.Heroes.Smite has the id A001, which MyMap.Dup has too",
+                    ObjectIds.Located("MyMap.Dup and MyMap.Heroes.Smite both have the id A001", new[] { dup, smite }, folder));
+
+                // A class no file declares leaves the message as it is.
+                Assert.Equal(
+                    "MyMap.Dup and MyMap.Gone both have the id A001",
+                    ObjectIds.Located("MyMap.Dup and MyMap.Gone both have the id A001", new[] { dup, smite }, folder));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
         public void a_carrier_with_an_ability_id_fails_naming_both()
         {
             var error = Assert.Throws<BuildException>(() => Assign(

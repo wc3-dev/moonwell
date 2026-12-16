@@ -21,6 +21,17 @@ namespace Moonwell.Build.Tests
             folders.Dispose();
         }
 
+        [Fact]
+        public void a_game_that_cannot_be_read_is_a_warning_that_names_the_cached_scripts_when_there_is_no_install()
+        {
+            Assert.Equal(
+                @"warning: the game's files cannot be read (No Warcraft III install in C:\Nope), so the paths the map names are not checked; the build compiled with the common.j and Blizzard.j kept in C:\Cache, not read from the game",
+                AssetChecks.CannotRead(@"No Warcraft III install in C:\Nope", true, @"C:\Cache"));
+            Assert.Equal(
+                "warning: the game's files cannot be read (the storage is locked), so the paths the map names are not checked",
+                AssetChecks.CannotRead("the storage is locked", false, @"C:\Cache"));
+        }
+
         [InstallFact]
         public void a_path_neither_the_game_nor_the_map_has_is_warned_of_naming_its_user()
         {
