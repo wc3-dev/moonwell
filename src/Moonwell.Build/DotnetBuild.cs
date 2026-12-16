@@ -17,8 +17,8 @@ namespace Moonwell.Build
         private static readonly Regex UnboundName = new Regex(@"error CS0246:[^\[]*\W(AttackType|DefenseType)\W", RegexOptions.CultureInvariant);
 
         // An error line of dotnet's output, a compiler's (path(line,column): error CS0103: text [project]) or NuGet's
-        // (path : error NU1102: text [project]), with the project's path in brackets after it left out.
-        private static readonly Regex ErrorLine = new Regex(@"^(?<line>.*?:\s*error\s+[A-Za-z]+\d+\s*:.*?)(?:\s+\[[^\]]*\])?\s*$", RegexOptions.CultureInvariant);
+        // (path : error NU1102: text [project]) or a target's own (path(line,column): error : text [project]), with the project's path in brackets after it left out.
+        private static readonly Regex ErrorLine = new Regex(@"^(?<line>.*?:\s*error\s+(?:[A-Za-z]+\d+\s*)?:.*?)(?:\s+\[[^\]]*\])?\s*$", RegexOptions.CultureInvariant);
 
         // The error lines ErrorLines keeps: enough to say why, short enough to read in a terminal.
         private const int MostErrorLines = 10;

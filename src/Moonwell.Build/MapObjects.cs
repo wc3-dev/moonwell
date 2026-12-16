@@ -13,7 +13,22 @@ namespace Moonwell.Build
         public static IReadOnlyList<(string ClassName, string Kind, string Id, string Base)> List(string path, TextWriter log)
         {
             var project = MapProject.Find(path);
-            var targetPath = DotnetBuild.Run(project, false, log);
+            // The build's output is kept from the log, but a failure names its error lines: after moonwell clean the build stops at
+            // the generated Data.g.cs that is not there, and "dotnet build failed" alone did not say so.
+            var output = new StringWriter();
+            string targetPath;
+            try
+            {
+                targetPath = DotnetBuild.Run(project, false, output);
+            }
+            catch (BuildException failure)
+            {
+                log.Write(output.ToString());
+                var errors = DotnetBuild.ErrorLines(output.ToString().Split('\n'));
+                throw errors.Count == 0 ? failure : new BuildException(failure.Message + ":" + Environment.NewLine + string.Join(Environment.NewLine, errors));
+            }
+
+            log.Write(output.ToString());
             if (!Declarations.UsesObjects(targetPath))
             {
                 return Array.Empty<(string, string, string, string)>();
