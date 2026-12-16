@@ -24,6 +24,7 @@ namespace Moonwell.Build
     /// <para>
     /// A JSON file is typed from its shape: an object is a static class of its keys, a list of objects a list of an <c>Item</c>
     /// class with every key its objects have, a whole number an <c>int</c> and other numbers <c>float</c>. A list at the top is <c>All</c>.
+    /// A JSON object with the key <c>$class</c> at its top is a table as a CSV is: each other key is a named entry, read into the same <c>Table</c> code.
     /// </para>
     /// <para>Rows and items are made by constructor calls: an object initializer would be a local of the Lua's, which allows 200 in a function.</para>
     /// </remarks>
@@ -111,7 +112,7 @@ namespace Moonwell.Build
                 }
                 else
                 {
-                    Json(lines, name, shown, read, given, inFile);
+                    Json(lines, name, shown, read, given, inFile, classes);
                 }
 
                 text.Append(lines);
@@ -228,25 +229,39 @@ namespace Moonwell.Build
 
             var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => (row.Line, at < row.Cells.Count ? row.Cells[at] : string.Empty, at < row.Cells.Count ? row.Columns[at] : 0)), shown, mistakes)).ToList();
             var rowNames = shapes.Count > 0 && !unnamed && shapes[0] is Scalar { Kind: ScalarKind.Text } ? RowNames(rows, name, shown, mistakes) : null;
-            if (classText != null)
+            var tableRows = rows.Select((row, at) => new TableRow(
+                row.Line,
+                classColumn >= 0 && classColumn < row.Cells.Count ? row.Columns[classColumn] : 0,
+                classColumn >= 0 && classColumn < row.Cells.Count ? row.Cells[classColumn].Trim() : string.Empty,
+                rowNames?[at],
+                () => columns.Select((column, field) => Literal(Cell(field < row.Cells.Count ? row.Cells[field] : string.Empty, shapes[field], column.Forced), shapes[field], column.Name)).ToList())).ToList();
+            var fields = columns.Select((column, at) => new FieldShape(column.Name, column.Name, shapes[at])).ToList();
+            Table(lines, name, shown, mistakes, classes, "column", fields, tableRows, rowNames != null, classText == null ? null : new TableClass(classText, classHeaderAt, header.Line));
+        }
+
+        /// <summary>One row of a table, from either format: its line, where and what its id is, its name when it has one, and its values written as C#.</summary>
+        private sealed record TableRow(int Line, int IdColumn, string Id, string? Name, Func<List<string>> Values);
+
+        /// <summary>The class each row is made from: as written, and where it is written.</summary>
+        private sealed record TableClass(string Text, string At, int Line);
+
+        // A table, once read: the Row class, a member for each named row, All, and the classes of the rows when it asks for any.
+        // The one place both formats write a table in; a CSV's columns and a JSON file's keys are fields here.
+        private static void Table(Lines lines, string name, string shown, DataMistakes.InFile mistakes, DataClasses classes, string unit, List<FieldShape> fields, List<TableRow> rows, bool named, TableClass? made)
+        {
+            if (made != null)
             {
-                if (rowNames == null)
+                if (!named)
                 {
-                    mistakes.Add(header.Line, $"{classHeaderAt}: a class is made for each row, named by the row, and the rows have no names; put a column of names first, with no :unnamed");
+                    mistakes.Add(made.Line, $"{made.At}: a class is made for each row, named by the row, and the rows have no names; put a column of names first, with no :unnamed");
                 }
-                else if (names.Contains("TypeId"))
+                else if (fields.Any(field => field.Name == "TypeId"))
                 {
-                    mistakes.Add(header.Line, $"{classHeaderAt}: the rows have a TypeId of their own, which the column TypeId makes the name of; name the column otherwise");
+                    mistakes.Add(made.Line, $"{made.At}: the rows have a TypeId of their own, which the {unit} TypeId makes the name of; name the {unit} otherwise");
                 }
                 else
                 {
-                    classes.Make(
-                        name,
-                        shown,
-                        mistakes,
-                        classText,
-                        classHeaderAt,
-                        rows.Select((row, at) => (row.Line, classColumn < row.Cells.Count ? row.Columns[classColumn] : 0, classColumn < row.Cells.Count ? row.Cells[classColumn].Trim() : string.Empty, rowNames[at])).ToList());
+                    classes.Make(name, shown, mistakes, made.Text, made.At, rows.Select(row => (row.Line, row.IdColumn, row.Id, row.Name ?? string.Empty)).ToList());
                 }
             }
 
@@ -259,37 +274,44 @@ namespace Moonwell.Build
             lines.Open($"public static class {name}");
             lines.Add("/// <summary>A row of the table.</summary>");
             lines.Open("public sealed class Row");
-            for (var at = 0; at < columns.Count; at++)
+            foreach (var field in fields)
             {
-                lines.Add($"/// <summary>The column {columns[at].Name}.</summary>");
-                lines.Add($"public readonly {TypeOf(shapes[at], columns[at].Name)} {columns[at].Name};");
+                lines.Add($"/// <summary>The {unit} {field.Name}.</summary>");
+                lines.Add($"public readonly {TypeOf(field.Shape, field.Name)} {field.Name};");
             }
 
-            var fields = columns.Select((column, at) => (column.Name, TypeOf(shapes[at], column.Name))).ToList();
-            if (classText != null)
+            var parameters = fields.Select(field => (field.Name, TypeOf(field.Shape, field.Name))).ToList();
+            if (made != null)
             {
                 lines.Add("/// <summary>The row's id as the number Item.Create, Destructable.Create and the other creating calls take.</summary>");
                 lines.Add("public readonly int TypeId;");
-                fields.Add(("TypeId", "int"));
+                parameters.Add(("TypeId", "int"));
             }
 
-            Constructor(lines, "Row", fields);
+            Constructor(lines, "Row", parameters);
+            foreach (var field in fields)
+            {
+                foreach (var type in Classes(field.Shape, field.Name))
+                {
+                    InstanceClass(lines, type.Name, type.Shape);
+                }
+            }
+
             lines.Close();
 
-            var calls = rows.Select(row => "new Row(" + string.Join(", ", columns.Select((column, at) => Literal(Cell(at < row.Cells.Count ? row.Cells[at] : string.Empty, shapes[at], column.Forced), shapes[at], column.Name))
-                .Concat(classText == null ? Enumerable.Empty<string>() : new[] { DataClasses.TypeIdOf(row.Cells[classColumn].Trim()).ToString(CultureInfo.InvariantCulture) })) + ")").ToList();
-            if (rowNames != null)
+            var calls = rows.Select(row => "new Row(" + string.Join(", ", row.Values().Concat(made == null ? Enumerable.Empty<string>() : new[] { DataClasses.TypeIdOf(row.Id).ToString(CultureInfo.InvariantCulture) })) + ")").ToList();
+            if (named)
             {
                 for (var at = 0; at < rows.Count; at++)
                 {
-                    lines.Add($"public static readonly Row {rowNames[at]} = {calls[at]};");
-                    calls[at] = rowNames[at];
+                    lines.Add($"public static readonly Row {rows[at].Name} = {calls[at]};");
+                    calls[at] = rows[at].Name!;
                 }
             }
 
             lines.Add("/// <summary>Every row, in the file's order.</summary>");
             lines.Add("public static readonly Row[] All = new Row[] { " + string.Join(", ", calls) + " };");
-            if (classText != null)
+            if (made != null)
             {
                 lines.Add("/// <summary>The row with this type id, or null when none has it.</summary>");
                 lines.Open("public static Row ByTypeId(int typeId)");
@@ -396,10 +418,10 @@ namespace Moonwell.Build
         }
 
         // A JSON file: an object as a static class of its keys, a list as All.
-        // A give keeps each number's type (typed): one written with a decimal point is a float even when its value is whole.
+        // A number written with a decimal point or an exponent is a float even when its value is whole (75.0), in every JSON file.
         // A file that is not JSON ends there, at the line the reader stopped on; a key that makes no name or a taken one, and a
         // list whose items differ, are kept at the line of the key or item and the rest read.
-        private static void Json(Lines lines, string name, string shown, string text, bool typed, DataMistakes.InFile mistakes)
+        private static void Json(Lines lines, string name, string shown, string text, bool typed, DataMistakes.InFile mistakes, DataClasses classes)
         {
             var file = new JsonFile(shown, typed, mistakes);
             object? root;
@@ -424,6 +446,12 @@ namespace Moonwell.Build
                 return;
             }
 
+            if (!typed && root is Fields top && top.Any(one => one.Key == ClassKey))
+            {
+                JsonTable(lines, name, shown, top, file with { Sharing = "the entries" }, classes);
+                return;
+            }
+
             lines.Add($"/// <summary>What {shown} holds.</summary>");
             if (root is Fields fields)
             {
@@ -434,6 +462,104 @@ namespace Moonwell.Build
             lines.Open($"public static class {name}");
             StaticMember(lines, "All", root, rootLine, new HashSet<string>(StringComparer.Ordinal) { name }, file);
             lines.Close();
+        }
+
+        /// <summary>The key at the top of a JSON file that makes it a table of object classes (since 0.64.0): its value is the class each entry is made from.</summary>
+        internal const string ClassKey = "$class";
+
+        // A JSON file with the key $class at its top: every other key is an entry, named by the key, an object that holds its
+        // fields and its Id. It is read into the same table a CSV is (Table), so the classes, the checks and their messages are one.
+        private static void JsonTable(Lines lines, string name, string shown, Fields top, JsonFile file, DataClasses classes)
+        {
+            var marker = top.First(one => one.Key == ClassKey);
+            foreach (var again in top.Where(one => one.Key == ClassKey).Skip(1))
+            {
+                file.Add(again.Line, $"the key {ClassKey} is written twice; a file names one class for its entries");
+            }
+
+            TableClass? made = null;
+            if (marker.Value is string written && IsClassName(written.Trim()))
+            {
+                made = new TableClass(written.Trim(), DataMistakes.At(shown, marker.Line.Line, marker.Line.Column), marker.Line.Line);
+            }
+            else
+            {
+                file.Add(marker.Line, $"the key {ClassKey} holds the class of the map's code each entry is made from, as \"{ClassKey}\": \"ItemFromRow\"; since 0.64.0 it makes the file a table of object classes, so a file that holds {ClassKey} as plain data must name the key otherwise");
+            }
+
+            var taken = new HashSet<string>(StringComparer.Ordinal) { "All", "Row", name };
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            var merged = (Shape?)null;
+            var entries = new List<(string Key, string? Member, Place Line, Fields Fields, Place IdPlace, string Id)>();
+            foreach (var (key, value, line) in top.Where(one => one.Key != ClassKey))
+            {
+                string? member = null;
+                if (key.Trim().Length == 0)
+                {
+                    file.Add(line, "an entry has no name; the key of each entry is its name");
+                }
+                else if (!keys.Add(key))
+                {
+                    file.Add(line, $"the entry {key} is written twice; each entry needs a name of its own");
+                }
+                else
+                {
+                    member = file.Name(line, key);
+                    if (member != null && !taken.Add(member))
+                    {
+                        file.Add(line, $"the entry's name {member} is taken" + (member is "All" or "Row" ? " by Moonwell" : member == name ? " by the file's class" : " by an earlier entry"));
+                    }
+                }
+
+                if (value is not Fields fields)
+                {
+                    file.Add(line, $"the entry {key} is not an object; write it as {{ \"Id\": \"I001\", ... }}");
+                    continue;
+                }
+
+                var id = fields.FirstOrDefault(one => one.Key == "Id");
+                if (id.Key == null)
+                {
+                    var other = fields.FirstOrDefault(one => string.Equals(one.Key, "Id", StringComparison.OrdinalIgnoreCase));
+                    file.Add(other.Key != null ? other.Line : line, other.Key != null
+                        ? $"the entry {key} has the key {other.Key}, and the key of its id is Id, with a capital I"
+                        : $"the entry {key} has no Id; an object id is four characters of letters and digits, such as \"Id\": \"I001\"");
+                    continue;
+                }
+
+                if (id.Value is not string idText)
+                {
+                    file.Add(id.Line, $"the Id of the entry {key} is not text; an object id is four characters of letters and digits, written in quotes, such as \"I001\"");
+                    continue;
+                }
+
+                foreach (var field in fields)
+                {
+                    if (field.Key == "Name")
+                    {
+                        file.Add(field.Line, $"the entry {key} has a key Name; the entry's name is its key, and Row.Name holds it");
+                    }
+                    else if (file.Name(field.Line, field.Key) == "Row")
+                    {
+                        file.Add(field.Line, $"the key {field.Key} makes the name Row, which the rows' class has; name the key otherwise, such as Tier or Number");
+                    }
+                }
+
+                entries.Add((key, member, line, fields, id.Line, idText));
+                merged = Merge(merged, ShapeOf(fields, line, name, file), name, file);
+            }
+
+            var fieldShapes = new List<FieldShape> { new FieldShape("Name", "Name", new Scalar(ScalarKind.Text)) };
+            fieldShapes.AddRange(((ObjectShape?)merged)?.Fields ?? new List<FieldShape>());
+            var rows = entries.Select(entry => new TableRow(
+                entry.Line.Line,
+                entry.IdPlace.Column,
+                entry.Id,
+                entry.Member,
+                () => new[] { SymbolDisplay.FormatLiteral(entry.Key, true) }
+                    .Concat(fieldShapes.Skip(1).Select(field => Literal(entry.Fields.FirstOrDefault(pair => pair.Key == field.Key).Value, field.Shape, field.Name, "Row.")))
+                    .ToList())).ToList();
+            Table(lines, name, shown, file.Mistakes, classes, "key", fieldShapes, rows, true, made);
         }
 
         private static void StaticClass(Lines lines, string name, Fields fields, JsonFile file)
@@ -611,7 +737,7 @@ namespace Moonwell.Build
 
                     return new ObjectShape(fields) { Line = x.Line };
                 default:
-                    file.Add(b.Line, $"{where} holds {Describe(a)} in one place and {Describe(b)} in another; a list's items share one shape");
+                    file.Add(b.Line, $"{where} holds {Describe(a)} in one place and {Describe(b)} in another; {file.Sharing} share one shape");
                     return a;
             }
         }
@@ -749,6 +875,9 @@ namespace Moonwell.Build
         /// </summary>
         private sealed record JsonFile(string Shown, bool Given, DataMistakes.InFile Mistakes)
         {
+            /// <summary>Who shares one shape in a mistake that says they do not: a list's items, or a table's entries.</summary>
+            public string Sharing { get; init; } = "a list's items";
+
             public void Add(Place line, string message)
             {
                 Mistakes.Add(Given ? 0 : line.Line, $"{At(line)}: {message}");
@@ -774,7 +903,7 @@ namespace Moonwell.Build
         {
             /// <summary>The value as long, double, bool, string, <see cref="Items"/>, <see cref="Fields"/>, <see cref="EmptyList"/> or null, and its line.</summary>
             /// <param name="text">The JSON.</param>
-            /// <param name="typed">A give's: each number keeps its type, and an object of one key, <c>BuildStep.EmptyList</c>, is an empty list.</param>
+            /// <param name="typed">A give's: an object of one key, <c>BuildStep.EmptyList</c>, is an empty list.</param>
             /// <exception cref="JsonException">The text is not JSON; its line number is the reader's, from 0.</exception>
             public static (object? Value, Place Line) Read(string text, bool typed)
             {
@@ -818,7 +947,8 @@ namespace Moonwell.Build
                         return items;
                     case JsonTokenType.Number:
                         var number = reader.GetDouble();
-                        return (typed ? reader.ValueSpan.IndexOfAny((byte)'.', (byte)'e', (byte)'E') < 0 : Whole(number)) ? (object)(long)number : number;
+                        // A number written with a point or an exponent is a float, in a map's file as in a give; a whole one in an int's range is an int.
+                        return reader.ValueSpan.IndexOfAny((byte)'.', (byte)'e', (byte)'E') < 0 && Whole(number) ? (object)(long)number : number;
                     case JsonTokenType.String:
                         return reader.GetString();
                     case JsonTokenType.True:

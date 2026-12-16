@@ -397,78 +397,97 @@ and a file a player edited can be either: catch it where you read one.
 
 ## Data files
 
-CSV and JSON files in the project's `data` folder become typed C# the build writes before it compiles, so object
+JSON and CSV files in the project's `data` folder become typed C# the build writes before it compiles, so object
 constructors and game code read them by name, and a wrong name is a compile error. The class is `Data`, with a class
-for each file (`data\abilities.csv` is `Data.Abilities`), in the `Moonwell` namespace. Run `moonwell build` once after
-adding or changing a file, so that the editor and `dotnet build` see it. A plain `dotnet build` or `dotnet test` of a
-project whose `data` holds files stops with one line, in place of a hundred errors of a missing type, when
-`build\generated\Data.g.cs` is not there (a fresh checkout) or is older than one of the files (since 0.61.0).
+for each file (`data\waves.json` is `Data.Waves`), in the `Moonwell` namespace. Run `moonwell build` once after adding
+or changing a file, so that the editor and `dotnet build` see it. A plain `dotnet build` of a project whose `data` holds
+files stops with one line, not a hundred errors of a missing type, when `build\generated\Data.g.cs` is not there or is
+older than one of the files (since 0.61.0).
+
+Choose JSON for data you write in an editor, as a value may be a list or an object. Choose CSV for data you keep in a
+spreadsheet. Both make the same classes.
 
 ```
-data\abilities.csv            data\waves.csv
-Id,Damage:float,Cooldown      Wave,Unit,Count
-Smite,75;150;225,9            1,Footman,10
-                              2,Knight,4
+data\waves.json
+[
+  { "Wave": 1, "Unit": "Footman", "Count": 10 },
+  { "Wave": 2, "Unit": "Knight", "Count": 4 }
+]
 ```
 
 ```csharp
-Default.Damage = Levels(Data.Abilities.Smite.Damage);   // in Smite's constructor
-foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Unit, wave.Count
+foreach (var wave in Data.Waves.All) { ... }   // in game code: wave.Unit, wave.Count
 ```
 
-- A CSV file's first line names its columns, and each line after it is a `Row`, in `All` in the file's order. When the
-  first column holds names, not numbers, each row is also a member named by it, its words run together
-  (`Big Bash` is `BigBash`). Values are separated by commas, decimals by points, and a value with a comma is quoted.
-  A name keeps its letters, digits and `_` and drops the rest, with a capital after each dropped one and at the start:
-  `show_music.csv` is `Data.Show_music`, and `rivalcurves.csv` is `Data.Rivalcurves`.
-- A file whose first column repeats (a scene or an event on several lines) is a list of rows with no names: write
-  `Scene:unnamed` for the first column's header (since 0.61.0), and the rows are in `All` only. A column cannot be
-  named `Row`, which is the rows' class: the build says so, and the column needs another name, `Tier` or `Number`.
-- A column is `int` when every value is a whole number, else `float` when every value is a number, else text. A value
-  with a `;` makes the column a list: `75;150;225`. `Damage:float`, `:int` or `:text` in the header gives the type,
-  as `Levels(...)` for a `float` field takes only `float`s. An empty value is 0, or the empty text or list. A column
-  that is empty in every row is an `int` of 0s: write `Note:text` for one that is text.
 - A JSON file is typed from its shape: an object is a class of its keys (`Data.Quests.Intro.Title`), the objects in a
-  list share a class with every key they have (`StepsItem` for `Steps`), and a whole number is an `int`. A list at
-  the top of the file is `All`.
-- A CSV file can make an object class of each row (since 0.61.0). Write a class of the map's after the colon in the
-  header of the column of ids, and the build writes one class for each row, with the row's id, that inherits it:
+  list share a class with every key they have (`StepsItem` for `Steps`), and a whole number is an `int`. A number written
+  with a point is a `float`, so write `75.0` for a field that takes `float`s, as `Levels(...)` does; one such number in
+  a list, or among the entries, makes the whole field `float`. A list at the top of the file is `All`.
+- A CSV file is a table: `Wave,Unit,Count` on its first line names the columns, and each line after it is a `Row`, in
+  `All` in the file's order. When the first column holds names, each row is also a member named by it, its words run
+  together (`Big Bash` is `BigBash`). Values are separated by commas, and a value with a comma is quoted. A first
+  column that repeats is written `Scene:unnamed` (since 0.61.0), and the rows are in `All` only. No column is named
+  `Row`.
+- A CSV column is `int` when every value is a whole number, else `float` when every value is a number, else text. A
+  value with a `;` makes a list: `75;150;225`. `Damage:float`, `:int` or `:text` in the header gives the type, as
+  `Levels(...)` for a `float` field takes only `float`s. An empty value is 0, or the empty text or list; write
+  `Note:text` for a column that is empty in every row.
+- A name keeps its letters, digits and `_`, with a capital after each dropped character: `show_music.json` is
+  `Data.Show_music`.
+
+A data file can make an object class (an item, unit, ability) for each entry. In JSON (since 0.64.0) the key `$class`
+at the top of the file holds a class of the map's, and every other key is an entry: the key is its name, and its object
+holds `Id`, the four-character object id, and its fields.
+
+```
+data\items.json
+{
+  "$class": "ItemFromRow",
+  "Ashbreaker": { "Id": "I001", "Gold": 450, "Damage": [75, 150, 225] }
+}
+```
+
+```csharp
+public abstract class ItemFromRow : Items.ClawsOfAttack15   // the map's own class, in game code
+{
+    protected ItemFromRow(Data.Items.Row row)               // takes the row of its own file
+    {
+        Default.Name = row.Name;                            // the entry's key, as written
+        Default.GoldCost = row.Gold;                        // row.Damage is an int[]
+    }
+}
+
+var ashbreaker = Item.Create(Data.Items.Ashbreaker.TypeId, x, y, scope);   // no switch over the rows
+var row = Data.Items.ByTypeId(item.TypeId);                                // null when no row has it
+```
+
+- A list gives a value for each level, to read in the constructor of an ability:
 
   ```
-  data\items.csv
-  Name,Id:ItemFromRow,Gold
-  Ashbreaker,I001,450
+  "Smite": { "Id": "A001", "Damage": [75.0, 150, 225] }
   ```
 
   ```csharp
-  public abstract class ItemFromRow : Items.ClawsOfAttack15   // the map's own class, in game code
-  {
-      protected ItemFromRow(Data.Items.Row row)               // takes the row of its own file
-      {
-          Default.Name = row.Name;
-          Default.GoldCost = row.Gold;
-      }
-  }
-
-  var ashbreaker = Item.Create(Data.Items.Ashbreaker.TypeId, x, y, scope);   // no switch over the rows
-  var row = Data.Items.ByTypeId(item.TypeId);                                // null when no row has it
+  Default.Damage = Levels(row.Damage);   // row.Damage is a float[], as one number has a point
   ```
 
-  The base class decides the kind: a unit, ability, buff, upgrade or destructable class works as an item's does. The
-  rows need names (the first column, and no `:unnamed`). The class of a row is in `Moonwell.DataTypes.Items` (the
-  file's name after it), named as the row is, so it cannot clash with the row's member of `Data.Items`; it is a
-  declared class like any other, with `[ObjectId]`, so rules, tooltips, ids and `ObjectTypes.IdOf<T>()` need
-  nothing more, and the note that a declared class is unused is not given for these. `TypeId` is the id as the number
-  `Item.Create` and `Destructable.Create` take, made once by the build. The build says, at the file, line and column,
-  what is wrong with an id that is not four letters or digits, one that two rows have, one that a class in code
-  has, and a base class that is not in the map's code or has no constructor that takes the row. The base class
-  must be in the map's own project (the build reads its source). JSON files make no classes.
-- Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
-  build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
-  type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names
-  every mistake of every file, each with its line and the column of the cell: `data\units.csv:4:9: the column Life is
-  int, and '1.5' is not a whole number`, and a JSON file's at its key or list item, `data\quests.json:6:5: Rates holds
-  a number in one place and text in another; a list's items share one shape`. A file it can't read at all, as a CSV with
-  a quote that is not closed or a file that is not JSON, is one mistake, at the line where reading stopped (a JSON
-  file's with its column too), and the other files are still read. It names
-  at most 50 for a file and counts the rest. Only the files directly in `data` are read.
+- The build writes a class for each entry that inherits the base class. The base class decides the kind (a unit,
+  ability, buff, upgrade or destructable class works as an item's does) and must be in the map's own project.
+- An entry may hold lists and objects: `"Aura": { "Range": 900 }` is `row.Aura.Range`. A key an entry leaves out is 0,
+  empty text, an empty list or, for an object, `null`. The entries share one shape. An entry has no key `Name` (its key
+  is its name) or `TypeId`.
+- A CSV does it with a class after the colon in the header of the column of ids, and names in the first column
+  (since 0.61.0): `Name,Id:ItemFromRow,Gold`, then `Ashbreaker,I001,450`.
+- The class of a row is in `Moonwell.DataTypes.Items` (the file's name after it), named as the row is. It is a declared
+  class with `[ObjectId]`, so `ObjectTypes.IdOf<T>()` and the rules need nothing more. `TypeId` is the id as the number
+  `Item.Create` takes.
+- The build names, at the file, line and column, an id that is not four letters or digits, one that two rows have, one
+  that a class in code has, a class that is not in the map's code or has no constructor that takes the row, and an
+  entry with no name or no `Id`. A file that held `$class` as plain data must rename the key: the build says so.
+
+Names are made of the letters a to z, digits and `_`, starting with a letter. A name the build can't make one from, two
+that make the same, a CSV line with more values than columns, a value its column's type doesn't take and a list whose
+items differ are mistakes. The build reads on past each one, then stops and names every mistake of every file, each with
+its line and column, a JSON file's at its key or list item: `data\quests.json:6:5: Rates holds a number in one place
+and text in another; a list's items share one shape`. A file it can't read at all is one mistake, and the other files
+are still read. It names at most 50 for a file. Only the files directly in `data` are read.
