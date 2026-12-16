@@ -42,6 +42,12 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - A camera is read inside `Local.For`, and a read is this machine's camera whichever player's it is read from; changing
   it (`PanTo`, `SetDistance`, `Follow`, `Apply`, `Reset`) is safe anywhere and moves only that player's camera.
   `CameraSetup.Named` may sit in a field: named before the package starts, it is looked up when applied.
+- `player.Camera().Keep(scope)` (since 0.60.0) puts that player's camera back as it was when the scope ends: the place
+  it looks at, the distance, the angle of attack, the rotation, the roll, the field of view, the far clipping distance
+  and the height offset. Each machine reads and holds its own camera inside the call and nothing reaches the game's
+  state, so it is called outside `Local.For` and nothing synced can read what it holds. Locks, bounds and a shake are
+  not kept. Call it before the demo moves the camera (a read right after a pan gives the old place), and before a
+  `ThirdPersonCamera` or `TopDownCamera` in the same scope, so that one lets go first.
 - In a test, `Moonwell.Simulation` installs the package's world before any `OnGameStart`: `sim.Press(player, Key.E)`,
   `sim.ClickGround(player, x, y)` and `sim.CameraOf(player)` send keys and clicks and read a camera, since 0.57.0
   ([Input and cameras](simulation.md#input-and-cameras)).

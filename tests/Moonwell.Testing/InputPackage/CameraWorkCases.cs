@@ -179,6 +179,62 @@ namespace Moonwell.Testing
             ExpectCalls(fake, mark, new string[0], "nothing after the end");
         }
 
+        /// <summary>Keep puts the camera back as it was read when the scope ends, only for the player's own machine, once, and in an ended scope at once (since 0.60.0).</summary>
+        public static void Keep(FakeWorld world)
+        {
+            var fake = Fresh(world);
+            fake.Fields[0] = 1650f;
+            fake.Fields[1] = 5300f;
+            fake.Fields[2] = 5.236f;
+            fake.Fields[3] = 1.0472f;
+            fake.Fields[4] = 0.5236f;
+            fake.Fields[5] = 3.1416f;
+            fake.Fields[6] = 10f;
+            fake.TargetX = 11f;
+            fake.TargetY = 12f;
+            var scope = new TestScope("demo", new List<string>());
+            var mark = fake.CameraCalls.Count;
+            var pans = world.CameraPans.Count;
+            Player.One.Camera().Keep(scope);
+            Player.One.Camera().SetDistance(300f);
+            Player.One.Camera().PanTo(500f, 600f, 1f);
+            fake.Fields[0] = 300f;
+            fake.TargetX = 500f;
+            mark = fake.CameraCalls.Count;
+            pans = world.CameraPans.Count;
+            scope.End();
+            ExpectCalls(fake, mark, new[] { "field 0 0", "field 0 2", "field 0 5", "field 0 4", "field 0 3", "field 0 1", "field 0 6" }, "the end gives back the fields");
+            Expect.Near(1650f, fake.CameraCalls[mark].A, "the distance as it was");
+            Expect.Near(300f, fake.CameraCalls[mark + 1].A, "the angle of attack in degrees");
+            Expect.Near(180f, fake.CameraCalls[mark + 2].A, "the rotation in degrees");
+            Expect.Near(30f, fake.CameraCalls[mark + 3].A, "the roll in degrees");
+            Expect.Near(60f, fake.CameraCalls[mark + 4].A, "the field of view in degrees");
+            Expect.Near(5300f, fake.CameraCalls[mark + 5].A, "the far Z");
+            Expect.Near(10f, fake.CameraCalls[mark + 6].A, "the Z offset");
+            Expect.Near(0f, fake.CameraCalls[mark].Seconds, "at once");
+            Expect.Equal(pans + 1, world.CameraPans.Count, "one pan");
+            Expect.True(world.CameraPans[pans].Player == Player.One.Handle, "of player one's camera");
+            Expect.Near(11f, world.CameraPans[pans].X, "to where it looked");
+            Expect.Near(12f, world.CameraPans[pans].Y, "to where it looked");
+            mark = fake.CameraCalls.Count;
+            scope.End();
+            ExpectCalls(fake, mark, new string[0], "a second End gives nothing more");
+
+            var other = new TestScope("other", new List<string>());
+            Player.Two.Camera().Keep(other);
+            mark = fake.CameraCalls.Count;
+            pans = world.CameraPans.Count;
+            other.End();
+            ExpectCalls(fake, mark, new string[0], "another player's camera is not this machine's to change");
+            Expect.Equal(pans, world.CameraPans.Count, "and is not panned");
+
+            var ended = new TestScope("gone", new List<string>());
+            ended.End();
+            pans = world.CameraPans.Count;
+            Player.One.Camera().Keep(ended);
+            Expect.Equal(pans + 1, world.CameraPans.Count, "in an ended scope it ends at once and puts back what it read");
+        }
+
         /// <summary>A second follow camera for a player ends the first; a top-down camera keeps its rotation; one ends with its unit; one started in an ended scope changes nothing.</summary>
         public static void TopDown(FakeWorld world)
         {
