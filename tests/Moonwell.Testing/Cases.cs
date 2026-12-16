@@ -109,7 +109,35 @@ namespace Moonwell.Testing
             AddFlowField(list);
             AddRelease032StatTable(list);
             AddRelease032Cache(list);
+            AddProduction(list);
             return list;
+        }
+
+        /// <summary>Adds the cases of a simulation that carries out production (since 0.62.0).</summary>
+        private static void AddProduction(List<Case> list)
+        {
+            list.Add(new Case { Name = "production.off-by-default", Run = ProductionCases.OffByDefault });
+            list.Add(new Case { Name = "production.trains-by-the-clock", Run = ProductionCases.TrainsByTheClock });
+            list.Add(new Case { Name = "production.queues-one-at-a-time", Run = ProductionCases.QueuesOneAtATime });
+            list.Add(new Case { Name = "production.cancel-gives-back", Run = ProductionCases.CancelGivesBack });
+            list.Add(new Case { Name = "production.refuses-as-the-game-does", Run = ProductionCases.RefusesAsTheGameDoes });
+            list.Add(new Case { Name = "production.waits-for-food", Run = ProductionCases.WaitsForFood });
+            list.Add(new Case { Name = "production.hero-tokens", Run = ProductionCases.HeroTokens });
+            list.Add(new Case { Name = "production.researches-by-level", Run = ProductionCases.ResearchesByLevel });
+            list.Add(new Case { Name = "production.death-gives-back", Run = ProductionCases.DeathGivesBack });
+            list.Add(new Case { Name = "production.large-steps-are-the-same", Run = ProductionCases.LargeStepsAreTheSame });
+            list.Add(new Case { Name = "production.hand-played-and-unknown", Run = ProductionCases.HandPlayedAndUnknown });
+            list.Add(new Case { Name = "production.human-builds", Run = ProductionCases.HumanBuilds });
+            list.Add(new Case { Name = "production.build-refusals-and-refunds", Run = ProductionCases.BuildRefusalsAndRefunds });
+            list.Add(new Case { Name = "production.rising-building-ends", Run = ProductionCases.RisingBuildingEnds });
+            list.Add(new Case { Name = "production.workers-by-race", Run = ProductionCases.WorkersByRace });
+            list.Add(new Case { Name = "production.building-upgrades", Run = ProductionCases.BuildingUpgrades });
+            list.Add(new Case { Name = "production.workers-take-new-builds", Run = ProductionCases.WorkersTakeNewBuilds });
+            list.Add(new Case { Name = "production.any-worker-keeps-it-rising", Run = ProductionCases.AnyWorkerKeepsItRising });
+            list.Add(new Case { Name = "production.long-game", Run = ProductionCases.LongGame });
+            list.Add(new Case { Name = "production.standing-units-count-when-switched-on", Run = ProductionCases.StandingUnitsCountWhenSwitchedOn });
+            list.Add(new Case { Name = "production.reactions-see-the-food-right", Run = ProductionCases.ReactionsSeeTheFoodRight });
+            list.Add(new Case { Name = "production.food-follows-the-units", Run = ProductionCases.FoodFollowsTheUnits });
         }
 
         /// <summary>Adds the cases for release/0.30.0.</summary>
@@ -2312,6 +2340,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "frames.simulation-click-refused", Run = SimulationFramesCases.ClickRefused });
             list.Add(new Case { Name = "frames.simulation-before-start", Run = SimulationFramesCases.BeforeStart });
             list.Add(new Case { Name = "frames.simulation-click-panel-with-clicked", Run = SimulationFramesCases.ClickPanelWithClicked });
+            list.Add(new Case { Name = "frames.simulation-progress-bar-value", Run = SimulationFramesCases.ProgressBarValue });
+            list.Add(new Case { Name = "frames.simulation-rect-of-anchors", Run = SimulationFramesCases.RectOfAnchors });
+            list.Add(new Case { Name = "frames.simulation-rect-of-parents-fills-ties", Run = SimulationFramesCases.RectOfParentsFillsAndTies });
+            list.Add(new Case { Name = "frames.simulation-rect-of-refused", Run = SimulationFramesCases.RectOfRefused });
+            list.Add(new Case { Name = "frames.simulation-rect-of-hud", Run = SimulationFramesCases.RectOfHud });
         }
 
         /// <summary>Adds the cases of the input world a simulation installs.</summary>
@@ -3404,6 +3437,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "damage.deal-is-attack", Run = DamageCases.DealIsAttack });
             list.Add(new Case { Name = "damage.destructable", Run = DamageCases.DealToDestructable });
             list.Add(new Case { Name = "damage.destructable-gone", Run = DamageCases.DealToDestructableGone });
+            list.Add(new Case { Name = "damage.destructable-takes-life", Run = DamageCases.DestructableTakesLife });
+            list.Add(new Case { Name = "damage.destructable-dies", Run = DamageCases.DestructableDies });
+            list.Add(new Case { Name = "damage.destructable-invulnerable", Run = DamageCases.DestructableInvulnerableTakesNone });
             list.Add(new Case { Name = "items.charges", Run = ItemCases.Charges });
             list.Add(new Case { Name = "items.last-use-of-a-perishable-item", Run = ItemCases.LastUseOfAPerishableItem });
             list.Add(new Case { Name = "items.player", Run = ItemCases.PlayerOf });

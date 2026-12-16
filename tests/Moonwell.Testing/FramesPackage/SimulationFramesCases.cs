@@ -136,5 +136,119 @@ namespace Moonwell.Testing
             sim.Click(button, Player.One);
             Expect.Equal(1, clicked, "the click");
         }
+
+        /// <summary>A progress bar is drawn from parts, so the fake frame reads what the map set: its value within the range, and the range itself.</summary>
+        public static void ProgressBarValue(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var bar = Screen.Add(new ProgressBar { Width = 0.1f, Height = 0.01f }, Game.Instance);
+            Expect.Near(0.0f, sim.Of(bar).Value, "empty until set");
+            Expect.Near(1.0f, sim.Of(bar).Max, "from 0 to 1 at first");
+            bar.Value = 0.25f;
+            Expect.Near(0.25f, sim.Of(bar).Value, "what the map set");
+            bar.Max = 100.0f;
+            bar.Value = 120.0f;
+            Expect.Near(100.0f, sim.Of(bar).Value, "within the range, as the bar reads it");
+            Expect.Near(100.0f, sim.Of(bar).Max, "the range's end");
+            bar.Min = 10.0f;
+            bar.Value = 0.0f;
+            Expect.Near(10.0f, sim.Of(bar).Value, "and not under its start");
+            Expect.Near(10.0f, sim.Of(bar).Min, "the range's start");
+        }
+
+        /// <summary>RectOf gives a frame's rectangle from its anchor and offset on the screen's root, which spans the window: a centred frame is at the same place on every aspect, one anchored to the right follows the window's edge.</summary>
+        public static void RectOfAnchors(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var centred = Screen.Add(new Panel { Width = 0.2f, Height = 0.1f }, Game.Instance);
+            var right = Screen.Add(new Panel { Width = 0.2f, Height = 0.1f, Anchor = FramePoint.BottomRight, Offset = new Vector2(-0.01f, 0.02f) }, Game.Instance);
+            var square = sim.RectOf(centred);
+            Expect.Near(0.3f, square.Left, "centred: left");
+            Expect.Near(0.5f, square.Right, "centred: right");
+            Expect.Near(0.25f, square.Bottom, "centred: bottom");
+            Expect.Near(0.35f, square.Top, "centred: top");
+            Expect.Near(0.2f, square.Width, "its width");
+            Expect.Near(0.1f, square.Height, "its height");
+            var wide = sim.RectOf(centred, 16.0f / 9.0f);
+            Expect.Near(0.3f, wide.Left, "centred on a wide screen: left");
+            Expect.Near(0.5f, wide.Right, "centred on a wide screen: right");
+            var near = sim.RectOf(right);
+            Expect.Near(0.59f, near.Left, "anchored right, 4:3: left");
+            Expect.Near(0.79f, near.Right, "anchored right, 4:3: right");
+            Expect.Near(0.02f, near.Bottom, "bottom");
+            Expect.Near(0.12f, near.Top, "top");
+            var far = sim.RectOf(right, 16.0f / 9.0f);
+            Expect.Near(0.4f + 0.3f * 16.0f / 9.0f - 0.01f, far.Right, "anchored right, 16:9: at the window's edge");
+            Expect.True(!sim.RectOf(centred).Overlaps(near), "the two do not overlap");
+            Expect.True(sim.RectOf(centred).Overlaps(new ScreenRect(0.4f, 0.3f, 0.6f, 0.4f)), "a rectangle across its corner overlaps it");
+        }
+
+        /// <summary>RectOf follows a child's place in its parent, what a frame fills, a tie to another frame, its own Scale, and Screen.AddOver, which spans the 4:3 middle.</summary>
+        public static void RectOfParentsFillsAndTies(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var parent = Screen.Add(new Panel { Width = 0.2f, Height = 0.1f }, Game.Instance);
+            var child = parent.Add(new Panel { Template = "" }, 0.01f, 0.02f, 0.05f, 0.03f);
+            var inside = sim.RectOf(child);
+            Expect.Near(0.31f, inside.Left, "the child's left");
+            Expect.Near(0.36f, inside.Right, "the child's right");
+            Expect.Near(0.30f, inside.Bottom, "the child's bottom");
+            Expect.Near(0.33f, inside.Top, "the child's top");
+            Expect.True(sim.RectOf(parent).Contains(inside), "the parent holds it");
+
+            var cover = Screen.Add(new Panel { Template = "" }, Game.Instance);
+            cover.Fill(parent);
+            Expect.Near(0.3f, sim.RectOf(cover).Left, "a frame that fills another lies where it does");
+            Expect.Near(0.35f, sim.RectOf(cover).Top, "and as high");
+
+            var tied = Screen.Add(new Panel { Width = 0.05f, Height = 0.05f }, Game.Instance);
+            tied.Attach(FramePoint.BottomLeft, parent, FramePoint.TopRight, 0.01f, 0.0f);
+            Expect.Near(0.51f, sim.RectOf(tied).Left, "a tie: left");
+            Expect.Near(0.35f, sim.RectOf(tied).Bottom, "a tie: bottom");
+            Expect.Near(0.40f, sim.RectOf(tied).Top, "a tie: top");
+
+            var scaled = Screen.Add(new Panel { Width = 0.2f, Height = 0.1f, Scale = 0.5f }, Game.Instance);
+            Expect.Near(0.35f, sim.RectOf(scaled).Left, "scaled by half about its anchor: left");
+            Expect.Near(0.45f, sim.RectOf(scaled).Right, "scaled by half about its anchor: right");
+
+            var over = Screen.AddOver(new Panel { Width = 0.2f, Height = 0.1f, Anchor = FramePoint.BottomRight }, Game.Instance);
+            Expect.Near(0.8f, sim.RectOf(over, 16.0f / 9.0f).Right, "over the HUD it is in the 4:3 middle on any window");
+        }
+
+        /// <summary>RectOf throws, and does not guess, for a frame with no size of its own here, one in a scaled parent, one not added and one that has ended.</summary>
+        public static void RectOfRefused(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var label = Screen.Add(new Label { Text = "Hello", Width = 0.1f }, Game.Instance);
+            Expect.Throws<ExpectationFailed>(() => sim.RectOf(label), "a label has no height of its own");
+            var tall = Screen.Add(new Label { Text = "Hello", Width = 0.1f, Height = 0.02f }, Game.Instance);
+            Expect.Near(0.02f, sim.RectOf(tall).Height, "a label given both sides has its box");
+            var parent = Screen.Add(new Panel { Width = 0.2f, Height = 0.1f, Scale = 0.5f }, Game.Instance);
+            var child = parent.Add(new Panel { Template = "" }, 0.01f, 0.02f, 0.05f, 0.03f);
+            Expect.Throws<ExpectationFailed>(() => sim.RectOf(child), "a child of a scaled parent");
+            Expect.Throws<ExpectationFailed>(() => sim.RectOf(new Panel()), "a frame not added");
+            var gone = Screen.Add(new Panel { Width = 0.2f, Height = 0.1f }, Game.Instance);
+            gone.End();
+            Expect.Throws<ExpectationFailed>(() => sim.RectOf(gone), "a frame that has ended");
+            Expect.Throws<ExpectationFailed>(() => sim.RectOf(tall, 0.0f), "an aspect of 0");
+        }
+
+        /// <summary>The top bar and the console are the rectangles the game's own art covers, and a panel clear of them does not overlap.</summary>
+        public static void RectOfHud(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var top = ScreenRect.TopBar(16.0f / 9.0f);
+            Expect.Near(0.6f, top.Top, "the top bar is at the top");
+            Expect.Near(0.022f, top.Height, "0.022 high");
+            Expect.Near(0.4f - 0.3f * 16.0f / 9.0f, top.Left, "across the whole width");
+            var console = ScreenRect.Console();
+            Expect.Near(0.16f, console.Top, "the console's art reaches 0.16");
+            Expect.Near(0.8f, console.Width, "across the 4:3 middle");
+            var window = Screen.Add(new Panel { Width = 0.4f, Height = 0.38f, Anchor = FramePoint.Top, Offset = new Vector2(0.0f, -0.05f) }, Game.Instance);
+            Expect.True(!sim.RectOf(window).Overlaps(console), "a window hung from the top clears the console");
+            Expect.True(!sim.RectOf(window).Overlaps(top), "and the top bar");
+            var low = Screen.Add(new Panel { Width = 0.4f, Height = 0.39f }, Game.Instance);
+            Expect.True(sim.RectOf(low).Overlaps(console), "a centred window of that height reaches the console");
+        }
     }
 }

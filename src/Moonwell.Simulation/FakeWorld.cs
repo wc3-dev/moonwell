@@ -1624,8 +1624,12 @@ namespace Moonwell
             }
 
             lives[unit] = 0.0f;
+            ReleaseFood(unit);
+            BuilderGone(unit);
+            BuildingGone(unit);
             UnitDied?.Invoke(unit);
             Spending.UnitHeard(unit);
+            EndWork(unit, true);
             // Its channel's end-cast comes inside the kill (seen 11-06, a dummy's); before the death event is this fake's guess, for a played unit's cast too.
             Dummies.Stopped(unit);
             if (played.TryGetValue(unit, out var unitPlay))
@@ -1914,6 +1918,7 @@ namespace Moonwell
         /// <summary>Makes an order the unit's current one and, when the runtime listens for orders, hands its event to Inbound with the queue the case set and the orders queued after it (see QueueOf); a stop leaves the unit idle after its event.</summary>
         private void StartOrder(unit unit, int id, OrderKind kind, float x, float y, unit? targetUnit, item? targetItem, destructable? targetDestructable = null)
         {
+            BuilderOrdered(unit);
             currentOrders[unit] = id;
             carried[unit] = OrderOf(id, kind, x, y, (widget?)targetUnit ?? (widget?)targetItem ?? targetDestructable);
             PlayOrdered(unit, id, kind, x, y, targetUnit);

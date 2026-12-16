@@ -115,6 +115,7 @@ namespace Moonwell
             unitYs[created] = y;
             facings[created] = facing;
             Seed(created, typeId);
+            CountFood(created);
             TellMade(created);
             return created;
         }
@@ -135,6 +136,10 @@ namespace Moonwell
         public void DeleteUnit(unit unit)
         {
             RemovedUnits.Add(unit);
+            ReleaseFood(unit);
+            BuilderGone(unit);
+            BuildingGone(unit);
+            EndWork(unit, false);
             if (inventories.TryGetValue(unit, out var slots))
             {
                 for (var i = 0; i < slots.Length; i++)
@@ -214,6 +219,7 @@ namespace Moonwell
 
             var previous = unitSlots.TryGetValue(unit, out var had) ? PlayerAt(had) : null;
             unitSlots[unit] = SlotOf(player);
+            MoveFood(unit, previous == null ? -1 : SlotOf(previous), SlotOf(player));
             UnitCalls.Add("owner " + SlotOf(player) + " " + changeColor);
             if (Listening.Contains(GameEvent.OwnerChange))
             {

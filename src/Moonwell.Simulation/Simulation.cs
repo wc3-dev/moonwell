@@ -403,6 +403,20 @@ namespace Moonwell
             World.SetNumbers(typeId, numbers);
         }
 
+        /// <summary>Gives a unit type what it costs, how long it takes and what a building of it trains, researches and upgrades to (since 0.62.0), for <c>sim.World.RunProduction</c>; on .NET they replace what its object data gives, in Lua they are all there is.</summary>
+        public void SetProduction(int typeId, ProductionNumbers numbers)
+        {
+            CheckCurrent();
+            World.SetProduction(typeId, numbers);
+        }
+
+        /// <summary>Gives an upgrade the cost, time and requirements of each of its levels (since 0.62.0), for <c>sim.World.RunProduction</c>; on .NET they replace what its object data gives, in Lua they are all there is.</summary>
+        public void SetUpgrade(int upgradeId, UpgradeNumbers numbers)
+        {
+            CheckCurrent();
+            World.SetUpgrade(upgradeId, numbers);
+        }
+
         /// <summary>How many orders the unit was given, a repeat included and an order the fake does not know left out; 0 for a unit not played.</summary>
         public int OrdersOf(Unit unit)
         {

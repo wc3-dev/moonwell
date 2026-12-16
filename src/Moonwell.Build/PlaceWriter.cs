@@ -60,7 +60,7 @@ namespace Moonwell.Build
                 "    }",
                 "}",
                 string.Empty);
-            File.WriteAllText(path, text);
+            GeneratedFile.Write(path, text);
             return path;
         }
 
@@ -123,7 +123,7 @@ namespace Moonwell.Build
                 "    }",
                 "}",
                 string.Empty);
-            File.WriteAllText(path, text);
+            GeneratedFile.Write(path, text);
             return path;
         }
 

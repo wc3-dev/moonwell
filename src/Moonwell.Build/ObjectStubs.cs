@@ -85,7 +85,7 @@ namespace Moonwell.Build
 
             Directory.CreateDirectory(project.GeneratedFolder);
             var path = Path.Combine(project.GeneratedFolder, FileName);
-            File.WriteAllText(path, text.ToString());
+            GeneratedFile.Write(path, text.ToString());
             return path;
         }
 

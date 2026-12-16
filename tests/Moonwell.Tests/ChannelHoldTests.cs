@@ -50,6 +50,36 @@ namespace Moonwell.Tests
             }
         }
 
+        /// <summary>A channel of 3 s that keeps the field's default and refuses its own cast.</summary>
+        [ObjectId("A0QB")]
+        private sealed class Refusing : Creeps.Abilities.Channel
+        {
+            public static int Cast;
+
+            public static int Finished;
+
+            public Refusing()
+            {
+                Default.TargetType = ChannelType.UnitTarget;
+                Default.FollowThroughTime = 3.0f;
+            }
+
+            public override void OnCasting(Cast cast)
+            {
+                cast.Refuse("no");
+            }
+
+            public override void OnCast(Cast cast)
+            {
+                Cast++;
+            }
+
+            public override void OnFinished(Cast cast)
+            {
+                Finished++;
+            }
+        }
+
         /// <summary>A channel that takes a point.</summary>
         [ObjectId("A0Q9")]
         private sealed class Pointing : Creeps.Abilities.Channel
@@ -112,6 +142,29 @@ namespace Moonwell.Tests
             Assert.Equal(0, Locking.Finished);
             sim.Run(2.0f);
             Assert.Equal(1, Locking.Finished);
+        }
+
+        /// <summary>A refusal in OnCasting stops a channel that keeps the field on too (seen 12-16, a channel of 2 s): no cast, no finish, nothing spent, the unit idle at once.</summary>
+        [Fact]
+        public void ARefusedChannelIsStoppedWhateverTheField()
+        {
+            var unit = Caster(out var sim);
+            Refusing.Cast = 0;
+            Refusing.Finished = 0;
+            var refusing = unit.AddAbility<Refusing>();
+            unit.MaxMana = 300.0f;
+            unit.Mana = 300.0f;
+            refusing.LiveManaCost = 50;
+            refusing.LiveCooldown = 6.0f;
+            var other = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Two, 400.0f, 0.0f, Game.Instance);
+            Assert.True(unit.OrderOn<Refusing>(other));
+            sim.Run(1.0f);
+            Assert.Equal(0, Refusing.Cast);
+            Assert.Equal(300.0f, unit.Mana);
+            Assert.Equal(0.0f, refusing.CooldownLeft);
+            Assert.Equal("", unit.CurrentOrder);
+            sim.Run(4.0f);
+            Assert.Equal(0, Refusing.Finished);
         }
 
         /// <summary>A class that sets the field off is stopped at once, with no finish.</summary>

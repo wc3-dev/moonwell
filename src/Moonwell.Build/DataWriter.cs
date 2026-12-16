@@ -125,7 +125,7 @@ namespace Moonwell.Build
             text.Append("    }\n}\n");
             text.Append(classes);
             Directory.CreateDirectory(project.GeneratedFolder);
-            File.WriteAllText(path, text.ToString());
+            GeneratedFile.Write(path, text.ToString(), files);
         }
 
         private static string ReadText(string file, string shown)

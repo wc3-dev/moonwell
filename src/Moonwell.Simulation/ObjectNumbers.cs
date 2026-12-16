@@ -23,6 +23,9 @@ namespace Moonwell
         /// <summary>The standard ability classes of Moonwell.Objects by id, read once.</summary>
         private static Dictionary<int, Type>? abilityStandards;
 
+        /// <summary>The standard upgrade classes of Moonwell.Objects by id, read once.</summary>
+        private static Dictionary<int, Type>? upgradeStandards;
+
         /// <summary>The standard item classes of Moonwell.Objects by id, read once.</summary>
         private static Dictionary<int, Type>? itemStandards;
 
@@ -68,28 +71,10 @@ namespace Moonwell
         /// <summary>The numbers of a unit type; null when its object data gives none.</summary>
         internal static UnitNumbers? Of(int typeId)
         {
-            var standardUnit = Type.GetType("Moonwell.Objects.StandardUnit, Moonwell.Objects");
-            var standardHero = standardUnit?.Assembly.GetType("Moonwell.Objects.StandardHero");
-            if (standardUnit == null || standardHero == null)
+            var declared = DeclaredUnit(typeId);
+            if (declared == null)
             {
                 return null;
-            }
-
-            object? declared = null;
-            if (ObjectTypes.UnitMaker(typeId) != null)
-            {
-                declared = ObjectTypes.DefaultOf((Unit)null!, typeId);
-            }
-
-            if (declared == null || !(IsFieldsOf(declared, standardUnit) || IsFieldsOf(declared, standardHero)))
-            {
-                standards ??= StandardsOf(standardUnit, standardHero);
-                if (!standards.TryGetValue(typeId, out var standard))
-                {
-                    return null;
-                }
-
-                declared = Activator.CreateInstance(standard, true)!;
             }
 
             var abilities = IdsOf(Value(declared, "Abilities"));
@@ -135,6 +120,123 @@ namespace Moonwell
                 MagicAttacks = new[] { IsMagic(Value(declared, "AttackType")), IsMagic(Value(declared, "Attack2Type")) },
             };
             ReadAttackTiming(declared, numbers);
+            return numbers;
+        }
+
+        /// <summary>A unit type's declared object: the default object of the map's class registered for the type, else a new object of the Moonwell.Objects standard class of its id; null with neither.</summary>
+        private static object? DeclaredUnit(int typeId)
+        {
+            var standardUnit = Type.GetType("Moonwell.Objects.StandardUnit, Moonwell.Objects");
+            var standardHero = standardUnit?.Assembly.GetType("Moonwell.Objects.StandardHero");
+            if (standardUnit == null || standardHero == null)
+            {
+                return null;
+            }
+
+            object? declared = null;
+            if (ObjectTypes.UnitMaker(typeId) != null)
+            {
+                declared = ObjectTypes.DefaultOf((Unit)null!, typeId);
+            }
+
+            if (declared == null || !(IsFieldsOf(declared, standardUnit) || IsFieldsOf(declared, standardHero)))
+            {
+                standards ??= StandardsOf(standardUnit, standardHero);
+                if (!standards.TryGetValue(typeId, out var standard))
+                {
+                    return null;
+                }
+
+                declared = Activator.CreateInstance(standard, true)!;
+            }
+
+            return declared;
+        }
+
+        /// <summary>What a unit type costs, how long it takes and what it trains, researches, requires and upgrades to, from its object data; null when it has none.</summary>
+        internal static ProductionNumbers? ProductionOf(int typeId)
+        {
+            var declared = DeclaredUnit(typeId);
+            if (declared == null)
+            {
+                return null;
+            }
+
+            return new ProductionNumbers
+            {
+                GoldCost = Convert.ToInt32(Value(declared, "GoldCost") ?? 0),
+                LumberCost = Convert.ToInt32(Value(declared, "LumberCost") ?? 0),
+                BuildTime = Convert.ToSingle(Value(declared, "BuildTime") ?? 0),
+                Food = Convert.ToInt32(Value(declared, "Food") ?? 0),
+                FoodMade = Convert.ToInt32(Value(declared, "FoodProduced") ?? 0),
+                Trains = IdsOf(Value(declared, "Trains")),
+                Researches = IdsOf(Value(declared, "ResearchesAvailable")),
+                Requires = IdsOf(Value(declared, "Requires")),
+                Equivalents = IdsOf(Value(declared, "DependencyEquivalents")),
+                UpgradesTo = IdsOf(Value(declared, "UpgradesTo")),
+                Builds = IdsOf(Value(declared, "Builds")),
+                Race = RaceOf(Value(declared, "Race")),
+            };
+        }
+
+        /// <summary>The race of a worker as the simulation tells them apart; Unknown for any other.</summary>
+        private static BuilderRace RaceOf(object? race)
+        {
+            switch (race?.ToString())
+            {
+                case "Human":
+                    return BuilderRace.Human;
+                case "Orc":
+                    return BuilderRace.Orc;
+                case "Undead":
+                    return BuilderRace.Undead;
+                case "NightElf":
+                    return BuilderRace.NightElf;
+                default:
+                    return BuilderRace.Unknown;
+            }
+        }
+
+        /// <summary>An upgrade type's levels with their cost, time and requirements, from its object data: the map's class registered for the id, else a new object of the Moonwell.Objects standard class; null with neither.</summary>
+        internal static UpgradeNumbers? UpgradeOf(int upgradeId)
+        {
+            var standardUpgrade = Type.GetType("Moonwell.Objects.StandardUpgrade, Moonwell.Objects");
+            if (standardUpgrade == null)
+            {
+                return null;
+            }
+
+            object? declared = ObjectTypes.UpgradeMaker(upgradeId)?.Invoke();
+            if (declared == null || !standardUpgrade.IsInstanceOfType(declared))
+            {
+                upgradeStandards ??= StandardsOf(standardUpgrade, standardUpgrade);
+                if (!upgradeStandards.TryGetValue(upgradeId, out var standard))
+                {
+                    return null;
+                }
+
+                declared = Activator.CreateInstance(standard, true)!;
+            }
+
+            var count = Math.Max(1, Convert.ToInt32(Value(declared, "LevelCount") ?? 1));
+            var numbers = new UpgradeNumbers
+            {
+                Levels = count,
+                Gold = new int[count],
+                Lumber = new int[count],
+                Time = new float[count],
+                Requires = new int[count][],
+            };
+            var requires = Value(declared, "Requires");
+            for (var i = 0; i < count; i++)
+            {
+                numbers.Gold[i] = Convert.ToInt32(Value(declared, "GoldBase") ?? 0) + i * Convert.ToInt32(Value(declared, "GoldIncrement") ?? 0);
+                numbers.Lumber[i] = Convert.ToInt32(Value(declared, "LumberBase") ?? 0) + i * Convert.ToInt32(Value(declared, "LumberIncrement") ?? 0);
+                numbers.Time[i] = Convert.ToSingle(Value(declared, "TimeBase") ?? 0) + i * Convert.ToSingle(Value(declared, "TimeIncrement") ?? 0);
+                var atLevel = requires?.GetType().GetMethod("At")?.Invoke(requires, new object[] { i + 1 });
+                numbers.Requires[i] = IdsOf(atLevel);
+            }
+
             return numbers;
         }
 

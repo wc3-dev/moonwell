@@ -28,7 +28,7 @@ MyMap.Tests\GuardTests.cs
 
   <ItemGroup>
     <ProjectReference Include="..\MyMap\MyMap.csproj" />
-    <PackageReference Include="Moonwell.Simulation" Version="0.61.0" />
+    <PackageReference Include="Moonwell.Simulation" Version="0.62.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -254,7 +254,8 @@ public class GuardTests
   ground, not the game's: not checked in the game, so check a route's exact points there.
 - With the [Frames](frames.md#frames) package in the map, the simulation installs a fake frames world before any `OnGameStart`,
   so a component that adds a frame at its start, or a test that adds one before it, works. `sim.Of(frame)` reads what
-  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest), and
+  the map set on the frame (`Text`, `Value`, `Alpha`, `Scale`, `Shown` on this machine, and the rest; a
+  `ProgressBar`'s `Value`, `Min` and `Max` as the bar reads them, since 0.62.0), and
   `sim.ShownTo(frame, player)` whether that player sees it: it and every frame it is in have not ended, are `Visible`
   (honouring `Visible` set inside `Local.For` on `sim.World.LocalSlot`), and none is
   another player's. `sim.Click(button, player)` raises the click as that player, so `Clicked` runs with them, and throws
@@ -265,11 +266,32 @@ public class GuardTests
   `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
   `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
+- `sim.RectOf(frame, aspect)` (since 0.62.0) gives where a frame lies as a `ScreenRect` (`Left`, `Bottom`, `Right`,
+  `Top`, `Width`, `Height`, `Overlaps(other)` and `Contains(other)`), in the game's units, for a window whose width
+  over height is `aspect` (4:3 unless given: `16f / 9f`). It follows what the map set: the anchor and offset on the
+  parent, a `Fill`, `Attach` ties, the size and the frame's own `Scale` (it grows about its anchor), up to the screen
+  root, which spans the whole window, or under `Screen.AddOver` the 4:3 middle, so a frame anchored to the right
+  follows the window's edge. A test checks that two frames do not overlap, or that one clears the console:
+  `sim.RectOf(window, 16f / 9f).Overlaps(ScreenRect.Console())`. `ScreenRect.TopBar(aspect)` is the top 0.022 of
+  the whole width and `ScreenRect.Console()` the bottom of the 4:3 middle up to 0.16, the box the art lies in (0.13
+  above the unit's panel, 0.10 clear in the middle over it); both are about, seen in Classic graphics, and the
+  parts of the HUD that the game moves are not given. It throws, and gives no rectangle, for a frame with no size of
+  its own here (a label's height, which its lines give, a frame the game sizes, a template's size that the test gave
+  the fake no word of), a tie to a piece of the game's HUD, a frame under one of the game's frames, a frame in a
+  parent whose `Scale` is not 1 (what a parent's scale does to a child's place is the game's own rule, not
+  measured), and one not added or ended. Compared with the game's own picture at 1600 by 900 (6 frames: anchors on
+  four sides, a tie, a scale of 0.5, `AddOver`), every frame's edges were the same to the pixel.
 - With the [Input](frames.md#mouse-keyboard-and-camera) package in the map, the simulation installs a fake input world
   before any `OnGameStart` (since 0.57.0), so `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and
   `player.Mouse()` work in a test, and a test can press a key, click the ground and read each player's camera: see
   [Input and cameras](#input-and-cameras).
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
+- `unit.Damage(destructable, amount)` takes the destructable's life as the game does (since 0.62.0): by the amount, as
+  it is, whatever the attack type and damage type (a destructable has no armor), a fraction too; 0 and a negative
+  amount take nothing. A life left at 0.405 or less is its death, run inside the call with `OnDeath` and the
+  components' reactions, life 0 after and no killer. A dead destructable, a removed one and an invulnerable one take
+  nothing. No damage event runs for a destructable, in the game as here. A unit's own swing and a spell's area do
+  not reach destructables in a simulation: call `Damage` for it, or `Kill()`.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the
@@ -359,11 +381,104 @@ public class GuardTests
   `SetPlayerTechResearched` does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's
   reaction. The three take no cost and give no refusal: they tell only the events, and a finish is not held to the
   upgrade's top level.
-- `unit.Cancel()` (since 0.50.0) reaches the simulation as the order 851976 and cancels nothing: the fake does not
-  know what a building is training, upgrading, researching or building, so it answers as it answers any order
-  (`OrderAnswer`), runs the order reactions, and leaves the building on the order it had, as the game's reads 0 there.
-  The game answers true for an idle building and does nothing, false for a unit that is no building, and takes the
-  last entry of a queue of units, which the simulation does not (seen 12-14).
+- `sim.World.RunProduction = true` (since 0.62.0) makes a simulation carry out the orders to train, research, build
+  and upgrade a building that a map or its computer player gives, by its clock; it is off unless set, and then nothing
+  below changes. It needs a `Simulation`, since the clock is its step, and it takes what the game takes, in the order
+  the game does:
+
+  ```csharp
+  var sim = Simulation.Start<MyMap>();
+  sim.World.RunProduction = true;
+  var player = Player.One;
+  player.Gold = 1000; player.Lumber = 200; player.FoodCap = 20;   // mining is not played: a test gives the gold
+  var barracks = Unit.Create<Human.Units.Barracks>(player, 0f, 0f, Game.Instance);
+  barracks.Train<Human.Units.Footman>();       // true: 135 gold taken now, the start reaction has run
+  barracks.Research<Human.Upgrades.Defend>();  // true: waits behind the Footman in the same queue
+  sim.Run(20f);                                 // the Footman is made at the barracks' place, OnTrained ran
+  ```
+
+  - A training or a research is refused (answers false, takes nothing, fires no event) for a building that is still
+    rising or upgrading, a queue that holds seven, a type or upgrade the building does not list, a requirement the
+    player does not meet, too little gold or lumber, an idle building with too little food (the food used plus the
+    unit's above the cap), and a type at the player's tech limit (`SetTechMax`). A requirement is met by a standing
+    unit of the type, or of a type listed in its Dependency Equivalents, or by the upgrade at level 1 or more; a
+    building still rising counts for none. A research refuses a level past the upgrade's last, and an upgrade already
+    in a queue. A hero takes a hero token (`player.HeroTokens`) in place of its gold and lumber when the player has
+    one.
+  - A taken order fires the order event, takes the whole cost (gold, then lumber), then, when the building was idle,
+    the start reaction (`OnTrainStarted`, `OnResearchStarted`), all inside the call. An order that waits starts when
+    the one before is done, with no cost, and takes its unit's food as it starts: it waits at the front, even when
+    ordered with the food full, until the cap has room (seen at 2 of 2: the second Footman began when the cap rose,
+    and took its 20 s from then). The queue runs one at a time, each for the type's build time (the upgrade's time at
+    the level it gains) counted in the play's 0.02 s steps, so `Run` in one large step and in many small ones give the
+    same.
+  - A trained unit is made for the owner at the building's place and the reactions run in the game's order: the unit's
+    own, the map's `OnUnitCreated`, then the building's `OnTrained` and its components'. A research puts the owner a
+    level up first, runs `Upgrade.OnResearched`, then the building's `OnResearchFinished`. The building's
+    `CurrentOrder` reads "" meanwhile.
+  - `unit.Cancel()` takes the last entry of the queue, fires its cancel reaction, then gives back all of its gold and
+    lumber, and its food (a hero's token when it took one). A building that dies gives back everything in its queue
+    before its death reaction, with no cancel reaction; one that is removed gives it back inside the call, and the
+    spent totals of `player.GoldSpent` and `LumberSpent` hold the cost while it waits and not after a refund (a
+    removal's refund is not taken off them).
+  - `Build<T>(x, y)` is refused for a type the worker does not list (`Builds`) and for a requirement the player lacks,
+    and the same building asked again of a worker that is raising it. A taken order fires the order event and takes
+    the gold, then the lumber, inside the call; with too little of either it is taken all the same and the worker
+    reads no order and never goes. The worker needs numbers (`sim.SetNumbers`, for its move speed) and walks until it
+    is 60 from the site, which starts the building: it is made with a tenth of its life, `OnConstructionStarted` runs,
+    and its life grows to the most over the build time. At the end the player's food cap grows by what the type gives
+    and `OnConstructionFinished` runs.
+  - What the worker does while the building rises is its race's: a Peasant is given the repair order on the building
+    (an order event outside any call) and the building rises only while a worker of any player is on that order with
+    the building as its target, so a move or a stop of its Peasant pauses it and `OrderOn(Orders.Repair, building)` by
+    that Peasant or another takes it up again (a building whose Peasant died waits for another); one worker or several
+    give the same speed, and a second worker's help is not played. A Peon or a Wisp is hidden inside and comes out
+    reading no order when the building is done. An Acolyte reads the building's type for a second, is free (it may lay
+    down another of the type then), and the building rises alone.
+  - A worker that gets another order, is killed or is removed before it starts gives the whole cost back first, inside
+    the call. `building.Cancel()` on a rising building gives 75 % of the cost back, rounded down, then the building
+    dies, then `OnConstructionCancelled` runs. A rising building that is killed gives nothing back.
+  - An order by a hall's type id to a type its `UpgradesTo` lists is an upgrade: it takes the new type's cost, runs
+    `OnUpgradeStarted`, keeps the type until the new type's build time is up, refuses training meanwhile, and
+    `Cancel()` gives back 75 % of the cost before `OnUpgradeCancelled`; a hall killed meanwhile gives nothing back.
+    Training in a hall that is upgrading, and an upgrade ordered while it trains, are refused here; the game's answer
+    was not measured.
+  - Not played in building: whether the site can be built on (ask `Paths.CanBuild` first), the grid the site is moved
+    onto, the worker's walk back to a building it is put on again by `repair`, a second worker helping, repair of a
+    finished building, the night elf Ancients that take their Wisp with them, and orders to a hidden worker. Whether a
+    building under construction counts for a requirement was not measured; here it does not.
+  - The food follows the units (seen 12-16): a unit made, by training or by `Unit.Create`, adds its type's food to
+    `player.FoodUsed`, and a Farm that stands adds its food to `FoodCap`, on top of what a test set by hand; a death
+    takes it off at once and a removal within the frame (here at once), also a hero's, which holds none when dead; a
+    change of owner moves both; a Farm that rises gives no cap until it stands, and none is lost when a rising one
+    dies. A trained unit's food is counted once, as it started, before any reaction to the unit runs, so a reaction
+    that makes or kills a unit leaves the food right. Setting `FoodUsed` or `FoodCap` by hand changes the number the
+    rest builds on. Setting `RunProduction` to true counts the food and the cap of every unit that stands then, once
+    (a map's own start makes its hall and workers before a test can set it), so give the numbers (`SetProduction`; on
+    .NET the object data has them) before setting it. Setting it false stops the counting and the play and leaves what
+    was counted as it is; setting it true again counts only the units not counted before. A type whose food the
+    numbers do not give counts none.
+  - Where the numbers come from: a unit type's cost, build time, food, requirements, what it trains and researches and
+    an upgrade's levels are read from the object data on .NET, for the map's own types and for the standard ones.
+    There is no object data in Lua, so there a test gives them: `sim.SetProduction(typeId, new ProductionNumbers {
+    GoldCost = 135, LumberCost = 0, BuildTime = 20, Food = 2 })` for a type, with `Trains`, `Researches`,
+    `UpgradesTo`, `Requires`, `Equivalents` and `FoodMade` for a building, `Builds` and `Race` for a worker, and
+    `sim.SetUpgrade(id, new UpgradeNumbers { ... })` for an upgrade; what a test gives replaces the object data on
+    .NET too. A number that is not there is not taken as 0: the order throws an `InvalidOperationException` that names
+    the type and what to give.
+  - Not part of it, and not simulated: mining and chopping (a test gives the gold), a rally point, where beside the
+    building the unit stands (it is made at the building's place; the game put two Footmen of a Barracks made at (0,
+    0) at (-176, -208) and (-112, -208), and the rule was not separated), what a paused building does, a building that
+    changes owner while it works, a hero limit and a hero type the player already has (not measured), what a click on
+    an entry that is not the last does, and the order event of a refused order (none is fired here; not measured).
+    Whether an idle building refuses an order for want of food was not measured for training (a hire is refused at a
+    full cap). A food cap past `FoodCapCeiling` is not held to it. `Advance` plays no production, only `Run` does.
+    `StartTraining`, `FinishTraining` and their like stay, and may be mixed with it.
+- `unit.Cancel()` (since 0.50.0) reaches the simulation as the order 851976 and, unless `RunProduction` is set (above),
+  cancels nothing: the fake does not know what a building is training, upgrading, researching or building, so it
+  answers as it answers any order (`OrderAnswer`), runs the order reactions, and leaves the building on the order it
+  had, as the game's reads 0 there. The game answers true for an idle building and does nothing, false for a unit that
+  is no building, and takes the last entry of a queue of units, which the simulation does not (seen 12-14).
   A test that wants the cancel's reactions calls `CancelTraining`, `CancelUpgrade`, `CancelResearch` or
   `CancelConstruction`; nothing is given back to the player either.
   The string "cancel" is no order of the game's, so `Order("cancel")` answers false there too and issues nothing
@@ -765,18 +880,24 @@ public class GuardTests
     attack during the run, and stood idle there; once for each hit. A peasant runs about 285 with a move order
     whoever hit it. The simulation does so for any unit that is no worker and may not attack the attacker, and a unit
     that may attack it takes it as its target as above.
-  - A hit by code (`Damage(...)`, spell damage) answers by running and by nothing else (since 0.58.0): a played unit
-    with no order, not on hold position, not casting, no structure, that has damage and can walk, hit by an enemy it
-    may not attack, or by one with Locust (Moonwell's dummies count), runs about 292 straight away and stops, once
-    for each hit, its order reading attack during the run. A hit while it runs changes nothing, and the first hit
-    after it stops starts another run. The game did so for a footman with its attacks off, and for one with them on
-    hit by a Locust unit, 290 for each hit, hits every 0.5 s (seen 12-15, 3.0.1.24371); a footman with its attacks
-    on hit by an enemy it may attack went towards it, which the simulation's acquiring already does when the enemy
-    is in range (a code hit from farther off does not turn it, not measured), and a farm and a unit whose `Life` was
-    lowered stayed. A unit with no damage, one that cannot walk, and one hit by an enemy it may attack answer
-    nothing, and so does one whose hit did not land (an invulnerable unit, an amount of 0 left; not measured). Not
-    measured with damage by code: hold position, a pause, a speed of 0 (the simulation leaves them standing), and a
-    worker.
+  - A hit by code (`Damage(...)`, spell damage) answers by running from an attacker the unit may not attack (since
+    0.58.0) and by walking to one it may attack (since 0.62.0): a played unit with no order, not on hold position,
+    not casting, no structure, that has damage and can walk, hit by an enemy it may not attack, or by one with
+    Locust (Moonwell's dummies count), runs about 292 straight away and stops, once for each hit, its order
+    reading attack during the run. A hit while it runs changes nothing, and the first hit after it stops starts
+    another run. The game did so for a footman with its attacks off, and for one with them on hit by a Locust unit,
+    290 for each hit, hits every 0.5 s (seen 12-15, 3.0.1.24371). A footman with its attacks on, hit by code from
+    700 away by an enemy it may attack whose own attacks were off, walked straight to it at once (seen 12-16: 550
+    in 2.8 s), as it does after a swing's hit; the simulation does the same. A farm and a unit whose `Life` was
+    lowered stayed. A unit with no damage and one that cannot walk answer nothing, and so does one whose hit did
+    not land (an invulnerable unit, an amount of 0 left; not measured). Not measured with damage by code: hold
+    position, a pause, a speed of 0 (the simulation leaves them standing), and a worker.
+  - Not played (since 0.62.0): an enemy whose attacks are off, that the footman then hits with its swings, runs
+    from each hit as above and stays where it stops. In the game the units of a computer player's slot came back
+    to the footman after each run and stood beside it (about 50 apart), so the two stayed together and the enemy
+    ran again at the next hit, about every 3 s; a neutral hostile unit's way was not measured. In a simulation the
+    enemy stays where it stopped and the footman follows it away, hit after hit, so a fight of such a pair over
+    many seconds ends far from where it began.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
@@ -959,8 +1080,10 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
 - A played unit's cast of an ability class of the map spends the mana and starts the cooldown and runs none of
   `OnCasting`, `OnCast` and `OnFinished` while `sim.World.PlaySpellEvents` is off, which it is unless the test turns
   it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
-  `cast.Refuse` in `OnCasting` stops the cast and spends nothing. A spell whose effect a test gave through
-  `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not measured.
+  `cast.Refuse` in `OnCasting` stops the cast and spends nothing, as in the game, for a class on Channel with a
+  Follow Through Time and `DisableOtherAbilities` on as well (which a stop order does not end). A spell whose effect
+  a test gave through `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not
+  measured.
 - A missile, `Push` or `Knockback` where nothing installed the ground (a game started with no map, or a map that does
   not reference the physics package and gets its missiles from a component of the test) reports "Moonwell.Terrain is
   not installed" on every step, and `sim.Errors` keeps each; since 0.57.0 the message names the call.

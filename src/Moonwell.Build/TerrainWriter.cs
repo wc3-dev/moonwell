@@ -154,7 +154,7 @@ namespace Moonwell.Build
             lines.Add("}");
             lines.Add(string.Empty);
             var text = string.Join("\n", lines);
-            File.WriteAllText(path, text);
+            GeneratedFile.Write(path, text);
             return path;
         }
 

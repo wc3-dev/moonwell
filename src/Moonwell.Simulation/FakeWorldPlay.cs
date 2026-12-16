@@ -143,6 +143,7 @@ namespace Moonwell
             AdvanceTo(k / 50.0f);
             nextPlay = k + 1;
             LandHits(k);
+            ProductionStep(k);
             var count = madeUnits.Count;
             for (var i = 0; i < count; i++)
             {
@@ -439,6 +440,11 @@ namespace Moonwell
             }
 
             var id = RawOrderOf(made);
+            if ((jobs.Count != 0 || rising.Count != 0) && BuilderActs(made, unitPlay, id))
+            {
+                return;
+            }
+
             if (id == 851993 || (id == 0 && unitPlay.Holding))
             {
                 Hold(made, unitPlay, k);
@@ -1337,9 +1343,9 @@ namespace Moonwell
         /// worker (the classification the object data gives a peasant or a peon) moves 285 directly away, any other unit that can walk
         /// and attack takes the attacker as its target, as an acquired attack, or runs 292 straight away from an attacker it may not
         /// attack (see MayAttack; seen 12-15). Only a unit with no order answers, so a unit already fighting, walking or casting goes
-        /// on, and one on hold position stands (seen 12-15); a structure never answers. A hit by code (byCode, from DealDamage) answers
-        /// only by the run, and only from an attacker the unit does not fight back against: one it may not attack, or one with Locust or
-        /// a helper unit (seen 12-15: 290 for each hit, a hit during the run changing nothing, a farm and a lowered life standing).
+        /// on, and one on hold position stands (seen 12-15); a structure never answers. A hit by code (byCode, from DealDamage) runs from an
+        /// attacker the unit does not fight back against, one it may not attack or one with Locust or a helper unit (seen 12-15: 290 for each hit,
+        /// a hit during the run changing nothing, a farm and a lowered life standing), and takes one it may attack as its target as a swing's hit does (seen 12-16).
         /// </summary>
         private void AnswerHit(unit attacker, unit victim, bool byCode = false)
         {
@@ -1368,12 +1374,20 @@ namespace Moonwell
 
             if (byCode && !(kinds.TryGetValue(victim, out var heldKinds) && heldKinds.Contains(UnitKind.Worker)))
             {
-                if (unitPlay.Damage + unitPlay.DamageDice > 0 && SpeedOf(victim) > 0.0f && (!MayAttack(victim, attacker) || AbilityLevel(attacker, LocustAbility) > 0 || IsHelperUnit(attacker)))
+                if (unitPlay.Damage + unitPlay.DamageDice > 0 && SpeedOf(victim) > 0.0f)
                 {
-                    RunAway(victim, attacker, unitPlay);
-                }
+                    if (!MayAttack(victim, attacker) || AbilityLevel(attacker, LocustAbility) > 0 || IsHelperUnit(attacker))
+                    {
+                        RunAway(victim, attacker, unitPlay);
+                        return;
+                    }
 
-                return;
+                    // A footman hit by code from 700 away by an enemy whose attacks were off walked straight to it at once, as after a swing (seen 12-16).
+                }
+                else
+                {
+                    return;
+                }
             }
 
             if (kinds.TryGetValue(victim, out var held) && held.Contains(UnitKind.Worker))

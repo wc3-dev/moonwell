@@ -29,7 +29,9 @@ hero.AbilityOf<Execute>().ResetCooldown();
 
 - `OnCasting` gets the cast `OnCast` gets later, with its target, place and level. `cast.Refuse(text)` stops the
   caster, shows the text to its owner where the game shows its errors, with the sound, and spends nothing; empty text
-  shows no line. Anywhere but `OnCasting` it is too late, and a development build reports it.
+  shows no line. Anywhere but `OnCasting` it is too late, and a development build reports it. It stops a spell on
+  Storm Bolt and a class on Channel alike, one with a Follow Through Time and `DisableOtherAbilities` on too, as one
+  with none: no cast event, no mana spent, no cooldown, the unit idle (seen in the game, 3.0.1.24371).
 - A cast stopped before it takes effect ends with no `OnCast`. `OnFinished` runs before the cast ends, when a channel
   ran its whole time or another spell its casting animation; one stopped early, by a stun, an order or a death, ends
   without it.

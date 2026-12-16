@@ -148,7 +148,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   What switches it on is not measured.
   Places and sizes are in the game's units: the 4:3 middle is 0.8 wide and 0.6 high from its bottom left, and the
   whole width runs from 0.4 - 0.3 * the window's width / height to 0.4 + 0.3 * it. Frames placed by the screen's
-  edges follow the window when it is resized, within half a second.
+  edges follow the window when it is resized, within half a second. A test asks where a frame lies, on a window of
+  any aspect, with `sim.RectOf(frame, aspect)` (since 0.62.0; [Simulation](simulation.md#fast-simulation)).
 - A frame sits by its `Anchor` on the same point of its parent, the screen or the frame it was added to, moved by
   `Offset`; `Center` unless set. `Attach(point, other, otherPoint, x, y)` ties one of its points to another frame's in
   place of the anchor, and a second `Attach` stretches it between the two; `Fill(other)` covers another frame. A frame

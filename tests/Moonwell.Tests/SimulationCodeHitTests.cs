@@ -127,14 +127,20 @@ namespace Moonwell.Tests
             Assert.InRange(target.X, -293.0f, -291.0f);
         }
 
-        /// <summary>A unit hit by code from an enemy it may attack is not turned by it in the simulation (not measured from afar): the footman stays where it stood.</summary>
+        /// <summary>A footman hit by code from 700 away by an enemy whose attacks are off, which it may attack, walks straight to it at once and no run starts (seen 12-16: 700 to 150 in 2.8 s, order reading none); with no hit it stays.</summary>
         [Fact]
-        public void AFootmanHitByAnEnemyItMayAttackStays()
+        public void AFootmanHitByAnEnemyItMayAttackWalksToIt()
         {
             var (sim, target, poker) = Setup(true, false, 700.0f);
+            var quiet = Unit.Create<Human.Units.Footman>(Player.One, 0.0f, 900.0f, Game.Instance);
+            Unit.Create<Human.Units.Footman>(Player.Two, 700.0f, 900.0f, Game.Instance).Weapon(0).Enabled = false;
             poker.Damage(target, 4.0f);
+            sim.Run(1.0f);
+            Assert.InRange(target.X, 200.0f, 300.0f);
+            Assert.Equal(0.0f, target.Y);
             sim.Run(2.0f);
-            Assert.Equal(0.0f, target.X);
+            Assert.True(target.X > 500.0f, "it has reached the enemy");
+            Assert.Equal(0.0f, quiet.X);
         }
 
         /// <summary>A farm stays, a unit whose life is lowered in place of damage stays, and a unit on hold position stays (a farm and the life seen 12-15; hold position not measured for code).</summary>
