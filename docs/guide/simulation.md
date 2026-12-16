@@ -1082,7 +1082,10 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
 
 - A played unit's cast of an ability class of the map spends the mana and starts the cooldown and runs none of
   `OnCasting`, `OnCast` and `OnFinished` while `sim.World.PlaySpellEvents` is off, which it is unless the test turns
-  it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
+  it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability, and `sim.Errors`
+  keeps it too, so a test that ends with `sim.Errors.ExpectNone()`, or starts with `FailOnError = true`, fails on a
+  cast that ran nothing. A test that casts with the switch off on purpose, to count mana and cooldown, calls
+  `sim.Errors.Clear()` before it ends, or leaves `ExpectNone` out; with `FailOnError` it turns the switch on. With it on, a
   `cast.Refuse` in `OnCasting` stops the cast and spends nothing, as in the game, for a class on Channel with a
   Follow Through Time and `DisableOtherAbilities` on as well (which a stop order does not end). A spell whose effect
   a test gave through `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not
