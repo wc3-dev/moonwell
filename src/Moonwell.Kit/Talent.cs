@@ -5,8 +5,9 @@ namespace Moonwell
     /// <summary>
     /// A talent of a TalentWindow (decision 224): a class the map writes, which the window adds to its hero as a component at
     /// the first rank and removes at a Reset, so it can hold modifiers and override reactions while learned. Its constructor
-    /// sets what the window shows and needs: Name, Icon, Text, MaxRank, Tree, Row, Column and Needs. OnRankChanged runs at each
-    /// rank, with RankScope new: what it holds lasts until the next rank or the reset.
+    /// sets what the window shows and needs: Name, Key, Icon, Text, MaxRank, Tree, Row, Column and Needs. OnRankChanged runs at
+    /// each rank, with RankScope new: what it holds lasts until the next rank or the reset. In a window of a player, which has
+    /// no hero, it is not a component: it holds what RankScope holds and nothing more, and Hero is not there.
     /// </summary>
     public abstract class Talent : UnitComponent
     {
@@ -15,6 +16,10 @@ namespace Moonwell
         /// <summary>The name, the tooltip's title.</summary>
         [LocalSafe]
         public string Name { get; protected set; } = "";
+
+        /// <summary>What names it to Needs(key) and to the window's Learn(key), for a talent made from a row of data: empty unless set, which no key matches.</summary>
+        [LocalSafe]
+        public string Key { get; protected set; } = "";
 
         /// <summary>The icon's texture.</summary>
         [LocalSafe]
@@ -44,22 +49,44 @@ namespace Moonwell
         [LocalSafe]
         public int Rank { get; internal set; }
 
-        /// <summary>The hero that learned it.</summary>
+        /// <summary>The hero that learned it; in a window of a player, which has none, a development build throws a MoonwellException that says so.</summary>
         public Hero Hero => (Hero)Unit;
+
+        /// <summary>The player the tree is for: the hero's owner, or the player of a window made for one.</summary>
+        public Player Player => tree!.Owner;
 
         /// <summary>A scope for this rank: it ends at the next rank or the reset, so a modifier held by it is the rank's: Hero.Modify(Stat.Damage, percent: 5 * Rank, heldBy: RankScope).</summary>
         public Scope RankScope => rankScope ?? throw new InvalidOperationException("RankScope is read in OnRankChanged, once the talent is learned");
 
+        /// <summary>The window the talent is in; set when the window makes it.</summary>
+        internal TalentWindow? tree;
+
         /// <summary>The talent of another class that must be at a rank first, set by Needs; null for none.</summary>
         internal Type? needs;
 
+        /// <summary>The key of the talent that must be at a rank first, set by Needs(key); null for none.</summary>
+        internal string? needsKey;
+
         internal int needsRank;
+
+        /// <summary>The rank the talent it needs must be at, which Needs set; 1 unless given.</summary>
+        [LocalSafe]
+        public int NeedsRank => needsRank;
 
         /// <summary>Needs a talent of another class in the same window, in any of its trees, at a rank before this one can be learned.</summary>
         protected void Needs<T>(int rank = 1)
             where T : Talent
         {
             needs = typeof(T);
+            needsKey = null;
+            needsRank = rank;
+        }
+
+        /// <summary>Needs the talent of the window whose Key is this at a rank first, for talents of one class made from data: Needs("fireball", 2).</summary>
+        protected void Needs(string key, int rank = 1)
+        {
+            needs = null;
+            needsKey = key;
             needsRank = rank;
         }
 

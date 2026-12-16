@@ -282,12 +282,14 @@ heroes.Picked += (who, hero) => who.Select(hero);
   adds it to the hero as a component at its first rank, so it can override reactions, and `OnRankChanged` runs at each
   rank with `RankScope` new, which ends at the next rank: a modifier held by it is that rank's. A click by the hero's
   owner learns a rank when the hero has a point, the talent is below its most rank, `Row × PointsPerRow` points (5
-  unless set) are spent and the talent it needs is at its rank; `Learned` runs after. The map gives the points
-  (`tree.Points += 1`, as in `OnLevelUp`), shown under the grid. Talents that set `Tree = "Arms"` go on a tab of that
-  name: the trees share the points, and a row opens by the points spent in its own tree; every talent of a window names
-  a tree, or none does. `Ranks()` gives a list for a `[Saved]` field of a save class and `Restore(ranks)` brings it
-  back, running each talent once at its rank; the save keeps `Points` itself. `Reset()` takes every rank back and gives
-  the points back. A line runs to each talent from the one it needs on the same tab.
+  unless set) are spent and the talent it needs is at its rank; `Learned` runs after. `Learn<Cleave>()` (since 0.60.0)
+  does the same from code (a preset build, a demo, a computer player) and answers false when the click would learn
+  nothing. The map gives the points (`tree.Points += 1`, as in `OnLevelUp`), shown under the grid. Talents that set
+  `Tree = "Arms"` go on a tab of that name: the trees share the points, and a row opens by the points spent in its own
+  tree; every talent of a window names a tree, or none does. `Ranks()` gives a list for a `[Saved]` field of a save
+  class and `Restore(ranks)` brings it back, running each talent once at its rank; the save keeps `Points` itself.
+  `Reset()` takes every rank back and gives the points back. A line runs to each talent from the one it needs on the
+  same tab.
 
   `TooltipFor` gives each talent a tooltip of the map's own in place of the window's, made from the talent and its rank.
   It runs when it is set, when a talent is added, when its rank changes, when its row opens or shuts, when what it needs
@@ -296,6 +298,14 @@ heroes.Picked += (who, hero) => who.Select(hero);
   tabs) sit in from the window's top left corner, across and down (0.05, 0.05 unless set), `BottomRightInset` the
   space to the bottom right corner (0.05, 0.035), and `ColumnGap` (0.03) and `RowGap` (0.024, less for a tree of many
   rows) the space between talents; the window is sized from them.
+
+  A talent made from a row of data (since 0.60.0) sets `Key` in its constructor, and another talent names it with
+  `Needs("fireball", 2)`, as `Needs<Fireball>(2)` names a class; `Learn("fireball")` learns it by key,
+  `window.Needed(talent)` is the talent a talent needs (as made to be read, for a tooltip) and `talent.NeedsRank` the
+  rank. A key that is empty matches none. `new TalentWindow(player)` is the same tree for a player who has no hero:
+  the talents are not put on a unit, so a talent holds what its `RankScope` holds and `talent.Player` is who it is
+  for, and `Hero` is null. A click by that player learns; `Ranks()` and `Restore` keep the ranks as for a hero's tree,
+  so a save made for one loads in the same window.
 
   ```csharp
   public sealed class Cleave : Talent
