@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Areas that units enter, stay in and leave, for Moonwell maps.</Description>
+    <MoonwellStatus>Finished</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

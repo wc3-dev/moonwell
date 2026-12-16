@@ -91,12 +91,19 @@ namespace Moonwell.Build.Tests
         [Fact]
         public void marks_part_two_using_declarations_and_nothing_else()
         {
-            // BL6: the fork joins two using var next to each other into one call, and a marker between them keeps them apart. Both
-            // dispose last first since CoreSystem 2.0.3-moonwell.6, so the Lua differs and what it does does not (compiler.two-using-declarations).
+            // BL6: before 2.0.4-moonwell.50 the fork joined two using var next to each other into one System.usingX call when
+            // unmarked, and a marker between them kept them apart. Each is a using of its own now (C141), marked or not, so the
+            // marked Lua is the unmarked Lua with its markers, but for the names of the locals that take what each using gives back
+            // (default, extern or ref, out, chosen by what stands around them; compiler.two-using-declarations).
             var program = Program("using var a = new Res(); using var b = new Res(); G(); return 1;");
 
-            Assert.Contains("System.usingX(", Compiler.CompileSingleCodeForGame(program));
-            Assert.DoesNotContain("System.usingX(", Compiler.CompileSingleCodeForGame(LineMarks.Mark(program, 1, Symbols)));
+            var unmarked = Compiler.CompileSingleCodeForGame(program);
+            var marked = Compiler.CompileSingleCodeForGame(LineMarks.Mark(program, 1, Symbols));
+
+            Assert.DoesNotContain("System.usingX(", unmarked);
+            Assert.DoesNotContain("System.usingX(", marked);
+            Assert.Contains("--@mw ", marked);
+            Assert.Equal(WithoutUsingResultNames(unmarked), WithoutUsingResultNames(WithoutMarkerLines(marked)));
         }
 
         private static string Program(string body)
@@ -107,6 +114,11 @@ namespace Moonwell.Build.Tests
                 + "    static int F(int n, System.Collections.Generic.List<int> items)\n    {\n"
                 + "        " + body + "\n"
                 + "        return 0;\n    }\n}\n";
+        }
+
+        private static string WithoutUsingResultNames(string lua)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(lua, @"\b(default|extern|ref|out)\b", "_");
         }
 
         private static string WithoutLoopLines(string lua)

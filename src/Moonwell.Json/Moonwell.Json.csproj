@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>JSON for Moonwell maps: a tree to read and write, with System.Text.Json.Nodes' names.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>A melee start and a melee victory for Moonwell maps: the game's own melee rules, with a race of the map's own where it has one.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Fake Warcraft III world for running a map's code in .NET, faster than real time, for tests and simulations.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

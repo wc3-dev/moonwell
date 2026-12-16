@@ -189,8 +189,8 @@ namespace Moonwell.Testing
         }
 
         /// <summary>
-        /// Two using var in one block are disposed last first, as C# does. The Lua cases are marked as a map is, and the marker
-        /// between them keeps them from the fork's joined form, which is right too since CoreSystem 2.0.3-moonwell.6 (BL6, C44).
+        /// Two using var in one block are disposed last first, as C# does (BL6, C44; each is a using of its own since 2.0.4-moonwell.50,
+        /// C141, marked or not).
         /// </summary>
         public static void TwoUsingDeclarations(FakeWorld world)
         {

@@ -3836,6 +3836,15 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.string-starting-text-set-to-null", Run = CompilerEvaluationCases.StringStartingTextSetToNull });
             list.Add(new Case { Name = "compiler.get-only-override-set-in-constructor", Run = CompilerEvaluationCases.GetOnlyOverrideSetInConstructor });
             list.Add(new Case { Name = "compiler.partial-call-dropped", Run = CompilerEvaluationCases.PartialCallDropped });
+            list.Add(new Case { Name = "compiler.out-variable-in-or-chain", Run = SilentFormCases.OutVariableInOrChain });
+            list.Add(new Case { Name = "compiler.abstract-property-read", Run = SilentFormCases.AbstractPropertyRead });
+            list.Add(new Case { Name = "compiler.count-loop-changed-through-something-else", Run = SilentFormCases.CountLoopChangedThroughSomethingElse });
+            list.Add(new Case { Name = "compiler.using-later-value-throws", Run = SilentFormCases.UsingLaterValueThrows });
+            list.Add(new Case { Name = "compiler.null-in-text-chain", Run = SilentFormCases.NullInTextChain });
+            list.Add(new Case { Name = "compiler.generic-nested-accessors", Run = SilentFormCases.GenericNestedAccessors });
+            list.Add(new Case { Name = "compiler.interface-declared-inside", Run = SilentFormCases.InterfaceDeclaredInside });
+            list.Add(new Case { Name = "compiler.count-loop-kills-in-body", Run = SilentFormCases.CountLoopKillsInBody });
+            list.Add(new Case { Name = "compiler.struct-copies", Run = SilentFormCases.StructCopies });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });

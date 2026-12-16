@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Spell templates for Moonwell maps: a bolt, a wave, a dash, a leap, a blast, a pulsing channel, a chain and a summon, each an ability class a map inherits and sets numbers on.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

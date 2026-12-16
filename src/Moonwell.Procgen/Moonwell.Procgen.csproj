@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Procedural generation for Moonwell maps: noise and fields from a seed, the same on every machine, and a terrain generator that makes hills, tiles and blocked ground while the game runs.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

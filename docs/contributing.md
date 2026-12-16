@@ -123,6 +123,8 @@ it was read from the test.
 - Lists kept by hand, which no test fails for when the package is left out: `tests/Moonwell.Tests/Packages.cs`,
   the packages of `ClassMethodsShadowingNativesTests`, `BuiltMoonwell.Projects` and the text and path property of
   `PackedMoonwell` in `tests/Moonwell.Build.Tests`, and `tests/Moonwell.Analyzers.Tests`' project references.
+- Its status, a `<MoonwellStatus>` in the project (Finished, In development, or Part of Moonwell's tools), and its row in the
+  tables of the README and the guide; `PackageStatusTests` fails for a package with no status or a table that differs.
 - Its chapter of the guide. `GuideContentsTests` keeps the chapters and the contents in step, but none asks for a
   chapter for a package.
 
@@ -271,6 +273,27 @@ did not pass. The tag usually comes while the tests of the squash merge still ru
 checks the same; its `skip_tests_check` input (off by default) skips the check for an emergency and says so in the log
 and the run's summary. It counts the projects of `Moonwell.slnx` whose `IsPackable` is true, and fails when the pack
 makes a different number of packages, so a new package needs no edit there.
+
+### The public API against the last release
+
+The last step of the "Moonwell (Release)" job packs every package and runs `.github/scripts/Check-PublicApi.ps1`, which
+compares each package's public API with the last release of the same package on nuget.org, using
+`Microsoft.DotNet.ApiCompat.Tool` (pinned in `.config/dotnet-tools.json`). From 0.70.0 on, a release that raises only
+the third number (0.70.0 to 0.70.1) only fixes: a removed or changed public member fails the job and is named with its
+package, and an added member passes. A release that raises the second number (0.70 to 0.71) does not fail: the job
+prints, for each package, what was removed or changed, and the step summary counts them, so the entries of
+[breaking.md](breaking.md) can be checked against that list. A package with no earlier release has nothing to compare
+with and passes. The list of a package is cut at 100 lines in the log, and all of it is in `api-changes.txt` beside
+the feed. To try it on two releases that exist, pack the new one and name the old version: `.github/scripts/Check-PublicApi.ps1
+-Feed feed -Baseline 0.63.1`.
+
+What the tool sees, and what a map can depend on: a removed type, member or enum member (also a `protected` one, which
+a map that inherits the class uses), a changed parameter or return type, a changed parameter name (a map calls by name;
+the script turns that rule on), an abstract member added to a class a map inherits, and a changed attribute. What it
+does not see: a changed default value of a parameter, a changed value of a constant or enum member (both are compiled
+into the map's Lua), and a changed behaviour. Those are for [breaking.md](breaking.md) and the reviewer.
+
+It is strict about an optional parameter added to a method (`M(int a)` to `M(int a, int b = 0)`): a map that calls `M(1)` still builds, but the tool reports `M(int)` as removed. A fix version adds an overload instead. A package with no library, such as `Moonwell.Cli` and `Moonwell.Templates`, is reported as having nothing to compare, not as unchanged.
 
 ## What is generated from the game
 

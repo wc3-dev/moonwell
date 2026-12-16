@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>The UI kit for Moonwell maps: windows, tabs, lists, slots and rich tooltips, and ready windows built from them, on Moonwell.Frames.</Description>
+    <MoonwellStatus>In development</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>
