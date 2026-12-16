@@ -195,7 +195,8 @@ end with 1 when the game has no such file.
 
 The build also rejects `using static Moonwell.Natives` (MW0008; write `Natives.X`), which hides `Player` behind
 `Natives.Player`, and a call to what only the code it writes calls (MW0045): `Runtime.Start`, a package's `Install` and
-`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC`, `IdOf`, `NameOf` and `IconOf` are a map's to use.
+`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC`, `IdText`, `IdOf`, `NameOf` and `IconOf` are a map's to use. `ObjectTypes.IdText(id)` (since
+0.60.0) is `FourCC`'s reverse: `IdText(ObjectTypes.FourCC("hfoo"))` is `"hfoo"`, for a log line or a test message.
 
 A `new Dictionary` or `new OrderedMap` keyed by a map's own class that has static setup is MW0056. Static setup is a
 static field given a value that is no constant (`static readonly List<Quest> All = new()`), or a static constructor.
