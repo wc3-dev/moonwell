@@ -48,6 +48,8 @@ internal static class ResetProbe
         ["Moonwell.ObjectNumbers.itemStandards"] = "Moonwell.Objects' standard item classes by id, found by reflection on first use",
         ["Moonwell.Registry.standards"] = "Moonwell.Objects' standard classes and their makers, found by reflection on first use",
         ["Moonwell.Objects.Declared.standardPuts"] = "the puts each standard class's constructors make, counted on first use by making the class by itself; the same in every game",
+        ["Moonwell.Unit.rangeHandles"] = "the list a units-in-range read reuses: emptied after each read, so it holds nothing a later read could see",
+        ["Moonwell.Objects.FieldChecks.propertyFields"] = "the property fields of a class, read by reflection on first use; the same in every game",
 #if DEBUG
         ["Moonwell.Engine.AreasView.instance"] = "the areas' debug view, made on first use; it has no fields",
 #endif

@@ -182,7 +182,7 @@ The lobby and fixed slots do not mix: `Slots.Open` together with `new Slot(...)`
 sets neither keeps World Editor's, and `Melee` reads false then. It is more than a lobby switch: with it the game
 reads the data set Default as Melee, with the Melee tables' values, so the build takes the map's object data from
 those, and notes that it sets or clears the flag. A map of `Slots.Open` that plays by the melee rules sets it. The
-rules themselves, the start and the victory, are the package `Moonwell.Melee`'s.
+rules themselves, the start and the victory, are the package `Moonwell.Melee`'s, in [Melee rules](melee.md).
 
 A `moonwell run` game has no lobby: it seats you in the first slot and a computer in the second, each on a team of
 its own and with a random race, the other slots empty. What only the lobby shows, the picking of race, team and

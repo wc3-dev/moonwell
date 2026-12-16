@@ -119,7 +119,7 @@ namespace Moonwell
         /// <param name="mine">The nearest gold mine within 2000 of the start place, or null.</param>
         /// <param name="startX">The x of the start place.</param>
         /// <param name="startY">The y of the start place.</param>
-        /// <returns>The mine the player has after it, which a start of the same game uses to place what follows; the mine passed in unless the race made another.</returns>
+        /// <returns>The mine the player has after it: the mine passed in unless the race replaced it.</returns>
         public virtual Unit? OnStart(Player player, Unit hall, Unit? mine, float startX, float startY)
         {
             return mine;

@@ -20,7 +20,7 @@ namespace Moonwell
         private static int GoldMine => ObjectTypes.FourCC("ngol");
 
         /// <summary>The town portal scrolls given so far to each player's heroes, by slot.</summary>
-        private readonly int[] portals = new int[Player.MaxSlots];
+        private int[] Portals { get; } = new int[Player.MaxSlots];
 
         /// <summary>The hour the game starts at; 8, which the game's melee start sets, unless set. Null leaves the map's own.</summary>
         [LocalSafe]
@@ -143,9 +143,9 @@ namespace Moonwell
         public override void OnTrained(Unit building, Unit trainedUnit)
         {
             var owner = trainedUnit.Owner;
-            if (TownPortals > 0 && Runtime.World.IsHero(trainedUnit.Handle) && portals[owner.Slot] < TownPortals)
+            if (TownPortals > 0 && Runtime.World.IsHero(trainedUnit.Handle) && Portals[owner.Slot] < TownPortals)
             {
-                portals[owner.Slot]++;
+                Portals[owner.Slot]++;
                 Item.Create(ObjectTypes.FourCC("stwp"), trainedUnit, Game.Instance);
             }
         }
