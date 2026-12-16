@@ -87,6 +87,31 @@ namespace Moonwell
             }
         }
 
+        /// <summary>
+        /// Answers the dialog for a player as a click on a button does (since 0.60.0): the dialog closes for them, the dialog
+        /// waiting behind it shows, and the button's action runs with that player, here and now. True when it ran; false when the
+        /// dialog is not on that player's screen now, or has ended. An index that is no button of the dialog throws an
+        /// ArgumentException. In single player a dialog pauses the game while it shows, and no game timer runs meanwhile, so a
+        /// timer cannot answer it: call this in the instant that shows the dialog. It runs the action in the caller's own call
+        /// where a click runs it in an event of its own.
+        /// </summary>
+        public bool Click(Player player, int index)
+        {
+            if (index < 0 || index >= actions.Count)
+            {
+                throw new ArgumentException("Dialog.Click takes the index of a button, 0 to " + (actions.Count - 1) + ", not " + index);
+            }
+
+            if (handle == null || HasEnded || Dialogs.Current(player) != this)
+            {
+                return false;
+            }
+
+            Runtime.World.DisplayDialog(player.Handle, handle, false);
+            Dialogs.Clicked(this, index, player.Handle);
+            return true;
+        }
+
         /// <summary>Whether the dialog is on a player's screen now: shown and not yet answered, not waiting behind another. The same on every machine.</summary>
         [LocalSafe]
         public bool IsShownTo(Player player)

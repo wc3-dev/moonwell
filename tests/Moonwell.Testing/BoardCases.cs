@@ -247,6 +247,35 @@ namespace Moonwell.Testing
             Expect.Equal("one,three", string.Join(",", order), "the actions in order");
         }
 
+        /// <summary>Click answers a dialog as a click does: the player's screen is cleared, the next dialog shows, the action runs with the player; a dialog not on the screen or an ended one gives false, a wrong index throws (since 0.60.0).</summary>
+        public static void DialogClick(FakeWorld world)
+        {
+            var order = new List<string>();
+            var first = Dialog.Create("First", Game.Instance);
+            var second = Dialog.Create("Second", Game.Instance);
+            first.AddButton("Yes", who => order.Add("yes " + who.Slot + (second.IsShownTo(who) ? " second up" : " second not up")));
+            first.AddButton("No", who => order.Add("no " + who.Slot));
+            second.AddButton("Ok", who => order.Add("ok " + who.Slot));
+            Expect.Equal(false, first.Click(Player.One, 0), "a dialog not shown to the player");
+            first.ShowTo(Player.One);
+            second.ShowTo(Player.One);
+            first.ShowTo(Player.Two);
+            Expect.Equal(false, second.Click(Player.One, 0), "a dialog that waits behind another");
+            Expect.Throws<System.ArgumentException>(() => first.Click(Player.One, 2), "an index past the buttons");
+            Expect.Throws<System.ArgumentException>(() => first.Click(Player.One, -1), "an index below 0");
+            Expect.Equal(true, first.Click(Player.One, 0), "the click");
+            Expect.Equal("yes 0 second up", order[0], "the action ran with the player, after the next dialog showed");
+            Expect.Equal(false, first.IsShownTo(Player.One), "closed for the player");
+            Expect.Equal(true, world.Dialogs[0].ShownTo.Contains(1), "still on the other player's screen");
+            Expect.Equal(false, first.Click(Player.One, 0), "a second click finds it closed");
+            Expect.Equal(true, first.Click(Player.Two, 1), "the other player's");
+            Expect.Equal("no 1", order[1], "their button");
+            Expect.Equal(true, second.Click(Player.One, 0), "the dialog that waited");
+            second.End();
+            Expect.Equal(false, second.Click(Player.One, 0), "an ended dialog");
+            Expect.Equal(3, order.Count, "three actions");
+        }
+
         /// <summary>A dialog made in a scope that has ended is never made, and a button's action that throws is reported.</summary>
         public static void DialogEnds(FakeWorld world)
         {

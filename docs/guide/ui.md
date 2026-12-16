@@ -651,6 +651,12 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   ended. A dialog shown from a button's action waits behind those waiting already. `End()` takes it off every screen.
 - In single player a dialog pauses the game while it shows (seen), so a timer that waits for the answers waits too.
   14 buttons fit on the screen (seen); a development build reports more than `Dialog.MaxButtons`.
+- `dialog.Click(player, index)` (since 0.60.0) answers a dialog from code, as a click on the button does: the dialog
+  closes for that player, the one waiting behind it shows, and the button's action runs with the player, in the call.
+  It gives true when it ran, false when the dialog is not on that player's screen (it waits behind another, was
+  answered or has ended), and throws an `ArgumentException` for an index that is no button. A map that plays itself
+  for a test answers with it; a simulation has `World.ClickDialog` for the same. Where a dialog pauses the game no
+  timer runs, so a timer cannot answer it: call `Click` in the same instant as `ShowTo` (not measured in the game).
 - `TimerWindow.Show(title, timer, scope)` puts the game's timer window (top right) on a Moonwell `Timer`, which the
   game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
   when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It
