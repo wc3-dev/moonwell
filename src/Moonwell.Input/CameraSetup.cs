@@ -69,7 +69,7 @@ namespace Moonwell
         /// Makes a camera in code, looking at (x, y), to apply with <c>Camera.Apply</c>: the fields given are set, the rest
         /// keep the game's. Angles are in degrees; the angle of attack counts from 360 (level) down to 270 (straight down), and the
         /// game's own view is 304, 56 degrees down, so 40 degrees down is 320; 0 to 180 puts the eye under the ground, looking
-        /// up, which a development build reports. The game's setup is made at once on every machine, or, created before the
+        /// up; a development build reports 30 to 150, and lets a shallow look up pass. The game's setup is made at once on every machine, or, created before the
         /// package starts (in a field of a component listed in the map's <c>Components</c>), when it starts; making it is game
         /// state, so it is called outside Local.For.
         /// </summary>

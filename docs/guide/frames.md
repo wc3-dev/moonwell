@@ -45,8 +45,9 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - The angle of attack (`SetAngleOfAttack`, `CameraSetup.Create`'s `angle`) is in degrees and counts from 360, level,
   down to 270, straight down: the game's own view is 304, 56 degrees down, and 40 degrees down is 320 (`360f - 40f`).
   An angle from 0 to 180 puts the eye under the ground looking up (seen at a distance of 1000: 304
-  put the eye 829 above the target and 56 put it 829 below), and a development build reports it once at its line
-  (since 0.61.0).
+  put the eye 829 above the target and 56 put it 829 below). A development build reports 30 to 150 once at its line
+  (since 0.61.0), where the likely mistake is, 56 for "56 degrees down"; a shallow look up (0 to 30, 150 to 180), as
+  at a hero from a raised target, passes.
 - `player.Camera().Keep(scope)` (since 0.60.0) puts that player's camera back as it was when the scope ends: the place
   it looks at, the distance, the angle of attack, the rotation, the roll, the field of view, the far clipping distance
   and the height offset. Each machine reads and holds its own camera inside the call and nothing reaches the game's
@@ -143,7 +144,8 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   button the window's left edge below it (0.04 wide, down to 0.075), and the console the bottom of the 4:3 middle, up
   to 0.16 (seen, Classic graphics); the screen's sides and the wide-screen margins are clear. Under the top bar the
   game can also write a line "Ping: 0.00ms Time: 00:01:47", about 0.033 to 0.045 down and 0.21 to 0.36 across the 4:3
-  middle (seen once, Classic, 1600 by 900): start a frame there below 0.047. What switches it on is not measured.
+  middle (seen in Classic and in Reforged graphics, 1600 by 900, in the same place): start a frame there below 0.047.
+  What switches it on is not measured.
   Places and sizes are in the game's units: the 4:3 middle is 0.8 wide and 0.6 high from its bottom left, and the
   whole width runs from 0.4 - 0.3 * the window's width / height to 0.4 + 0.3 * it. Frames placed by the screen's
   edges follow the window when it is resized, within half a second.

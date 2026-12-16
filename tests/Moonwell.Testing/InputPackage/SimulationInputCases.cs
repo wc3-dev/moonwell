@@ -263,6 +263,7 @@ namespace Moonwell.Testing
             Player.One.Camera().SetAngleOfAttack(304f);
             Player.One.Camera().SetAngleOfAttack(360f - 40f);
             Player.One.Camera().SetAngleOfAttack(0f);
+            Player.One.Camera().SetAngleOfAttack(15f);
             CameraSetup.Create(0f, 0f, angle: 300f);
             CameraSetup.Create(0f, 0f);
             Expect.Equal(0, sim.Errors.Count, "a view that looks down says nothing");
