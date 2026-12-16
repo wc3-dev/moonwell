@@ -203,6 +203,54 @@ namespace Moonwell.Testing
             Expect.Near(0.0f, unit.Get(energy), "and left out");
         }
 
+        /// <summary>A From, a Formula and a CappedBy made with a scope last until it ends: the stat reads what it read, and goes back to the base after; one without a scope stays (since 0.60.0).</summary>
+        public static void LinksInScope(FakeWorld world)
+        {
+            var unit = Footman(world);
+            var holder = Game.Instance.Add(new Holder());
+            var round = new TestScope("round", new System.Collections.Generic.List<string>());
+            var forever = new TestScope("never ended", new System.Collections.Generic.List<string>());
+            var might = new Stat("Scoped might", 0.0f);
+            var bonus = new Stat("Scoped bonus", 0.0f);
+            var power = new Stat("Scoped power", 1.0f);
+            var extra = new Stat("Scoped extra", 0.0f);
+            var energy = new Stat("Scoped energy", 0.0f, least: 0.0f);
+            var most = new Stat("Scoped most", 100.0f);
+            var stay = new Stat("Scoped stay", 0.0f);
+            Expect.Same(power, power.From(might, 3.0f, round), "From gives the stat back");
+            power.Formula(round, read => read(bonus) * 2.0f, bonus);
+            power.Formula(read => read(extra) * 5.0f, extra);
+            stay.From(might, 1.0f);
+            energy.CappedBy(most, round);
+            unit.Modify(might, 2.0f, heldBy: holder);
+            unit.Modify(bonus, 4.0f, heldBy: holder);
+            unit.Modify(extra, 1.0f, heldBy: holder);
+            unit.Modify(energy, 150.0f, heldBy: holder);
+            Expect.Near(1.0f + 6.0f + 8.0f + 5.0f, unit.Get(power), "all three links");
+            Expect.Near(100.0f, unit.Get(energy), "held to the cap");
+            round.End();
+            Expect.Near(1.0f + 5.0f, unit.Get(power), "only the link of no scope stays");
+            Expect.Near(150.0f, unit.Get(energy), "the cap is gone");
+            Expect.Near(2.0f, unit.Get(stay), "another stat's link is its own");
+            unit.Modify(might, 1.0f, heldBy: holder);
+            unit.Modify(extra, 1.0f, heldBy: holder);
+            Expect.Near(1.0f + 10.0f, unit.Get(power), "might is no longer read, extra is");
+            Expect.Near(3.0f, unit.Get(stay), "and might is still read by the other");
+
+            var cap = new TestScope("cap", new System.Collections.Generic.List<string>());
+            var other = new Stat("Scoped other cap", 20.0f);
+            energy.CappedBy(most, cap);
+            energy.CappedBy(other);
+            cap.End();
+            Expect.Near(20.0f, unit.Get(energy), "a cap made again after replaces the one of the scope, which ending takes nothing from");
+
+            var gone = new TestScope("gone", new System.Collections.Generic.List<string>());
+            gone.End();
+            var late = new Stat("Scoped late", 0.0f).From(might, 1.0f, gone);
+            Expect.Near(0.0f, unit.Get(late), "in a scope that has ended it never reads");
+            forever.End();
+        }
+
         /// <summary>Stat.Named finds the stat made with a name, the first made when two share one, and nothing for an unknown name; a second stat with a name in use is reported in a development build.</summary>
         public static void Named(FakeWorld world)
         {
