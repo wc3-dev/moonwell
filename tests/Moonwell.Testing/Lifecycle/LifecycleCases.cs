@@ -158,6 +158,7 @@ namespace Moonwell.Testing
             Expect.Equal(1, CountedHero.Created, "OnCreated's runs: the hero's only");
             Expect.True(!hero.IsIllusion && hero is CountedHero && hero.ComponentCount == 1, "the hero itself is of its class, with its component, and no illusion");
             Expect.True(watch.Seen.Contains(taken), "OnUnitCreated sees the illusion");
+            Expect.True(watch.Illusions[watch.Seen.IndexOf(taken)], "and IsIllusion is already true in it");
         }
 
         /// <summary>A unit's Is... properties read the kinds the world gives it: a structure, a worker, a summon by its type or a timed life; none once the game has removed it.</summary>
