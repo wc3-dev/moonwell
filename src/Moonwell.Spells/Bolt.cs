@@ -71,7 +71,7 @@ namespace Moonwell.Spells
             /// <summary>Meets only units the cast can hit; the caster is not met as the missile leaves it, unless the cast is ordered at the caster.</summary>
             public override bool CanHit(Actor other)
             {
-                return other is Unit unit && (unit != cast.Caster || unit == cast.Target) && bolt.CanHit(cast, unit);
+                return other is Unit unit && !IsCasterOnly(cast, unit) && bolt.CanHit(cast, unit);
             }
 
             /// <summary>Hits the unit it meets.</summary>

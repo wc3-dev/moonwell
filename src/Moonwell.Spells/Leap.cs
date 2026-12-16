@@ -70,7 +70,7 @@ namespace Moonwell.Spells
                     SpecialEffect.PlayOnce(Model, caster.X, caster.Y);
                 }
 
-                HitAround(cast, caster.X, caster.Y, radius);
+                HitAround(cast, caster.X, caster.Y, radius, true);
             });
         }
     }

@@ -136,10 +136,16 @@ namespace Moonwell.Spells
             OnHit(cast, target);
         }
 
-        /// <summary>Hits every unit the cast can hit within a radius of a place.</summary>
-        internal void HitAround(Cast cast, float x, float y, float radius)
+        /// <summary>Whether a unit is the cast's caster and not the unit the cast is ordered at: what a template that travels away from the caster, or carries it, leaves out.</summary>
+        internal static bool IsCasterOnly(Cast cast, Unit unit)
         {
-            var found = Find.InRange<Unit>(x, y, radius, unit => CanHit(cast, unit));
+            return unit == cast.Caster && unit != cast.Target;
+        }
+
+        /// <summary>Hits every unit the cast can hit within a radius of a place; the caster is left out when leavesCaster says so, unless the cast is ordered at it.</summary>
+        internal void HitAround(Cast cast, float x, float y, float radius, bool leavesCaster = false)
+        {
+            var found = Find.InRange<Unit>(x, y, radius, unit => !(leavesCaster && IsCasterOnly(cast, unit)) && CanHit(cast, unit));
             for (var i = 0; i < found.Count; i++)
             {
                 Hit(cast, found[i], 1.0f, true);

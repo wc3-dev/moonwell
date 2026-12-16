@@ -64,7 +64,7 @@ namespace Moonwell.Spells
             /// <summary>Meets only units the cast can hit.</summary>
             public override bool CanHit(Actor other)
             {
-                return other is Unit unit && wave.CanHit(cast, unit);
+                return other is Unit unit && !IsCasterOnly(cast, unit) && wave.CanHit(cast, unit);
             }
 
             /// <summary>Hits each unit it passes, once: a pass reacts to a unit again only after leaving it.</summary>
