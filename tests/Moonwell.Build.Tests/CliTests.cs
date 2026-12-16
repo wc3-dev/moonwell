@@ -159,6 +159,8 @@ namespace Moonwell.Build.Tests
                 Assert.Equal(0, exitCode);
                 Assert.Equal(string.Empty, error);
                 Assert.Contains("Made ", output);
+                Assert.Contains("\n  cd Cmd\n", output.ReplaceLineEndings("\n"));
+                Assert.Contains("  moonwell run ", output);
                 Assert.Contains("Slots.Open(4)", File.ReadAllText(Path.Combine(parent, "Cmd", "Map.cs")));
                 var project = File.ReadAllText(Path.Combine(parent, "Cmd", "Cmd.csproj"));
                 Assert.Contains("Include=\"Moonwell.Melee\"", project);
@@ -278,14 +280,53 @@ namespace Moonwell.Build.Tests
         [InlineData]
         [InlineData("--help")]
         [InlineData("-h")]
-        public void no_arguments_or_help_print_the_usage_with_no_error(params string[] args)
+        [InlineData("help")]
+        public void no_arguments_or_help_print_the_title_the_version_and_a_line_for_each_command_and_exit_0(params string[] args)
         {
             var (exitCode, output, error, started) = Run(args);
 
+            Assert.Equal(0, exitCode);
+            Assert.Equal(string.Empty, error);
+            var lines = output.TrimEnd().ReplaceLineEndings("\n").Split('\n');
+            Assert.Matches(@"^moonwell \d+\.\d+\.\d+", lines[0]);
+            foreach (var command in new[] { "build", "run", "watch", "new", "resize", "import", "migrate", "clean", "objects", "mdx", "game find", "game extract", "game scripts" })
+            {
+                Assert.Contains(lines, line => line.StartsWith("  " + command + " ", StringComparison.Ordinal));
+            }
+
+            Assert.Empty(started);
+        }
+
+        [Theory]
+        [InlineData("build", "--release", "moonwell build --release")]
+        [InlineData("new", "--melee", "moonwell new MyMap")]
+        [InlineData("game find", "--strict", "moonwell game find")]
+        [InlineData("objects", "--to-map", "moonwell objects")]
+        public void a_command_with_help_says_what_it_does_its_options_and_an_example(string command, string option, string example)
+        {
+            foreach (var args in new[] { command.Split(' ').Append("--help").ToArray(), command.Split(' ').Append("-h").ToArray(), new[] { "help" }.Concat(command.Split(' ')).ToArray() })
+            {
+                var (exitCode, output, error, started) = Run(args);
+
+                Assert.Equal(0, exitCode);
+                Assert.Equal(string.Empty, error);
+                Assert.StartsWith("moonwell " + command, output);
+                Assert.Contains("Options:", output);
+                Assert.Contains("  " + option, output);
+                Assert.Contains("Example:", output);
+                Assert.Contains("  " + example, output);
+                Assert.Empty(started);
+            }
+        }
+
+        [Fact]
+        public void help_of_a_command_that_does_not_exist_is_an_error_with_the_usage()
+        {
+            var (exitCode, output, error, _) = Run("help", "launch");
+
             Assert.Equal(2, exitCode);
             Assert.Equal(string.Empty, output);
-            Assert.Equal(Usage, error.Trim().ReplaceLineEndings("\n"));
-            Assert.Empty(started);
+            Assert.Equal($"error    unknown command 'launch'\n\n{Usage}", error.Trim().ReplaceLineEndings("\n"));
         }
 
         [Fact]
