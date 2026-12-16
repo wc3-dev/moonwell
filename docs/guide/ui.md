@@ -600,6 +600,11 @@ cluster.Follow(player);                         // their minimap in a border, wi
 A multiboard is the game's table in the top right; a leaderboard its list of names and numbers there; a dialog its
 popup of buttons. As with effects, each is in a scope, which ends it when it ends.
 
+Where they stand, seen on a window 1600x900 (12-16; every size scales with the window's height), in pixels: a board of
+n rows is 205 wide and 36 + 21 n high, from 5 off the right edge and 67 down; a leaderboard of 5 rows is 291 wide and
+154 high, from 15 off the right edge and 59 down; the timer window is as wide as the leaderboard and 36 high, from 59
+down. Shown together, the timer is on top, the board below it from 105 down, and the leaderboard below the board.
+
 ```csharp
 var board = Board.Create("Kills", Player.Users, this);                  // a row for each player
 board.Column("Player", p => p.ColoredName);
@@ -656,7 +661,9 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   It gives true when it ran, false when the dialog is not on that player's screen (it waits behind another, was
   answered or has ended), and throws an `ArgumentException` for an index that is no button. A map that plays itself
   for a test answers with it; a simulation has `World.ClickDialog` for the same. Where a dialog pauses the game no
-  timer runs, so a timer cannot answer it: call `Click` in the same instant as `ShowTo` (not measured in the game).
+  timer runs, so a timer cannot answer it: call `Click` in the same instant as `ShowTo`.
+  Seen in single player (12-16): the action ran in the call, the game was not left paused, a timer started after the
+  click ran on time, and with a second dialog in line it showed at once and `Click` answered it too.
 - `TimerWindow.Show(title, timer, scope)` puts the game's timer window (top right) on a Moonwell `Timer`, which the
   game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
   when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It

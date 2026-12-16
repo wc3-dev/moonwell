@@ -344,6 +344,12 @@ sign.Effect = TextEffect.Rainbow();                                         // i
 - `FloatingText.Create(text, x, y, scope)` and `unit.AddText(text, scope)` hold one in a scope, which ends it when it
   ends, as `End()` and its `Duration` do. A unit's follows the unit, stays over its corpse after a death, and ends when
   the unit ends, if that comes first. It does not move by its `Speed`.
+- A floating text starts at its place and runs to the right of it, and is drawn the same size on the screen at any
+  camera distance (seen 12-16: size 11 is about 21 pixels high on a window 900 high, and a text 10 `W` wide was 219
+  pixels at both a distance of 1650 and one of 3000). The width is `TextMetrics`' of the game's font at a height of
+  about `size * 0.00127`, within a letter. Where its middle is in the world depends on each player's camera, so
+  there is no centred text: put the place left of the middle by the width, for the camera your map sets. A text
+  wider than about 0.2 of the screen's height wraps to a second line.
 - Text on a unit shows only to the players who see the unit: in the fog, invisible, or inside a transport, it is
   hidden. A Pop is checked when it is made, a held text as it follows, so it shows again when the unit comes out.
 - `shownTo: player` makes the text on that player's machine only, so each player has the game's room for text to

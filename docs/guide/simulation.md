@@ -562,8 +562,10 @@ public class GuardTests
   In the channel of a Channel class with Disable Other Abilities on, which is the default, a played unit does what the
   game's does: its stop is answered true and changes nothing, every other order is refused (a move, hold position,
   attack, smart and another ability's), and the channel runs its Follow Through Time to the finish (`RanToEnd` true);
-  with the field off any order ends it with no finish. The cast point of a locked channel is not held. Call
-  `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
+  with the field off any order, and a stun, ends it with no finish (the game's Storm Bolt ended a Blizzard and such a
+  Channel class at the bolt's landing, and a locked one ran its 6 s; seen 12-16). The game's unit took its last order
+  up again when the stun was over, which a simulated one does not. The cast point of a locked channel is not held.
+  Call `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
