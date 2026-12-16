@@ -2612,6 +2612,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.shop-remove-ends-restock", Run = KitWindowCases.ShopRemoveEndsRestock });
             list.Add(new Case { Name = "kit.settings", Run = KitWindowCases.Settings });
             list.Add(new Case { Name = "kit.settings-spoiled", Run = KitWindowCases.SettingsSpoiled });
+            list.Add(new Case { Name = "kit.settings-set-from-code", Run = KitWindowCases.SettingsSetFromCode });
             list.Add(new Case { Name = "kit.scoreboard", Run = KitWindowCases.Scoreboard });
             list.Add(new Case { Name = "kit.talents", Run = KitWindowCases.Talents });
             list.Add(new Case { Name = "kit.talent-tabs", Run = KitWindowCases.TalentTabs });
