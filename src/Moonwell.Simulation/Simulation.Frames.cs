@@ -34,6 +34,54 @@ namespace Moonwell
             return fake;
         }
 
+        /// <summary>
+        /// Where a frame lies on the screen of a window of an aspect (its width over its height; 4:3 unless given), in the game's units, worked out from how the map placed it
+        /// (since 0.62.0): its anchor and offset on its parent, the frame it fills, its ties, its size and its own scale, up to the screen's root, which spans the window (the wide screen's edges
+        /// follow the aspect) or, under Screen.AddOver, the 4:3 middle. It throws for a frame the simulation cannot place: one not added yet or ended; one with a side that has no size of
+        /// its own here (a label's height, a frame that only the game sizes, a size a template gives that a test did not tell the fake); a tie to a piece of the game's HUD or a frame
+        /// under one of the game's frames; and one inside a parent whose Scale is not 1, whose effect on a child is the game's own rule and not measured.
+        /// </summary>
+        public ScreenRect RectOf(Frame frame, float aspect = 4.0f / 3.0f)
+        {
+            if (frame.Handle == null || frame.HasEnded)
+            {
+                throw new ExpectationFailed("the frame has not been added to the screen or has ended, so it has no place");
+            }
+
+            if (aspect <= 0.0f)
+            {
+                throw new ExpectationFailed("an aspect is the window's width over its height, above 0");
+            }
+
+            for (var up = frame.Parent as Frame; up != null; up = up.Parent as Frame)
+            {
+                if (up.Scale != 1.0f)
+                {
+                    throw new ExpectationFailed("a frame above this one has a Scale of " + up.Scale + ", and what a parent's scale does to a child's place is the game's own rule, not measured");
+                }
+            }
+
+            var width = Frames.WindowWidth;
+            var height = Frames.WindowHeight;
+            const int tall = 100000;
+            Frames.WindowHeight = tall;
+            Frames.WindowWidth = (int)(aspect * tall + 0.5f);
+            try
+            {
+                if (!frame.ScreenPlace(false, out var left, out var bottom, out var right, out var top))
+                {
+                    throw new ExpectationFailed("the simulation cannot place this frame: a side has no size of its own here (a label's height, a frame the game sizes, a template's size not given to the fake), it is tied to a piece of the game's HUD, or it is under one of the game's frames");
+                }
+
+                return new ScreenRect(left, bottom, right, top);
+            }
+            finally
+            {
+                Frames.WindowWidth = width;
+                Frames.WindowHeight = height;
+            }
+        }
+
         /// <summary>Whether a player sees the frame: it and every frame it is in have not ended, are shown (honouring what Local.For set for the local player), and none is another player's.</summary>
         public bool ShownTo(Frame frame, Player player)
         {
