@@ -433,7 +433,8 @@ public class GuardTests
   them with `UnitKind.Melee`, `UnitKind.AttacksAir` and `UnitKind.AttacksGround`. `player.Sees(unit)` is true
   unless a test hides the unit: `sim.World.Dummies.Hide(player.Handle, unit.Handle)`. `player.Sees(x, y)` is true
   unless a `player.Hide(...)` of that player's covers the place (the newest vision over it says, as in the game), so a
-  test hides ground with `Hide` and reveals it with `Reveal`. `player.IsObserver` is false and `player.Difficulty` is
+  test hides ground with `Hide` and reveals it with `Reveal`. In the game a `Hide` over a place where the player's own
+  unit stands leaves it seen (seen 12-16), while a simulation's `Sees` goes by the `Hide` alone. `player.IsObserver` is false and `player.Difficulty` is
   `Normal` for a computer's slot until a test sets them: `sim.World.SetObserver(slot, true)` and
   `sim.World.SetDifficulty(slot, AIDifficulty.Insane)`. A `Hint` or `Warning` is shown on the machine of the local
   player, `sim.World.LocalSlot`; the seconds it was given are in `sim.World.QuestMessageSeconds` (negative for the
