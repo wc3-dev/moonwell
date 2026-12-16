@@ -166,9 +166,12 @@ Every other line the tool prints has the checklist's look. What a command did fo
 build\`). A `note`, a `warning` or an `error` opens with that word in its colour. A list, such as the one
 `moonwell objects` prints, is columns. Outside a terminal the words are the same, without the colours.
 
-`moonwell` alone, in a terminal, lists the commands to pick from. Arguments the tool does not understand (an unknown command or
-option, a missing name) get an `error` line saying what is wrong, then the commands and what each takes, and the tool
-ends with 2.
+`moonwell` alone, in a terminal, lists the commands to pick from. Where there is no terminal to ask in, and for `moonwell
+--help`, `-h` and `moonwell help`, it prints its title, its version and a line for each command, and ends with 0.
+`moonwell <command> --help` (or `moonwell help <command>`) tells what the command does, what each of its options does, and
+shows an example. Arguments the tool does not understand (an unknown command or option, a missing name) get an `error`
+line saying what is wrong, then the commands and what each takes, and the tool ends with 2. `moonwell new` ends with the
+commands to type next.
 
 | Command | What it does |
 |---|---|
