@@ -191,6 +191,11 @@ namespace Moonwell
                 return false;
             }
 
+            if (RunProduction)
+            {
+                return ProductionBuild(unit, typeId, x, y);
+            }
+
             if (OrderAnswer)
             {
                 DeliverOrder(unit, typeId, OrderKind.Place, x, y, null, null);

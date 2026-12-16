@@ -440,6 +440,11 @@ namespace Moonwell
             }
 
             var id = RawOrderOf(made);
+            if (jobs.Count != 0 && BuilderActs(made, unitPlay, id))
+            {
+                return;
+            }
+
             if (id == 851993 || (id == 0 && unitPlay.Holding))
             {
                 Hold(made, unitPlay, k);

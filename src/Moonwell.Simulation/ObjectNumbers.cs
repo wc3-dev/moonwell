@@ -174,7 +174,27 @@ namespace Moonwell
                 Requires = IdsOf(Value(declared, "Requires")),
                 Equivalents = IdsOf(Value(declared, "DependencyEquivalents")),
                 UpgradesTo = IdsOf(Value(declared, "UpgradesTo")),
+                Builds = IdsOf(Value(declared, "Builds")),
+                Race = RaceOf(Value(declared, "Race")),
             };
+        }
+
+        /// <summary>The race of a worker as the simulation tells them apart; Unknown for any other.</summary>
+        private static BuilderRace RaceOf(object? race)
+        {
+            switch (race?.ToString())
+            {
+                case "Human":
+                    return BuilderRace.Human;
+                case "Orc":
+                    return BuilderRace.Orc;
+                case "Undead":
+                    return BuilderRace.Undead;
+                case "NightElf":
+                    return BuilderRace.NightElf;
+                default:
+                    return BuilderRace.Unknown;
+            }
         }
 
         /// <summary>An upgrade type's levels with their cost, time and requirements, from its object data: the map's class registered for the id, else a new object of the Moonwell.Objects standard class; null with neither.</summary>
