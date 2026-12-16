@@ -124,7 +124,9 @@ namespace Moonwell
         /// <summary>
         /// The base order of each Channel class of the map, as the build gives it (<see cref="Moonwell.Build.ChannelOrders"/>): the one the class
         /// puts, else a string of its own, none that another class puts or a stock ability of the map's names carries. The fake casts the
-        /// ability whose order a unit is given, and <c>unit.Order&lt;T&gt;()</c> reads the order registered for the class.
+        /// ability whose order a unit is given, and <c>unit.Order&lt;T&gt;()</c> reads the order registered for the class. A built map's
+        /// own registrations then replace these (RunBuilt below), with the build's strings, which also leave out the orders of the
+        /// abilities of the map's unit types (<see cref="Moonwell.Build.ChannelOrders"/>); a map not built is given the strings without that.
         /// </summary>
         private static void RegisterChannelOrders(List<Type> registered, List<int> ids)
         {

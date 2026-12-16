@@ -114,12 +114,16 @@ hero.OrderAt<Shockwave>(target.X, target.Y);
 hero.OrderOn<StormBolt>(enemy);       // a stock ability by its class
 ```
 
-- The game orders an ability by its Base Order ID, and two Channel abilities of one unit that share one reach only
-  one of them from code: a point order to `"channel"` went to the later-added of the unit's abilities that took it, and
+- The game orders an ability by its Base Order ID, and two Channel abilities of one unit that share one reach only one
+  of them from code: a point order to `"channel"` went to the later-added of the unit's abilities that took it, and
   the other never cast (seen 12-13). So a Channel class of the map that sets no `BaseOrderID` gets one of its own from
   the build, one of 157 of the game's order strings that took a point, a unit and an instant order and cast (a name,
-  from a hash of the class's name, taken in name order; none that a class of the map sets or a stock ability the code names
-  carries). A class that sets one keeps it. If the 157 run out the build warns which classes share one.
+  from a hash of the class's name, taken in name order; none that a class of the map sets or a stock ability the code
+  names carries, and, while others are left, none that a spell of a unit type the map uses brings: a Sorceress's
+  Invisibility, an Archmage's Blizzard, which a unit of that type would share with the class, and the game refused the
+  order (seen 12-16 for a Sorceress); the types are those the code names, the map's own classes by their final ability
+  lists and the units of its object file, not the units placed in the map). A class that sets one keeps it. If the 157
+  run out the build warns which classes share one.
 - `OrderAt("channel", x, y)` no longer reaches a template spell of the map; use `OrderAt<T>`, or set `BaseOrderID =
   "channel"` on the one class that is to have it. The standard abilities are ordered by class only when the map's code
   names the class (`Human.Abilities.StormBolt`), as the build registers their orders for it.
