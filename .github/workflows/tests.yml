@@ -50,9 +50,11 @@ jobs:
           - name: Moonwell (Debug)
             project: tests/Moonwell.Tests
             configuration: Debug
+          # This job also packs every package and compares its public API with the last release on nuget.org (the last step).
           - name: Moonwell (Release)
             project: tests/Moonwell.Tests
             configuration: Release
+            api: true
           - name: Lua
             project: tests/Moonwell.Lua.Tests
             configuration: Debug
@@ -133,3 +135,14 @@ jobs:
           TMP: ${{ runner.temp }}
           MOONWELL_SHARD: ${{ matrix.shard }}
         run: dotnet test ${{ matrix.project }} -c ${{ matrix.configuration }}
+
+      # The beta's promise: a release that only fixes (0.70.0 to 0.70.1) removes and changes no public member, and one that
+      # raises the second number lists what it removed or changed, to check docs/breaking.md against. Release builds
+      # the packages as release.yml does. .github/scripts/Check-PublicApi.ps1 says what ApiCompat does not see.
+      - name: Public API against the last release
+        if: matrix.api
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          dotnet pack Moonwell.slnx -c Release -o feed
+          .github/scripts/Check-PublicApi.ps1 -Feed feed
