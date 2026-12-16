@@ -176,6 +176,7 @@ namespace Moonwell
                     unitPlay.CastStage = 0;
                     unitPlay.CastAbility = 0;
                     unitPlay.ChannelHeld = false;
+                    unitPlay.ChannelFree = false;
                     unitPlay.UseItem = null;
                 }
 
@@ -188,7 +189,13 @@ namespace Moonwell
                 {
                     // A stunned unit does nothing: no swing, walk or acquiring (the swing under way is dropped in LandHits).
                     unitPlay.Stunned = true;
-                    if (unitPlay.ChannelHeld && HeldCount(made) > 0)
+                    if (unitPlay.ChannelFree && IsStunnedByBuff(made))
+                    {
+                        // A stun ends a channel that Disable Other Abilities does not hold, with the end-cast event and no finish (seen 12-16: Storm Bolt's stun ended a Channel ability with it off, and Blizzard, at the bolt's landing; one with it on ran its whole time).
+                        EndPlayedCast(made, unitPlay);
+                        currentOrders[made] = 0;
+                    }
+                    else if (unitPlay.ChannelHeld && HeldCount(made) > 0)
                     {
                         // A hold ends a channel under way, and the unit is idle at its end (seen 12-16).
                         EndPlayedCast(made, unitPlay);
@@ -625,6 +632,7 @@ namespace Moonwell
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
             unitPlay.ChannelHeld = false;
+            unitPlay.ChannelFree = false;
             var level = AbilityLevel(caster, ability);
             if (level <= 0)
             {
@@ -656,6 +664,7 @@ namespace Moonwell
                 unitPlay.CastStage = 2;
                 unitPlay.CastStep = k + wait;
                 unitPlay.ChannelHeld = channel > 0.0f && ChannelLocksOf(ability, level - 1);
+                unitPlay.ChannelFree = channel > 0.0f && !unitPlay.ChannelHeld;
                 return;
             }
 
@@ -691,6 +700,7 @@ namespace Moonwell
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
             unitPlay.ChannelHeld = false;
+            unitPlay.ChannelFree = false;
             currentOrders[made] = 0;
             FinishCast(made, ability);
         }
@@ -713,6 +723,7 @@ namespace Moonwell
             unitPlay.CastStage = 0;
             unitPlay.CastAbility = 0;
             unitPlay.ChannelHeld = false;
+            unitPlay.ChannelFree = false;
             if (Listening.Contains(GameEvent.Spell))
             {
                 Inbound.SpellEnded(ordered, ability);
@@ -1770,6 +1781,9 @@ namespace Moonwell
 
         /// <summary>Whether the cast is a channel of a Channel ability with Disable Other Abilities on, after its effect: a stop does nothing and a move is refused until it ends.</summary>
         public bool ChannelHeld;
+
+        /// <summary>Whether the cast is a channel of a Channel ability with Disable Other Abilities off, after its effect: a stun ends it.</summary>
+        public bool ChannelFree;
 
         /// <summary>Where the cast stands: 0 not casting, 1 before the effect (the cast point), 2 after it (the backswing or casting time).</summary>
         public int CastStage;

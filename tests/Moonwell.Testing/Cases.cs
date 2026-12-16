@@ -169,6 +169,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.by-class-without-the-ability", Run = ChannelOrderCases.OrderByClassWithoutTheAbility });
             list.Add(new Case { Name = "channel-hold.locked-runs-to-its-end", Run = ChannelHoldCases.LockedChannelRunsToItsEnd });
             list.Add(new Case { Name = "channel-hold.unlocked-stops", Run = ChannelHoldCases.UnlockedChannelStops });
+            list.Add(new Case { Name = "channel-hold.stun-ends-an-unlocked-channel", Run = ChannelHoldCases.StunEndsAnUnlockedChannelOnly });
             list.Add(new Case { Name = "channel-hold.move-ends-an-unlocked-channel", Run = ChannelHoldCases.MoveEndsAnUnlockedChannel });
             list.Add(new Case { Name = "channel-hold.death-and-removal-end-a-channel", Run = ChannelHoldCases.DeathAndRemovalEndAChannel });
             list.Add(new Case { Name = "channel-hold.smart-at-a-place-answers-false", Run = ChannelHoldCases.SmartAtAPlaceAnswersFalse });
