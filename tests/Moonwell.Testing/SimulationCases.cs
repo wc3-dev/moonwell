@@ -50,6 +50,55 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>The last-order case's player brain: at its first think it orders the worker to move, at its next to harvest the mine.</summary>
+    public sealed class HarvestOrderBrain : Moonwell.AI.PlayerBrain
+    {
+        /// <summary>The worker to order.</summary>
+        public static Unit? Worker;
+
+        /// <summary>The mine to harvest.</summary>
+        public static Unit? Mine;
+
+        /// <summary>How many orders it has given.</summary>
+        private int ordered;
+
+        /// <summary>Thinks at once.</summary>
+        protected override void OnAdded()
+        {
+            ThinkEvery = 0.02f;
+        }
+
+        /// <summary>Gives the orders, one a think, when the case has set its units.</summary>
+        protected override void Think()
+        {
+            if (Worker == null || Mine == null || ordered > 1)
+            {
+                return;
+            }
+
+            ordered++;
+            if (ordered == 1)
+            {
+                Worker.OrderAt(Orders.Move, 100f, 0f);
+            }
+            else
+            {
+                Worker.OrderOn(Orders.Harvest, Mine);
+            }
+        }
+    }
+
+    /// <summary>The last-order case's map: one playing slot, with the brain on it.</summary>
+    public sealed class HarvestMap : Map
+    {
+        /// <summary>Lists the slot and the brain.</summary>
+        public HarvestMap()
+        {
+            Slots.Add(new Slot(0, MarchMap.Blue, Controller.User));
+            PlayerComponents.Add(() => new HarvestOrderBrain());
+        }
+    }
+
     /// <summary>The map-start case's player component, on each playing slot.</summary>
     public sealed class MarchSeat : PlayerComponent
     {
@@ -838,6 +887,25 @@ namespace Moonwell.Testing
             Simulation.Start(new MarchMap(), components: new List<GameComponent>());
             Expect.True(Game.Instance.GetAll<StandInStart>().Count == 0 && Game.Instance.GetAll<MarchStart>().Count == 0, "an empty list starts none");
             Expect.Equal(1, Player.One.GetAll<MarchSeat>().Count, "the player components still");
+        }
+
+        /// <summary>A map started with its own components keeps the order a player brain gave a unit as its LastOrder when the order is worth giving again (a move is), and not a harvest, which is not.</summary>
+        public static void BrainOrderIsKept(FakeWorld world)
+        {
+            var sim = Simulation.Start<HarvestMap>(components: new List<GameComponent>());
+            var worker = Unit.Of(sim.World.NewUnit(ObjectTypes.FourCC("hpea"), 0))!;
+            var mine = Unit.Of(sim.World.NewUnit(ObjectTypes.FourCC("ngol"), 15))!;
+            sim.World.PlaceUnit(mine.Handle, 900f, 0f);
+            HarvestOrderBrain.Worker = worker;
+            HarvestOrderBrain.Mine = mine;
+            sim.Run(0.04f);
+            Expect.True(worker.LastOrder != null, "the brain's move is kept");
+            Expect.Equal(Orders.Move, worker.LastOrder!.Name, "it is the move");
+            sim.Run(0.5f);
+            HarvestOrderBrain.Worker = null;
+            HarvestOrderBrain.Mine = null;
+            Expect.Equal(Orders.Harvest, worker.CurrentOrder, "the worker harvests");
+            Expect.Equal(Orders.Move, worker.LastOrder!.Name, "the harvest is not worth giving again: the move stays the last");
         }
 
         /// <summary>Find answers from the simulated units: those in range, alive and shown, at the place they walked to.</summary>

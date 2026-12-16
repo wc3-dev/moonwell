@@ -25,7 +25,9 @@ which is in each player's language. The build rejects, as compile errors:
   localised names, `RealTime.LocalNow`, `PlayerFile.Read`, and .NET's own clock and addresses (`DateTime.Now`, `Environment.TickCount`, a `Stopwatch`'s
   reading, `GetHashCode` of a handle or of a class without its own, a handle turned into text). A frame's parent and
   children (`BlzFrameGetParent`, `BlzFrameGetChild`, `BlzFrameGetChildrenCount`) are the same on every machine: read
-  them outside it, as `BlzGetFrameByName` is.
+  them outside it, as `BlzGetFrameByName` is. The same goes for a game enum's value turned into text
+  (`"" + Natives.GetAIDifficulty(p)`): it is an address too. Write `Natives.GetHandleId(value)` in its place, which is
+  the number the enum was made from (`ConvertRace(1)` is 1) and so the same on every machine; MW0003 lets it pass.
 - A change inside it to something every machine shares (MW0048), in the block or in what it calls: a field or
   auto-property of your map, a local or parameter from outside the block, an event of your map, or a collection held in
   one of those (`Scores.Add(x)`, `Scores[i] = x`, on .NET's collections, arrays, `StringBuilder`, `Random`, `OrderedMap`,
@@ -194,6 +196,7 @@ var best = cache.GetInteger("wave", "best");       // 0 (false, "") for a value 
 cache.Has("wave", "best", CacheKind.Integer);
 cache.Flush("wave", "best", CacheKind.Integer);    // FlushMission("wave"), FlushAll()
 cache.Save();                                      // SaveGameCache: false when the game could not
+cache.Close();                                     // since 0.60.0: empties it, and it does nothing after
 ```
 
 - Sync rules. The stores, the flushes, `Save` and `Open` change the game on every machine, so the analyzer refuses them
@@ -202,6 +205,11 @@ cache.Save();                                      // SaveGameCache: false when 
   records it. Called on every machine after the same stores, which is how W3MMD uses it, the machines already agree and
   only the record is made. Moonwell has no store for one machine alone (it would be a store inside `Local.For`); to give
   every machine a value only one player knows, see [Files and sharing](#files-and-sharing): a scope's `ReadFile` hands one machine's text to every machine over the sync messages.
+- `Close()` (since 0.60.0) lets go of a cache: it flushes it with the game's own `FlushGameCache`, after which the
+  game's handle reads and stores nothing (seen), and every call on the cache does nothing, reads give 0, false or `""`,
+  and `Save` gives false (`IsClosed` tells). The game has no call that destroys a cache, and a closed one does not
+  give back its place (seen 12-16: with a close after each of 300 opens, the 245th cache read back nothing, as
+  without; the game's limit is reached at about 245 files opened in a run): open a file's cache once and keep it.
 - Units (StoreUnit, RestoreUnit) are not offered.
 - Not checked in the game: what a sync of each kind costs, how often it can be called, and what the replay keeps of it.
 

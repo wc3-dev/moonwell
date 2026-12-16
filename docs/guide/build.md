@@ -195,7 +195,9 @@ end with 1 when the game has no such file.
 
 The build also rejects `using static Moonwell.Natives` (MW0008; write `Natives.X`), which hides `Player` behind
 `Natives.Player`, and a call to what only the code it writes calls (MW0045): `Runtime.Start`, a package's `Install` and
-`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC`, `IdOf`, `NameOf` and `IconOf` are a map's to use.
+`ObjectTypes`' registrations, which the editor does not offer. `ObjectTypes.FourCC`, `IdText`, `IdOf`, `NameOf` and
+`IconOf` are a map's to use. `ObjectTypes.IdText(id)` (since 0.60.0) is `FourCC`'s reverse:
+`IdText(ObjectTypes.FourCC("hfoo"))` is `"hfoo"`, for a log line or a test message.
 
 A `new Dictionary` or `new OrderedMap` keyed by a map's own class that has static setup is MW0056. Static setup is a
 static field given a value that is no constant (`static readonly List<Quest> All = new()`), or a static constructor.
@@ -361,7 +363,9 @@ once the interactions grid tracks their kind. `-debug` off resumes at speed 1 an
 The chat commands past `-debug` answer only while the mode is on; a map's own command of the same name wins and the
 built-in one steps aside, with a plain note once at the start of a development build (not a red failure line, since 0.38.0). `-kill` and the rest see the units you select in the game from the first `-debug` on, so
 select them after it. `DebugMode.Command("wave", "starts the next wave", (player, rest) => ...)` adds a command of the
-map's own, heard all game whether the mode is on or not, and listed by `-help`; a release build leaves it out. In a
+map's own, heard all game whether the mode is on or not, and listed by `-help`; a release build leaves it out. A
+scope as a fourth argument (since 0.60.0) limits it as a scope's `Command` does: heard, and listed, until that scope
+ends. In a
 simulation the command is heard from `sim.World.Chat(player, "-wave")` when the map is compiled as a development build
 (since 0.57.0; with the package's release library it was not heard, and is now, though `-help` does not list it
 there); a test project built in Release leaves the call out, as the game's release build does.

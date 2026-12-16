@@ -369,8 +369,8 @@ public class FieldRulesTests
         Assert.Equal(
             new[]
             {
-                "Giant.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType",
-                "Giant.DeathType is 9; Death Type (udea) allows only the values of DeathType",
+                "Giant.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType: Unknown, Normal, Pierce, Siege, Spells, Chaos, Magic, Hero",
+                "Giant.DeathType is 9; Death Type (udea) allows only the values of DeathType: CantRaiseDoesNotDecay, CanRaiseDoesNotDecay, CantRaiseDoesDecay, CanRaiseDoesDecay",
             },
             Messages(Footman("""
                 Default.AttackType = (AttackType)42;
@@ -385,7 +385,7 @@ public class FieldRulesTests
     public void a_sound_world_editor_does_not_list_is_rejected_by_name_and_by_id(string statement)
     {
         Assert.Equal(
-            new[] { "Giant.Attack1WeaponSound is 19; Attack 1 - Weapon Sound (ucs1) allows only the values of WeaponSound that World Editor lists" },
+            new[] { "Giant.Attack1WeaponSound is WeaponSound.ClawLightSlice (19); Attack 1 - Weapon Sound (ucs1) allows only the values of WeaponSound that World Editor lists: AxeMediumChop, MetalHeavyBash, MetalHeavyChop, MetalHeavySlice, MetalLightChop, MetalLightSlice, MetalMediumBash, MetalMediumChop and 6 more (14 in all)" },
             Messages(Footman(statement)));
     }
 
@@ -393,7 +393,7 @@ public class FieldRulesTests
     public void a_flags_choice_may_combine_members_but_not_use_a_bit_no_member_has()
     {
         Assert.Equal(
-            new[] { "Mage.PlacementRequires is 1024; Placement Requires (upap) allows only the values of PathingRequire and their combinations" },
+            new[] { "Mage.PlacementRequires is 1024; Placement Requires (upap) allows only the values of PathingRequire and their combinations: Unblighted, Buildable, AirPathable, GroundPathable, AmphibiousPathable, SeaPathable" },
             Messages(Archmage("""
                 Default.PlacementRequires = PathingRequire.Buildable | PathingRequire.AirPathable;
                 Default.PlacementRequires = (PathingRequire)(1 << 10);

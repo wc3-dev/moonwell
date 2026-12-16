@@ -103,6 +103,13 @@ public sealed class KillCounter : UnitComponent
   life running out, or a unit's own damage.
 - An event runs the type's reaction first, then its components' in the order added, then the game's, then those of
   the players whose units it involves (above). A reaction that fails is reported, and the others still run.
+- A map throws .NET's own exception for its own error: `InvalidOperationException` for a state that is wrong,
+  `ArgumentException` for an argument that is. `MoonwellException` is Moonwell's, and a map cannot make one. Whatever
+  type escapes a reaction, a timer or a chat command is caught and reported in a line that reads `failed: message`,
+  with the class and the reaction before it (a development build shows the message; a release build shows only the
+  first words, and the log file has the message either way). The type is not part of the report, so the message
+  should say what went wrong. The code after the throw in that reaction does not run, and the others and the game
+  go on. A report shows at its first time and at each power of ten after, and `sim.Errors` keeps every one in a test.
 - An event the game fires inside a call a reaction makes runs its reactions inside that call: `next.Kill()` in an
   `OnDeath` runs the other unit's `OnDeath` before it returns. The game stops running events nested too deep, with no
   error: past 98 in a plain Lua map, and sooner in C#, where each `try` takes some of that room. Events nested more
@@ -172,10 +179,11 @@ public sealed class KillCounter : UnitComponent
 - A buff class a spell lists (`Default.Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
-  strongest aura holder in reach, and its `Level` that ability's level (null and 0 when nothing matched). A second cast,
-  a hit or a stronger aura gives it again: the new `Source` and `Level`, and `OnApply` again. The game decides when it
-  ends (the spell's duration, a dispel, death), and `Remove<Frozen>()` takes the game's buff off too, which ends its slow
-  or stun. Such a class is not applied with `Apply`, does not set `Duration`, `Stacking` or `EndsOnDeath`, and has a
+  strongest aura holder in reach, and its `Level` that ability's level (null and 0 when nothing matched). `Source` of
+  any buff is null once that unit has ended (since 0.60.0). A second cast, a hit or a stronger aura gives it again:
+  the new `Source` and `Level`, and `OnApply` again. The game decides when it ends (the spell's duration, a dispel,
+  death), and `Remove<Frozen>()` takes the game's buff off too, which ends its slow or stun.
+  Such a class is not applied with `Apply`, does not set `Duration`, `Stacking` or `EndsOnDeath`, and has a
   constructor with no parameters (error MW0051); for the same effect from code, write a second class that shares the
   code through a base class.
 - A component or buff belongs to the actor it is added to, whoever added it: it ends when it is removed or that actor
@@ -348,7 +356,7 @@ members here read only fields every unit, hero and building has.
 | `Level` | read; a hero's hero level; a unit's level is declared with `Default.Level` in its class's constructor |
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
 | `Kill(explode)`, `Explodes` | `Kill(true)` sets `Explodes` and then kills, as `ExplodeUnitBJ` does. `Explodes` sets whether the unit bursts apart as it dies (`SetUnitExploded`), say at training. The game can't be asked, so it reads what the map last set, false until then. It changes only the death of a unit that leaves a corpse: one that leaves none (a Water Elemental, a Flying Machine, a Wisp) goes when its death time ends either way. Once the unit is gone it reads the last value and setting does nothing |
-| `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it |
+| `IsIllusion` | an illusion (Mirror Image, a Wand of Illusion) has its hero's type but is a plain unit, not the hero's class: no starting components, no `OnCreated`; map-wide reactions still see it, and `IsIllusion` is already true in their `OnUnitCreated` (seen for Mirror Image's images; not measured for a Wand of Illusion's) |
 | `IsStructure`, `IsWorker`, `IsTownHall`, `IsSummoned` | read; the kinds the game gives the unit's type (a building; a classification of worker, town hall or summoned); a unit summoned in play (`Summon`, a timed life) is summoned too. `IsMechanical`, `IsUndead`, `IsAncient`, `IsGiant`, `IsTauren` and `IsSuicidal` read the other classifications. A hero is `unit is Hero` |
 | `FoodUsed`, `LiveAttackCooldown`, `AcquireRange`, `IsRanged`, `IsMelee`, `AttacksGround`, `AttacksAir` | read from the game now: `IsMelee` is the melee attacker kind (UNIT_TYPE_MELEE_ATTACKER), `AttacksGround` and `AttacksAir` the kinds for an attack that reaches ground or air (UNIT_TYPE_ATTACKS_GROUND, UNIT_TYPE_ATTACKS_FLYING); the food the unit uses; the seconds between its first weapon's attacks, which attack speed bonuses do not shorten; how far it looks for an enemy when idle (`AcquireRange` is also set, [below](#weapons)); whether it attacks from range. A standard class's `AttackCooldown` and `AcquisitionRange` are its type's, as an ability's `Cooldown` stands beside its `LiveCooldown`. The attack range is `Get(Stat.AttackRange)` |
 | `IsSpellImmune`, `LiveCollisionSize`, `IsSelectable` | read from the game now: spell immunity (`UNIT_TYPE_MAGIC_IMMUNE`: Spell Immunity, Avatar, a Serpent Ward), the size of the collision circle (`BlzGetUnitCollisionSize`, 31 on a footman; a standard class's `CollisionSize` is its type's, as `AttackCooldown` stands beside `LiveAttackCooldown`), and whether a player can select it (`BlzIsUnitSelectable`; what it reads for a Locust or hidden unit is not checked in the game). All false or 0 once the unit is gone |
@@ -449,11 +457,11 @@ public sealed class Border : GameComponent
   raw `PauseUnit` in map code, bypassing Moonwell, can't be tracked, and its undefend is heard. A unit given to another player also gets it, after
   its owner change, and that one is heard.
 - `LastOrder` keeps the last three orders worth giving again (moves, attacks, right-clicks, patrols, holding position,
-  spells; not stops, toggles or items), each reaching the one before with `Previous`; an order that repeats the last
-  takes its place. An order's `Target` is null once its target has ended, so a unit's last orders keep no ended unit
-  alive. `Reissue()` gives the last again, after a knockback say; a spell already cast is not cast again. A
-  map listens for orders only when its code writes an order reaction or reads `LastOrder` or `Reissue`; a
-  [fast simulation](simulation.md#fast-simulation) always does.
+  spells; not stops, harvests, builds, repairs, toggles or items), each reaching the one before with `Previous`; an
+  order that repeats the last takes its place. An order's `Target` is null once its target has ended, so a unit's last
+  orders keep no ended unit alive. `Reissue()` gives the last again, after a knockback say; a spell already cast is
+  not cast again. A map listens for orders only when its code writes an order reaction or reads `LastOrder` or
+  `Reissue`; a [fast simulation](simulation.md#fast-simulation) always does.
 
 | Hero (a unit the game makes as a hero) | |
 |---|---|

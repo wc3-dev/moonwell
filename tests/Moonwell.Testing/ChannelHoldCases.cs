@@ -85,6 +85,32 @@ namespace Moonwell.Testing
             Expect.Equal(0, finished, "and none comes later");
         }
 
+        /// <summary>A stun ends a channel with Disable Other Abilities off, with the end-cast event and no finish; a stun in a locked channel changes nothing, and it runs to its end (seen 12-16, Storm Bolt's stun).</summary>
+        public static void StunEndsAnUnlockedChannelOnly(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var unit = Arena(sim, false);
+            Expect.True(unit.Order<HeldSpell>(), "the cast is taken");
+            sim.Run(1.0f);
+            sim.World.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("BPSE"), 2.0f);
+            sim.Run(0.2f);
+            Expect.Equal(0, ended, "the stun ended the cast, not run to its end");
+            Expect.Equal(0, finished, "with no finish");
+            sim.Run(3.0f);
+            Expect.Equal(0, finished, "and none comes later");
+
+            var locked = Simulation.Start();
+            var held = Arena(locked, true);
+            Expect.True(held.Order<HeldSpell>(), "the locked cast is taken");
+            locked.Run(1.0f);
+            locked.World.GameBuffs.Give(held.Handle, ObjectTypes.FourCC("BPSE"), 1.0f);
+            locked.Run(1.0f);
+            Expect.Equal(-1, ended, "a stun does not end a locked channel");
+            locked.Run(3.0f);
+            Expect.Equal(1, ended, "it runs to its end");
+            Expect.Equal(1, finished, "and finishes");
+        }
+
         /// <summary>A move ends an unlocked channel too: the cast ends with no finish and the unit walks.</summary>
         public static void MoveEndsAnUnlockedChannel(FakeWorld world)
         {
@@ -95,6 +121,31 @@ namespace Moonwell.Testing
             Expect.True(unit.OrderAt(Orders.Move, 300.0f, 0.0f), "the move is taken");
             Expect.Equal(0, ended, "and ends the cast");
             Expect.Equal("move", unit.CurrentOrder, "the unit walks");
+        }
+
+        /// <summary>The caster's death ends a locked channel inside the kill: the cast ends with no finish and RanToEnd false, and none comes later; its removal ends it too.</summary>
+        public static void DeathAndRemovalEndAChannel(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var unit = Arena(sim, true);
+            Expect.True(unit.Order<HeldSpell>(), "the cast is taken");
+            sim.Run(1.7f);
+            Expect.Equal(-1, ended, "not over");
+            unit.Kill();
+            Expect.Equal(0, ended, "the cast ended inside the kill, not run to its end");
+            sim.Run(3.0f);
+            Expect.Equal(0, finished, "and no finish comes");
+
+            sim = Simulation.Start();
+            var second = Arena(sim, true);
+            Expect.True(second.Order<HeldSpell>(), "the second cast is taken");
+            sim.Run(1.7f);
+            Expect.Equal(-1, ended, "the second not over");
+            second.Remove();
+            sim.Run(0.1f);
+            Expect.Equal(0, ended, "its removal ended it");
+            sim.Run(3.0f);
+            Expect.Equal(0, finished, "with no finish");
         }
 
         /// <summary>A smart order at a place answers false in the game though the unit takes it and walks (seen 12-15, an idle footman); a move answers true.</summary>

@@ -8,10 +8,10 @@ namespace Moonwell
     {
         private static Theme? theme;
 
-        /// <summary>The game the theme was set in; a new game (a test's) starts from Theme.PlayersRace, as KitTicks does. Null when set before the runtime started, which no game drops.</summary>
+        /// <summary>The game the theme was set in; a new game (a test's) starts from Theme.PlayersRace, as KitTicks does. Null when set before the runtime started or while the build reads the map's class, which no game drops.</summary>
         private static Game? game;
 
-        /// <summary>The look of the kit's windows and tooltips made from now on, unless one is given its own; Theme.PlayersRace unless set.</summary>
+        /// <summary>The look of the kit's windows and tooltips made from now on, unless one is given its own; Theme.PlayersRace unless set. It may be set in the map class's constructor, where the map's look is declared.</summary>
         [LocalSafe]
         public static Theme Theme
         {
@@ -19,7 +19,7 @@ namespace Moonwell
             set
             {
                 theme = value;
-                game = Game.Instance;
+                game = Game.Current;
             }
         }
 

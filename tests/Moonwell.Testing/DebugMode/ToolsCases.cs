@@ -553,6 +553,32 @@ namespace Moonwell.Testing
             Expect.True(Shows(debug, "The map's: -gold"), "-help lists the map's own commands");
         }
 
+        /// <summary>DebugMode.Command with a scope is heard and listed by -help until the scope ends (since 0.60.0); without one, all game.</summary>
+        public static void MapCommandInScope(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            var debug = FakeDebugWorld.Install(world);
+            var scope = new TestScope("round", new System.Collections.Generic.List<string>());
+            var heard = 0;
+            var always = 0;
+            DebugMode.Command("round", "starts a round", (who, rest) => heard++, scope);
+            DebugMode.Command("forever", "stays", (who, rest) => always++);
+            world.Chat(Player.Get(0), "-round");
+            Expect.Equal(1, heard, "heard while the scope lasts");
+            debug.Chat(0, "-debug");
+            debug.Chat(0, "-help");
+            Expect.True(Shows(debug, "-round: starts a round"), "listed while the scope lasts");
+            scope.End();
+            world.Chat(Player.Get(0), "-round");
+            world.Chat(Player.Get(0), "-forever");
+            Expect.Equal(1, heard, "not heard once the scope ended");
+            Expect.Equal(1, always, "the one with no scope is heard all game");
+            debug.Chat(0, "-help");
+            debug.Chat(0, "-help");
+            Expect.True(Shows(debug, "-forever: stays"), "the other is listed");
+            Expect.True(!Shows(debug, "-round: starts a round"), "and the ended one is not");
+        }
+
         /// <summary>J501: Map's -debug and -stats commands step DebugSession aside without running both.</summary>
         public static void BuiltInDebugCommandsStepAside(FakeWorld world)
         {

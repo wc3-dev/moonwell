@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Moonwell.Objects;
 
 namespace Moonwell.Analyzers;
 
@@ -510,7 +511,8 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
     {
         var number = ToLong(value);
         var flags = type.GetAttributes().Any(a => a.AttributeClass is { Name: "FlagsAttribute", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } });
-        var members = type.GetMembers().OfType<IFieldSymbol>().Where(m => m.HasConstantValue).Select(m => ToLong(m.ConstantValue!)).ToList();
+        var named = type.GetMembers().OfType<IFieldSymbol>().Where(m => m.HasConstantValue).Select(m => (Number: ToLong(m.ConstantValue!), m.Name)).ToList();
+        var members = named.Select(m => m.Number).ToList();
         bool known;
         if (flags)
         {
@@ -527,13 +529,15 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             known = members.Contains(number);
         }
 
+        var written = named.FirstOrDefault(m => m.Number == number).Name;
+        var shown = ChoiceText.Value(type.Name, written, number);
         if (!known)
         {
-            return (number.ToString(CultureInfo.InvariantCulture), "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty));
+            return (shown, ChoiceText.Allowed(type.Name, flags, false, named.Select(m => m.Name).ToList()));
         }
 
         return field.Listed is { } listed && !listed.Contains((int)number)
-            ? (number.ToString(CultureInfo.InvariantCulture), "only the values of " + type.Name + " that World Editor lists")
+            ? (shown, ChoiceText.Allowed(type.Name, flags, true, listed.Select(one => named.FirstOrDefault(m => m.Number == one).Name ?? one.ToString(CultureInfo.InvariantCulture)).ToList()))
             : null;
     }
 

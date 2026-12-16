@@ -89,8 +89,9 @@ scope: `scope.Run(Phases())` ([Components and reactions](components.md#component
   of the fade, at the same time as the frames over it or up to 0.15 s before them (seen). Frames on the F10 menu's
   panel, and a saved game loaded during a cinematic or the fade, are not tested in the game.
 - Esc skips it once every person watching has pressed it (one press in single player). `skippable: false` turns that
-  off, and `cine.Skip()` skips it from code. Esc is the game's skip-cinematic event, which comes on every press, also with
-  the controls off (seen); a map that names `Keyboard` hears it too, as `Key.Escape`.
+  off, and `cine.Skip()` skips it from code. Esc is the game's skip-cinematic event, which comes on every press, also
+  with the controls off, but not the press that closes the F10 menu (seen); a map that names `Keyboard` hears it too,
+  as `Key.Escape`.
 - `shownTo: player` plays it on that player's screen only, and only their Esc counts. A player watches one cinematic at a
   time: a new one for them ends the one before (not as a skip). `Cinematic.Of(player)` is the one they watch, or null.
 - `cine.Say(unit, text, voice)` is a line of the scene, to its watchers: the unit's talking portrait in its owner's
@@ -148,6 +149,26 @@ heroes.Picked += (who, hero) => who.Select(hero);
   screen alone until then; its new place reaches every machine when it is put down, as its `Offset` from the screen's
   centre. Only a window added to the screen moves, and `Movable = false` keeps it still. A frame added to a window with
   no place or size of its own covers the body, below the title.
+- `Group = "main"` (since 0.60.0) makes a window one of a group: setting `Visible = true` on one hides the others of
+  the group that the same player sees, so opening a window closes the one open. A window made for one player
+  (`shownTo`) closes only that player's; one made for everyone closes the group's for all and is closed by any other's
+  opening. Only a window added to the screen counts, and `Closed` does not run for one hidden this way.
+  `ClosesOnEscape = true` has Esc hide the open windows that have it, for the player who pressed it, and run `Closed`
+  with them: all the open ones, not the last opened. Esc is the game's own key too, and the map hears it as the game's
+  skip-cinematic event. In a skippable cinematic the one press skips it and closes the window, `Closed` running first.
+  With the game's F10 menu open the press closes the menu and the map hears nothing, so the window stays. A press
+  after a click on a button of the window is not tried. Seen in Reforged graphics.
+
+  ```csharp
+  var stash = new Window { Title = "Stash", Group = "main", ClosesOnEscape = true };
+  var forge = new Window { Title = "Forge", Group = "main", ClosesOnEscape = true };
+  Screen.Add(stash, this, shownTo: player);
+  Screen.Add(forge, this, shownTo: player);
+  stash.Visible = false;
+  forge.Visible = false;
+  // later, from a key's reaction or a button: opening the stash closes the forge if it is open
+  stash.Visible = true;
+  ```
 - `Tabs` has a row of tab buttons over its pages: `Page(title)` adds one and gives its panel. The first shows unless
   `Selected` is set; the chosen tab's button is turned off. A click on a tab shows its page and runs `Changed`.
 - `ScrollList<T>` shows `Rows` rows (8 unless set) of its `Items`, as frames cannot be clipped: the rows stay and the
@@ -176,6 +197,16 @@ heroes.Picked += (who, hero) => who.Select(hero);
   `Orc`, `NightElf` and `Undead` show that race's to everyone. A theme is the template windows are made from and the
   colours of titles and text, so `new Theme { Window = "MyWindow" }` uses a window of the map's own `.fdf`. The build
   writes the four races' templates into a map that uses the kit, before the map's own `.fdf` files.
+- `Kit.Theme` may be set in the map class's constructor (since 0.60.0), where the map's look is declared, as the build
+  reads the class with no game: `Kit.Theme = new Theme { Window = "MyWindow" };`. A part made before it is set takes
+  the default look, so set it there, not in a component that makes frames.
+- `Theme.WindowAnchor` and `Theme.WindowOffset` (since 0.60.0) are where a window made in the theme stands on the
+  screen, the centre unless set; at the centre, a window taller than 0.28 reaches the console's top on a 4:3 screen.
+  With `WindowAnchor = FramePoint.Top` and `WindowOffset = new Vector2(0f, -0.05f)` windows hang from under the game's
+  top bar, clear of the console (up to 0.16 from the bottom of the 4:3 middle) while a window is at most 0.39 high;
+  the ping and time line, when the game shows it, reaches 0.045 down in the middle. A window 0.39 high at that place
+  cleared the console at 1600 by 900 and at 1024 by 768 (seen in Reforged graphics). A window the map placed itself
+  keeps its place when its theme changes.
 - Every part, the HUD parts below too, takes `Kit.Theme` when it is made unless it is given a `Theme` of its own
   (`new UnitFrame { Theme = wow }`), and passes it down to its pieces: a unit frame to its bars, buffs and stats, a
   window to its title, close button and a ready window's tooltips, a talent window to its talents' tooltips. Setting
@@ -192,7 +223,10 @@ heroes.Picked += (who, hero) => who.Select(hero);
 - `ShopWindow` is a ready shop: `Sell(new ShopEntry { Icon, Name, Text, Cost })` puts a good in it (four a line unless
   `Columns` is set), as an icon button with a rich tooltip, and `Remove` takes one out. A click runs `Bought` with the
   player and the good; the shop takes no gold and gives nothing, so the map does both there. Inherit `ShopEntry` to
-  carry what is sold.
+  carry what is sold. `TooltipFor` (since 0.60.0) takes a function from the entry to a tooltip and gives each good a
+  tooltip of the map's own in place of the window's, made when it is set and when a good is put in; give the tooltip
+  the window's `Theme` to match. Set it again to make them anew when what they show has changed, as a comparison with
+  the piece worn. Give a new tooltip each time, as the one before ends.
 
   ```csharp
   var shop = Screen.Add(new ShopWindow { Title = "Blacksmith" }, this, shownTo: buyer);
@@ -223,7 +257,15 @@ heroes.Picked += (who, hero) => who.Select(hero);
   choices. Each gives a `Setting` with its `Value` and a `Changed` event, synced. The values are kept in the player's
   `kit-settings.txt` (`FileName`) and come back in their next game a moment after the window is added, running
   `Changed` once, so the map applies a setting in one place; a spoiled file, or a value out of range, is let be.
-  Reading the file needs the `Moonwell.Objects` package, as every file does.
+  Reading the file needs the `Moonwell.Objects` package, as every file does. `Choice(label, 1, "Easy", "Normal",
+  "Hard")` starts at the choice number given, 0 is the first. A person with no file keeps each setting's own value and
+  `Changed` does not run for it: read `Value` after adding the window, or call `setting.Set(setting.Value)`, which
+  runs `Changed` for the value it has.
+- `setting.Set(value)` (since 0.60.0) sets a setting from code as a click does: the line shows it, `Changed` runs with
+  the window's player and their file is written. It is for a chat command, a preset or a test, synced and not inside
+  `Local.For`; a value outside a slider's range or the choices, and a call before the window is added for its player,
+  are reported and change nothing. Until the person's file has arrived the value is kept but not written, and the
+  file's own value replaces it.
 
   ```csharp
   var settings = new SettingsWindow();
@@ -282,12 +324,14 @@ heroes.Picked += (who, hero) => who.Select(hero);
   adds it to the hero as a component at its first rank, so it can override reactions, and `OnRankChanged` runs at each
   rank with `RankScope` new, which ends at the next rank: a modifier held by it is that rank's. A click by the hero's
   owner learns a rank when the hero has a point, the talent is below its most rank, `Row × PointsPerRow` points (5
-  unless set) are spent and the talent it needs is at its rank; `Learned` runs after. The map gives the points
-  (`tree.Points += 1`, as in `OnLevelUp`), shown under the grid. Talents that set `Tree = "Arms"` go on a tab of that
-  name: the trees share the points, and a row opens by the points spent in its own tree; every talent of a window names
-  a tree, or none does. `Ranks()` gives a list for a `[Saved]` field of a save class and `Restore(ranks)` brings it
-  back, running each talent once at its rank; the save keeps `Points` itself. `Reset()` takes every rank back and gives
-  the points back. A line runs to each talent from the one it needs on the same tab.
+  unless set) are spent and the talent it needs is at its rank; `Learned` runs after. `Learn<Cleave>()` (since 0.60.0)
+  does the same from code (a preset build, a demo, a computer player) and answers false when the click would learn
+  nothing. The map gives the points (`tree.Points += 1`, as in `OnLevelUp`), shown under the grid. Talents that set
+  `Tree = "Arms"` go on a tab of that name: the trees share the points, and a row opens by the points spent in its own
+  tree; every talent of a window names a tree, or none does. `Ranks()` gives a list for a `[Saved]` field of a save
+  class and `Restore(ranks)` brings it back, running each talent once at its rank; the save keeps `Points` itself.
+  `Reset()` takes every rank back and gives the points back. A line runs to each talent from the one it needs on the
+  same tab.
 
   `TooltipFor` gives each talent a tooltip of the map's own in place of the window's, made from the talent and its rank.
   It runs when it is set, when a talent is added, when its rank changes, when its row opens or shuts, when what it needs
@@ -296,6 +340,14 @@ heroes.Picked += (who, hero) => who.Select(hero);
   tabs) sit in from the window's top left corner, across and down (0.05, 0.05 unless set), `BottomRightInset` the
   space to the bottom right corner (0.05, 0.035), and `ColumnGap` (0.03) and `RowGap` (0.024, less for a tree of many
   rows) the space between talents; the window is sized from them.
+
+  A talent made from a row of data (since 0.60.0) sets `Key` in its constructor, and another talent names it with
+  `Needs("fireball", 2)`, as `Needs<Fireball>(2)` names a class; `Learn("fireball")` learns it by key,
+  `window.Needed(talent)` is the talent a talent needs (as made to be read, for a tooltip) and `talent.NeedsRank` the
+  rank. A key that is empty matches none. `new TalentWindow(player)` is the same tree for a player who has no hero:
+  the talents are not put on a unit, so a talent holds what its `RankScope` holds and `talent.Player` is who it is
+  for, and `Hero` is null. A click by that player learns; `Ranks()` and `Restore` keep the ranks as for a hero's tree,
+  so a save made for one loads in the same window.
 
   ```csharp
   public sealed class Cleave : Talent
@@ -548,6 +600,11 @@ cluster.Follow(player);                         // their minimap in a border, wi
 A multiboard is the game's table in the top right; a leaderboard its list of names and numbers there; a dialog its
 popup of buttons. As with effects, each is in a scope, which ends it when it ends.
 
+Where they stand, seen on a window 1600x900 (12-16; every size scales with the window's height), in pixels: a board of
+n rows is 205 wide and 36 + 21 n high, from 5 off the right edge and 67 down; a leaderboard of 5 rows is 291 wide and
+154 high, from 15 off the right edge and 59 down; the timer window is as wide as the leaderboard and 36 high, from 59
+down. Shown together, the timer is on top, the board below it from 105 down, and the leaderboard below the board.
+
 ```csharp
 var board = Board.Create("Kills", Player.Users, this);                  // a row for each player
 board.Column("Player", p => p.ColoredName);
@@ -599,6 +656,14 @@ TimerWindow.Show("Mode selection", timer, this);                         // the 
   ended. A dialog shown from a button's action waits behind those waiting already. `End()` takes it off every screen.
 - In single player a dialog pauses the game while it shows (seen), so a timer that waits for the answers waits too.
   14 buttons fit on the screen (seen); a development build reports more than `Dialog.MaxButtons`.
+- `dialog.Click(player, index)` (since 0.60.0) answers a dialog from code, as a click on the button does: the dialog
+  closes for that player, the one waiting behind it shows, and the button's action runs with the player, in the call.
+  It gives true when it ran, false when the dialog is not on that player's screen (it waits behind another, was
+  answered or has ended), and throws an `ArgumentException` for an index that is no button. A map that plays itself
+  for a test answers with it; a simulation has `World.ClickDialog` for the same. Where a dialog pauses the game no
+  timer runs, so a timer cannot answer it: call `Click` in the same instant as `ShowTo`.
+  Seen in single player (12-16): the action ran in the call, the game was not left paused, a timer started after the
+  click ran on time, and with a second dialog in line it showed at once and `Click` answered it too.
 - `TimerWindow.Show(title, timer, scope)` puts the game's timer window (top right) on a Moonwell `Timer`, which the
   game's own window cannot read: the window counts on a timer of its own and is set again to the timer's `Remaining`
   when it is off by more than 0.05 s, checked every 0.25 s, so it follows a repeating timer into its next interval. It

@@ -129,6 +129,7 @@ internal static class ResetProbe
     {
         ["Moonwell.Kit"] = "Theme gives Theme.PlayersRace when the theme was set in another game",
         ["Moonwell.KitTicks"] = "Join starts afresh in a new game; Step runs only on the old game's timer",
+        ["Moonwell.WindowGroups"] = "Join and Opened start afresh in a new game, and Escaped is heard from the new game's own Drags",
         ["Moonwell.StatWatch"] = "Join starts afresh in a new game, and the old component is on the old game",
         ["Moonwell.AI.Control"] = "every use calls Fresh first",
         ["Moonwell.AI.Site"] = "Open starts afresh in a new game, and Constructed ignores an old game's",

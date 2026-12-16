@@ -29,6 +29,7 @@ namespace Moonwell
 
         private static List<string> mapNames = new List<string>();
         private static List<string> mapHelps = new List<string>();
+        private static List<ChatCommand> mapCommands = new List<ChatCommand>();
 
         /// <summary>The packages' commands without the dash, beside their help lines and what they do (AddCommand).</summary>
         private static List<string> packageNames = new List<string>();
@@ -45,6 +46,7 @@ namespace Moonwell
         {
             mapNames = new List<string>();
             mapHelps = new List<string>();
+            mapCommands = new List<ChatCommand>();
             packageNames = new List<string>();
             packageHelps = new List<string>();
             packageCommands = new List<Action<Player, string>>();
@@ -75,11 +77,12 @@ namespace Moonwell
         }
 
         /// <summary>DebugMode.Command: a map's chat command for development builds, heard all game, which -help lists with its text.</summary>
-        internal static void MapCommand(string name, string help, Action<Player, string> heard)
+        internal static void MapCommand(string name, string help, Action<Player, string> heard, Scope? scope)
         {
-            Game.Instance.Command(name, heard);
+            var command = (scope ?? Game.Instance).Command(name, heard);
             mapNames.Add(name.ToLower());
             mapHelps.Add(help);
+            mapCommands.Add(command);
         }
 
         /// <summary>A chat line from a slot while the mode is on, trimmed, that no older debug command took: a built-in command of this class runs, unless a command of the map's has its name.</summary>
@@ -346,6 +349,17 @@ namespace Moonwell
                 if (packageHelps[i].Length > 0)
                 {
                     lines.Add(packageHelps[i]);
+                }
+            }
+
+            // A command of a scope that has ended is no longer listed.
+            for (var i = mapNames.Count - 1; i >= 0; i--)
+            {
+                if (mapCommands[i].HasEnded)
+                {
+                    mapNames.RemoveAt(i);
+                    mapHelps.RemoveAt(i);
+                    mapCommands.RemoveAt(i);
                 }
             }
 

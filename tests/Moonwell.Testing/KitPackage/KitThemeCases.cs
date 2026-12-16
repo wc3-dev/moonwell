@@ -34,6 +34,35 @@ namespace Moonwell.Testing
             };
         }
 
+        /// <summary>A theme's WindowAnchor and WindowOffset are where its windows stand when made, in Kit.Theme or a window's own Theme; a window the map placed itself, or a theme that names no place, leaves the window at the Center.</summary>
+        public static void WindowsStandWhereTheThemeSays(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var high = new Theme { WindowAnchor = FramePoint.Top, WindowOffset = new Vector2(0.0f, -0.05f) };
+            Kit.Theme = high;
+            try
+            {
+                var made = Screen.Add(new Window(), Game.Instance);
+                Expect.True(made.Anchor == FramePoint.Top, "hangs from the top");
+                Expect.Near(-0.05f, made.Offset.Y, "under the top bar");
+                var shop = Screen.Add(new ShopWindow(), Game.Instance);
+                Expect.True(shop.Anchor == FramePoint.Top, "a ready window too");
+                var placed = new Window { Anchor = FramePoint.Left, Offset = new Vector2(0.1f, 0.0f) };
+                placed.Theme = Theme.Orc;
+                Expect.True(placed.Anchor == FramePoint.Left, "a place the map set is kept when the theme changes");
+            }
+            finally
+            {
+                Kit.Theme = Theme.PlayersRace;
+            }
+
+            var plain = new Window();
+            Expect.True(plain.Anchor == FramePoint.Center, "no place in the default theme");
+            plain.Theme = high;
+            Expect.True(plain.Anchor == FramePoint.Top, "a window still at the old theme's place takes the new theme's");
+            Expect.Near(-0.05f, plain.Offset.Y, "with its offset");
+        }
+
         private static Unit Footman(FakeWorld world)
         {
             return Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo"), slot: 0))!;

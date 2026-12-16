@@ -116,6 +116,23 @@ namespace Moonwell.Testing
             Expect.True(!target.Has<Renewing>(), "off after the second expiry");
         }
 
+        /// <summary>A buff keeps its source by its handle: while the source is in the game Source reads it, and once it has been removed Source reads null, for a plain buff and a strongest one, which stay on their unit.</summary>
+        public static void SourceThatEndedReadsNull(FakeWorld world)
+        {
+            var target = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            var caster = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            Renewing.RenewsLeft = 0;
+            var plain = target.Apply(new Marked(), caster);
+            var strongest = target.Apply(new Renewing(), caster);
+            Expect.Same(caster, plain.Source, "the plain buff's source while it is there");
+            Expect.Same(caster, strongest.Source, "the strongest buff's source while it is there");
+            caster.Remove();
+            world.Advance(0.1f);
+            Expect.True(plain.Source == null, "the plain buff's source once it ended");
+            Expect.True(strongest.Source == null, "the strongest buff's source once it ended");
+            Expect.True(!plain.HasEnded && !strongest.HasEnded, "and the buffs stay on their unit");
+        }
+
         /// <summary>A buff a death ends, applied again by a reaction to that death, stays: that apply has not seen the death.</summary>
         public static void ReappliedByDeathStays(FakeWorld world)
         {

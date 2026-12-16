@@ -152,7 +152,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The text's height in the units Screen.DesignHeight sets (12 is the game's own at 768), snapped to the nearest 0.0005 of the game's units from 0.005 to 0.04; 0, the game's, unless set. Read when the label is made, as the game takes it only from a template.</summary>
+        /// <summary>The text's height in the units Screen.DesignHeight sets (12 is the game's own at 768; with DesignHeight left at 0.6 it is 0.0095, 14 pixels on a window 900 high), snapped to the nearest 0.0005 of the game's units from 0.005 to 0.04; 0, the game's, unless set. Read when the label is made, as the game takes it only from a template.</summary>
         [LocalSafe]
         public float Size
         {
@@ -165,7 +165,7 @@ namespace Moonwell
                     var step = (int)(value * 0.6f / Screen.DesignHeight / TextStep + 0.5f);
                     if (value != 0.0f && (step < FirstStep || step > LastStep))
                     {
-                        Errors.Refuse(Names.NameOf(this) + ".Size", value + " is outside the text sizes, 0.005 to 0.04 of the game's units: drawn at the nearest");
+                        Errors.Refuse(Names.NameOf(this) + ".Size", value + " is outside the text sizes, 0.005 to 0.04 of the game's units: drawn at the nearest" + Which());
                     }
                 }
             }
@@ -363,6 +363,16 @@ namespace Moonwell
             return key;
         }
 
+        /// <summary>How many letters of a label's text a refusal shows.</summary>
+        private const int WhichLetters = 24;
+
+        /// <summary>The label told apart in a refusal, as " (the label "Gold: 120", found as "GoldText")": its text cut at 24 letters, and the name it was found by in its window's template when it has one.</summary>
+        private string Which()
+        {
+            var which = text.Length == 0 ? " (a label with no text yet" : " (the label \"" + (text.Length > WhichLetters ? text.Substring(0, WhichLetters) + "..." : text) + "\"";
+            return foundName.Length == 0 ? which + ")" : which + ", found as \"" + foundName + "\")";
+        }
+
         /// <summary>Whether a template's value may still be set: false, and reported, once the label is made; false once it has ended.</summary>
         private bool Unmade(string what)
         {
@@ -373,7 +383,7 @@ namespace Moonwell
 
             if (handle != null)
             {
-                Errors.Refuse(Names.NameOf(this) + "." + what, "read when the label is made: set it before adding the label");
+                Errors.Refuse(Names.NameOf(this) + "." + what, "read when the label is made: set it before adding the label" + Which());
                 return false;
             }
 

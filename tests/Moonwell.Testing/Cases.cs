@@ -169,7 +169,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "orders.by-class-without-the-ability", Run = ChannelOrderCases.OrderByClassWithoutTheAbility });
             list.Add(new Case { Name = "channel-hold.locked-runs-to-its-end", Run = ChannelHoldCases.LockedChannelRunsToItsEnd });
             list.Add(new Case { Name = "channel-hold.unlocked-stops", Run = ChannelHoldCases.UnlockedChannelStops });
+            list.Add(new Case { Name = "channel-hold.stun-ends-an-unlocked-channel", Run = ChannelHoldCases.StunEndsAnUnlockedChannelOnly });
             list.Add(new Case { Name = "channel-hold.move-ends-an-unlocked-channel", Run = ChannelHoldCases.MoveEndsAnUnlockedChannel });
+            list.Add(new Case { Name = "channel-hold.death-and-removal-end-a-channel", Run = ChannelHoldCases.DeathAndRemovalEndAChannel });
             list.Add(new Case { Name = "channel-hold.smart-at-a-place-answers-false", Run = ChannelHoldCases.SmartAtAPlaceAnswersFalse });
             list.Add(new Case { Name = "release032.unit-preload", Run = Release032GapCases.PreloadUnitType });
             list.Add(new Case { Name = "release032.ability-button", Run = Release032GapCases.AbilityButton });
@@ -215,6 +217,7 @@ namespace Moonwell.Testing
         private static void AddRelease032Cache(List<Case> list)
         {
             list.Add(new Case { Name = "release032.game-cache", Run = Release032CacheCases.StoreAndRead });
+            list.Add(new Case { Name = "release032.game-cache-close", Run = Release032CacheCases.CloseCache });
             list.Add(new Case { Name = "release032.w3mmd-messages", Run = Release032CacheCases.W3MmdMessages });
         }
 
@@ -339,6 +342,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "simulation.alive", Run = SimulationCases.Alive });
             list.Add(new Case { Name = "simulation.map-start", Run = SimulationCases.MapStart });
             list.Add(new Case { Name = "simulation.map-components", Run = SimulationCases.MapComponents });
+            list.Add(new Case { Name = "simulation.brain-order-is-kept", Run = SimulationCases.BrainOrderIsKept });
             list.Add(new Case { Name = "simulation.find", Run = SimulationCases.FindsUnits });
             list.Add(new Case { Name = "simulation.interact", Run = SimulationCases.Interacts });
             list.Add(new Case { Name = "simulation.smart", Run = SimulationCases.Smart });
@@ -745,6 +749,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "code.decode-tolerant", Run = CodeLetterCases.DecodeTolerant });
             list.Add(new Case { Name = "code.decode-bad", Run = CodeLetterCases.DecodeBad });
             list.Add(new Case { Name = "code.round-trip", Run = CodeLetterCases.RoundTrip });
+            list.Add(new Case { Name = "objects.id-text", Run = ObjectIdTextCases.IdText });
             list.Add(new Case { Name = "bytes.int-sizes", Run = ByteCases.IntSizes });
             list.Add(new Case { Name = "bytes.round-trip", Run = ByteCases.RoundTrip });
             list.Add(new Case { Name = "bytes.layout", Run = ByteCases.Layout });
@@ -1030,6 +1035,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dice.real-and-chance", Run = DiceCases.RealAndChance });
             list.Add(new Case { Name = "dice.real-top-draw", Run = DiceCases.RealTopDraw });
             list.Add(new Case { Name = "dice.pick-and-shuffle", Run = DiceCases.PickAndShuffle });
+            list.Add(new Case { Name = "dice.weighted-pick", Run = DiceCases.WeightedPick });
             list.Add(new Case { Name = "dice.game-generator", Run = DiceCases.GameGenerator });
             list.Add(new Case { Name = "dice.native-real", Run = DiceCases.NativeRealDraw });
             list.Add(new Case { Name = "lua-library.call-through-binding", Run = LuaLibraryCases.CallThroughBinding });
@@ -1106,6 +1112,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "reentry.damage-on-immune-deals-nothing", Run = ReentryCases.DamageOnImmuneDealsNothing });
             list.Add(new Case { Name = "spell-buffs.package-code-hit-of-zero-gives-nothing", Run = SpellBuffCases.PackageCodeHitOfZeroGivesNothing });
             list.Add(new Case { Name = "buff-reentry.strongest-renewed-in-expire", Run = BuffReentryCases.StrongestRenewedInExpire });
+            list.Add(new Case { Name = "buff-reentry.source-that-ended-reads-null", Run = BuffReentryCases.SourceThatEndedReadsNull });
             list.Add(new Case { Name = "buff-reentry.reapplied-by-death-stays", Run = BuffReentryCases.ReappliedByDeathStays });
             list.Add(new Case { Name = "buff-reentry.cleanse-inside-removal", Run = BuffReentryCases.CleanseInsideRemoval });
             list.Add(new Case { Name = "buff-reentry.applied-inside-removal", Run = BuffReentryCases.AppliedInsideRemoval });
@@ -1179,6 +1186,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.profile.timers-and-sections", Run = ToolsCases.ProfileTimersAndSections });
             list.Add(new Case { Name = "debug.profile.reactions", Run = ToolsCases.ProfileReactions });
             list.Add(new Case { Name = "debug.tools.map-command-wins", Run = ToolsCases.MapCommandWins });
+            list.Add(new Case { Name = "debug.tools.map-command-in-scope", Run = ToolsCases.MapCommandInScope });
             list.Add(new Case { Name = "debug.tools.built-in-step-aside", Run = ToolsCases.BuiltInDebugCommandsStepAside });
             list.Add(new Case { Name = "debug.tools.cheats", Run = ToolsCases.Cheats });
             list.Add(new Case { Name = "debug.tools.cheats-on-the-selection", Run = ToolsCases.CheatsOnTheSelection });
@@ -1762,6 +1770,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "input.camera.created", Run = CameraWorkCases.Created });
             list.Add(new Case { Name = "input.camera.third-person", Run = CameraWorkCases.ThirdPerson });
             list.Add(new Case { Name = "input.camera.top-down", Run = CameraWorkCases.TopDown });
+            list.Add(new Case { Name = "input.camera.keep", Run = CameraWorkCases.Keep });
             list.Add(new Case { Name = "input.camera.follow-paused", Run = CameraWorkCases.Paused });
         }
 
@@ -2596,6 +2605,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.window-made", Run = KitCases.WindowMade });
             list.Add(new Case { Name = "kit.themes", Run = KitCases.Themes });
             list.Add(new Case { Name = "kit.close", Run = KitCases.Close });
+            list.Add(new Case { Name = "kit.window-group", Run = KitCases.WindowGroupShowsOne });
+            list.Add(new Case { Name = "kit.window-escape", Run = KitCases.WindowClosesOnEscape });
+            list.Add(new Case { Name = "kit.window-group-lets-go", Run = KitCases.WindowGroupLetsGoOfEnded });
             list.Add(new Case { Name = "kit.body", Run = KitCases.Body });
             list.Add(new Case { Name = "kit.move", Run = KitCases.Move });
             list.Add(new Case { Name = "kit.tabs", Run = KitCases.TabsPages });
@@ -2609,12 +2621,17 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.moved-throws", Run = KitCases.MovedThrows });
             list.Add(new Case { Name = "kit.shop", Run = KitWindowCases.Shop });
             list.Add(new Case { Name = "kit.shop-sells", Run = KitWindowCases.ShopSells });
+            list.Add(new Case { Name = "kit.shop-tooltip-for", Run = KitWindowCases.ShopTooltipFor });
             list.Add(new Case { Name = "kit.shop-remove-ends-restock", Run = KitWindowCases.ShopRemoveEndsRestock });
             list.Add(new Case { Name = "kit.settings", Run = KitWindowCases.Settings });
             list.Add(new Case { Name = "kit.settings-spoiled", Run = KitWindowCases.SettingsSpoiled });
+            list.Add(new Case { Name = "kit.settings-set-from-code", Run = KitWindowCases.SettingsSetFromCode });
             list.Add(new Case { Name = "kit.scoreboard", Run = KitWindowCases.Scoreboard });
             list.Add(new Case { Name = "kit.talents", Run = KitWindowCases.Talents });
             list.Add(new Case { Name = "kit.talent-tabs", Run = KitWindowCases.TalentTabs });
+            list.Add(new Case { Name = "kit.talents-learn-from-code", Run = KitWindowCases.TalentsLearnFromCode });
+            list.Add(new Case { Name = "kit.talents-by-key", Run = KitWindowCases.TalentsByKey });
+            list.Add(new Case { Name = "kit.talents-of-a-player", Run = KitWindowCases.TalentsOfAPlayer });
             list.Add(new Case { Name = "kit.status-bar-follows", Run = KitHudCases.StatusBarFollows });
             list.Add(new Case { Name = "kit.status-bar-only-on-change", Run = KitHudCases.StatusBarOnlyOnChange });
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
@@ -2755,6 +2772,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.theme-close-button", Run = KitThemeCases.CloseButton });
             list.Add(new Case { Name = "kit.theme-list-when-made", Run = KitThemeCases.ListThemeWhenMade });
             list.Add(new Case { Name = "kit.theme-talent-tips", Run = KitThemeCases.TalentTipsTakeWindowTheme });
+            list.Add(new Case { Name = "kit.theme-window-place", Run = KitThemeCases.WindowsStandWhereTheThemeSays });
         }
 
         /// <summary>Adds the kit's tree cases (J89, J110), apart from AddFrames, which is near Lua's limit of 200 locals.</summary>
@@ -2930,6 +2948,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "boards.leaderboard-limit", Run = BoardCases.LeaderboardLimit });
             list.Add(new Case { Name = "dialogs.click", Run = BoardCases.Dialogs });
             list.Add(new Case { Name = "dialogs.queue", Run = BoardCases.DialogQueue });
+            list.Add(new Case { Name = "dialogs.answered-by-code", Run = BoardCases.DialogClick });
             list.Add(new Case { Name = "dialogs.ends", Run = BoardCases.DialogEnds });
             list.Add(new Case { Name = "timer-windows.counts", Run = BoardCases.TimerWindowCounts });
             list.Add(new Case { Name = "timer-windows.repeats", Run = BoardCases.TimerWindowRepeats });
@@ -2972,6 +2991,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.move-speed-member", Run = StatCases.MoveSpeedMember });
             list.Add(new Case { Name = "stats.limits", Run = StatCases.Limits });
             list.Add(new Case { Name = "stats.capped-by", Run = StatCases.CappedBy });
+            list.Add(new Case { Name = "stats.links-in-scope", Run = StatCases.LinksInScope });
             list.Add(new Case { Name = "stats.named", Run = StatCases.Named });
             list.Add(new Case { Name = "stats.bases", Run = StatCases.Bases });
             list.Add(new Case { Name = "stats.stages", Run = StatCases.Stages });

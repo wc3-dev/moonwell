@@ -360,7 +360,7 @@ namespace Moonwell
                 else if (on && existing != null && again && given != null)
                 {
                     var giver = given(buffId);
-                    if (giver != null && !SameCast(existing, giver) && !(existing.givenBy == giver.Source && existing.givenAt == Runtime.World.Now()))
+                    if (giver != null && !SameCast(existing, giver) && !(existing.givenBy == SerialOf(giver.Source) && existing.givenAt == Runtime.World.Now()))
                     {
                         GiveAgain(existing, giver);
                     }
@@ -373,10 +373,16 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The serial of a source, 0 for none.</summary>
+        private static int SerialOf(Unit? source)
+        {
+            return source == null ? 0 : source.serial;
+        }
+
         /// <summary>Whether a hit is the hit of the cast that gave the buff again just before (a missile spell cast again on the unit): that cast already gave it.</summary>
         private static bool SameCast(Buff buff, Giver giver)
         {
-            return !giver.ByCast && buff.castBy != null && buff.castBy == giver.Source && Runtime.World.Now() - buff.castAt <= MatchWindow;
+            return !giver.ByCast && buff.castBy != 0 && buff.castBy == SerialOf(giver.Source) && Runtime.World.Now() - buff.castAt <= MatchWindow;
         }
 
         /// <summary>Makes the object of a watched class for a game buff on a unit, with its giver, and starts it.</summary>
@@ -388,7 +394,7 @@ namespace Moonwell
             buff.Level = giver == null ? 0 : giver.Level;
             buff.gameAbility = giver == null ? 0 : giver.Ability;
             buff.byAura = giver == null ? AuraListed(buffId) : giver.ByAura;
-            buff.givenBy = giver?.Source;
+            buff.givenBy = giver == null ? 0 : SerialOf(giver.Source);
             buff.givenAt = Runtime.World.Now();
             unit.Add(buff);
             if (buff.HasEnded)
@@ -412,11 +418,11 @@ namespace Moonwell
         private static void GiveAgain(Buff buff, Giver giver)
         {
             buff.byAura = giver.ByAura;
-            buff.givenBy = giver.Source;
+            buff.givenBy = SerialOf(giver.Source);
             buff.givenAt = Runtime.World.Now();
             if (giver.ByCast)
             {
-                buff.castBy = giver.Source;
+                buff.castBy = SerialOf(giver.Source);
                 buff.castAt = Runtime.World.Now();
             }
 

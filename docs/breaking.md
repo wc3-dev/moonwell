@@ -9,6 +9,28 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.60.0
+
+- **The kit's windows have new members, so a class of the map that derives from one and declares the same name hides
+  it.** `Window` has `Group` and `ClosesOnEscape`, `TalentWindow` has `Owner`, `Learn` and `Needed`, `Talent` has
+  `Key`, `Player` and `NeedsRank`, `ShopWindow` has `TooltipFor` and `Setting<T>` has `Set`. A map's window or talent
+  class with a member of one of these names gets the compiler's CS0108 (a warning, an error where the project turns
+  warnings into errors) and calls the map's own as before: add `new` to it, or rename it
+  ([UI kit](guide/ui.md#the-ui-kit)).
+- **A buff's `Source` is null once that unit has ended.** `buff.Source` gave the unit that applied the buff until
+  the buff ended, which kept a removed unit alive in the game's memory for as long as the buff stayed on. It gives
+  null from the end of the source, so a map that reads `Source` of a buff whose source may have been removed checks
+  for null. A source that is dead but still in the game is still given.
+- **In a simulation a played unit's cast ends with its caster's death.** The end-cast event comes inside the kill,
+  with no finish, as the game's does, so a channel's pulses stop with the caster. A stun from a buff (a Storm Bolt)
+  ends the channel of a Channel class with Disable Other Abilities off the same way; one with it on runs its whole
+  time, as in the game. A test that counted on the pulses of a dead or stunned caster no longer sees them.
+- **An extension method of the map's with the name of a new member is no longer called.** An instance member wins
+  over an extension method with the same parameters, so a map's own `Pick(list, weight)` on `Dice`, `Keep(scope)` on
+  `Camera`, `Click(player, index)` on `Dialog`, or `Close()` on `GameCache` is not reached any more, and the call runs
+  Moonwell's. Rename the map's, or delete it and call Moonwell's ([Random numbers](guide/players.md#random-numbers),
+  [Cameras](guide/frames.md), [Dialogs](guide/ui.md), [Game cache](guide/multiplayer.md#game-cache-and-w3mmd)).
+
 ## 0.59.0
 
 - **A simulation of a map that references the physics package has the ground from its start.** Of Moonwell's packages

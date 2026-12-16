@@ -31,6 +31,9 @@ namespace Moonwell
         /// <summary>The stat whose total on the same holder is this one's most.</summary>
         private Stat? cappedBy;
 
+        /// <summary>The hold of the cap, when it was made with a scope; null when it was made with none.</summary>
+        private StatLink? cappedHold;
+
         /// <summary>The base for the units of a class, by class.</summary>
         private Dictionary<Type, float>? classBases;
 
@@ -101,8 +104,8 @@ namespace Moonwell
         /// <summary>The stat whose total on the same holder is this one's most; null when none.</summary>
         internal Stat? Cap => cappedBy;
 
-        /// <summary>Makes another stat's total on the same holder this stat's most, as energy out of most energy, and gives this stat back. This stat is worked out again when the other changes. A second call replaces the cap: the stat is no longer worked out again when the old cap changes, unless a From or Formula of it still reads that one. A cap that would loop back to this stat, through any mix of CappedBy, From and Formula, is refused and reported.</summary>
-        public Stat CappedBy(Stat other)
+        /// <summary>Makes another stat's total on the same holder this stat's most, as energy out of most energy, and gives this stat back. This stat is worked out again when the other changes. A second call replaces the cap: the stat is no longer worked out again when the old cap changes, unless a From or Formula of it still reads that one. A cap that would loop back to this stat, through any mix of CappedBy, From and Formula, is refused and reported. With a scope (since 0.60.0) the cap lasts until the scope ends, and the stat has none then, unless a second call replaced it; a holder's total is worked out again at its next change, as for Least and Most. Without one it lasts all game.</summary>
+        public Stat CappedBy(Stat other, Scope? scope = null)
         {
             if (other == this || other.ReadsFrom(this))
             {
@@ -116,23 +119,36 @@ namespace Moonwell
             }
 
             cappedBy = other;
+            cappedHold = null;
             other.AddReader(this);
+            if (scope != null)
+            {
+                cappedHold = new StatLink(this, null);
+                scope.Adopt(cappedHold);
+            }
+
             return this;
         }
 
-        /// <summary>Makes this stat's base also hold another stat's total times a number, on every unit and player: Stat.MaxLife.From(Stamina, 10) gives 10 most life for each point of stamina. Percents work on it as on the rest of the base. Several From and Formula add up. It is kept current: when the other stat changes on a holder, this one is worked out again there, put in the game if it is one, and its change reaction runs. A game stat may read a map's stat and a map's stat a game stat. A loop (A from B from A, through any mix of From, Formula and CappedBy) is refused and reported, and that call ignored. Gives this stat back.</summary>
-        public Stat From(Stat other, float perPoint)
+        /// <summary>Makes this stat's base also hold another stat's total times a number, on every unit and player: Stat.MaxLife.From(Stamina, 10) gives 10 most life for each point of stamina. Percents work on it as on the rest of the base. Several From and Formula add up. It is kept current: when the other stat changes on a holder, this one is worked out again there, put in the game if it is one, and its change reaction runs. A game stat may read a map's stat and a map's stat a game stat. A loop (A from B from A, through any mix of From, Formula and CappedBy) is refused and reported, and that call ignored. Gives this stat back. With a scope (since 0.60.0) the link lasts until the scope ends, and a holder's total is worked out again at its next change, as for Least and Most; without one it lasts all game.</summary>
+        public Stat From(Stat other, float perPoint, Scope? scope = null)
         {
-            return Link("Stat.From", new Stat[] { other }, read => read(other) * perPoint);
+            return Link("Stat.From", new Stat[] { other }, read => read(other) * perPoint, scope);
         }
 
         /// <summary>The general form of From: what read gives joins this stat's base, on every unit and player. Read is given a function that reads a stat's total on the same holder, and from lists every stat read, so that this stat is worked out again when one changes: Stat.AttackPower.Formula(read => read(Stat.Strength) * 2 + read(Level), Stat.Strength, Level). Several From and Formula add up. A loop is refused and reported, as for From, and that call ignored. Gives this stat back.</summary>
         public Stat Formula(Func<Func<Stat, float>, float> read, params Stat[] from)
         {
-            return Link("Stat.Formula", from, read);
+            return Link("Stat.Formula", from, read, null);
         }
 
-        private Stat Link(string label, Stat[] from, Func<Func<Stat, float>, float> read)
+        /// <summary>Formula that lasts until a scope ends (since 0.60.0), as From with a scope does: <c>Stat.AttackPower.Formula(this, read => read(Stat.Strength) * 2, Stat.Strength)</c>.</summary>
+        public Stat Formula(Scope scope, Func<Func<Stat, float>, float> read, params Stat[] from)
+        {
+            return Link("Stat.Formula", from, read, scope);
+        }
+
+        private Stat Link(string label, Stat[] from, Func<Func<Stat, float>, float> read, Scope? scope)
         {
             for (var i = 0; i < from.Length; i++)
             {
@@ -144,13 +160,55 @@ namespace Moonwell
             }
 
             formulas ??= new List<StatFormula>();
-            formulas.Add(new StatFormula(read, from));
+            var formula = new StatFormula(read, from);
+            formulas.Add(formula);
             for (var i = 0; i < from.Length; i++)
             {
                 from[i].AddReader(this);
             }
 
+            if (scope != null)
+            {
+                scope.Adopt(new StatLink(this, formula));
+            }
+
             return this;
+        }
+
+        /// <summary>A link made with a scope ended with it: a formula goes out of the list, a cap goes unless another call replaced it, and what the stat no longer reads stops working it out again.</summary>
+        internal void Unlink(StatLink link)
+        {
+            if (link.Formula == null)
+            {
+                if (cappedHold == link && cappedBy != null)
+                {
+                    var old = cappedBy;
+                    cappedBy = null;
+                    cappedHold = null;
+                    old.DropReader(this);
+                }
+
+                return;
+            }
+
+            if (formulas == null || !formulas.Remove(link.Formula))
+            {
+                return;
+            }
+
+            if (formulas.Count == 0)
+            {
+                formulas = null;
+            }
+
+            var from = link.Formula.From;
+            for (var i = 0; i < from.Length; i++)
+            {
+                if (cappedBy != from[i])
+                {
+                    from[i].DropReader(this);
+                }
+            }
         }
 
         /// <summary>Whether this stat reads the other, directly or through the stats it reads.</summary>
@@ -740,6 +798,7 @@ namespace Moonwell
         private void DropLinks()
         {
             cappedBy = null;
+            cappedHold = null;
             classBases = null;
             typeBases = null;
             formulas = null;
@@ -760,6 +819,26 @@ namespace Moonwell
         {
             Read = read;
             From = from;
+        }
+    }
+
+    /// <summary>A link of a stat made with a scope, which takes the link away when the scope ends.</summary>
+    internal sealed class StatLink : Scoped
+    {
+        private readonly Stat stat;
+
+        /// <summary>The formula it holds; null for the stat's cap.</summary>
+        internal readonly StatFormula? Formula;
+
+        internal StatLink(Stat stat, StatFormula? formula)
+        {
+            this.stat = stat;
+            Formula = formula;
+        }
+
+        internal override void Finish()
+        {
+            stat.Unlink(this);
         }
     }
 

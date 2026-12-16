@@ -36,6 +36,10 @@ namespace Moonwell
 
         internal bool movable = true;
 
+        internal string group = "";
+
+        internal bool closesOnEscape;
+
         internal List<Action<Player>>? closed;
 
         /// <summary>The player moving the window; null when no one is.</summary>
@@ -50,6 +54,12 @@ namespace Moonwell
             height = 0.3f;
             sized = true;
             theme = Kit.Theme;
+            if (theme.WindowAnchor != FramePoint.Center || theme.WindowOffset.X != 0.0f || theme.WindowOffset.Y != 0.0f)
+            {
+                Anchor = theme.WindowAnchor;
+                Offset = theme.WindowOffset;
+            }
+
             title = Add(new Label { Anchor = FramePoint.Top, Offset = new Vector2(0.0f, -BarTop - BarHeight / 2.0f), Alignment = FramePoint.Center });
             bar = Add(new IconButton { Height = BarHeight });
             bar.Attach(FramePoint.TopLeft, this, FramePoint.TopLeft, Inset + BarHeight, -BarTop);
@@ -70,14 +80,21 @@ namespace Moonwell
             set { title.Text = value; }
         }
 
-        /// <summary>The window's look, Kit.Theme as the window was made unless set, passed down to the frames the window makes (its title, close button, and a ready window's tooltips and texts); set it before the window is added, as the text sizes and font are read when the labels are made.</summary>
+        /// <summary>The window's look, Kit.Theme as the window was made unless set, passed down to the frames the window makes (its title, close button, and a ready window's tooltips and texts); set it before the window is added, as the text sizes and font are read when the labels are made. It gives the window the theme's WindowAnchor and WindowOffset too, unless the window was placed otherwise.</summary>
         [LocalSafe]
         public Theme Theme
         {
             get { return theme; }
             set
             {
+                var before = theme;
                 theme = value;
+                if (anchor == before.WindowAnchor && offset.X == before.WindowOffset.X && offset.Y == before.WindowOffset.Y)
+                {
+                    Anchor = value.WindowAnchor;
+                    Offset = value.WindowOffset;
+                }
+
                 TakeTheme();
             }
         }
@@ -106,7 +123,45 @@ namespace Moonwell
             set { movable = value; }
         }
 
-        /// <summary>Runs when a player closes the window with its close button, after it is hidden: Visible = true shows it again. Synced: a handler may change the game. Not inside Local.For.</summary>
+        /// <summary>
+        /// The group the window is one of, empty for none: setting Visible to true on a window of a group hides the others of that
+        /// group, for each player, so a window opened closes the one open. Windows shown to one player (shownTo) close only that
+        /// player's; one shown to everyone closes the group's for all and is closed by any member's opening. Only a window
+        /// added to the screen counts. A window hidden this way does not run Closed. Not inside Local.For, where Visible
+        /// changes one machine's screen alone.
+        /// </summary>
+        [LocalSafe]
+        public string Group
+        {
+            get { return group; }
+            set
+            {
+                group = value;
+                WindowGroups.Join(this);
+            }
+        }
+
+        /// <summary>
+        /// Whether Esc closes the window while it is open, for the player who presses it (every player for a window shown to
+        /// everyone): it hides it and runs Closed with that player, and closes every open window of theirs that has this set, not
+        /// only the last opened. The press is the game's own Esc, which also skips a cinematic and closes the game's menus; the
+        /// window closes with them, and which the game does first is not measured. False unless set.
+        /// </summary>
+        [LocalSafe]
+        public bool ClosesOnEscape
+        {
+            get { return closesOnEscape; }
+            set
+            {
+                closesOnEscape = value;
+                if (value)
+                {
+                    WindowGroups.Join(this);
+                }
+            }
+        }
+
+        /// <summary>Runs when a player closes the window with its close button or, with ClosesOnEscape, with Esc, after it is hidden: Visible = true shows it again. Synced: a handler may change the game. Not inside Local.For.</summary>
         public event Action<Player>? Closed
         {
             add
@@ -118,6 +173,15 @@ namespace Moonwell
             }
 
             remove { Unsubscribe(closed, value); }
+        }
+
+        /// <summary>Visible was set to true: the others of the window's group are hidden.</summary>
+        internal override void VisibleSet()
+        {
+            if (group.Length > 0 && rooted)
+            {
+                WindowGroups.Opened(this);
+            }
         }
 
         /// <summary>Runs when Theme is set: the window's own frames take it, and a ready window passes it on to what it made.</summary>
@@ -186,7 +250,8 @@ namespace Moonwell
             child.Attach(FramePoint.BottomRight, this, FramePoint.BottomRight, -Inset, Inset);
         }
 
-        private void Close(Player who)
+        /// <summary>Hides the window and runs Closed with the player who closed it.</summary>
+        internal void Close(Player who)
         {
             Visible = false;
             Raise(closed, who, "Closed");

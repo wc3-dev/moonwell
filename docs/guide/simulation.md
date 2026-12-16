@@ -497,7 +497,9 @@ public class GuardTests
   ability the unit has is a string the game has an order for even where the table has no id for it (a map's own); it
   is taken, with the id 0, and leaves the unit idle at once, neither counted nor held.
 - The simulation always listens for orders, so `unit.LastOrder` (name, kind, place, target, `Previous`) is kept for every
-  order the test or the map gives, whether or not the map's code reads it.
+  order worth giving again that the test or the map gives, whether or not the map's code reads it, as in a built map. A
+  harvest, a build or a repair is not one: `LastOrder` stays what it was, though the order is given
+  (`unit.CurrentOrder` reads it).
 - `unit.Queue`, `QueueAt` and `QueueOn` (by string or id) work as in the game: the queued order starts at once with its
   event and the order the unit was on waits behind it. `sim.World.QueueOf(unit.Handle)` reads the waiting orders, in the
   order they come back, as `Order` objects (kind, id, name, place, target; a target's place and a no-place order's unit
@@ -531,8 +533,8 @@ public class GuardTests
 - An ability's `LiveRange` reads the cast range its object data declares at the ability's level (`Default.Range` of a
   class, a stock ability's), on .NET, as `LiveCooldown` and `LiveManaCost` do, unless code or `SetAbilityData` gave
   another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
-  The area (`AbilityAreas`), the cast time and follow through time and the durations are not read from the object
-  data: they read what a test set, else 0.
+  The area (`AbilityAreas`), the cast time and the durations are not read from the object data: they read what a test
+  set, else 0; a Channel class's Follow Through Time is (see the cast below).
 - A cast goes off where the unit stands, whatever its range, at the end of its hold: by default it fires no spell
   events, deals no damage and gives no buff. So `unit.Order<SomeSpell>(...)` then `sim.Run()` starts the cooldown and
   spends the mana, but a `SpellTemplate`'s `OnCast`, an ability class's `OnCasting`, `OnCast` and `OnFinished`, and
@@ -551,7 +553,8 @@ public class GuardTests
   backswing (`CastBackswingOf`); the order reads idle from the finish on. The events have the order's target and place
   (a unit target's own place, a point order's point, 0 and 0 for a spell with no target). A new order inside the cast
   point ends the cast with its end-cast event, no effect and nothing spent; one inside the backswing with its end-cast
-  event and no finish. A cast point of 0 puts the effect in the step of the channel event, and a backswing of 0 the
+  event and no finish. The caster's death ends a cast so, inside the kill, before the death event: a channel's pulses
+  stop with it. A cast point of 0 puts the effect in the step of the channel event, and a backswing of 0 the
   finish in the effect's: `SetCastPoint(unit, 0)` and `SetCastBackswing(unit, 0)` give the earlier all-in-one-step
   play, and so does a unit type with numbers a test gave. The cast still starts at the end of the order's 8-step hold
   wherever the unit stands, where the game walks it into the cast range first and gives the channel event in the
@@ -559,8 +562,10 @@ public class GuardTests
   In the channel of a Channel class with Disable Other Abilities on, which is the default, a played unit does what the
   game's does: its stop is answered true and changes nothing, every other order is refused (a move, hold position,
   attack, smart and another ability's), and the channel runs its Follow Through Time to the finish (`RanToEnd` true);
-  with the field off any order ends it with no finish. The cast point of a locked channel is not held. Call
-  `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
+  with the field off any order, and a stun, ends it with no finish (the game's Storm Bolt ended a Blizzard and such a
+  Channel class at the bolt's landing, and a locked one ran its 6 s; seen 12-16). The game's unit took its last order
+  up again when the stun was over, which a simulated one does not. The cast point of a locked channel is not held.
+  Call `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the

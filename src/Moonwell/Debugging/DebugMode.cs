@@ -59,15 +59,15 @@ namespace Moonwell
 #endif
         }
 
-        /// <summary>A chat command for development builds only (decision 265), as a scope's Command on the game: heard all game, whether the debug mode is on or not, and listed by -help with its text. A release build leaves the call out, lambda and all.</summary>
+        /// <summary>A chat command for development builds only (decision 265), as a scope's Command on the game: heard all game, whether the debug mode is on or not, and listed by -help with its text. With a scope (since 0.60.0) the command is heard until that scope ends, and -help lists it until then, where without one it is heard all game. A release build leaves the call out, lambda and all.</summary>
         [Conditional("DEBUG")]
-        public static void Command(string name, string help, Action<Player, string> heard)
+        public static void Command(string name, string help, Action<Player, string> heard, Scope? scope = null)
         {
 #if DEBUG
-            DebugTools.MapCommand(name, help, heard);
+            DebugTools.MapCommand(name, help, heard, scope);
 #else
             // The library a map's tests get from the package is a release build, whose debug tools are left out: the command is still heard there, from a call a development build of the map makes, but not listed by -help.
-            Game.Instance.Command(name, heard);
+            (scope ?? Game.Instance).Command(name, heard);
 #endif
         }
 

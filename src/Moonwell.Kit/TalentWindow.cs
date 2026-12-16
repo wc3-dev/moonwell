@@ -4,10 +4,11 @@ using System.Collections.Generic;
 namespace Moonwell
 {
     /// <summary>
-    /// A ready talent tree of the UI kit (decision 224), one hero's: talents as icons in a TreeView by row and column, with a
+    /// A ready talent tree of the UI kit (decision 224), one hero's, or one player's: talents as icons in a TreeView by row and column, with a
     /// line from what each needs, each showing its rank, with a rich tooltip of its name, text, rank and needs, or the map's
-    /// own (TooltipFor). A click by the hero's owner learns one rank when the hero has a point, the talent is below its most
-    /// rank, enough points are spent for its row and the talent it needs is at its rank. The map gives the points (Points +=
+    /// own (TooltipFor). A click by the hero's owner (the player's, for a tree of a player), or Learn from code, learns one rank when
+    /// there is a point, the talent is below its most rank, enough points are spent for its row and the talent it needs is at
+    /// its rank. The map gives the points (Points +=
     /// 1, as in OnLevelUp), shown under the grid; Ranks and Restore keep the ranks in a save, and Reset gives every point
     /// back. Talents that name a Tree go on a tab of that name, the trees sharing the points and each row opening by the
     /// points spent in its own tree.
@@ -24,6 +25,9 @@ namespace Moonwell
 
         /// <summary>The component each talent is on the hero; null while not learned.</summary>
         internal readonly List<Talent?> learned = new List<Talent?>();
+
+        /// <summary>The player the tree is for when it has no hero; null for a hero's.</summary>
+        internal readonly Player? forPlayer;
 
         /// <summary>The talents' items, each in its tree's view.</summary>
         internal readonly List<TreeItem> buttons = new List<TreeItem>();
@@ -73,9 +77,24 @@ namespace Moonwell
             Refresh();
         }
 
-        /// <summary>The hero the tree is for.</summary>
+        /// <summary>Makes an empty tree of a player, who has no hero: the talents are not on a unit, so a talent holds what its RankScope holds, and Hero is null. In every other way it is a hero's tree: Screen.Add(tree, player, shownTo: player).</summary>
+        public TalentWindow(Player player)
+        {
+            forPlayer = player;
+            Hero = null!;
+            Title = "Talents";
+            pointsLabel = Add(new Label { Anchor = FramePoint.BottomLeft });
+            theme.Style(pointsLabel, theme.TextSize);
+            Refresh();
+        }
+
+        /// <summary>The hero the tree is for; null, though the type does not say so, for a tree made for a player.</summary>
         [LocalSafe]
         public Hero Hero { get; }
+
+        /// <summary>The player whose tree it is: the hero's owner, or the player it was made for. Their click learns a talent.</summary>
+        [LocalSafe]
+        public Player Owner => forPlayer ?? Hero.Owner;
 
         /// <summary>The points the hero has to spend; 0 unless set. The map gives them.</summary>
         [LocalSafe]
@@ -212,6 +231,7 @@ namespace Moonwell
             }
 
             var kind = make();
+            kind.tree = this;
             if (kinds.Count > 0 && (kind.Tree.Length == 0) != (kinds[0].Tree.Length == 0))
             {
                 Errors.Refuse(Names.NameOf(this) + ".Add", kind.Name + (kind.Tree.Length == 0 ? " names no tree where the talents before it do" : " names a tree where the talents before it don't") + ": every talent of a window names one, or none does");
@@ -288,6 +308,42 @@ namespace Moonwell
             Refresh();
         }
 
+        /// <summary>Learns one rank of the first talent of class T, as its owner's click does: false, with nothing changed, when the window or the hero has ended, there is no talent of that class, or the click would learn nothing (no point, at its most rank, its row shut, what it needs not at its rank). Runs Learned.</summary>
+        public bool Learn<T>()
+            where T : Talent
+        {
+            for (var i = 0; i < kinds.Count; i++)
+            {
+                if (kinds[i].GetType() == typeof(T))
+                {
+                    return LearnAt(i);
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Learns one rank of the talent whose Key is this, as Learn&lt;T&gt; does; false for a key no talent has, and for an empty one.</summary>
+        public bool Learn(string key)
+        {
+            for (var i = 0; key.Length > 0 && i < kinds.Count; i++)
+            {
+                if (kinds[i].Key == key)
+                {
+                    return LearnAt(i);
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The talent a talent needs, made to be read and never the hero's, from the window's talents; null when it needs none or the window has none of that class or key. Its rank is the talent's NeedsRank.</summary>
+        public Talent? Needed(Talent talent)
+        {
+            var at = NeededBy(talent);
+            return at >= 0 ? kinds[at] : null;
+        }
+
         /// <summary>Takes every rank back, removing the talents from the hero, and gives their points back.</summary>
         public void Reset()
         {
@@ -351,12 +407,12 @@ namespace Moonwell
             }
         }
 
-        // The number of the talent a talent needs; -1 when it needs none or the window has none of that class.
+        // The number of the talent a talent needs; -1 when it needs none or the window has none of that class or key.
         private int NeededBy(Talent kind)
         {
-            for (var i = 0; i < kinds.Count && kind.needs != null; i++)
+            for (var i = 0; i < kinds.Count && (kind.needs != null || kind.needsKey != null); i++)
             {
-                if (kinds[i].GetType() == kind.needs)
+                if (kind.needsKey != null ? kinds[i].Key == kind.needsKey && kind.needsKey.Length > 0 : kinds[i].GetType() == kind.needs)
                 {
                     return i;
                 }
@@ -372,7 +428,7 @@ namespace Moonwell
 
         private bool Met(Talent kind)
         {
-            if (kind.needs == null)
+            if (kind.needs == null && kind.needsKey == null)
             {
                 return true;
             }
@@ -383,27 +439,49 @@ namespace Moonwell
 
         private void RowClicked(Player who, int at)
         {
-            if (who != Hero.Owner || Hero.IsGone || !CanLearn(at))
+            if (who == Owner)
             {
-                return;
+                LearnAt(at);
+            }
+        }
+
+        // Spends a point on the next rank of a talent when it can be learned, and tells Learned's handlers, the owner being the player.
+        private bool LearnAt(int at)
+        {
+            if (HasEnded || (forPlayer == null && Hero.IsGone) || !CanLearn(at))
+            {
+                return false;
             }
 
             points--;
             var talent = PutOn(at, (learned[at]?.Rank ?? 0) + 1);
             Refresh();
-            if (talent != null)
+            if (talent == null)
             {
-                Raise(learnedHandlers, who, talent, "Learned");
+                return false;
             }
+
+            Raise(learnedHandlers, Owner, talent, "Learned");
+            return true;
         }
 
-        // Adds the talent's component at its first rank, then sets the rank.
+        // Adds the talent's component at its first rank, then sets the rank; a player's tree has no unit, so the talent is only the window's.
         private Talent? PutOn(int at, int rank)
         {
             var talent = learned[at];
             if (talent == null)
             {
-                talent = Hero.Add(makers[at]());
+                talent = makers[at]();
+                talent.tree = this;
+                if (forPlayer == null)
+                {
+                    talent = Hero.Add(talent);
+                }
+                else
+                {
+                    Adopt(talent);
+                }
+
                 if (talent.HasEnded)
                 {
                     return null;
@@ -424,7 +502,14 @@ namespace Moonwell
                 learned[i] = null;
                 if (talent != null && !talent.HasEnded)
                 {
-                    Hero.Remove(talent);
+                    if (forPlayer == null)
+                    {
+                        Hero.Remove(talent);
+                    }
+                    else
+                    {
+                        talent.End();
+                    }
                 }
             }
         }

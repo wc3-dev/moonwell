@@ -48,6 +48,85 @@ namespace Moonwell.Testing
             }
         }
 
+        /// <summary>Showing a window of a group hides the others of the group that its player sees, for each player: windows of another player, of no group or not yet added stay; one shown to everyone closes and is closed by any; Closed does not run for these.</summary>
+        public static void WindowGroupShowsOne(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var closed = 0;
+            var one = Screen.Add(new Window { Group = "main" }, Game.Instance, shownTo: Player.One);
+            var two = Screen.Add(new Window { Group = "main" }, Game.Instance, shownTo: Player.One);
+            var other = Screen.Add(new Window { Group = "main" }, Game.Instance, shownTo: Player.Two);
+            var apart = Screen.Add(new Window { Group = "side" }, Game.Instance, shownTo: Player.One);
+            var free = Screen.Add(new Window(), Game.Instance, shownTo: Player.One);
+            var all = Screen.Add(new Window { Group = "main" }, Game.Instance);
+            var waiting = new Window { Group = "main" };
+            one.Closed += who => closed++;
+            Expect.True(one.Visible && two.Visible, "adding shows them as before");
+            one.Visible = true;
+            Expect.True(!two.Visible, "the one opened hides the other of its player's group");
+            Expect.True(one.Visible, "and stays");
+            Expect.True(other.Visible && apart.Visible && free.Visible, "another player's, another group's and a window of none stay");
+            Expect.True(!all.Visible, "a window shown to everyone is hidden by a group member opening");
+            two.Visible = true;
+            Expect.True(!one.Visible && two.Visible, "opening the other hides the first");
+            Expect.True(other.Visible, "another player's window stays");
+            all.Visible = true;
+            Expect.True(!two.Visible && !other.Visible, "a window shown to everyone hides the group's for every player");
+            Expect.True(apart.Visible, "another group stays");
+            Expect.Equal(0, closed, "Closed is for a player's own close");
+            two.Group = "";
+            two.Visible = true;
+            Expect.True(all.Visible && two.Visible, "a window of no group leaves the group alone");
+            waiting.Visible = true;
+            Expect.True(all.Visible, "a window not added hides nothing when shown");
+        }
+
+        /// <summary>Esc hides the open windows that close on it, for the player who pressed it and for windows shown to everyone, and runs Closed with them; others stay.</summary>
+        public static void WindowClosesOnEscape(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            var heard = new List<string>();
+            var one = Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance, shownTo: Player.One);
+            var two = Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance, shownTo: Player.Two);
+            var all = Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance);
+            var plain = Screen.Add(new Window(), Game.Instance, shownTo: Player.One);
+            var hidden = Screen.Add(new Window { ClosesOnEscape = true, Visible = false }, Game.Instance, shownTo: Player.One);
+            one.Closed += who => heard.Add("one " + who.Slot);
+            two.Closed += who => heard.Add("two " + who.Slot);
+            all.Closed += who => heard.Add("all " + who.Slot);
+            hidden.Closed += who => heard.Add("hidden " + who.Slot);
+            frames.PressEscape(0);
+            Expect.True(!one.Visible && !all.Visible, "the player's and the everyone's are hidden");
+            Expect.True(two.Visible && plain.Visible, "another player's and one that does not close on Esc stay");
+            Expect.Equal("one 0, all 0", string.Join(", ", heard), "Closed ran for each, with the player");
+            frames.PressEscape(0);
+            Expect.Equal(2, heard.Count, "a hidden window is not closed again");
+            frames.PressEscape(1);
+            Expect.True(!two.Visible, "the other player's");
+            Expect.Equal("two 1", heard[2], "with their slot");
+            one.Visible = true;
+            one.ClosesOnEscape = false;
+            frames.PressEscape(0);
+            Expect.True(one.Visible, "it stays once it no longer closes on Esc");
+        }
+
+        /// <summary>Windows made with ClosesOnEscape or a Group and ended are not kept: the list holds only the living after the next one joins.</summary>
+        public static void WindowGroupLetsGoOfEnded(FakeWorld world)
+        {
+            FrameCases.Installed();
+            for (var i = 0; i < 50; i++)
+            {
+                var window = Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance, shownTo: Player.One);
+                window.End();
+            }
+
+            var kept = Screen.Add(new Window { Group = "main" }, Game.Instance, shownTo: Player.One);
+            Expect.Equal(1, WindowGroups.Count, "only the living window is kept");
+            kept.End();
+            Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance, shownTo: Player.One).Visible = true;
+            Expect.Equal(1, WindowGroups.Count, "an ended one goes at the next join");
+        }
+
         /// <summary>The close button hides the window and runs Closed with the player; Visible shows it again.</summary>
         public static void Close(FakeWorld world)
         {

@@ -853,12 +853,18 @@ namespace Moonwell.Build
                 var flags = IsFlags(held);
                 if (flags && (bits & ~AllBits(held)) != 0)
                 {
-                    return "only the values of " + held.Name + " and their combinations";
+                    return Moonwell.Objects.ChoiceText.Allowed(held.Name, true, false, new List<string>(Enum.GetNames(held)));
                 }
 
                 if (rules.Listed != null && Array.IndexOf(rules.Listed, (int)bits) < 0)
                 {
-                    return "only the values of " + held.Name + " that World Editor lists";
+                    var listed = new List<string>();
+                    foreach (var one in rules.Listed)
+                    {
+                        listed.Add(Enum.GetName(held, Enum.ToObject(held, one)) ?? one.ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    return Moonwell.Objects.ChoiceText.Allowed(held.Name, flags, true, listed);
                 }
             }
 

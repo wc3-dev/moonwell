@@ -42,6 +42,15 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - A camera is read inside `Local.For`, and a read is this machine's camera whichever player's it is read from; changing
   it (`PanTo`, `SetDistance`, `Follow`, `Apply`, `Reset`) is safe anywhere and moves only that player's camera.
   `CameraSetup.Named` may sit in a field: named before the package starts, it is looked up when applied.
+- `player.Camera().Keep(scope)` (since 0.60.0) puts that player's camera back as it was when the scope ends: the place
+  it looks at, the distance, the angle of attack, the rotation, the roll, the field of view, the far clipping distance
+  and the height offset. Each machine reads and holds its own camera inside the call and nothing reaches the game's
+  state, so it is called outside `Local.For` and nothing synced can read what it holds. Locks, bounds and a shake are
+  not kept. Call it before the demo moves the camera (a read right after a pan gives the old place), and before a
+  `ThirdPersonCamera` or `TopDownCamera` in the same scope, so that one lets go first.
+  Seen 12-16: all ten values (place with its height, distance, angle of attack, rotation, roll, field of view, far
+  clipping distance, height offset) were as they were 0.1 s after the scope ended, after each had been changed; a map
+  with a slope was not tried.
 - In a test, `Moonwell.Simulation` installs the package's world before any `OnGameStart`: `sim.Press(player, Key.E)`,
   `sim.ClickGround(player, x, y)` and `sim.CameraOf(player)` send keys and clicks and read a camera, since 0.57.0
   ([Input and cameras](simulation.md#input-and-cameras)).
@@ -170,6 +179,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   round the text. They are read when the label is made, so set them before adding it: the game takes a label's font and height only from a template, and
   changing them later does nothing (seen). The build writes a template for each height from 0.005 to 0.04 of the
   game's units, in steps of 0.0005, for the game's font and each `.ttf` in the assets, and a label takes the nearest.
+  A map that never sets `Screen.DesignHeight` (0.6, the height of the screen in the game's units) gives `Size` in the
+  game's units: `Size = 0.0095f` is the game's own text, about 14 pixels on a window 900 high, `0.015f` about 22 and
+  `0.02f` about 30, and the sizes drawn run from 0.005 (7 pixels) to 0.04 (60). A number of the other kind, 12 of 768,
+  is for a map that sets `DesignHeight = 768f`; with that set, `0.0095f` is reported and drawn at the smallest size.
   `Scale` sizes the text too, and leaves the label's place and box alone: the game scales a label's offset and box with
   it (seen), so Moonwell gives them divided by it. That is so since 0.17.0, where a scaled label used to move: a map
   that divides a label's place or box by its `Scale` itself should stop, or the label is off by the scale twice.
@@ -281,8 +294,12 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   65/64). Not measured: the pair `11` follows no value (its readings at the 59 sizes are kept), `1l` and `l1` (a pixel
   wider at every size: the only two pairs that the font's table does not have), `@` (888.98 thousandths, taken as
   889), a window height other than the 14 seen (the rule is the same: a size changes where a height lands near a
-  half), other fonts (give a font of the map's own its widths with `TextMetrics.Register`, which has no kerning, no
-  rounding and one reading for every window), sizes above 70 pixels. The wrap
+  half), kerning of other fonts (a font of the map's own, a TTF in the map: the game drew it at a whole number of
+  pixels, `floor(height / 0.6 * window height + 0.5)`, each letter's advance rounded up to a whole pixel from the
+  font's units, seen 12-16 for `consola.ttf` (7, 8 and 12 pixels a digit at label sizes 0.007, 0.0095 and 0.014 on
+  a window 900 high), `CascadiaMono.ttf` (7, 9, 13) and `arial.ttf`;
+  `TextMetrics.Register` has no rounding and one reading for every window, so it is within a pixel a letter of that),
+  sizes above 70 pixels. The wrap
   holds a line that is drawn up to 0.05 of an em wider than the width (the game fitted a line 0.025 wider and broke one 0.081
   wider, so where the limit lies between is not seen): a width chosen at exactly a wrapped text's width is within that slack
   of the game's break, so leave room of a tenth of a letter where a wrap decides.

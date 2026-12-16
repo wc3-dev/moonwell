@@ -43,6 +43,11 @@ A map's own stat is only a number the map reads, on units and players. `Least` a
 map can move a ready-made stat's limits, and `energy.CappedBy(maxEnergy)` makes another stat's total on the same unit
 the most. A second `CappedBy` replaces the first: the stat follows the new cap only.
 
+`From`, `Formula` and `CappedBy` last all game, so code that runs again each time (a station, a round, a menu) names a
+scope (since 0.60.0): `power.From(Stat.Strength, 2, scope)`, `power.Formula(scope, read => ..., Stat.Strength)` and
+`energy.CappedBy(maxEnergy, scope)` end with it. The link is gone then, and a holder's total is worked out again at its
+next change, as for `Least` and `Most` (a game stat keeps what was put in the game until then).
+
 ```csharp
 Stat.CooldownReduction.Most = 40;
 Stats.Energy.CappedBy(Stats.MaxEnergy);

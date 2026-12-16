@@ -150,6 +150,49 @@ namespace Moonwell
             return list[Int(0, list.Count - 1)];
         }
 
+        /// <summary>
+        /// One of the list's items, each as likely as its whole-number weight is a share of the weights' sum, using a single
+        /// <c>Int(1, sum)</c> draw; the same seed gives the same item on every machine. An item of weight 0 is never picked and
+        /// a weight below 0 is an error, as is a list with no item above 0 or a sum past 2147483646. <c>weight</c> is read for
+        /// each item as the pick is made, so it should not change meanwhile (since 0.60.0).
+        /// </summary>
+        public T Pick<T>(IReadOnlyList<T> list, Func<T, int> weight)
+        {
+            var sum = 0;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var each = weight(list[i]);
+                if (each < 0)
+                {
+                    throw new ArgumentException("Dice.Pick takes no weight below 0, and item " + (i + 1) + " has " + each);
+                }
+
+                if (each > Span - sum)
+                {
+                    throw new ArgumentException("Dice.Pick takes weights that add up to at most 2147483646, and item " + (i + 1) + " goes past it");
+                }
+
+                sum += each;
+            }
+
+            if (sum == 0)
+            {
+                throw new ArgumentException("Dice.Pick needs a list with an item of a weight above 0 in it");
+            }
+
+            var drawn = Int(1, sum);
+            for (var i = 0; i < list.Count; i++)
+            {
+                drawn -= weight(list[i]);
+                if (drawn <= 0)
+                {
+                    return list[i];
+                }
+            }
+
+            return list[list.Count - 1];
+        }
+
         /// <summary>Puts the list's items in a random order, in place.</summary>
         public void Shuffle<T>(IList<T> list)
         {

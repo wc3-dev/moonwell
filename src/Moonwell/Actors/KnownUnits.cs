@@ -45,6 +45,13 @@ namespace Moonwell
             return null;
         }
 
+        /// <summary>The unit a long-lived holder kept by its handle and serial (Unit.Serial; 0 for none), for a holder that must not keep an ended unit alive: null once the unit has ended, or when its handle has been given to another unit.</summary>
+        internal static Unit? Find(unit? handle, int serial)
+        {
+            var found = Find(handle);
+            return found != null && found.serial == serial ? found : null;
+        }
+
         /// <summary>Takes a game unit in: makes its object, adds its starting components, and runs OnCreated, and the map's OnUnitCreated when the unit is coming into the game (entering: it enters, Unit.Create made it, or it is there at the start), not for a unit taken in long after it came in. A unit another reaction to its own entry (an area's enter trigger) takes in first, with entering false, still runs OnUnitCreated once, when its entry arrives, after that reaction (HandleEntered), as the game runs one event's triggers in no fixed order. An illusion is taken in as a plain unit, not as its type's class, with no starting components and no OnCreated (decision 77).</summary>
         internal static Unit? TakeIn(unit handle, Scope? scope, bool entering)
         {
