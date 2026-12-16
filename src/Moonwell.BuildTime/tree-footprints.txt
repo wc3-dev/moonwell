@@ -1,0 +1,33 @@
+# The game's standard trees (the destructables whose Targeted As holds tree) and the pathing texture each one's Pathing Texture (bptx)
+# names, from Moonwell.Objects' standard data, game 3.0.1.24371. A texture's size is its name's: 4x4Default is 4 by 4 cells.
+# id<TAB>texture
+ATtc	2x2Default
+ATtr	4x4Default
+BTtc	2x2Default
+BTtw	4x4Default
+CTtc	2x2Default
+CTtr	4x4Default
+DTsh	4x4Default
+FTtw	4x4Default
+GTsh	4x4Default
+ITtc	2x2Default
+ITtw	4x4Default
+JTct	4x4Default
+JTtw	4x4Default
+KTtw	4x4Default
+LTlt	4x4Default
+NTiw	4x4Default
+NTtc	2x2Default
+NTtw	4x4Default
+OTtw	4x4Default
+VTlt	4x4Default
+WTst	4x4Default
+WTtw	4x4Default
+YTct	4x4Default
+YTft	4x4Default
+YTst	4x4Default
+YTwt	4x4Default
+Yts1	4x4Default
+Ytsc	4x4Default
+ZTtc	2x2Default
+ZTtw	4x4Default

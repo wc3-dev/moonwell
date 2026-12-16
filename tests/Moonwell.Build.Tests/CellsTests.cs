@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using Moonwell.BuildTime;
+using War3Net.Build.Widget;
+using War3Net.Common.Extensions;
 using Xunit;
 
 namespace Moonwell.Build.Tests
@@ -379,6 +381,95 @@ namespace Moonwell.Build.Tests
         }
 
         // Every cell of a grid drawn top row first: . dry ground, ~ deep water, # dry unbuildable ground, X the boundary, b blight.
+        [Fact]
+        public void for_unit_keeps_the_cells_a_square_of_the_units_size_fits_in()
+        {
+            var cells = Grid(0f, 0f,
+                "......",
+                "..X...",
+                "......",
+                "......").Where(cell => cell.CanWalk);
+
+            // Collisions under 32 are one cell, so a footman's 31 loses nothing.
+            Assert.Equal(23, cells.ForUnit(16f).Count);
+            Assert.Equal(23, cells.ForUnit(31f).Count);
+
+            // 32 is two cells, reaching one more up and to the right: a cell is lost when its square meets the wall or the map's edge.
+            var knight = cells.ForUnit(32f);
+            Assert.Equal(11, knight.Count);
+            Assert.True(knight.Contains(16f, 16f));
+            Assert.True(knight.Contains(16f, 48f));
+            Assert.True(knight.Contains(112f, 48f));
+            Assert.False(knight.Contains(48f, 48f));
+            Assert.False(knight.Contains(80f, 48f));
+            Assert.False(knight.Contains(176f, 16f));
+            Assert.False(knight.Contains(16f, 112f));
+
+            // Three cells reach one each way, so only the two cells right of the wall have room.
+            Assert.Equal(new[] { (4, 1), (4, 2) }, cells.ForUnit(48f).Select(cell => (cell.Column, cell.Row)));
+
+            // A flood from a point then stops where the unit does not fit.
+            Assert.True(cells.ForUnit(48f).FloodFrom(16f, 16f).IsEmpty);
+            Assert.Equal(2, cells.ForUnit(48f).FloodFrom(144f, 48f).Count);
+        }
+
+        [Fact]
+        public void walking_distances_follow_the_set_around_a_wall()
+        {
+            var cells = Grid(0f, 0f,
+                "......",
+                ".XXXX.",
+                "......").Where(cell => cell.CanWalk);
+
+            var from = cells.WalkingFrom(16f, 16f);
+
+            Assert.Equal(0f, from.At(16f, 16f));
+            Assert.Equal(160f, from.At(176f, 16f));
+            Assert.Equal(224f, from.At(176f, 80f));
+            Assert.Equal(224f, from[cells.Last()]);
+
+            // A cell the set does not join, a point that is not in it and a point outside the map are infinitely far.
+            var split = Grid(0f, 0f, "..X..").Where(cell => cell.CanWalk);
+            Assert.True(float.IsPositiveInfinity(split.WalkingFrom(16f, 16f).At(144f, 16f)));
+            Assert.True(float.IsPositiveInfinity(split.WalkingFrom(80f, 16f).At(16f, 16f)));
+            Assert.True(float.IsPositiveInfinity(split.WalkingFrom(-500f, 16f).At(16f, 16f)));
+        }
+
+        [Fact]
+        public void a_corner_is_cut_only_where_the_two_cells_beside_it_are_free()
+        {
+            var open = Grid(0f, 0f, "..", "..");
+            Assert.Equal(32f * MathF.Sqrt(2f), open.WalkingFrom(16f, 16f).At(48f, 48f), 0.01f);
+
+            var touching = Grid(0f, 0f, ".X", "X.").Where(cell => cell.CanWalk);
+            Assert.True(float.IsPositiveInfinity(touching.WalkingFrom(48f, 16f).At(16f, 48f)));
+        }
+
+        [Fact]
+        public void a_placed_tree_closes_the_cells_of_its_texture_centred_on_the_place_the_game_makes_it_at()
+        {
+            var grid = new PathingGrid(6, 6, 0f, 0f, Enumerable.Repeat((byte)0x40, 36).ToArray());
+            var tree = new DoodadData { TypeId = "LTlt".FromRawcode(), Position = new System.Numerics.Vector3(130f, 130f, 0f) };
+            var barrel = new DoodadData { TypeId = "LTbr".FromRawcode(), Position = new System.Numerics.Vector3(32f, 32f, 0f) };
+
+            var closed = Cells.All(new PathingGrid(grid, TreeFootprints.Closed(grid, new[] { tree, barrel }))).Where(cell => !cell.CanWalk);
+
+            // LTlt is 4x4Default, made at 128 on the grid of 64: the cells from 64 to 192 each way, and not the 2 by 2 of a barrel,
+            // which is no tree.
+            Assert.Equal(16, closed.Count);
+            Assert.True(closed.Contains(70f, 70f));
+            Assert.True(closed.Contains(180f, 180f));
+            Assert.False(closed.Contains(40f, 40f));
+            Assert.False(closed.Contains(100f, 40f));
+            Assert.Equal(16, Cells.All(new PathingGrid(grid, TreeFootprints.Closed(grid, new[] { tree }))).Where(cell => !cell.CanBuild).Count);
+            Assert.Equal(0, Cells.All(new PathingGrid(grid, TreeFootprints.Closed(grid, new[] { tree }))).Where(cell => !cell.CanFly).Count);
+
+            // ATtc is 2x2Default: asked for at 100 it stands at 96, 32 further than the grid, and takes the cells from 64 to 128.
+            var small = new DoodadData { TypeId = "ATtc".FromRawcode(), Position = new System.Numerics.Vector3(100f, 100f, 0f) };
+            var little = Cells.All(new PathingGrid(grid, TreeFootprints.Closed(grid, new[] { small }))).Where(cell => !cell.CanWalk);
+            Assert.Equal(new[] { (2, 2), (3, 2), (2, 3), (3, 3) }, little.Select(cell => (cell.Column, cell.Row)).OrderBy(one => one.Item2).ThenBy(one => one.Item1));
+        }
+
         private static Cells Grid(float left, float bottom, params string[] rows)
         {
             var columns = rows[0].Length;

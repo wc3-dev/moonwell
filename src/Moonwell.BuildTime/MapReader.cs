@@ -1,11 +1,13 @@
 using System.Text;
 using War3Net.Build.Audio;
+using War3Net.Build.Common;
 using War3Net.Build.Environment;
 using War3Net.Build.Extensions;
 using War3Net.Build.Import;
 using War3Net.Build.Info;
 using War3Net.Build.Script;
 using War3Net.Build.Widget;
+using War3Net.Common.Extensions;
 
 namespace Moonwell.BuildTime
 {
@@ -25,7 +27,13 @@ namespace Moonwell.BuildTime
         // Files a test stood in over the folders' (WithFile), by name.
         private readonly Dictionary<string, byte[]> added;
 
+        private readonly MapClassSettings? settings;
+
+        private MapEnvironment? environment;
+
         private Cells? cells;
+
+        private Cells? cellsWithTrees;
 
         private float[]? heights;
 
@@ -39,20 +47,41 @@ namespace Moonwell.BuildTime
             added = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         }
 
-        private MapReader(MapReader from, Dictionary<string, byte[]> added)
+        // The reader the build makes for a check, which has the map class's settings.
+        internal MapReader(string mapFolder, string? assetsFolder, MapClassSettings? settings)
+            : this(mapFolder, assetsFolder)
+        {
+            this.settings = settings;
+        }
+
+        private MapReader(MapReader from, Dictionary<string, byte[]> added, MapClassSettings? settings)
         {
             mapFolder = from.mapFolder;
             assetsFolder = from.assetsFolder;
             this.added = added;
+            this.settings = settings;
         }
 
         /// <summary>The map's info, <c>war3map.w3i</c>: its name, players, size and playable area.</summary>
         /// <exception cref="BuildFailure">The map has no such file, or it cannot be read.</exception>
         public MapInfo Info => Needed(MapInfo.FileName, reader => reader.ReadMapInfo());
 
-        /// <summary>The map's ground, <c>war3map.w3e</c>: each corner's height, cliff level, water and tile.</summary>
+        /// <summary>
+        /// The map's ground, <c>war3map.w3e</c>: each corner's height, cliff level, water and tile. In a <see cref="BuildCheck"/> its
+        /// tile list also holds the tiles the map class adds (<see cref="MapClassSettings.Tiles"/>), at the end, as in the built map
+        /// (since 0.61.0).
+        /// </summary>
         /// <exception cref="BuildFailure">The map has no such file, or it cannot be read.</exception>
-        public MapEnvironment Environment => Needed(MapEnvironment.FileName, reader => reader.ReadMapEnvironment());
+        public MapEnvironment Environment => environment ??= WithClassTiles(Needed(MapEnvironment.FileName, reader => reader.ReadMapEnvironment()));
+
+        /// <summary>
+        /// What the map's own <c>Map</c> class sets: its <c>CameraBounds</c>, the tiles it adds, and its texts. It is there in a
+        /// <see cref="BuildCheck"/>, which runs once the game's code is compiled; a <see cref="BuildStep"/> runs before, and its
+        /// reading it stops the build. A test gives a reader settings with <see cref="WithSettings"/>. Since 0.61.0.
+        /// </summary>
+        /// <exception cref="BuildFailure">The reader belongs to a <see cref="BuildStep"/>, which runs before the game's code is compiled.</exception>
+        public MapClassSettings Settings => settings
+            ?? throw new BuildFailure("the map class's settings are read once the game's code is compiled, after a BuildStep has run: derive from BuildCheck instead");
 
         /// <summary>
         /// The map's pathing, <c>war3map.wpm</c>: a byte for each 32 by 32 cell, row by row from the bottom left, in which a set
@@ -112,6 +141,15 @@ namespace Moonwell.BuildTime
         /// <summary>Every pathing cell of the map, to narrow to a region, filter and measure.</summary>
         /// <exception cref="BuildFailure">The map has no pathing or ground file, or one cannot be read.</exception>
         public Cells Cells => cells ??= Cells.All(new PathingGrid(PathingMap, Environment));
+
+        /// <summary>
+        /// Every pathing cell of the map as <see cref="Cells"/> has them, with the cells of the placed standard trees closed to
+        /// walking and building: each tree takes the cells of the pathing texture the game's rows name for it (<c>4x4Default</c> is 4 by
+        /// 4 cells, not 2 by 2), centred on the place the game makes it at. A tree of a type of the map's own is not closed, nor is a tree the map's code
+        /// makes while the game runs. Since 0.61.0.
+        /// </summary>
+        /// <exception cref="BuildFailure">The map has no pathing or ground file, or one cannot be read.</exception>
+        public Cells CellsWithTrees => cellsWithTrees ??= Cells.All(new PathingGrid(Cells.Grid, TreeFootprints.Closed(Cells.Grid, Doodads.Doodads)));
 
         /// <summary>
         /// The ground's height at a point, as <c>Terrain.Height</c> gives it in the game before anything changes it: the four
@@ -207,7 +245,7 @@ namespace Moonwell.BuildTime
             {
                 [Normal(name)] = bytes,
             };
-            return new MapReader(this, files);
+            return new MapReader(this, files, settings);
         }
 
         /// <summary>
@@ -226,6 +264,37 @@ namespace Moonwell.BuildTime
             }
 
             return WithFile(MapRegions.FileName, bytes.ToArray());
+        }
+
+        /// <summary>
+        /// A reader of the same map with these settings, as the map class would give a <see cref="BuildCheck"/>: for a test that
+        /// runs a check on settings of its own. This reader is left as it is.
+        /// </summary>
+        /// <param name="classSettings">The settings, such as <c>new MapClassSettings { CameraBounds = new MapBounds(-2048, -2048, 2048, 2048) }</c>.</param>
+        public MapReader WithSettings(MapClassSettings classSettings)
+        {
+            return new MapReader(this, new Dictionary<string, byte[]>(added, StringComparer.OrdinalIgnoreCase), classSettings);
+        }
+
+        // The ground with the tiles the map class adds at the end of its list, as the build adds them, and marked custom as it marks it.
+        private MapEnvironment WithClassTiles(MapEnvironment ground)
+        {
+            var had = ground.TerrainTypes.Count;
+            foreach (var text in settings?.Tiles ?? Array.Empty<string>())
+            {
+                var type = (TerrainType)text.FromRawcode();
+                if (!ground.TerrainTypes.Contains(type))
+                {
+                    ground.TerrainTypes.Add(type);
+                }
+            }
+
+            if (ground.TerrainTypes.Count > had)
+            {
+                ground.IsCustomTileset = true;
+            }
+
+            return ground;
         }
 
         // A file's name with \ between folders, as the map's names are listed.

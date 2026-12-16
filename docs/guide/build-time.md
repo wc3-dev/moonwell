@@ -74,10 +74,12 @@ value and read it from `Data` in the object's constructor.
 | `Map.ImportedFiles`, `Map.TriggerStrings` | `war3map.imp` and `war3map.wts` |
 | `Map.ShadowMap`, `Map.PreviewIcons` | `war3map.shd` and `war3map.mmp` |
 | `Map.Bytes(name)`, `Map.Has(name)`, `Map.Files` | Any file by its name, as its bytes |
+| `Map.Settings` | What the map's `Map` class sets, in a `BuildCheck` only (since 0.61.0): `Name`, `Author`, `Description`, `RecommendedPlayers`, `CameraBounds` (null when the class sets none) and `Tiles` |
+| `Map.CellsWithTrees` | The cells of the next section with the placed trees' cells closed (since 0.61.0) |
 | `Map.HeightAt(x, y)` | The ground's height at a point, as `Terrain.Height` gives it in the game: cliffs, ramps and water's surface counted, worked out from `war3map.w3e` by the rule the build writes the game's terrain with |
 
-- The files are read as World Editor saved them. What the map's `Map` class sets (the name, the slots, the tiles) is
-  not in them yet.
+- The files are read as World Editor saved them. What the map's `Map` class sets is not in them: a step runs before
+  the game's code is compiled, so it cannot read the class. A check can (below).
 - A file in `assets/` stands in for the map's file of that name, as it does in the built map.
 - A map with no regions, cameras, sounds, doodads or placed units gives an empty list, not null. The build stops when
   the map has no info, ground or pathing file.
@@ -97,15 +99,51 @@ value and read it from `Data` in the object's constructor.
 | `Cells.Empty` | A set of no cells, to add pieces to with `Or` |
 | `water.Distances()` | How far every cell of the map is from the set: `toWater.At(x, y)`, `toWater[cell]` |
 | `cells.DistanceTo(water)` | The shortest straight line between two sets, centre to centre |
+| `cells.ForUnit(collision)` | The cells a ground unit of that collision size can stand on: those whose square of cells is wholly in the set (since 0.61.0) |
+| `cells.WalkingFrom(x, y)` | How far it is to walk from a point to each cell of the set, a corner cut only where both cells beside it are free: `.At(goalX, goalY)`, infinite when not joined (since 0.61.0) |
 | `cells.LargestRectangle()` | The largest rectangle of cells that fits in the set: `Columns`, `Rows`, and its sides in world coordinates |
 
 - A cell is 32 by 32, so a 128 tile is 16 cells and a building's footprint of 4 by 4 is 128 across.
 - The pathing file holds the ground, cliffs, water, doodads and bridges. Trees and other destructables, and placed
-  units and buildings, are not in it: the game adds them while it runs. Take them from `Map.Doodads` and `Map.Units`.
+  units and buildings, are not in it: the game adds them while it runs. Take them from `Map.Doodads` and `Map.Units`,
+  or take `Map.CellsWithTrees` (since 0.61.0), which closes the cells of the placed standard trees to walking and
+  building: each takes the cells of the pathing texture the game's tree rows name, 4 by 4 for most (`4x4Default`)
+  and 2 by 2 for six, centred on the place the game makes it at (the grid of 64, as `CreateDestructable` puts it). A
+  tree of a type of the map's own is not closed, and nor is a barrel, a gate or any other destructable.
+- A unit does not walk where its collision does not fit: `ground.ForUnit(31)` keeps the cells a footman fits in, and
+  `ground.ForUnit(48).FloodFrom(x, y)` is where an abomination can go from a point. The square is 32 for each 16 of
+  collision (one cell at least), the rule the game moves a unit off a footprint by; how the game's pathfinder
+  treats a gap between two footprints is not measured.
+- `WalkingFrom(x, y)` is a length along cells, not the game's own path (not measured). To compare the starts of a
+  melee map, take `Map.CellsWithTrees.Where(cell => cell.CanWalk).ForUnit(31)` and, from each start, `WalkingFrom`
+  and `.At(x, y)` of the place.
 - `new Picture(Map).Fill(water, Color.Blue)` draws sets of cells, a pixel a cell, for `Report("water.png", picture)`.
   `new Picture(Map, left, bottom, right, top, scale)` draws only the cells that rectangle reaches into, each `scale`
   pixels across, and its `Left`, `Bottom`, `Right` and `Top` say what it shows. `Outline(cells, Color.White)` draws a
   line a pixel wide round a set, such as a region's `Map.Cells.In(region)`. A picture is at most 4096 pixels a side.
+
+**Checks.** A step runs before the game's code is compiled, so it cannot read what the map's `Map` class sets. A class
+that derives from `BuildCheck` instead runs once the code has compiled, after the steps, and reads it from
+`Map.Settings` (since 0.61.0). It can `Warn`, `Fail`, `Report` and `Reads`, but not `Give`: the game is built by
+then.
+`Map.Environment` in a check lists the tiles the class adds with `Tiles.Add` after those of `war3map.w3e`, as the
+built map does. A step that reads `Map.Settings` stops the build and says to derive from `BuildCheck`.
+
+```csharp
+public sealed class BoardsFit : BuildCheck
+{
+    public override void Run()
+    {
+        var area = Map.Settings.CameraBounds ?? throw new BuildFailure("the map class sets no CameraBounds");
+        var board = Map.Region("Board");
+        if (board.Left < area.Left || board.Right > area.Right) Fail("the Board is outside CameraBounds");
+    }
+}
+```
+
+A check is kept as a step is: it runs again when a file it could read has changed, or what the class sets has. A
+test runs one with `BuildSteps.Run(check, map.WithSettings(settings))`, where `settings` is a `MapClassSettings` of
+its own: `new MapClassSettings { CameraBounds = new MapBounds(-2048, -2048, 2048, 2048) }`.
 
 **What can be given.** A value is anything `System.Text.Json` writes: an anonymous object, a record, a list, a
 dictionary by name, a number, a text.
