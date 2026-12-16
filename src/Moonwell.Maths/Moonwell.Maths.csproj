@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Vectors, angles, interpolation, shapes and raycasts for Moonwell maps.</Description>
+    <MoonwellStatus>Finished</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>

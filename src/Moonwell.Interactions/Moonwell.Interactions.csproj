@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <Description>Interactions, gizmos and finding for Moonwell maps.</Description>
+    <MoonwellStatus>Finished</MoonwellStatus>
   </PropertyGroup>
 
   <ItemGroup>
