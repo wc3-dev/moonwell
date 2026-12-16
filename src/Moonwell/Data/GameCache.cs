@@ -33,6 +33,8 @@ namespace Moonwell
     {
         private readonly gamecache handle;
 
+        private bool closed;
+
         private GameCache(gamecache handle, string file)
         {
             this.handle = handle;
@@ -53,6 +55,11 @@ namespace Moonwell
         [ChangesState]
         public void StoreInteger(string mission, string key, int value)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheStoreInteger(handle, mission, key, value);
         }
 
@@ -60,6 +67,11 @@ namespace Moonwell
         [ChangesState]
         public void StoreReal(string mission, string key, float value)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheStoreReal(handle, mission, key, value);
         }
 
@@ -67,6 +79,11 @@ namespace Moonwell
         [ChangesState]
         public void StoreBoolean(string mission, string key, bool value)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheStoreBoolean(handle, mission, key, value);
         }
 
@@ -74,42 +91,77 @@ namespace Moonwell
         [ChangesState]
         public void StoreString(string mission, string key, string value)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheStoreString(handle, mission, key, value);
         }
 
         /// <summary>The whole number stored under a mission and a key; 0 when none.</summary>
         public int GetInteger(string mission, string key)
         {
+            if (closed)
+            {
+                return 0;
+            }
+
             return Runtime.World.CacheGetInteger(handle, mission, key);
         }
 
         /// <summary>The real number stored under a mission and a key; 0 when none.</summary>
         public float GetReal(string mission, string key)
         {
+            if (closed)
+            {
+                return 0.0f;
+            }
+
             return Runtime.World.CacheGetReal(handle, mission, key);
         }
 
         /// <summary>The true or false stored under a mission and a key; false when none.</summary>
         public bool GetBoolean(string mission, string key)
         {
+            if (closed)
+            {
+                return false;
+            }
+
             return Runtime.World.CacheGetBoolean(handle, mission, key);
         }
 
         /// <summary>The text stored under a mission and a key; empty when none.</summary>
         public string GetString(string mission, string key)
         {
+            if (closed)
+            {
+                return "";
+            }
+
             return Runtime.World.CacheGetString(handle, mission, key);
         }
 
         /// <summary>Whether a value of a kind is stored under a mission and a key.</summary>
         public bool Has(string mission, string key, CacheKind kind)
         {
+            if (closed)
+            {
+                return false;
+            }
+
             return Runtime.World.CacheHas(handle, mission, key, kind);
         }
 
         /// <summary>Sends the value of a kind this machine holds under a mission and a key to every machine, and the replay records it (see the class text for the rules).</summary>
         public void Sync(string mission, string key, CacheKind kind)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheSync(handle, mission, key, kind);
         }
 
@@ -117,6 +169,11 @@ namespace Moonwell
         [ChangesState]
         public void Flush(string mission, string key, CacheKind kind)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheFlush(handle, mission, key, kind);
         }
 
@@ -124,6 +181,11 @@ namespace Moonwell
         [ChangesState]
         public void FlushMission(string mission)
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheFlushMission(handle, mission);
         }
 
@@ -131,13 +193,45 @@ namespace Moonwell
         [ChangesState]
         public void FlushAll()
         {
+            if (closed)
+            {
+                return;
+            }
+
             Runtime.World.CacheFlushAll(handle);
         }
+
+        /// <summary>
+        /// Lets go of the cache (since 0.60.0): it is emptied with the game's FlushGameCache, the one call the game has for it,
+        /// and every call on it after does nothing, reads give 0, false or "" and Save gives false, as the game's handle does
+        /// after that flush (seen). The game has no call that destroys a cache, and whether this gives one of the 255 back is
+        /// not known: a map that opens a file's cache again and again should keep the one it opened. A second Close does nothing.
+        /// </summary>
+        [ChangesState]
+        public void Close()
+        {
+            if (closed)
+            {
+                return;
+            }
+
+            closed = true;
+            Runtime.World.CacheFlushAll(handle);
+        }
+
+        /// <summary>Whether Close was called on the cache.</summary>
+        [LocalSafe]
+        public bool IsClosed => closed;
 
         /// <summary>Writes the cache to its file; false when the game could not (SaveGameCache).</summary>
         [ChangesState]
         public bool Save()
         {
+            if (closed)
+            {
+                return false;
+            }
+
             return Runtime.World.CacheSave(handle);
         }
     }
