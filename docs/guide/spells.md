@@ -349,7 +349,8 @@ sign.Effect = TextEffect.Rainbow();                                         // i
   pixels at both a distance of 1650 and one of 3000). The width is `TextMetrics`' of the game's font at a height of
   about `size * 0.00127`, within a letter. Where its middle is in the world depends on each player's camera, so
   there is no centred text: put the place left of the middle by the width, for the camera your map sets. A text
-  wider than about 0.2 of the screen's height wraps to a second line.
+  wider than about a third of the window's height goes on to a second line, between words or within one (at size 20
+  seven `W` of ten stood on the first line, 275 pixels of 900).
 - Text on a unit shows only to the players who see the unit: in the fog, invisible, or inside a transport, it is
   hidden. A Pop is checked when it is made, a held text as it follows, so it shows again when the unit comes out.
 - `shownTo: player` makes the text on that player's machine only, so each player has the game's room for text to
