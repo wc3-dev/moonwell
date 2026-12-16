@@ -28,7 +28,7 @@ MyMap.Tests\GuardTests.cs
 
   <ItemGroup>
     <ProjectReference Include="..\MyMap\MyMap.csproj" />
-    <PackageReference Include="Moonwell.Simulation" Version="0.62.0" />
+    <PackageReference Include="Moonwell.Simulation" Version="0.63.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -308,7 +308,10 @@ public class GuardTests
   keeps its computers and leaves its other person slots empty; asking for more than the map lists throws
   `ArgumentException`, and `Slots = new List<Slot> { ... }` gives slots of the test's own in place of the map's
   (`People` cuts those too). A map that lists no slots gets its persons in slots 0 up, each alone on a team of its
-  own: what the game does for the teams of such a map is not measured.
+  own: what the game does for the teams of such a map is not measured. A map of `Slots.Open(count)` (since 0.63.0)
+  starts `count` persons the same way: each on a team of their own, so each is the others' enemy, and Human, with the
+  start places the map gave. A test says what the lobby's players picked with `Slots`, one `Slot` for each with its
+  team, race and `Controller.Computer` for a computer: `new Slot(0, allies, Controller.User, Race.Orc)`.
 - Components in front of the map's own: `StartOptions.ComponentsBefore = map => new List<GameComponent> { new Probe()
   }` makes them after the map's constructor and starts them before the map's components, which stay. The rule for a
   static `Current`: of the components of one class made in a start, the last made owns it. `components:` are made

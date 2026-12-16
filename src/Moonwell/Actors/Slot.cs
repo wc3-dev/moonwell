@@ -12,6 +12,17 @@ namespace Moonwell
             Race = race;
         }
 
+        /// <summary>An open lobby slot, as Slots.Open makes it: a person's, whose race, team, colour and computer the lobby picks; on a team of its own, which the lobby's teams replace.</summary>
+        internal Slot(int number, StartLocation? start)
+            : this(number, new Team(""), Controller.User)
+        {
+            IsOpen = true;
+            Start = start;
+        }
+
+        /// <summary>Whether the slot is one of Slots.Open's: the lobby picks its race, team, colour and computer.</summary>
+        internal bool IsOpen { get; }
+
         /// <summary>The slot's number, from 0: 0 is Player.One.</summary>
         public int Number { get; }
 

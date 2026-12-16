@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Moonwell.Build.Tests
 {
-    /// <summary>Moonwell, Moonwell.Natives, Moonwell.Objects, Moonwell.Damage, Moonwell.Stats, Moonwell.Maths, Moonwell.Interactions, Moonwell.Terrain, Moonwell.Pathing, Moonwell.Procgen, Moonwell.AI, Moonwell.AI.Combat, Moonwell.Physics, Moonwell.Areas, Moonwell.Input, Moonwell.Frames, Moonwell.Kit, Moonwell.Spells, Moonwell.Json, Moonwell.Simulation, Moonwell.BuildTime and Moonwell.Templates packed with a version of their own into a feed in the temporary folder; removes everything it made, including what a restore left in the NuGet folder.</summary>
+    /// <summary>Moonwell, Moonwell.Natives, Moonwell.Objects, Moonwell.Damage, Moonwell.Stats, Moonwell.Maths, Moonwell.Interactions, Moonwell.Terrain, Moonwell.Pathing, Moonwell.Procgen, Moonwell.AI, Moonwell.AI.Combat, Moonwell.Physics, Moonwell.Areas, Moonwell.Input, Moonwell.Frames, Moonwell.Kit, Moonwell.Spells, Moonwell.Melee, Moonwell.Json, Moonwell.Simulation, Moonwell.BuildTime and Moonwell.Templates packed with a version of their own into a feed in the temporary folder; removes everything it made, including what a restore left in the NuGet folder.</summary>
     public sealed class PackedMoonwell : IDisposable
     {
         private readonly string root = Path.Combine(Path.GetTempPath(), "moonwell-feed-" + Guid.NewGuid().ToString("N"));

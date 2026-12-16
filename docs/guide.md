@@ -1,7 +1,7 @@
 # Making a map with Moonwell
 
-This guide describes Moonwell 0.62.0; the guide for 0.61.0 is at the
-[`v0.61.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.61.0/docs/guide.md).
+This guide describes Moonwell 0.63.0; the guide for 0.62.0 is at the
+[`v0.62.0` tag](https://github.com/wc3-dev/moonwell/blob/v0.62.0/docs/guide.md).
 A type, member, map setting or analyzer rule added in 0.35.0 or later is marked "(since 0.3x.0)" where it is
 described. A map on an older Moonwell package than this guide should read the guide at its version's tag, or it may use
 a member its package does not have (CS0103, CS1061).
@@ -10,6 +10,7 @@ a member its package does not have (CS0103, CS1061).
   - <a id="start-a-map"></a>[Start a map](guide/start.md#start-a-map)
   - <a id="the-project"></a>[The project](guide/start.md#the-project)
   - <a id="the-maps-settings"></a>[The map's settings](guide/start.md#the-maps-settings)
+    - <a id="an-open-lobby"></a>[An open lobby](guide/start.md#an-open-lobby)
     - <a id="the-playable-area-lighting-and-sounds"></a>[The playable area, lighting and sounds](guide/start.md#the-playable-area-lighting-and-sounds)
     - <a id="the-minimaps-picture"></a>[The minimap's picture](guide/start.md#the-minimaps-picture)
     - <a id="the-loading-screen"></a>[The loading screen](guide/start.md#the-loading-screen)
@@ -99,6 +100,14 @@ a member its package does not have (CS0103, CS1061).
     - <a id="a-units-type-changing"></a>[A unit's type changing](guide/players.md#a-units-type-changing)
     - <a id="the-30-bag-and-equipment-slots"></a>[The 3.0 bag and equipment slots](guide/players.md#the-30-bag-and-equipment-slots)
     - <a id="shops"></a>[Shops](guide/players.md#shops)
+- [Melee rules](guide/melee.md)
+  - <a id="melee"></a>[Melee](guide/melee.md#melee)
+    - <a id="the-shortest-map"></a>[The shortest map](guide/melee.md#the-shortest-map)
+    - <a id="the-start"></a>[The start](guide/melee.md#the-start)
+    - <a id="the-victory"></a>[The victory](guide/melee.md#the-victory)
+    - <a id="halls-and-their-class"></a>[Halls and their class](guide/melee.md#halls-and-their-class)
+    - <a id="a-race-of-the-maps-own"></a>[A race of the map's own](guide/melee.md#a-race-of-the-maps-own)
+    - <a id="what-the-package-does-not-do"></a>[What the package does not do](guide/melee.md#what-the-package-does-not-do)
 - [Multiplayer, files and saves](guide/multiplayer.md)
   - <a id="multiplayer"></a>[Multiplayer](guide/multiplayer.md#multiplayer)
     - <a id="dictionary-order"></a>[Dictionary order](guide/multiplayer.md#dictionary-order)

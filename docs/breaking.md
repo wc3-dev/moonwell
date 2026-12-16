@@ -9,6 +9,20 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.63.0
+
+- **A game or player component has a new reaction, `OnUnitSold(soldUnit, sellingShop, buyingUnit)`, so a component
+  class that declares a method of that name with those parameters hides it.** The compiler gives CS0114 (an error
+  where the project turns warnings into errors): add `override`, or rename it ([Shops](guide/players.md#shops)).
+- **A map whose World Editor file has the melee flag and plays the data set Default takes its object data from the
+  Melee tables.** The game reads it so (Default reads as Melee when the flag is set), but the build took the Default
+  tables' values, so a standard object's field a map changed or read from them could differ by a few values. A map
+  that depends on the old numbers sets `Melee = false`, which clears the flag, so the game reads Default as Default
+  again ([An open lobby](guide/start.md#an-open-lobby)).
+- **`Map` has a new member, `Melee`, so a class of the map that derives from `Map` and declares the same name hides
+  it.** The compiler gives CS0108 (an error where the project turns warnings into errors): add `new` to it, or
+  rename it ([An open lobby](guide/start.md#an-open-lobby)).
+
 ## 0.62.0
 
 - **`unit.Damage(destructable, amount)` takes the destructable's life in a simulation, as the game does.** It was

@@ -36,12 +36,14 @@ namespace Moonwell.Build
             info.ScriptLanguage = ScriptLanguage.Lua;
             var set = info.GameDataSet;
             var version = info.GameDataVersion;
-            var data = GameData.Of(settings.DataSet, settings.DataVersion);
+            var data = GameData.Of(settings.DataSet, settings.DataVersion, settings.Melee);
             data.Apply(info);
             if (info.GameDataSet != set || info.GameDataVersion != version)
             {
                 log.WriteLine($"note: the map's game data option {GameData.Describe(set, version)} is replaced by {data}");
             }
+
+            MapSetup.ApplyMelee(info, settings, log);
 
             var texts = MapTypes.TextsOf(map.TriggerStrings);
             info.MapName = Replace(info.MapName, settings.Name, "name", texts, log);

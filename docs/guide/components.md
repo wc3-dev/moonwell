@@ -42,7 +42,8 @@ public sealed class KillCounter : UnitComponent
   own versions below, and so do a building's `OnTrainStarted`, `OnTrainCancelled` and `OnTrained`
   ([Construction, training and deliveries](players.md#construction-training-and-deliveries)).
   `OnItemPickedUp(Unit, Item)`, `OnItemDropped(Unit, Item)` and `OnItemSold(Item, Unit shop, Unit buyer)` run for any
-  unit and item, with or without a class of your own (a map whose items are imported objects needs no component on every
+  unit and item (and `OnUnitSold(Unit sold, Unit shop, Unit buyer)`, since 0.63.0, for a mercenary or tavern hero
+  hired), with or without a class of your own (a map whose items are imported objects needs no component on every
   unit): the game's components first, then the picking or dropping unit's player's; for a sale the buyer's player's, then
   the shop's when that is another player (a neutral shop's). They run after the item's and the unit's own reactions and
   their components, and a pick-up that a reaction undid (the item dropped or removed) runs none. A sale runs before the

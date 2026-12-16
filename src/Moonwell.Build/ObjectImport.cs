@@ -62,7 +62,7 @@ namespace Moonwell.Build
             // The values the build compares with: the standard objects' own, under the tables the map's data option reads, and the
             // map's hero bonuses.
             var settings = MapSettingsReader.Read(targetPath, project);
-            var set = GameData.Of(settings.DataSet, settings.DataVersion).ValueSet;
+            var set = GameData.Of(settings.DataSet, settings.DataVersion, settings.Melee).ValueSet;
             var data = StandardData.Read(objectsDll);
             var bonus = ReferenceEquals(data, StandardData.Empty) ? new HeroBonus(0f, 0f) : MapMisc.Read(MapMisc.FolderOf(project), data.Misc(set));
             var context = new MapLoadContext(Path.GetDirectoryName(objectsDll)!);

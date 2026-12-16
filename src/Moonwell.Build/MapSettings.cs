@@ -31,7 +31,9 @@ namespace Moonwell.Build
     /// <param name="KeepPathing">Whether the build keeps the starting pathing of war3map.wpm in the script (the map class's <c>KeepPathing</c>); off by default.</param>
     /// <param name="OrderedDictionaries">Whether the build links the insertion-ordered <c>Dictionary</c> (the map class's <c>OrderedDictionaries</c>); off by default.</param>
     /// <param name="StockAssets">The map's <c>Moonwell.StockAssets</c> as its number: 0 None, 1 Classic (the build writes the Classic path of each stock object's model fields).</param>
-    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null, string MinimapPicture = "", string CasterDummy = "", int? SupportedGraphics = null, bool TerrainDds = false, bool? MaskedPartlyVisible = null, int? HudRace = null, float CooldownScale = 1.0f, IReadOnlyList<CliffSetting>? Cliffs = null, bool KeepPathing = false, int StockAssets = 0, bool OrderedDictionaries = false);
+    /// <param name="Melee">Whether the map has the melee flag in the end: the map class's <c>Melee</c>, else World Editor's; with it the game reads the Default data set as Melee.</param>
+    /// <param name="MeleeSet">Whether the map class set <c>Melee</c>, to either value.</param>
+    public sealed record MapSettings(string TypeName, string Name, string Author, string Description, string RecommendedPlayers, int DataSet = 0, int DataVersion = 2, string SaveFolder = "", string SaveKey = "", IReadOnlyList<SlotSetting>? Slots = null, IReadOnlyList<TeamSetting>? Teams = null, IReadOnlyList<int>? Tiles = null, LoadingScreenSetting? LoadingScreen = null, CameraBoundsSetting? CameraBounds = null, int? LightEnvironment = null, string SoundEnvironment = "", string AmbientDaySound = "", string AmbientNightSound = "", IReadOnlyList<CommandButtonSetting>? Commands = null, string MinimapPicture = "", string CasterDummy = "", int? SupportedGraphics = null, bool TerrainDds = false, bool? MaskedPartlyVisible = null, int? HudRace = null, float CooldownScale = 1.0f, IReadOnlyList<CliffSetting>? Cliffs = null, bool KeepPathing = false, int StockAssets = 0, bool OrderedDictionaries = false, bool Melee = false, bool MeleeSet = false);
 
     /// <summary>What the map class sets for one button of the command card, read on .NET.</summary>
     /// <param name="Name">The button's name in the map class's <c>Commands</c> (<c>Rally</c>).</param>
@@ -82,7 +84,8 @@ namespace Moonwell.Build
     /// <param name="Race">The slot's <c>Moonwell.Race</c> as its number, 0 Human to 3 NightElf; -1 for the player's pick.</param>
     /// <param name="Name">The slot's name; empty is "Player" and its number from 1.</param>
     /// <param name="Start">Where the map class starts the slot; null keeps its start location placed in World Editor.</param>
-    public sealed record SlotSetting(int Number, int Team, int Controller, int Race, string Name, System.Numerics.Vector2? Start = null);
+    /// <param name="Open">Whether the slot is one of <c>Slots.Open</c>'s: the lobby picks its race, team, colour and computer; its Team, Controller and Race are then not the map class's.</param>
+    public sealed record SlotSetting(int Number, int Team, int Controller, int Race, string Name, System.Numerics.Vector2? Start = null, bool Open = false);
 
     /// <summary>A team of the map class's slots, read on .NET.</summary>
     /// <param name="Name">The team's name.</param>

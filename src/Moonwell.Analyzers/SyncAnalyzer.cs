@@ -127,7 +127,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             runtime = local?.ContainingAssembly;
             // Each package is found by one of its types.
             packages = new[] { "Moonwell.DamageSystem", "Moonwell.StatsSystem", "Moonwell.Vector2", "Moonwell.Find", "Moonwell.Terrain", "Moonwell.Area", "Moonwell.Mouse", "Moonwell.Missile", "Moonwell.Frame", "Moonwell.SlotGrid", "Moonwell.AI.Blackboard", "Moonwell.AI.Combat.Fighter",
-                    "Moonwell.Spells.SpellTemplate", "Moonwell.Procgen.TerrainGenerator", "Moonwell.Json.JsonNode", "Moonwell.Paths", "Moonwell.Objects.ObjectRef`1" }
+                    "Moonwell.Spells.SpellTemplate", "Moonwell.Procgen.TerrainGenerator", "Moonwell.Json.JsonNode", "Moonwell.MeleeStart", "Moonwell.Paths", "Moonwell.Objects.ObjectRef`1" }
                 .Select(name => compilation.GetTypeByMetadataName(name)?.ContainingAssembly)
                 .Where(assembly => assembly != null)
                 .Select(assembly => assembly!)

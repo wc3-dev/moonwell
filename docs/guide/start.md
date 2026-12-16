@@ -80,7 +80,8 @@ finds that namespace and fails with CS0234. A folder called `Items` is the likel
 `using Std = Moonwell.Objects.Items;` names the group (`Std.ClawsOfAttack15`).
 
 Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
-`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas` and `Interactions`, and `using Moonwell.Frames;` is
+`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas`, `Melee` and `Interactions`, and
+`using Moonwell.Frames;` is
 CS0234; only `Moonwell.Objects`, `Moonwell.AI`, `Moonwell.AI.Combat`, `Moonwell.Procgen`, `Moonwell.Spells`, `Moonwell.Json` and
 `Moonwell.BuildTime` have a namespace of their own.
 
@@ -147,6 +148,48 @@ changes alliances. A map with no slots keeps World Editor's setup.
 A `moonwell run` game seats the computers World Editor's players set up on a map without custom forces, or with custom
 forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
 them empty and seats a computer in slot 1 instead; the build notes such a map.
+
+### An open lobby
+
+`Slots.Open(count)` (since 0.63.0) gives the lobby of a melee map: `count` people, 1 to 24, in slots 0 up, who pick
+their race, team and colour in the lobby and add computers there. It writes no custom forces and no fixed player
+settings, so the Allies menu stays open, and in the game each player is on a team of their own until the lobby says
+otherwise.
+
+```csharp compile
+public sealed class Skirmish : Map
+{
+    public Skirmish()
+    {
+        Melee = true;
+        Slots.Open(4);
+    }
+}
+```
+
+Each slot starts at its start location placed in World Editor, as a `Slot` does. The first slots can have theirs in
+code instead: `Slots.Open(4, new StartLocation(-2432, 2176), new StartLocation(2432, 2176))`. A map made without
+World Editor needs nothing else. A slot with neither starts in the map's middle, and the build notes it; a start in
+code outside the playable area stops the build. The lobby shuffles which player takes which start. The build writes
+the info file as World Editor writes a melee map's, so the lobby needs nothing more: a person with a selectable race
+in each slot, one force of everyone, and for each start the starts about as near as its nearest as its teammates'
+places, so that a team the lobby makes stands side by side.
+
+The lobby and fixed slots do not mix: `Slots.Open` together with `new Slot(...)` stops the build, which says to write
+`Slots.Open(count)` alone for a lobby, or fixed slots alone for the map's own teams, races and computers. More than
+24 players is an error in the constructor.
+
+`Melee = true` sets World Editor's melee flag in `war3map.w3i` (since 0.63.0), and `false` clears it; a map that
+sets neither keeps World Editor's, and `Melee` reads false then. It is more than a lobby switch: with it the game
+reads the data set Default as Melee, with the Melee tables' values, so the build takes the map's object data from
+those, and notes that it sets or clears the flag. A map of `Slots.Open` that plays by the melee rules sets it. The
+rules themselves, the start and the victory, are the package `Moonwell.Melee`'s, in [Melee rules](melee.md).
+
+A `moonwell run` game has no lobby: it seats you in the first slot, with a random race, and the other slots stay
+empty (seen three times in the game, 3.0.1.24371), so a map of `Slots.Open` is a game of one player there. The melee
+victory gives one player the win at once, as the game's own does; [Melee rules](melee.md#the-victory) says how a
+development build holds that off. What only the lobby shows, the picking of race, team and colour and the placing of
+teams, is not seen there.
 
 ### The playable area, lighting and sounds
 

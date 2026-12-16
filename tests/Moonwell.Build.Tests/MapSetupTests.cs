@@ -152,6 +152,146 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Sample.SampleMap.Slots: " + message, error.Message);
         }
 
+        [Fact]
+        public void open_slots_write_the_players_of_a_melee_lobby()
+        {
+            var folder = SampleWithSlots("Slots.Open(4, new StartLocation(64, 512), new StartLocation(-64, -512));");
+            var project = MapProject.Find(folder);
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var log = new StringWriter();
+
+            var settings = MapSettingsReader.Read(assembly, project);
+            var info = SourceMap.Open(project, settings, log).Info!;
+
+            Assert.All(settings.Slots!, slot => Assert.True(slot.Open));
+            Assert.Empty(settings.Teams!);
+            Assert.Equal(new[] { 0, 1, 2, 3 }, info.Players.Select(player => player.Id));
+            Assert.All(info.Players, player =>
+            {
+                Assert.Equal(PlayerController.User, player.Controller);
+                Assert.Equal(PlayerRace.Selectable, player.Race);
+                Assert.Equal((PlayerFlags)0, player.Flags);
+            });
+            Assert.Equal(new System.Numerics.Vector2(64, 512), info.Players[0].StartPosition);
+            Assert.Equal(new System.Numerics.Vector2(-64, -512), info.Players[1].StartPosition);
+            var force = Assert.Single(info.Forces);
+            Assert.Equal((ForceFlags)0, force.Flags);
+            Assert.Equal(0b1111, (int)force.Players);
+            Assert.False(info.MapFlags.HasFlag(MapFlags.UseCustomForces));
+            Assert.False(info.MapFlags.HasFlag(MapFlags.FixedPlayerSettingsForCustomForces));
+        }
+
+        [Fact]
+        public void an_open_slot_without_a_start_is_noted_as_a_fixed_one_is()
+        {
+            var folder = SampleWithSlots("Slots.Open(6, new StartLocation(64, 512));");
+            var project = MapProject.Find(folder);
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var log = new StringWriter();
+
+            SourceMap.Open(project, MapSettingsReader.Read(assembly, project), log);
+
+            Assert.Contains("note: slot 5 has no start location", log.ToString());
+            Assert.DoesNotContain("slot 0 has no start", log.ToString());
+        }
+
+        [Fact]
+        public void open_slots_together_with_fixed_slots_are_refused_with_what_to_write()
+        {
+            var project = MapProject.Find(SampleWithSlots("Slots.Open(2); Slots.Add(new Slot(5, West, Controller.User));"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+
+            var error = Assert.Throws<BuildException>(() => MapSettingsReader.Read(assembly, project));
+
+            Assert.StartsWith("Sample.SampleMap.Slots: Slots.Open and slots of new Slot(...) are together", error.Message);
+            Assert.Contains("slot 5 is fixed", error.Message);
+            Assert.Contains("write Slots.Open(count) alone", error.Message);
+        }
+
+        [Fact]
+        public void an_open_start_outside_the_playable_area_is_refused()
+        {
+            var project = MapProject.Find(SampleWithSlots("Slots.Open(1, new StartLocation(90000, 0));"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var settings = MapSettingsReader.Read(assembly, project);
+
+            var error = Assert.Throws<BuildException>(() => SourceMap.Open(project, settings, TextWriter.Null));
+
+            Assert.Contains("slot 0's start (90000, 0) lies outside the map's playable area", error.Message);
+        }
+
+        [Theory]
+        [InlineData("Slots.Open(25);", "Slots.Open takes 1 to 24 players")]
+        [InlineData("Slots.Open(0);", "Slots.Open takes 1 to 24 players")]
+        [InlineData("Slots.Open(2, new StartLocation(0, 0), new StartLocation(1, 1), new StartLocation(2, 2));", "is given 3 start places")]
+        [InlineData("Slots.Open(2); Slots.Open(2);", "is called with slots already in the list")]
+        public void an_open_lobby_the_game_cannot_have_is_an_error_in_the_class(string slots, string message)
+        {
+            var project = MapProject.Find(SampleWithSlots(slots));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+
+            var error = Assert.Throws<BuildException>(() => MapSettingsReader.Read(assembly, project));
+
+            Assert.Contains(message, error.Message);
+        }
+
+        [Fact]
+        public void the_melee_flag_is_a_setting_of_the_class_that_the_build_notes()
+        {
+            var folder = SampleWithSlots("Melee = true; Slots.Open(2);");
+            var project = MapProject.Find(folder);
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var log = new StringWriter();
+
+            var settings = MapSettingsReader.Read(assembly, project);
+            var info = SourceMap.Open(project, settings, log).Info!;
+
+            Assert.True(settings.Melee);
+            Assert.True(settings.MeleeSet);
+            Assert.True(info.MapFlags.HasFlag(MapFlags.MeleeMap));
+            Assert.Contains("note: the melee flag is set", log.ToString());
+            Assert.Contains("reads the data set Default as Melee", log.ToString());
+        }
+
+        [Fact]
+        public void a_class_that_sets_no_melee_flag_keeps_world_editors_and_says_nothing()
+        {
+            var project = MapProject.Find(SampleWithSlots("Slots.Open(2);"));
+            var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
+            var log = new StringWriter();
+
+            var settings = MapSettingsReader.Read(assembly, project);
+            SourceMap.Open(project, settings, log);
+
+            Assert.False(settings.MeleeSet);
+            Assert.DoesNotContain("melee flag", log.ToString());
+        }
+
+        [Fact]
+        public void a_class_that_clears_the_melee_flag_of_world_editors_file_says_so()
+        {
+            var info = new MapInfo(MapInfoFormatVersion.v31) { MapFlags = MapFlags.MeleeMap | MapFlags.UseItemClassificationSystem };
+            var log = new StringWriter();
+
+            MapSetup.ApplyMelee(info, new MapSettings("Map", "", "", "", "", Melee: false, MeleeSet: true), log);
+
+            Assert.False(info.MapFlags.HasFlag(MapFlags.MeleeMap));
+            Assert.True(info.MapFlags.HasFlag(MapFlags.UseItemClassificationSystem));
+            Assert.Contains("the melee flag World Editor set is cleared", log.ToString());
+        }
+
+        [Theory]
+        [InlineData(false, "custom_v1", "custom_v1")]
+        [InlineData(true, null, "custom_v1")]
+        public void the_melee_flag_makes_the_default_data_set_read_the_melee_tables_but_the_file_says_default(bool melee, string? values, string? objects)
+        {
+            var data = GameData.Of(0, 1, melee);
+
+            Assert.Equal(GameDataSet.Default, data.InfoSet);
+            Assert.Equal(values, data.ValueSet);
+            Assert.Equal(objects, data.ExistenceSet);
+        }
+
         public void Dispose()
         {
             folders.Dispose();
