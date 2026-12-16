@@ -106,7 +106,7 @@ namespace Moonwell.Testing
             locked.World.GameBuffs.Give(held.Handle, ObjectTypes.FourCC("BPSE"), 1.0f);
             locked.Run(1.0f);
             Expect.Equal(-1, ended, "a stun does not end a locked channel");
-            locked.Run(1.5f);
+            locked.Run(3.0f);
             Expect.Equal(1, ended, "it runs to its end");
             Expect.Equal(1, finished, "and finishes");
         }

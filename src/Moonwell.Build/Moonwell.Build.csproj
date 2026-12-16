@@ -26,6 +26,11 @@
     <ProjectReference Include="..\Moonwell.MapFiles\Moonwell.MapFiles.csproj" />
   </ItemGroup>
 
+  <!-- The words of a refused choice, as Moonwell.Objects and the analyzer say them. -->
+  <ItemGroup>
+    <Compile Include="..\Moonwell.Objects\Core\ChoiceText.cs" Link="ChoiceText.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Moonwell.War3Net.Build" Version="6.1.2-moonwell.6" />
     <!-- Moonwell.War3Net.Build brings War3Net.CSharpLua (through War3Net.CodeAnalysis.Transpilers); the fork's package has the same CSharp.lua assembly, so it takes the place. -->

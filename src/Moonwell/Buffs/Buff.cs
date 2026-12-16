@@ -100,10 +100,10 @@ namespace Moonwell
         }
 
         /// <summary>The game's handle of the source, so that a buff on a unit for long does not keep an ended source alive.</summary>
-        private unit? sourceHandle;
+        internal unit? sourceHandle;
 
         /// <summary>The serial the source had, as a unit the pool gives out again has its handle with another serial.</summary>
-        private int sourceSerial;
+        internal int sourceSerial;
 
         /// <summary>The seconds until the buff expires; 0 without an expiry. For a strongest buff, until the last of its applies with a duration ends.</summary>
         [LocalSafe]

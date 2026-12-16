@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Moonwell.Objects;
 
 namespace Moonwell.Analyzers;
 
@@ -528,27 +529,16 @@ public sealed class FieldRulesAnalyzer : DiagnosticAnalyzer
             known = members.Contains(number);
         }
 
-        // The member as written (WeaponSound.ClawLightSlice (19)) when the number is one; else the number alone.
-        var text = number.ToString(CultureInfo.InvariantCulture);
         var written = named.FirstOrDefault(m => m.Number == number).Name;
-        var shown = written == null ? text : type.Name + "." + written + " (" + text + ")";
+        var shown = ChoiceText.Value(type.Name, written, number);
         if (!known)
         {
-            return (shown, "only the values of " + type.Name + (flags ? " and their combinations" : string.Empty) + ": " + Names(named.Select(m => m.Name).ToList()));
+            return (shown, ChoiceText.Allowed(type.Name, flags, false, named.Select(m => m.Name).ToList()));
         }
 
         return field.Listed is { } listed && !listed.Contains((int)number)
-            ? (shown, "only the values of " + type.Name + " that World Editor lists: " + Names(listed.Select(one => named.FirstOrDefault(m => m.Number == one).Name ?? one.ToString(CultureInfo.InvariantCulture)).ToList()))
+            ? (shown, ChoiceText.Allowed(type.Name, flags, true, listed.Select(one => named.FirstOrDefault(m => m.Number == one).Name ?? one.ToString(CultureInfo.InvariantCulture)).ToList()))
             : null;
-    }
-
-    /// <summary>The first few names, with how many more there are when there are many.</summary>
-    private static string Names(List<string> names)
-    {
-        const int Shown = 8;
-        return names.Count <= Shown
-            ? string.Join(", ", names)
-            : string.Join(", ", names.Take(Shown)) + " and " + Count(names.Count - Shown) + " more (" + Count(names.Count) + " in all)";
     }
 
     private static long ToLong(object value) => value is ulong big ? unchecked((long)big) : Convert.ToInt64(value, CultureInfo.InvariantCulture);
