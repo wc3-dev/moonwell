@@ -67,7 +67,7 @@ namespace Moonwell.Build
             }
 
             Directory.CreateDirectory(project.GeneratedFolder);
-            File.WriteAllText(Path.Combine(project.GeneratedFolder, FileName), Text(constants, data, unitTypes, buildings));
+            GeneratedFile.Write(Path.Combine(project.GeneratedFolder, FileName), Text(constants, data, unitTypes, buildings));
         }
 
         /// <summary>Deletes the file an earlier build left.</summary>

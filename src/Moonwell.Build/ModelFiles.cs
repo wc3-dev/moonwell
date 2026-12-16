@@ -61,7 +61,7 @@ namespace Moonwell.Build
             }
 
             Directory.CreateDirectory(project.GeneratedFolder);
-            File.WriteAllText(path, Names(tables));
+            GeneratedFile.Write(path, Names(tables));
         }
 
         /// <summary>The C# of the typed names: a class per table with a constant per row.</summary>

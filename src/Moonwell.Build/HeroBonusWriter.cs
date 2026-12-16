@@ -22,7 +22,7 @@ namespace Moonwell.Build
                 + Line("Moonwell.ManaPerIntelligence", bonus.ManaPerIntelligence)
                 + "#endif\n";
             Directory.CreateDirectory(project.GeneratedFolder);
-            File.WriteAllText(Path.Combine(project.GeneratedFolder, FileName), text);
+            GeneratedFile.Write(Path.Combine(project.GeneratedFolder, FileName), text);
         }
 
         /// <summary>Deletes the file an earlier build left, for a map that no longer uses Moonwell.Objects.</summary>
