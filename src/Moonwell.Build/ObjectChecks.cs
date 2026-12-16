@@ -659,7 +659,7 @@ namespace Moonwell.Build
             /// <summary>
             /// The game's own command buttons a declared unit has, at the places of the game's <c>Units\CommandFunc.txt</c> (3.0.1.24371):
             /// Move (0, 0), Stop (1, 0), Hold Position (2, 0) and Patrol (0, 1) for a unit that moves, Attack (3, 0) for one that moves and
-            /// attacks, and Learn Skills (3, 1) for a hero. A building's own (a tower's Attack, a queue's Cancel) are not counted.
+            /// attacks, and Learn Skills (3, 1) for a hero that has a hero ability. A building's own (a tower's Attack, a queue's Cancel) are not counted.
             /// </summary>
             public IEnumerable<Button> Commands(DeclaredObject unit)
             {
@@ -676,7 +676,8 @@ namespace Moonwell.Build
                     }
                 }
 
-                if (unit.Kind == "hero")
+                // A hero with no hero ability has nothing to learn, and the game draws no Learn Skills for it.
+                if (unit.Kind == "hero" && Listed(unit, "uhab").Any(id => id.Length > 0 && id is not ("_" or "-")))
                 {
                     yield return new Button("Learn Skills", false, 3, 1, string.Empty, string.Empty);
                 }

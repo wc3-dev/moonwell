@@ -160,6 +160,59 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void learn_skills_counts_for_a_hero_with_a_hero_ability_and_not_for_one_with_none()
+        {
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    // At (3, 1), where Learn Skills stands.
+                    [ObjectId("A001")]
+                    public sealed class Smash : Moonwell.Objects.Human.Abilities.StormBolt
+                    {
+                        public Smash()
+                        {
+                            Default.ButtonPositionNormalX = 3;
+                            Default.ButtonPositionNormalY = 1;
+                        }
+                    }
+
+                    [ObjectId("H001")]
+                    public sealed class Learner : Moonwell.Objects.Human.Units.MountainKing
+                    {
+                        public Learner()
+                        {
+                            Default.Abilities.Add<Smash>();
+                        }
+                    }
+
+                    [ObjectId("H002")]
+                    public sealed class Bare : Moonwell.Objects.Human.Units.MountainKing
+                    {
+                        public Bare()
+                        {
+                            Default.HeroAbilities.Clear();
+                            Default.Abilities.Add<Smash>();
+                        }
+                    }
+
+                    public static class Uses
+                    {
+                        public static System.Type[] All()
+                        {
+                            return new[] { typeof(Learner), typeof(Bare) };
+                        }
+                    }
+                }
+                """);
+
+            Assert.Contains("warning: Sample.Learner: Learn Skills and Sample.Smash are both at button (3, 1) of its command card", log);
+            Assert.DoesNotContain("Sample.Bare: Learn Skills", log);
+            Assert.DoesNotContain("Sample.Bare: Sample.Smash and Learn Skills", log);
+        }
+
+        [Fact]
         public void what_a_unit_trains_builds_researches_and_sells_is_checked_as_its_abilities_are()
         {
             var log = Build("""
