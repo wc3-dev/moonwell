@@ -22,6 +22,8 @@ namespace Moonwell
 
         internal List<Action<Player, ShopEntry>>? bought;
 
+        internal Func<ShopEntry, Tooltip>? tooltipFor;
+
         /// <summary>Makes an empty shop titled Shop, to be given goods with Sell and added to the screen, best for one buyer: Screen.Add(shop, this, shownTo: buyer).</summary>
         public ShopWindow()
         {
@@ -45,6 +47,26 @@ namespace Moonwell
         /// <summary>The unit that receives what goods put in with Sell&lt;T&gt; sell, set by the map (the hero of the player it is shown to, say); with none, or a dead one, nothing is sold.</summary>
         [LocalSafe]
         public Unit? Buyer { get; set; }
+
+        /// <summary>
+        /// Makes a good's tooltip in place of the window's own, from the entry; null, unless set, for the window's. It runs when it is
+        /// set, for every good, and when a good is put in. Set it again to have each made anew, as when what it compares with
+        /// has changed. Give a new tooltip each time, as the one before ends. The map's tooltip keeps its own theme: give it this
+        /// window's Theme to match.
+        /// </summary>
+        [LocalSafe]
+        public Func<ShopEntry, Tooltip>? TooltipFor
+        {
+            get { return tooltipFor; }
+            set
+            {
+                tooltipFor = value;
+                for (var i = 0; i < buttons.Count; i++)
+                {
+                    ShowTip(i);
+                }
+            }
+        }
 
         /// <summary>The goods, in the order sold.</summary>
         [LocalSafe]
@@ -104,8 +126,31 @@ namespace Moonwell
             button.Tooltip = new RichTooltip { Theme = theme, Icon = entry.Icon, Title = entry.Name, Text = entry.Text, Cost = cost };
             entries.Add(entry);
             buttons.Add(button);
+            if (tooltipFor != null)
+            {
+                ShowTip(buttons.Count - 1);
+            }
+
             Fit();
             return button;
+        }
+
+        /// <summary>Gives a good's button the map's tooltip, in place of the one the window made; a tip the map's own made is ended by the next.</summary>
+        private void ShowTip(int at)
+        {
+            if (tooltipFor == null)
+            {
+                return;
+            }
+
+            try
+            {
+                buttons[at].Tooltip = tooltipFor(entries[at]);
+            }
+            catch (Exception error)
+            {
+                Errors.Report(this, ".TooltipFor", error);
+            }
         }
 
         /// <summary>A click on a good the window sells: checked, paid and given, then the stock counted down and its restock started.</summary>
@@ -187,7 +232,10 @@ namespace Moonwell
             base.TakeTheme();
             for (var i = 0; i < buttons.Count; i++)
             {
-                ((RichTooltip)buttons[i].Tooltip!).Theme = theme;
+                if (buttons[i].Tooltip is RichTooltip own)
+                {
+                    own.Theme = theme;
+                }
             }
         }
 

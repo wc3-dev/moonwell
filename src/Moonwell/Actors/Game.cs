@@ -12,6 +12,9 @@ namespace Moonwell
         /// <summary>The game of this runtime; set by Runtime.Reset.</summary>
         [LocalSafe]
         public static Game Instance { get; internal set; } = null!;
+
+        /// <summary>The game of this runtime; null before Runtime.Reset made one.</summary>
+        internal static Game? Current => Instance;
 #else
         private static Game? instance;
 
@@ -22,6 +25,9 @@ namespace Moonwell
             get => instance ?? throw new NoGameException("Game.Instance");
             internal set => instance = value;
         }
+
+        /// <summary>The game of this runtime; null while there is none, as while the build constructs the map's classes.</summary>
+        internal static Game? Current => instance;
 #endif
 
         private static Dice? random;

@@ -39,6 +39,33 @@ namespace Moonwell.Testing
             Expect.Near(ShopWindow.GoodSize, shop.goods.Height, "one line left");
         }
 
+        /// <summary>TooltipFor gives each good a tooltip of the map's from its entry, at once and when a good is put in, ending the window's own; set again it makes them anew; null leaves what stands.</summary>
+        public static void ShopTooltipFor(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var shop = Screen.Add(new ShopWindow(), Game.Instance, shownTo: Player.One);
+            shop.Sell(new ShopEntry { Name = "Sword", Cost = 150 });
+            var own = (RichTooltip)shop.buttons[0].Tooltip!;
+            var made = 0;
+            shop.TooltipFor = entry =>
+            {
+                made++;
+                return new Tooltip { Text = entry.Name + " " + made };
+            };
+            Expect.Equal(1, made, "made for the good there was");
+            Expect.True(own.HasEnded, "the window's own tooltip ended");
+            Expect.Equal("Sword 1", shop.buttons[0].Tooltip!.Text, "the map's, from the entry");
+            shop.Sell(new ShopEntry { Name = "Shield" });
+            Expect.Equal(2, made, "made for a good put in after");
+            Expect.Equal("Shield 2", shop.buttons[1].Tooltip!.Text, "for that good");
+            var first = shop.buttons[0].Tooltip!;
+            shop.TooltipFor = shop.TooltipFor;
+            Expect.True(first.HasEnded, "set again, each is made anew and the one before ends");
+            Expect.Equal(4, made, "for both goods");
+            shop.Theme = Theme.Orc;
+            Expect.Equal(4, made, "a new theme does not make them again");
+        }
+
         /// <summary>An item class the shop sells.</summary>
         private sealed class ShopPotion : Item
         {

@@ -50,6 +50,12 @@ namespace Moonwell
             height = 0.3f;
             sized = true;
             theme = Kit.Theme;
+            if (theme.WindowAnchor != FramePoint.Center || theme.WindowOffset.X != 0.0f || theme.WindowOffset.Y != 0.0f)
+            {
+                Anchor = theme.WindowAnchor;
+                Offset = theme.WindowOffset;
+            }
+
             title = Add(new Label { Anchor = FramePoint.Top, Offset = new Vector2(0.0f, -BarTop - BarHeight / 2.0f), Alignment = FramePoint.Center });
             bar = Add(new IconButton { Height = BarHeight });
             bar.Attach(FramePoint.TopLeft, this, FramePoint.TopLeft, Inset + BarHeight, -BarTop);
@@ -70,14 +76,21 @@ namespace Moonwell
             set { title.Text = value; }
         }
 
-        /// <summary>The window's look, Kit.Theme as the window was made unless set, passed down to the frames the window makes (its title, close button, and a ready window's tooltips and texts); set it before the window is added, as the text sizes and font are read when the labels are made.</summary>
+        /// <summary>The window's look, Kit.Theme as the window was made unless set, passed down to the frames the window makes (its title, close button, and a ready window's tooltips and texts); set it before the window is added, as the text sizes and font are read when the labels are made. It gives the window the theme's WindowAnchor and WindowOffset too, unless the window was placed otherwise.</summary>
         [LocalSafe]
         public Theme Theme
         {
             get { return theme; }
             set
             {
+                var before = theme;
                 theme = value;
+                if (anchor == before.WindowAnchor && offset.X == before.WindowOffset.X && offset.Y == before.WindowOffset.Y)
+                {
+                    Anchor = value.WindowAnchor;
+                    Offset = value.WindowOffset;
+                }
+
                 TakeTheme();
             }
         }
