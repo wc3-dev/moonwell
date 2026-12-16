@@ -522,7 +522,9 @@ public class GuardTests
   the unit's level, and the unit is left idle, as the game leaves it at a cast's end. The cooldown and cost are the
   unit's own (`LiveCooldown`, `LiveManaCost`), from the object data unless code changed them. While the cooldown runs, or
   with less mana than the cost, the order is refused as the game refuses it: false, no order event, and the unit's
-  attack goes on. A spell's order of an ability the unit lacks is taken as a name the fake does not know.
+  attack goes on. A spell order at a unit (since 0.59.0) is refused too when the ability's Targets Allowed does not
+  take the unit, or the unit is immune to spells. A spell's order of an ability the unit lacks is taken as a name the
+  fake does not know.
 - An ability's `LiveRange` reads the cast range its object data declares at the ability's level (`Default.Range` of a
   class, a stock ability's), on .NET, as `LiveCooldown` and `LiveManaCost` do, unless code or `SetAbilityData` gave
   another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
