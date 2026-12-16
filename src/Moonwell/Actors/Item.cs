@@ -286,6 +286,52 @@ namespace Moonwell
             }
         }
 
+        /// <summary>The item's tooltip (BlzGetItemTooltip), the text of its button in a shop: its type's until set. The game gives it in each player's language, so it is read only inside Local.For. Setting it (BlzSetItemTooltip) changes this item only, the same on every machine. Empty once the game has removed the item, and setting does nothing. A set lasts through a pick-up, a drop and a change of charges (seen); a save is not measured. A simulation reads back what was set, and the type's until then.</summary>
+        public string TooltipText
+        {
+            [MachineLocal]
+            get
+            {
+                if (Handle == null || IsGone)
+                {
+                    return string.Empty;
+                }
+
+                return Runtime.World.ItemTooltipOf(Handle);
+            }
+
+            set
+            {
+                if (Handle != null && InGame())
+                {
+                    Runtime.World.SetItemTooltip(Handle, value);
+                }
+            }
+        }
+
+        /// <summary>The item's extended tooltip (BlzGetItemExtendedTooltip), the text the inventory shows for it: its type's until set. Read and set as <c>TooltipText</c> is.</summary>
+        public string TooltipExtendedText
+        {
+            [MachineLocal]
+            get
+            {
+                if (Handle == null || IsGone)
+                {
+                    return string.Empty;
+                }
+
+                return Runtime.World.ItemExtendedTooltipOf(Handle);
+            }
+
+            set
+            {
+                if (Handle != null && InGame())
+                {
+                    Runtime.World.SetItemExtendedTooltip(Handle, value);
+                }
+            }
+        }
+
         /// <summary>The player that owns the item; a new item belongs to the neutral passive player. Each pick-up makes the item the carrier's player's, before the pick-up reactions run (Moonwell sets it, as the game does not), and a drop leaves it. Setting it takes effect at once and leaves the item's colour as it is. Once the game has removed the item, the last player read or set (the one it had when Moonwell took it in, if none); the neutral passive player when the game gives none. Setting does nothing then.</summary>
         [LocalSafe]
         public Player Owner

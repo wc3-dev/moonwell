@@ -14,6 +14,18 @@ namespace Moonwell.Hosting
         /// <summary>Sets the name of one item (BlzSetItemName).</summary>
         void RenameItem(item item, string name);
 
+        /// <summary>The tooltip of an item in the reading player's language (BlzGetItemTooltip); empty once the game has removed it.</summary>
+        string ItemTooltipOf(item item);
+
+        /// <summary>Sets the tooltip of one item (BlzSetItemTooltip).</summary>
+        void SetItemTooltip(item item, string text);
+
+        /// <summary>The extended tooltip of an item in the reading player's language (BlzGetItemExtendedTooltip); empty once the game has removed it.</summary>
+        string ItemExtendedTooltipOf(item item);
+
+        /// <summary>Sets the extended tooltip of one item (BlzSetItemExtendedTooltip).</summary>
+        void SetItemExtendedTooltip(item item, string text);
+
         /// <summary>Removes an item from the world.</summary>
         void DeleteItem(item item);
 
