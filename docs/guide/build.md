@@ -410,7 +410,7 @@ A development build watches for two kinds of leak and reports each as `Moonwell.
 and in the log; a release build has neither.
 
 - A scope that holds 500 things it has not ended is reported, and again at each doubling. The 500 is the map's
-  `ScopeLeakBudget` ([the map's settings](start.md#the-maps-settings)): a map that makes more on purpose raises it, and the report is
+  `ScopeLeakBudget` ([the map's settings](settings.md#the-maps-settings)): a map that makes more on purpose raises it, and the report is
   then at the new number and at each doubling of it. The report names what it
   holds by class. Timers Moonwell makes for its own work (a buff's tick, an area's first sweep)
   are not counted: they come and go on their own. When the scope's timers were made by the map's own `After` and

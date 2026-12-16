@@ -18,7 +18,7 @@ Its types are in the `Moonwell` namespace, and a map that does not reference it 
 ### The shortest map
 
 An open lobby for four, in which the players pick race, team and computers, with a gold mine by each start place that
-the map's editor placed (`Slots.Open` and `Melee` are in [An open lobby](start.md#an-open-lobby)):
+the map's editor placed (`Slots.Open` and `Melee` are in [An open lobby](settings.md#an-open-lobby)):
 
 ```csharp compile
 public sealed class Skirmish : Map

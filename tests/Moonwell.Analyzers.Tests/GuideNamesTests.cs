@@ -32,7 +32,7 @@ public class GuideNamesTests
         ["hero"] = "Hero",
         ["player"] = "Player",
         ["docs/guide/build-time.md|Map"] = "MapReader",
-        ["docs/guide/start.md|Map"] = "MapReader",
+        ["docs/guide/settings.md|Map"] = "MapReader",
     };
 
     /// <summary>A name the guide may keep though the type has no such member, with why; each is "chapter file: Type.Member".</summary>
@@ -42,8 +42,8 @@ public class GuideNamesTests
         ("docs/guide/components.md: Ticks.Command", "The label a failing command is reported under, a string of the runtime, not a member."),
         ("docs/guide/objects.md: Abilities.Add", "Inside an object class, Abilities is the object's own list (Default.Abilities), not the race's group of ability classes."),
         ("docs/guide/simulation.md: Damage.At", "In a spell template, Damage is the template's number read at a level, not the Damage event class."),
-        ("docs/guide/start.md: MapScenery.ApplyCustomLight", "Names the build's internal method that stops, for a reader who sees it in the build's error; not for a map to call."),
-        ("docs/guide/start.md: BuildHuman.Art", "BuildHuman here is the build's command button of that name (Commands), not the ability class."),
+        ("docs/guide/settings.md: MapScenery.ApplyCustomLight", "Names the build's internal method that stops, for a reader who sees it in the build's error; not for a map to call."),
+        ("docs/guide/settings.md: BuildHuman.Art", "BuildHuman here is the build's command button of that name (Commands), not the ability class."),
         ("docs/guide/terrain.md: Terrain.Pathing", "A sentence that says there is no such member (\"It is not Terrain.Pathing\")."),
     };
 

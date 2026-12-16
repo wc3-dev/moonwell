@@ -199,6 +199,8 @@ public sealed class KillCounter : UnitComponent
   `heldBy: Item.Carry` instead, and it ends with this item's carry.
 - Game work starts in a reaction. Top-level code and static fields make nothing in the game.
 
+### Scopes, timers and waiting
+
 **Scopes.** What code makes belongs to the scope named where it is made, and ends when that scope ends: the game, a
 unit, item or destructable, a component, a buff, an ability, a cast, an area, an interaction or its pair, or a gizmo.
 Timers are made on their scope: inside a class, `After(2f, Puff)` and `Every(1f, Pulse)` are the class's own;
