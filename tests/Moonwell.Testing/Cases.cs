@@ -2947,6 +2947,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dialogs.ends", Run = BoardCases.DialogEnds });
             list.Add(new Case { Name = "timer-windows.counts", Run = BoardCases.TimerWindowCounts });
             list.Add(new Case { Name = "timer-windows.repeats", Run = BoardCases.TimerWindowRepeats });
+            list.Add(new Case { Name = "dialogs.answered-by-code", Run = BoardCases.DialogClick });
             list.Add(new Case { Name = "timer-windows.follows-end", Run = BoardCases.TimerWindowFollowsEnd });
             list.Add(new Case { Name = "timer-windows.scope", Run = BoardCases.TimerWindowScope });
             list.Add(new Case { Name = "timer-windows.shown-to", Run = BoardCases.TimerWindowShownTo });
