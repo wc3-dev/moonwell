@@ -9,6 +9,13 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.62.0
+
+- **`unit.Damage(destructable, amount)` takes the destructable's life in a simulation, as the game does.** It was
+  written down and took none. A test that called it and then read the life at its start, or killed the destructable
+  itself, now finds it hurt or dead, with its `OnDeath` run inside the call; one that hit a destructable for more
+  than its life now sees it die, where it saw it live ([Simulation](guide/simulation.md#fast-simulation)).
+
 ## 0.61.0
 
 - **A plain `dotnet build` or `dotnet test` of a map whose `data` holds files stops with one message when

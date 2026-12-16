@@ -259,12 +259,24 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Records the damage to a destructable: the game's numbers, and the handles it was dealt between.</summary>
+        /// <summary>Records the damage to a destructable: the game's numbers, and the handles it was dealt between. Then, as the game does, its life drops by the amount, whatever the attack and damage type (no armor, seen 12-16); 0.405 or less is its death inside the call, with no damage event and no killer. A negative amount, a dead, removed or invulnerable destructable takes nothing.</summary>
         public void DealDamageTo(unit source, destructable target, float amount, bool attack, bool ranged, int attackType, int damageType, int weaponType)
         {
             DealtToDestructables.Add((int)amount + " attack:" + attack + " ranged:" + ranged + " " + attackType + " " + damageType + " " + weaponType);
             DealtToDestructableSources.Add(source);
             DealtToDestructableTargets.Add(target);
+            if (amount <= 0f || DestructableTypeId(target) == 0 || invulnerableDestructables.Contains(target))
+            {
+                return;
+            }
+
+            var life = DestructableLifeOf(target);
+            if (life <= 0f)
+            {
+                return;
+            }
+
+            PutDestructableLife(target, life - amount);
         }
     }
 }
