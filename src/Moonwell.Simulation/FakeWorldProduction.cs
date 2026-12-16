@@ -320,7 +320,7 @@ namespace Moonwell
             ((IWorld)this).SetState(PlayerAt(slot), state, value);
         }
 
-        /// <summary>Takes what an order costs: gold, then lumber (seen 11-29), the food, and the hero token a token hero takes in place of gold.</summary>
+        /// <summary>Takes what an order costs: gold, then lumber (seen 11-29), and the hero token a token hero takes in place of gold.</summary>
         private void Pay(int slot, Work work)
         {
             if (work.Token)
@@ -338,10 +338,6 @@ namespace Moonwell
                 SetStateAt(slot, PlayerState.Lumber, StateAt(slot, PlayerState.Lumber) - work.Lumber);
             }
 
-            if (work.Food != 0)
-            {
-                SetStateAt(slot, PlayerState.FoodUsed, StateAt(slot, PlayerState.FoodUsed) + work.Food);
-            }
         }
 
         /// <summary>Gives back what an order took, in the same order: the token, gold, lumber, and the food it held.</summary>
@@ -445,7 +441,7 @@ namespace Moonwell
                 return false;
             }
 
-            if (work.Food > 0 && StateAt(slot, PlayerState.FoodUsed) + work.Food > StateAt(slot, PlayerState.FoodCap))
+            if (list == null && work.Food > 0 && StateAt(slot, PlayerState.FoodUsed) + work.Food > StateAt(slot, PlayerState.FoodCap))
             {
                 return false;
             }
@@ -466,7 +462,7 @@ namespace Moonwell
             list.Add(work);
             if (list.Count == 1)
             {
-                StartWork(building, work);
+                TryStart(building, work);
             }
 
             return true;
@@ -489,7 +485,29 @@ namespace Moonwell
             return numbers.Food;
         }
 
-        /// <summary>Starts the first order of a queue: its start event, and its time from now.</summary>
+        /// <summary>
+        /// Starts the first order of a queue when its unit's food is there: the food is taken as it starts, not at its order, and an
+        /// entry that finds the cap full waits at the front, trying again each step (seen 12-16: with a cap of 2 the second Footman
+        /// was ordered at 2 of 2 and waited, then began when the cap rose). Its start event and its time run from then.
+        /// </summary>
+        private bool TryStart(unit building, Work work)
+        {
+            var slot = UnitSlot(building);
+            if (work.Food > 0)
+            {
+                if (StateAt(slot, PlayerState.FoodUsed) + work.Food > StateAt(slot, PlayerState.FoodCap))
+                {
+                    return false;
+                }
+
+                SetStateAt(slot, PlayerState.FoodUsed, StateAt(slot, PlayerState.FoodUsed) + work.Food);
+            }
+
+            StartWork(building, work);
+            return true;
+        }
+
+        /// <summary>Starts an order: its start event, and its time from now.</summary>
         private void StartWork(unit building, Work work)
         {
             work.Started = true;
@@ -556,7 +574,7 @@ namespace Moonwell
 
                 // The cancel event of a unit or a research comes before its refund, and tells what counts as spent that it is one.
                 Spending.Refunded(slot, false, work.Kind == WorkTrain && IsHeroId(work.Id));
-                GiveBack(slot, work.Gold, work.Lumber, work.Food, work.Token);
+                GiveBack(slot, work.Gold, work.Lumber, work.Started ? work.Food : 0, work.Token);
             }
 
             return true;
@@ -578,7 +596,7 @@ namespace Moonwell
                 var work = list[i];
                 if (work.Kind != WorkUpgrade)
                 {
-                    GiveBack(slot, work.Gold, work.Lumber, work.Food, work.Token);
+                    GiveBack(slot, work.Gold, work.Lumber, work.Started ? work.Food : 0, work.Token);
                 }
             }
 
@@ -601,7 +619,18 @@ namespace Moonwell
             for (var i = 0; i < visit.Length; i++)
             {
                 var building = visit[i];
-                if (!works.TryGetValue(building, out var list) || list.Count == 0 || list[0].DueStep > k)
+                if (!works.TryGetValue(building, out var list) || list.Count == 0)
+                {
+                    continue;
+                }
+
+                if (!list[0].Started)
+                {
+                    TryStart(building, list[0]);
+                    continue;
+                }
+
+                if (list[0].DueStep > k)
                 {
                     continue;
                 }
@@ -617,7 +646,7 @@ namespace Moonwell
                 Finish(building, work);
                 if (list.Count > 0 && works.ContainsKey(building))
                 {
-                    StartWork(building, list[0]);
+                    TryStart(building, list[0]);
                 }
             }
         }

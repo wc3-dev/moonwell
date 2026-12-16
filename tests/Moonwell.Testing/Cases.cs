@@ -121,6 +121,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "production.queues-one-at-a-time", Run = ProductionCases.QueuesOneAtATime });
             list.Add(new Case { Name = "production.cancel-gives-back", Run = ProductionCases.CancelGivesBack });
             list.Add(new Case { Name = "production.refuses-as-the-game-does", Run = ProductionCases.RefusesAsTheGameDoes });
+            list.Add(new Case { Name = "production.waits-for-food", Run = ProductionCases.WaitsForFood });
             list.Add(new Case { Name = "production.hero-tokens", Run = ProductionCases.HeroTokens });
             list.Add(new Case { Name = "production.researches-by-level", Run = ProductionCases.ResearchesByLevel });
             list.Add(new Case { Name = "production.death-gives-back", Run = ProductionCases.DeathGivesBack });
