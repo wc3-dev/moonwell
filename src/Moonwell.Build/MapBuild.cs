@@ -288,9 +288,7 @@ namespace Moonwell.Build
             RegistryWriter.Write(project, declarations.Used, declarations.Objects, ids, watch);
             SimulatedStartWriter.Write(project, installs.Concat(simulatedOnly).ToList(), watch);
             options.Step?.Invoke("Compile to Lua");
-            LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log, settings.OrderedDictionaries);
-            options.Step?.Invoke("Pack the map");
-            // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
+            // The setting is made before the script: a type's default values the map reads (a footman's scale) are the Classic ones where the build writes them.
             var stock = StockAssets.Of(settings.StockAssets, data.ValueSet, settings.TypeName);
             using var classicFiles = stock == null ? null : OpenClassicFiles(log);
             if (stock != null && classicFiles != null)
@@ -298,6 +296,9 @@ namespace Moonwell.Build
                 stock = stock with { Holds = StockAssets.ClassicHolds(classicFiles), Reads = StockAssets.ClassicReads(classicFiles), ReforgedHolds = StockAssets.ReforgedHoldsOf(classicFiles) };
             }
 
+            LuaCompiler.Compile(project, map, targetPath, options.Release, declarations, ids, standard, data.ValueSet, ReadsTrees(targetPath), log, settings.OrderedDictionaries, stock);
+            options.Step?.Invoke("Pack the map");
+            // A map that declares nothing and needs nothing written (it only names standard classes) leaves the source map's object files as they are.
             if (written.Count == 0 && stock == null)
             {
                 StageWith(project, () => Stage.WriteWithoutObjects(project, map, log, rounds, settings.LoadingScreen, settings.Commands, settings.MinimapPicture, settings.TerrainDds, settings.CooldownScale));
@@ -648,7 +649,7 @@ namespace Moonwell.Build
             var folder = Moonwell.GameData.GameInstall.Find();
             if (folder == null)
             {
-                log.WriteLine("note: no game install was found, so StockAssets.Classic writes every Classic path, whether the game's Classic storage holds it or not");
+                log.WriteLine("note: no game install was found, so StockAssets.Classic writes every Classic path, whether the game's Classic storage holds it or not, leaves no model out for a light or an unfilled texture, and leaves the standard trees as Reforged");
                 return null;
             }
 
@@ -658,7 +659,7 @@ namespace Moonwell.Build
             }
             catch (Exception failure) when (failure is IOException or InvalidDataException)
             {
-                log.WriteLine($"note: the game's files cannot be read ({failure.Message}), so StockAssets.Classic writes every Classic path, whether the game's Classic storage holds it or not");
+                log.WriteLine($"note: the game's files cannot be read ({failure.Message}), so StockAssets.Classic writes every Classic path, whether the game's Classic storage holds it or not, leaves no model out for a light or an unfilled texture, and leaves the standard trees as Reforged");
                 return null;
             }
         }

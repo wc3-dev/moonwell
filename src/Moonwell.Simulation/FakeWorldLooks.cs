@@ -117,6 +117,15 @@ namespace Moonwell
             return TypeValue(typeId, "usca") is float declared && declared > 0.0f ? declared : 1.0f;
         }
 
+        /// <summary>Gives a unit the scale of its type on this machine, as the game's field reads it whatever was set: the machine's own (<see cref="SetMachineScale"/>), else the declared <c>usca</c>, else 1. Counts as a scale call.</summary>
+        public void ResetScale(unit unit)
+        {
+            NoteGone(unit);
+            ScaleCalls++;
+            var typeId = UnitTypeId(unit);
+            scales[unit] = machineScales.TryGetValue(typeId, out var own) ? own : TypeValue(typeId, "usca") is float declared && declared > 0.0f ? declared : 1.0f;
+        }
+
         /// <summary>Sets the scale of a unit, and counts the call.</summary>
         public void ScaleUnit(unit unit, float scale)
         {

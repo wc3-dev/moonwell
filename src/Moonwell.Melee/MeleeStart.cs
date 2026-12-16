@@ -367,6 +367,7 @@ namespace Moonwell
                 {
                     if (guarded[i] == player)
                     {
+                        UnitPool.Refuse(guards[i], "a creep guard released by a melee start");
                         Runtime.World.ReleaseGuard(guards[i].Handle);
                     }
                 }

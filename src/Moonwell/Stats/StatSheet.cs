@@ -40,15 +40,15 @@ namespace Moonwell
         /// <summary>Reads a stat's total on this holder, as the formulas are given; made with the sheet, so a read stores nothing.</summary>
         private readonly Func<Stat, float> reader;
 
-        private readonly Dictionary<Stat, List<Modifier>> held = new Dictionary<Stat, List<Modifier>>();
+        private readonly OrderedMap<Stat, List<Modifier>> held = new OrderedMap<Stat, List<Modifier>>();
 
         private readonly Dictionary<Stat, float> applied = new Dictionary<Stat, float>();
 
         /// <summary>The total of each game stat as last put in the game, which a hero's level-up reads as the total before.</summary>
-        private readonly Dictionary<Stat, float> last = new Dictionary<Stat, float>();
+        private readonly OrderedMap<Stat, float> last = new OrderedMap<Stat, float>();
 
         /// <summary>The bases set for this holder itself.</summary>
-        private Dictionary<Stat, float>? bases;
+        private OrderedMap<Stat, float>? bases;
 
         /// <summary>While the total a stat had before a change is worked out: the total each stat changed so far had, which what reads them sees instead of their present total; null otherwise.</summary>
         private Dictionary<Stat, float>? olds;
@@ -89,6 +89,111 @@ namespace Moonwell
             reader = Read;
         }
 
+        /// <summary>The game's number of each game stat as it was before code first set a base for it on this unit, for the unit pool to put back (see NoteFirst).</summary>
+        private OrderedMap<Stat, float>? firstNumbers;
+
+        /// <summary>Tells the unit pool what a base or a modifier on a stat leaves on the unit that the pool cannot put back: the four stats that write the unit's ability numbers (Moonwell.Stats), which are not undone when the unit ends.</summary>
+        private void Touch(Stat stat)
+        {
+            var unit = actor as Unit;
+            if (unit != null && UnitPool.Pools(unit) && (stat == Stat.CastSpeed || stat == Stat.CooldownReduction || stat == Stat.ManaCostReduction || stat == Stat.CastRange))
+            {
+                UnitPool.Refuse(unit, stat.Name);
+            }
+        }
+
+        /// <summary>Notes, before code first sets a base on a game stat of a unit of a pooled type that neither it nor its type owns, the game's number less Moonwell's part, which the pool puts back. A number that items or game buffs may be in, or a stat whose write the pool does not know (attack range, an attribute), marks the unit instead.</summary>
+        private void NoteFirst(Stat stat)
+        {
+            var unit = actor as Unit;
+            if (unit == null || stat.Kind == StatKind.Own || unit.Handle == null || unit.IsGone || !UnitPool.Pools(unit) || Owned(stat, out var ignored) || (firstNumbers != null && firstNumbers.ContainsKey(stat)))
+            {
+                return;
+            }
+
+            switch (stat.Kind)
+            {
+                case StatKind.Damage:
+                case StatKind.Armor:
+                case StatKind.MoveSpeed:
+                case StatKind.MaxLife:
+                case StatKind.MaxMana:
+                case StatKind.LifeRegen:
+                case StatKind.ManaRegen:
+                    break;
+                case StatKind.AttackSpeed:
+                    return;
+                default:
+                    UnitPool.Refuse(unit, "a base of " + stat.Name);
+                    return;
+            }
+
+            if (!UnitPool.Clean(unit))
+            {
+                UnitPool.Refuse(unit, "a base of " + stat.Name + " with a game buff or an item on the unit");
+                return;
+            }
+
+            var first = BaseOf(unit.Handle, stat);
+            if (stat.Kind == StatKind.MoveSpeed && !UnitPool.SpeedPuttable(first))
+            {
+                UnitPool.Refuse(unit, "a base of " + stat.Name + " outside 150 to 400");
+                return;
+            }
+
+            firstNumbers ??= new OrderedMap<Stat, float>();
+            firstNumbers[stat] = first;
+        }
+
+        /// <summary>
+        /// Takes this sheet's part off the unit before the pool keeps it: every modifier ends (also one held by a scope that lives on, which the
+        /// unit's ending did not reach), each put as it ends, so Moonwell's part is 0 on the game's numbers; a game stat set as a base by code is
+        /// written back to the number noted before the first set; the bases and leasts are dropped, and a stat the unit's type or class owns is put
+        /// again at that base, as it is put when a unit comes in. What is left is what a new unit has.
+        /// </summary>
+        internal void ReleaseForPool()
+        {
+            leasts = null;
+            var all = new List<Modifier>();
+            for (var i = 0; i < held.Count; i++)
+            {
+                all.AddRange(held.ValueAt(i));
+            }
+
+            for (var i = 0; i < all.Count; i++)
+            {
+                all[i].End();
+            }
+
+            var ownedBefore = new List<Stat>();
+            if (bases != null)
+            {
+                for (var i = 0; i < bases.Count; i++)
+                {
+                    ownedBefore.Add(bases.KeyAt(i));
+                }
+            }
+
+            if (firstNumbers != null)
+            {
+                bases ??= new OrderedMap<Stat, float>();
+                for (var i = 0; i < firstNumbers.Count; i++)
+                {
+                    bases[firstNumbers.KeyAt(i)] = firstNumbers.ValueAt(i);
+                    Put(firstNumbers.KeyAt(i));
+                }
+            }
+
+            bases = null;
+            for (var i = 0; i < ownedBefore.Count; i++)
+            {
+                if (firstNumbers == null || !firstNumbers.ContainsKey(ownedBefore[i]))
+                {
+                    Put(ownedBefore[i]);
+                }
+            }
+        }
+
         /// <summary>Whether any class overrides a change reaction: nothing is worked out for the reactions until one does.</summary>
         private static bool Watching => Events.Wants2(Hook2.OnStatChanged);
 
@@ -102,6 +207,7 @@ namespace Moonwell
         internal Modifier Add(Stat stat, float amount, float percent, float times, float late, Scope heldBy, object? group, Stacking? stacking, Unit? source, string label)
         {
             var modifier = new Modifier(this, stat, amount, percent, times, late, group, source);
+            Touch(stat);
             if (stat.Kind != StatKind.Own && !(actor is Unit))
             {
                 Errors.Refuse(label, stat.Name + " is a unit's stat: a player takes only the map's own stats");
@@ -273,9 +379,9 @@ namespace Moonwell
         private void Refresh(Stat? except)
         {
             var stats = new List<Stat>();
-            foreach (var stat in last.Keys)
+            for (var i = 0; i < last.Count; i++)
             {
-                stats.Add(stat);
+                stats.Add(last.KeyAt(i));
             }
 
             var was = following;
@@ -474,8 +580,10 @@ namespace Moonwell
                 return;
             }
 
+            Touch(stat);
+            NoteFirst(stat);
             var before = Before(stat);
-            bases ??= new Dictionary<Stat, float>();
+            bases ??= new OrderedMap<Stat, float>();
             bases[stat] = value;
             Changed(stat, before);
         }
@@ -901,6 +1009,7 @@ namespace Moonwell
                 return;
             }
 
+            NoteFirst(stat);
             var before = Before(stat);
             applied[stat] = 0.0f;
             if (armor)
@@ -931,7 +1040,7 @@ namespace Moonwell
 
             if (Owned(stat, out var ownedBase))
             {
-                bases ??= new Dictionary<Stat, float>();
+                bases ??= new OrderedMap<Stat, float>();
                 bases[stat] = ownedBase + delta;
             }
             else if (!last.ContainsKey(stat) && !Reaches(stat))
@@ -986,6 +1095,8 @@ namespace Moonwell
                 next = next < floor ? floor : next;
             }
 
+            Touch(stat);
+            NoteFirst(stat);
             var before = Before(stat);
             var pool = stat.Kind == StatKind.MaxLife || stat.Kind == StatKind.MaxMana;
             var mana = stat.Kind == StatKind.MaxMana;
@@ -1002,7 +1113,7 @@ namespace Moonwell
 
             if (!game || IsOwned(stat))
             {
-                bases ??= new Dictionary<Stat, float>();
+                bases ??= new OrderedMap<Stat, float>();
                 bases[stat] = next;
             }
             else
@@ -1063,7 +1174,7 @@ namespace Moonwell
             var before = Before(stat);
             if (Owned(stat, out var ignored))
             {
-                bases ??= new Dictionary<Stat, float>();
+                bases ??= new OrderedMap<Stat, float>();
                 bases[stat] = range;
             }
             else

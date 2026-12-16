@@ -888,6 +888,194 @@ namespace Moonwell.Build.Tests
             Assert.Equal(new[] { @"Abilities\A.mdl", @"Abilities\B.mdl", @"Abilities\C.mdx" }, paths);
         }
 
+        // The look fields (scale, animation speeds, tints and the like): the Classic reading is written beside the Classic model.
+
+        private static float NumberOf(ObjectFile file, string id, string field)
+        {
+            var entry = file.Original.Concat(file.Custom).First(one => (one.Id.Length > 0 ? one.Id : one.BaseId) == id);
+            return entry.Find(field, 0)?.Value switch
+            {
+                FieldValue.Real real => real.Value,
+                FieldValue.Unreal unreal => unreal.Value,
+                FieldValue.Int whole => whole.Value,
+                _ => float.NaN,
+            };
+        }
+
+        private static bool Has(ObjectFile file, string id, string field)
+        {
+            var entry = file.Original.Concat(file.Custom).FirstOrDefault(one => (one.Id.Length > 0 ? one.Id : one.BaseId) == id);
+            return entry?.Find(field, 0) != null;
+        }
+
+        [Fact]
+        public void Classic_writes_the_classic_scale_and_animation_speeds_of_a_unit_beside_its_model()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            // A footman is 0.8 in Reforged and 1.0 in Classic, and its walk and run animations are 210 in Classic, where they are 270 in Reforged.
+            var skin = Read(staged, Kind.Unit, "war3mapSkin.w3u");
+            var main = Read(staged, Kind.Unit, "war3map.w3u");
+            Assert.Equal("0.8", built.Standard.Value("hfoo", "usca", 0, null));
+            Assert.Equal(1.0f, NumberOf(skin, "hfoo", "usca"));
+            Assert.Equal(210f, NumberOf(main, "hfoo", "uwal"));
+            Assert.Equal(210f, NumberOf(main, "hfoo", "urun"));
+            Assert.Equal(1.4f, NumberOf(skin, "Ecen", "usca"));
+            Assert.Equal(66f, NumberOf(skin, "Hamg", "ulpz"));
+            Assert.Equal(200f, NumberOf(skin, "Ecen", "uclg"));
+        }
+
+        [Fact]
+        public void Classic_writes_a_look_value_only_where_classic_reads_another_value_than_reforged()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            var written = 0;
+            var files = new[] { Read(staged, Kind.Unit, "war3mapSkin.w3u"), Read(staged, Kind.Unit, "war3map.w3u") };
+            foreach (var id in built.Standard.Ids("unit"))
+            {
+                foreach (var look in ClassicLooks.Of("unit"))
+                {
+                    var held = files.Any(file => Has(file, id, look));
+                    var classic = built.Standard.ClassicLook(id, look, null);
+                    Assert.True((classic != null) == held, $"{id} {look}: written {held}, Classic reads {classic}");
+                    written += held ? 1 : 0;
+                }
+            }
+
+            // Footman: scale, walk and run; its selection scale reads 1 in both and is not written.
+            Assert.False(Has(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "hfoo", "ussc"));
+            Assert.True(written > 1500);
+        }
+
+        [Fact]
+        public void Classic_keeps_a_look_value_the_class_sets_and_writes_the_others_of_the_classic_model()
+        {
+            var replaced = Declared("Objects.Footman", "hfoo", true, new SortedDictionary<string, object?> { ["usca"] = 1.5f });
+
+            var staged = Write(new[] { replaced }, new StockAssets(null), new Dictionary<string, string> { ["Objects.Footman"] = "hfoo" });
+
+            Assert.Equal(1.5f, NumberOf(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "hfoo", "usca"));
+            Assert.Equal(210f, NumberOf(Read(staged, Kind.Unit, "war3map.w3u"), "hfoo", "uwal"));
+        }
+
+        [Fact]
+        public void Classic_leaves_the_reforged_look_of_a_unit_whose_model_the_class_sets()
+        {
+            var replaced = Declared("Objects.Footman", "hfoo", true, new SortedDictionary<string, object?> { ["umdl"] = "Units\\Mine\\Mine.mdx" });
+            var created = Declared("Objects.Knight", "hkni", false, new SortedDictionary<string, object?> { ["umdl"] = "Units\\Mine\\Knight.mdx" });
+            var ids = new Dictionary<string, string> { ["Objects.Footman"] = "hfoo", ["Objects.Knight"] = "h000" };
+
+            var staged = Write(new[] { replaced, created }, new StockAssets(null), ids);
+
+            foreach (var table in new[] { "war3mapSkin.w3u", "war3map.w3u" })
+            {
+                var file = Read(staged, Kind.Unit, table);
+                Assert.False(Has(file, "hfoo", "usca"));
+                Assert.False(Has(file, "hfoo", "uwal"));
+                Assert.DoesNotContain(file.Custom, entry => entry.Id == "h000" && (entry.Find("usca", 0) != null || entry.Find("uwal", 0) != null));
+            }
+        }
+
+        [Fact]
+        public void Classic_leaves_the_reforged_look_of_a_unit_whose_classic_model_is_not_written()
+        {
+            var lacking = built.Standard.ClassicValue("hfoo", "umdl", null)!;
+            var stock = new StockAssets(null) { Holds = path => !string.Equals(path, lacking, StringComparison.OrdinalIgnoreCase) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            Assert.False(Has(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "hfoo", "usca"));
+            Assert.False(Has(Read(staged, Kind.Unit, "war3map.w3u"), "hfoo", "uwal"));
+            Assert.True(Has(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "hkni", "usca"));
+        }
+
+        [Fact]
+        public void Classic_gives_the_classic_look_to_a_class_based_on_a_stock_unit()
+        {
+            var created = Declared("Objects.Knight", "hkni", false, new SortedDictionary<string, object?> { ["uspa"] = "Mine\\Spawn.mdl" });
+
+            var staged = Write(new[] { created }, new StockAssets(null), new Dictionary<string, string> { ["Objects.Knight"] = "h000" });
+
+            Assert.Equal(1.0f, NumberOf(Read(staged, Kind.Unit, "war3mapSkin.w3u"), "h000", "usca"));
+            Assert.Equal(380f, NumberOf(Read(staged, Kind.Unit, "war3map.w3u"), "h000", "uwal"));
+        }
+
+        [Fact]
+        public void Classic_writes_the_classic_look_of_a_doodad_a_destructable_and_an_item()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            // A bush: scale 0.8 in Reforged, 1.0 in Classic. A support beam's scale limits, a dragon egg's red and green.
+            Assert.Equal(1.0f, NumberOf(Read(staged, Kind.Doodad, "war3map.w3d"), "APbs", "ddes"));
+            Assert.Equal(1.0f, NumberOf(Read(staged, Kind.Destructable, "war3mapSkin.w3b"), "BTsc", "bmas"));
+            Assert.Equal(1.0f, NumberOf(Read(staged, Kind.Destructable, "war3mapSkin.w3b"), "BTsc", "bmis"));
+            Assert.Equal(100f, NumberOf(Read(staged, Kind.Item, "war3mapSkin.w3t"), "dphe", "iclr"));
+            Assert.Equal(100f, NumberOf(Read(staged, Kind.Item, "war3mapSkin.w3t"), "dphe", "iclg"));
+        }
+
+        [Fact]
+        public void Classic_leaves_the_reforged_look_of_a_doodad_whose_classic_model_stays_as_reforged()
+        {
+            var ids = built.Standard.Ids("doodad").Where(one => built.Standard.ClassicLook(one, "ddes", null) != null).OrderBy(one => one, StringComparer.Ordinal).Take(2).ToList();
+            var lit = built.Standard.ClassicValue(ids[0], "dfil", null)!;
+            var plain = built.Standard.ClassicValue(ids[1], "dfil", null)!;
+            var stock = new StockAssets(null) { Holds = Holding(lit, plain), Reads = Files(new Dictionary<string, byte[]> { [lit] = Mdx(Light(), Textures(1)), [plain] = Mdx(Textures(1)) }) };
+
+            var staged = Write(Array.Empty<DeclaredObject>(), stock);
+
+            var doodads = Read(staged, Kind.Doodad, "war3map.w3d");
+            Assert.False(Has(doodads, ids[0], "ddes"));
+            Assert.True(Has(doodads, ids[1], "ddes"));
+        }
+
+        [Fact]
+        public void Classic_leaves_the_variation_count_and_the_lightweight_flag_as_they_were()
+        {
+            var staged = Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            // Seen 12-15: these five hold only the bare Classic file and draw at every variation with Reforged's count, which stays.
+            var doodads = Read(staged, Kind.Doodad, "war3map.w3d");
+            foreach (var id in new[] { "LOth", "NOal", "NOfl", "YPtp", "WD00" })
+            {
+                Assert.False(Has(doodads, id, "dvar"), id);
+            }
+
+            Assert.DoesNotContain(doodads.Original, entry => entry.Find("dvar", 0) != null);
+            Assert.DoesNotContain(Read(staged, Kind.Destructable, "war3mapSkin.w3b").Original, entry => entry.Find("blit", 0) != null);
+        }
+
+        [Fact]
+        public void Classic_counts_the_look_values_in_the_note_and_none_for_a_map_with_no_classic_look()
+        {
+            Write(Array.Empty<DeclaredObject>(), new StockAssets(null));
+
+            Assert.Matches(@"model and icon paths with the war3\.w3mod: prefix and \d+ look values", log.ToString());
+            Assert.Equal("note: StockAssets.Classic wrote 5 model and icon paths with the war3.w3mod: prefix", StockAssets.Note(5));
+        }
+
+        [Fact]
+        public void The_default_scale_the_map_reads_is_the_classic_one_where_the_build_writes_the_classic_model()
+        {
+            var none = new Dictionary<string, object?>();
+            var ids = new Dictionary<string, string>();
+            var scale = new UsedField("usca", "usca", "value");
+
+            Assert.Equal("0.8", new FieldValues("hfoo", "unit", "hfoo", none, ids, built.Standard, null).Literal(scale));
+            var stock = new StockAssets(null);
+            Assert.Equal("1.0", new FieldValues("hfoo", "unit", "hfoo", none, ids, built.Standard, null, stock).Literal(scale));
+            Assert.Equal("1.4", new FieldValues("Ecen", "hero", "Ecen", none, ids, built.Standard, null, stock).Literal(scale));
+
+            // A class that sets its own scale keeps it, and one that sets its own model keeps the Reforged values.
+            Assert.Equal("2.0", new FieldValues("A", "unit", "hfoo", new Dictionary<string, object?> { ["usca"] = 2.0f }, ids, built.Standard, null, stock).Literal(scale));
+            Assert.Equal("0.8", new FieldValues("A", "unit", "hfoo", new Dictionary<string, object?> { ["umdl"] = "Mine.mdx" }, ids, built.Standard, null, stock).Literal(scale));
+
+            // Where the Classic model is not written (the storage lacks it) the value stays as Reforged.
+            var lacking = built.Standard.ClassicValue("hfoo", "umdl", null)!;
+            var without = new StockAssets(null) { Holds = path => !string.Equals(path, lacking, StringComparison.OrdinalIgnoreCase) };
+            Assert.Equal("0.8", new FieldValues("hfoo", "unit", "hfoo", none, ids, built.Standard, null, without).Literal(scale));
+        }
+
         private string Write(IReadOnlyList<DeclaredObject> objects, StockAssets? stock, Dictionary<string, string>? ids = null, List<string>? imported = null)
         {
             var project = MapProject.Find(folder);

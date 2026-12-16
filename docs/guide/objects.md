@@ -233,18 +233,24 @@ each unit of the class.
 - `[Pooled]` on a unit class keeps its units when they end (`Remove()`, or their scope ending) hidden, and
   `Unit.Create` gives a kept one out again, as a new object of the class: making a unit costs the game about ten times
   what hiding, moving and showing one does (0.4 ms against 0.04), which shows when a wave of units comes at once. A
-  kept unit has its items removed (the six slots, and since 0.47.0 the 3.0 equipment slots and bag) and its buffs
-  taken off, and comes out with its maximum life, maximum mana, life and mana as made, and its scale as an unset
-  `Scale` reads when code set `Scale` on it (the game drew it as an untouched one in Reforged graphics, seen 12-14,
-  and about 4 % smaller in classic graphics, which draws an untouched unit slightly larger than its data's scale;
-  since 0.48.0: on 0.47.0 only life and mana were put back, so a changed `MaxLife` or `Scale` came out with the next
-  unit); anything else code changed on the unit itself stays: abilities added to it (`AddAbility`, natives), its
-  weapons' numbers (`Weapon(0).BaseDamage` and the rest), its stats, its colour and a scale changed by a native. A
-  pool records only the type's life, mana, maximum life and maximum mana, so it resets nothing else; undo such a
-  change in `OnLeave`, or do not pool a unit that gets them. A dead unit, a hero, an illusion, a summoned unit (one
-  made by `Summon`, or given a timed life with `Expire`; the game gives no way to take "summoned" or the timed life
-  off a unit, so a kept one would come out as a summon that dies at the old time), a unit inside a transport and a
-  transport carrying units are never kept, and `[Pooled]` on a hero class fails the build.
+  unit given out is as a new one for what a map changes through Moonwell's members (since 0.64.0). Each member either
+  is put back by the pool, only when it was used, or its unit is removed when it ends, not kept; in a development
+  build a note names the type and the member the first time. What a native call outside Moonwell changes on the
+  handle is not undone: undo it in `OnLeave`, or do not pool such a unit.
+  - Put back: owner (with its colour, so `SetTeamColor` too), place, facing, life, mana, maximum life and mana, `Scale`
+    (to the scale the game gives the type on that machine, which differs by graphics mode), items and buffs;
+    `AddAbility`'s abilities are taken off; an ability's `Level` and a started cooldown; `Weapon(i).BaseDamage`,
+    `Weapon(0).Range`, `MoveSpeed` (150 to 400), `AcquireRange`, `SetFlyHeight`, `IsPaused`, `IsInvulnerable`;
+    stats: every modifier ends and the game's numbers are put back, a base set with `SetBase`, `AddBase` or `Step` is
+    written back to the number before, and a base of the type or class is put again.
+  - Not kept: `Tint`, `AnimationSpeed`, animation tags, `LiveArmor`, `LiveDefenseType`, `Name`, `Explodes`,
+    `Resources`, `CargoCapacity`, `AddKind`, `RemoveKind`, `AddStock`, a weapon's dice, cooldown and `Enabled`, a
+    selection by code, `RemoveAbility`, `Disable`, `Permanent` or a number (`LiveCooldown`, `LiveManaCost`,
+    `LiveRange`) of an ability of the unit's type, the stats `CastSpeed`, `CooldownReduction`, `ManaCostReduction` and
+    `CastRange`, and a number set when a game buff or an item was on the unit (or `MoveSpeed` outside 150 to 400).
+  - Never kept: a dead unit, a hero, an illusion, a summoned unit (one made by `Summon`, or given a timed life with
+    `Expire`; the game gives no way to take "summoned" or the timed life off a unit), a unit inside a transport and a
+    transport carrying units; `[Pooled]` on a hero class fails the build.
 - A unit keeps the class it came in as, also when the game changes its type. A morph (Bear Form, Metamorphosis) and a
   building's upgrade change the type of the same unit: a morph when its morph time is up, an upgrade when it finishes.
   `TypeId` reads the type the unit has now, so `hall.TypeId == ObjectTypes.IdOf<Keep>()` tells that a `Hall` has
@@ -437,7 +443,11 @@ The game keeps some values of its standard objects once for each graphics mode, 
 one of them: the Reforged value (the Definitive Edition's reading), the same on every machine. A plain type's `Default.Scale`
 is 0.8 for a footman where its unit in Classic graphics reads 1.0, and `unit.Default.Scale` reads 0.8 on both machines.
 A class that sets a field writes it for every mode, so it is the same everywhere; a class that does not set one reads its
-base's Reforged value on `Default` while its unit draws the base's value for the machine's mode.
+base's Reforged value on `Default` while its unit draws the base's value for the machine's mode. With `StockAssets =
+Moonwell.StockAssets.Classic` (since 0.64.0, see [the setting](start.md)) the build writes Classic's value of these fields
+beside each Classic model it writes, so the stock unit draws it in every mode, and `Default` and an unset `unit.Scale` outside
+`Local.For` read it too (1.0 for a footman): every machine reads what is drawn. A class that sets its own model, or one whose
+Classic model is left as Reforged, keeps the Reforged values. A simulation has no such data and reads the Reforged ones.
 
 | What | Properties | Standard types that differ in Classic |
 |---|---|---|

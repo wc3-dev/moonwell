@@ -808,6 +808,40 @@ public class ObjectsWriterTests
     }
 
     [Fact]
+    public void values_json_holds_the_classic_reading_of_a_look_field_that_differs_and_of_no_other_field()
+    {
+        var scale = new Field(Kind.Unit, "usca", "Scale", FieldType.Float, null, false, 0, false, Array.Empty<string>(), "Scale");
+        var hp = new Field(Kind.Unit, "uhpm", "HitPoints", FieldType.Int, null, false, 0, false, Array.Empty<string>(), "HP");
+        var footman = new StandardObject(
+            Kind.Unit,
+            "hfoo",
+            "",
+            "",
+            false,
+            false,
+            null,
+            new Dictionary<string, string> { ["usca"] = "0.8", ["uwal"] = "270", ["ussc"] = "1", ["unam"] = "Footman", ["uhpm"] = "420" },
+            new Dictionary<string, IReadOnlyDictionary<string, string>>(),
+            Array.Empty<string>(),
+            Modes: new Dictionary<string, IReadOnlyDictionary<string, string>>
+            {
+                ["usca"] = new Dictionary<string, string> { ["sd"] = "1", ["hd"] = "0.8", ["de"] = "0.8" },
+                ["uwal"] = new Dictionary<string, string> { ["sd"] = "210", ["hd"] = "270", ["de"] = "270" },
+                ["unam"] = new Dictionary<string, string> { ["sd"] = "Footman", ["hd"] = "Footman", ["de"] = "Foot" },
+                ["ussc"] = new Dictionary<string, string> { ["sd"] = "", ["hd"] = "1", ["de"] = "1" },
+            });
+
+        var json = ObjectsWriter.Values(new[] { footman }, new[] { scale, hp });
+
+        using var document = JsonDocument.Parse(json);
+        var classic = document.RootElement.GetProperty("objects").GetProperty("hfoo").GetProperty("classic");
+        // Scale and walk speed are look fields of a unit; the name, a text, is not, and a mode that holds no value says nothing.
+        Assert.Equal(new[] { "usca", "uwal" }, classic.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("1", classic.GetProperty("usca").GetString());
+        Assert.Equal("210", classic.GetProperty("uwal").GetString());
+    }
+
+    [Fact]
     public void an_ability_values_file_names_the_abilities_the_data_fields_name_and_each_abilitys_own_data_fields()
     {
         static Field Data(string id, int slot, params string[] specific)

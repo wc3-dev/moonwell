@@ -57,6 +57,7 @@ namespace Moonwell
         public void SetBaseArmor(unit unit, float armor)
         {
             NoteGone(unit);
+            StatCalls.Add("armor");
             armors[unit] = armor;
         }
 
@@ -379,6 +380,7 @@ namespace Moonwell
         public void SetMoveSpeed(unit unit, float speed)
         {
             NoteGone(unit);
+            StatCalls.Add("speed");
             moveSpeeds[unit] = Math.Max(MinMoveSpeed, Math.Min(MaxMoveSpeed, speed));
         }
 
@@ -460,6 +462,7 @@ namespace Moonwell
         public void SetMaxLife(unit unit, float life)
         {
             NoteGone(unit);
+            StatCalls.Add("life");
             maxLives[unit] = (int)life;
             if (lives.TryGetValue(unit, out var kept) && kept > (int)life)
             {
@@ -490,6 +493,7 @@ namespace Moonwell
         public void SetMaxMana(unit unit, float mana)
         {
             NoteGone(unit);
+            StatCalls.Add("mana");
             maxManas[unit] = (int)mana;
             if (manas.TryGetValue(unit, out var kept) && kept > (int)mana)
             {

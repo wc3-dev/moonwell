@@ -21,6 +21,7 @@ namespace Moonwell
             {
                 if (!IsGone)
                 {
+                    UnitPool.Refuse(this, "CargoCapacity");
                     Runtime.World.SetCargoCapacity(Handle, value);
                 }
             }

@@ -10,13 +10,13 @@ namespace Moonwell
         /// <summary>Whether the scale has been read or set, so that lastScale holds it.</summary>
         internal bool scaleKnown;
 
-        /// <summary>Whether code set the scale (the setter), not only read it: a pooled unit is given the data's scale again only then.</summary>
+        /// <summary>Whether code set the scale (the setter), not only read it: a pooled unit is given the scale of its type on the machine again only then.</summary>
         internal bool scaleSet;
 
         /// <summary>The speed AnimationSpeed last set; the game keeps none to read.</summary>
         internal float animationSpeed = 1.0f;
 
-        /// <summary>The size of the unit's model as a factor of its normal size, set on all three axes (SetUnitScale). Until it is set, outside Local.For it reads the scale of the unit's type as Moonwell's data holds it (<c>TypeDefault.Scale</c>: the declared class's, else the standard type's Reforged value, 0.8 for a footman, and 1 where the map has no such data), the same on every machine, and keeps it as the unit's own value; inside Local.For it reads the scale the game gives this machine, which a type's can differ by graphics mode (a footman's is 1.0 in Classic graphics), and keeps nothing. So <c>Scale *= 1.5</c> gives every machine the same number. Once set, both read the value set. Once the game has removed the unit, the last value read or set, and setting does nothing. In a declared class's constructor, the scale every unit of the class starts with (usca); on a default object, its type's.</summary>
+        /// <summary>The size of the unit's model as a factor of its normal size, set on all three axes (SetUnitScale). Until it is set, outside Local.For it reads the scale of the unit's type as Moonwell's data holds it (<c>TypeDefault.Scale</c>: the declared class's, else the standard type's Reforged value, 0.8 for a footman, or its Classic value, 1.0, where the map's <c>StockAssets</c> is Classic and the build writes the Classic model, and 1 where the map has no such data), the same on every machine, and keeps it as the unit's own value; inside Local.For it reads the scale the game gives this machine, which a type's can differ by graphics mode (a footman's is 1.0 in Classic graphics), and keeps nothing. So <c>Scale *= 1.5</c> gives every machine the same number. Once set, both read the value set. Once the game has removed the unit, the last value read or set, and setting does nothing. In a declared class's constructor, the scale every unit of the class starts with (usca); on a default object, its type's.</summary>
         [LocalSafe]
         public float Scale
         {
@@ -138,6 +138,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "Tint");
                 Runtime.World.TintUnit(Handle, Clamp(red), Clamp(green), Clamp(blue), Clamp(alpha));
             }
         }
@@ -203,6 +204,7 @@ namespace Moonwell
                 if (InGame())
                 {
                     animationSpeed = value;
+                    UnitPool.Refuse(this, "AnimationSpeed");
                     Runtime.World.SetUnitAnimationSpeed(Handle, value);
                 }
             }
@@ -213,6 +215,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "AddAnimationTag");
                 Runtime.World.TagUnitAnimation(Handle, tag, true);
             }
         }
@@ -222,6 +225,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "RemoveAnimationTag");
                 Runtime.World.TagUnitAnimation(Handle, tag, false);
             }
         }

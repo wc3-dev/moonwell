@@ -191,6 +191,9 @@ namespace Moonwell
         /// <summary>The prop window each unit was set to; a unit not in it has 1.0472 radians (60 degrees), the game's for a footman.</summary>
         private readonly Dictionary<unit, float> propWindows = new Dictionary<unit, float>();
 
+        /// <summary>The sets of a unit's armor, move speed, maximum life and maximum mana, in the order they were made: "armor", "speed", "life", "mana".</summary>
+        public List<string> StatCalls = new List<string>();
+
         /// <summary>How many times a unit's scale was set.</summary>
         public int ScaleCalls;
 

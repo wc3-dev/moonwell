@@ -68,7 +68,7 @@ namespace Moonwell
         /// <summary>The level of a unit of the type (ulev); 1 for a hero, whose level is not declared.</summary>
         public int Level => this is HeroDefault ? 1 : DeclaredValue<int>("ulev");
 
-        /// <summary>The size of the model as a factor of its normal size (usca). For a type no class declares it is the Reforged value, whatever the machine's graphics mode: a footman's is 0.8 here, and its unit reads 1.0 in Classic.</summary>
+        /// <summary>The size of the model as a factor of its normal size (usca). For a type no class declares it is the Reforged value, whatever the machine's graphics mode: a footman's is 0.8 here, and its unit reads 1.0 in Classic; with <c>StockAssets.Classic</c> it is the Classic value (1.0), which the build writes into the map's object files.</summary>
         public float Scale => DeclaredValue<float>("usca");
 
         /// <summary>How high a unit of the type flies above the ground (umvh).</summary>

@@ -70,6 +70,11 @@ namespace Moonwell
                 {
                     lastPaused = value;
                     Keep(Kept.IsPaused);
+                    if (UnitPool.Needs(this, UnitPool.PausedKey))
+                    {
+                        UnitPool.Was(this, UnitPool.PausedKey, 0.0f);
+                    }
+
 #if DEBUG
                     if (DebugSession.WantPause(Handle, value))
                     {
@@ -116,6 +121,11 @@ namespace Moonwell
             {
                 if (InGame())
                 {
+                    if (UnitPool.Needs(this, UnitPool.InvulnerableKey))
+                    {
+                        UnitPool.Was(this, UnitPool.InvulnerableKey, Runtime.World.IsInvulnerable(Handle) ? 1.0f : 0.0f);
+                    }
+
                     Runtime.World.SetInvulnerable(Handle, value);
                 }
             }
