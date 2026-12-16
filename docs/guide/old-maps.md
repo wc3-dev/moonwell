@@ -267,7 +267,6 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | `int.MinValue / -1` | gives a number where .NET throws `OverflowException` | a test for `-1` before dividing |
 | an expression tree or `IQueryable` (`Expression<Func<int, int>> e = x => x + 1`, `AsQueryable()`) | the lambda is a plain function, so `e.Compile()` fails, and `Queryable` is missing | a `Func<...>` and `IEnumerable` |
 | a `double` of 1e15 or more, or of more than 14 digits (`0.1 + 0.2`), or a `float` of 1e9 or more, made into text | the double has Lua's 14 digits and an exponent from 1e15 (`0.3`, `1E+15`), where .NET writes `0.30000000000000004` and `1000000000000000` up to 1e17; the float has all its digits (`1000000000`), where .NET writes `1E+09` | `ToString("F2")` and the like, or numbers in range |
-| a record that also implements `IEquatable<int>` (or another type) with an `Equals` of its own | `Equals` of an equal record through `IEquatable` of the record is `false` | a method of another name for the other comparison |
 | the `P` format (`0.256f.ToString("P1", CultureInfo.InvariantCulture)`) | `25.6%`, where .NET gives `25.6 %` | `(x * 100).ToString("F1") + " %"` |
 
 What works is most of the language: classes, structs, records, primary constructors, interfaces and default methods,
