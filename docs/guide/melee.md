@@ -10,15 +10,15 @@ rules from the `Moonwell.Melee` package (since 0.63.0), two game components and 
 map's own where it has one. The template's `.csproj` has the line, commented:
 
 ```xml
-<PackageReference Include="Moonwell.Melee" Version="0.63.0" />
+<PackageReference Include="Moonwell.Melee" Version="0.62.0" />
 ```
 
 Its types are in the `Moonwell` namespace, and a map that does not reference it carries none of its code.
 
 ### The shortest map
 
-Two players on their own teams, a person and a computer, a long way apart, with a gold mine by each start place that
-the map's editor placed:
+An open lobby for four, in which the players pick race, team and computers, with a gold mine by each start place that
+the map's editor placed (`Slots.Open` and `Melee` are in [An open lobby](start.md#an-open-lobby)):
 
 ```csharp compile
 public sealed class Skirmish : Map
@@ -26,17 +26,16 @@ public sealed class Skirmish : Map
     public Skirmish()
     {
         Name = "Skirmish";
-        Slots.Add(
-            new Slot(0, new Team("West"), Controller.User) { Start = new StartLocation(-3000.0f, 0.0f) },
-            new Slot(1, new Team("East"), Controller.Computer) { Start = new StartLocation(3000.0f, 0.0f) });
+        Melee = true;
+        Slots.Open(4);
         Components.Add(new MeleeStart(), new MeleeVictory());
     }
 }
 ```
 
-Each slot has the race the lobby gives it, or the one its `Slot` names (a fourth argument, a `Race`). Add the two
-components in the map's constructor, as above, so that they hear `OnGameStart` with the others.
-
+`moonwell new Skirmish --melee` makes this map, with four starts and a mine and trees by each. Each player has the
+race the lobby gives it. Add the two components in the map's constructor, as above, so that they hear `OnGameStart`
+with the others.
 ### The start
 
 `MeleeStart` makes the game's melee start, in the order the game's own makes it, once, when the game starts, on every
@@ -79,20 +78,23 @@ guard post the game gives a new unit, so the script can use it.
 - A team with no building left loses: every player of it who has not a result is lost by `player.Lose()`. A building
   still being built or upgraded counts, and so does one a lost ally left on the map. The units that remain pass to the
   neutral victim, or, when a living ally remains, stay with their owner and are shared with the team.
-- When the players still in the game have no enemy among them, each wins by `player.Win()`. Two players are not enemies
-  when each is passive toward the other and each has allied victory set (a `Team` has `AlliedVictory`, which the lobby
-  keeps as World Editor's setting does). A player who left, or has a result already, is out of the game.
-- A player with buildings and no hall is crippled. It is warned, a timer window of 120 seconds is shown to it, and when
-  the time is up its enemies see it, until it has a hall again. Starting a hall, or any building that is one, ends it.
+- When the players still in the game have no enemy among them, each wins by `player.Win()`. Two players are not
+  enemies when each is passive toward the other and each has allied victory set (a `Team` has
+  `AlliedVictory`, which the lobby keeps as World Editor's setting does). A player who left, or has a result
+  already, is out of the game.
+- A player with buildings and no hall is crippled. It is warned, a timer window of 120 seconds is shown to it, and
+  when the time is up its enemies see it, until it has a hall again. Starting a hall, or any building that is one,
+  ends it.
 - A check runs when a building dies, is cancelled, starts, changes hands or changes type, when an alliance changes,
   when a player leaves, and once two seconds into the game. It never runs on a timer of its own. A map with one player
   in its slots wins when the first check runs.
 
 Results are read as the game's own are, in `Player.HasWon` and `Player.HasLost`.
 
-The two rules a map may want to differ in are two methods to override, `IsStanding(Player)` (whether a player holds its
-team up: the default is a living building) and `HasHall(Player)` (whether it has a hall: the default is a living
-building that is a town hall). A map whose win is something else leaves `MeleeVictory` out and keeps `MeleeStart`.
+The two rules a map may want to differ in are two methods to override, `IsStanding(Player)` (whether a player
+holds its team up: the default is a living building) and `HasHall(Player)` (whether it has a hall: the default
+is a living building that is a town hall). A map whose win is something else leaves `MeleeVictory` out and keeps
+`MeleeStart`.
 
 ### Halls and their class
 
@@ -141,10 +143,10 @@ public sealed class Spiders : MeleeRace
 ```
 
 and has the map use it: `Components.Add(new SpiderStart(), new MeleeVictory());`. `OnStart` runs once the player's
-start units stand, with the nearest gold mine or `null`, and may replace the mine and return the new one. A race's
-workers stand where `MineSpots` says by a mine (pairs of x and y in units of 64, from the point 320 from the mine) or in
-a row, its hall by the mine when `HallDistance` is set, as the Night Elves' is. Put the types of its heroes in
-`Heroes` so that `HeroTypeLimit` limits them.
+hall stands and before its workers do, with the nearest gold mine or `null`, and may change or replace the
+mine. A race's workers stand where `MineSpots` says by a mine (pairs of x and y in units of 64, from the point
+320 from the mine) or in a row, its hall by the mine when `HallDistance` is set, as the Night Elves' is. Put
+the types of its heroes in `Heroes` so that `HeroTypeLimit` limits them.
 
 ### What the package does not do
 

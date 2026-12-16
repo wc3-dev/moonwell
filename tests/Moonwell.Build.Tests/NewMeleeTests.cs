@@ -160,12 +160,11 @@ namespace Moonwell.Build.Tests
         {
             var folder = NewMap.Write("Plain", folders.TemporaryFolderOutsideRepository(), "1.2.3");
 
-            Assert.DoesNotContain("Melee", File.ReadAllText(Path.Combine(folder, "Plain.csproj")));
+            Assert.DoesNotContain("\n    <PackageReference Include=\"Moonwell.Melee\"", File.ReadAllText(Path.Combine(folder, "Plain.csproj")));
             Assert.DoesNotContain("Slots.Open", File.ReadAllText(Path.Combine(folder, "Map.cs")));
         }
 
-        // Skipped until the package Moonwell.Melee is in the repository (src\Moonwell.Melee): turn it on by removing Skip.
-        [Fact(Skip = "Moonwell.Melee is not in this checkout yet: remove this Skip once src\\Moonwell.Melee exists, to build the template's map against it")]
+        [Fact]
         public void the_melee_template_builds_against_the_melee_package()
         {
             var fixtures = TestFolders.Fixture(".");

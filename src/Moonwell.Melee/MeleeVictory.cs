@@ -19,20 +19,20 @@ namespace Moonwell
         /// <summary>How long the cripple lines stay on screen, in seconds.</summary>
         private const float LineSeconds = 20.0f;
 
-        private readonly bool[] done = new bool[Player.MaxSlots];
+        private bool[] Done { get; } = new bool[Player.MaxSlots];
 
-        private readonly bool[] crippled = new bool[Player.MaxSlots];
+        private bool[] Crippled { get; } = new bool[Player.MaxSlots];
 
-        private readonly bool[] exposed = new bool[Player.MaxSlots];
+        private bool[] Exposed { get; } = new bool[Player.MaxSlots];
 
-        private readonly Timer?[] timers = new Timer?[Player.MaxSlots];
+        private Timer?[] Timers { get; } = new Timer?[Player.MaxSlots];
 
-        private readonly TimerWindow?[] windows = new TimerWindow?[Player.MaxSlots];
+        private TimerWindow?[] Windows { get; } = new TimerWindow?[Player.MaxSlots];
 
-        private bool over;
+        private bool Over { get; set; }
 
         // Set while a check hands units over, whose change of owner would ask for a check inside the check.
-        private bool checking;
+        private bool Checking { get; set; }
 
         /// <summary>
         /// Whether a player still has what keeps its team in the game: a building, one still being built or upgraded too.
@@ -79,7 +79,7 @@ namespace Moonwell
         {
             for (var slot = 0; slot < Player.PlayableSlots; slot++)
             {
-                done[slot] = Player.Get(slot).SlotState != SlotState.Playing;
+                Done[slot] = Player.Get(slot).SlotState != SlotState.Playing;
             }
 
             Game.Instance.After(2.0f, CheckAll);
@@ -136,13 +136,13 @@ namespace Moonwell
         /// </summary>
         public override void OnLeave(Player leavingPlayer)
         {
-            if (over || leavingPlayer.IsObserver)
+            if (Over || leavingPlayer.IsObserver)
             {
                 return;
             }
 
             Release(leavingPlayer);
-            done[leavingPlayer.Slot] = true;
+            Done[leavingPlayer.Slot] = true;
             CheckAll();
         }
 
@@ -154,9 +154,9 @@ namespace Moonwell
         // The game's check of losers and victors, then of the crippled.
         private void CheckLost()
         {
-            if (!over && !checking)
+            if (!Over && !Checking)
             {
-                checking = true;
+                Checking = true;
                 var standing = new bool[Player.PlayableSlots];
                 for (var slot = 0; slot < Player.PlayableSlots; slot++)
                 {
@@ -180,7 +180,7 @@ namespace Moonwell
 
                     if (!team)
                     {
-                        done[slot] = true;
+                        Done[slot] = true;
                         lost.Add(player);
                     }
                 }
@@ -194,15 +194,15 @@ namespace Moonwell
 
                 if (winners.Count > 0)
                 {
-                    over = true;
+                    Over = true;
                     for (var i = 0; i < winners.Count; i++)
                     {
-                        done[winners[i].Slot] = true;
+                        Done[winners[i].Slot] = true;
                         winners[i].Win();
                     }
                 }
 
-                checking = false;
+                Checking = false;
             }
 
             CheckCrippled();
@@ -211,7 +211,7 @@ namespace Moonwell
         // Whether the player has a result already or is not in the game.
         private bool Out(Player player)
         {
-            return done[player.Slot] || player.HasWon || player.HasLost || player.HasDrawn;
+            return Done[player.Slot] || player.HasWon || player.HasLost || player.HasDrawn;
         }
 
         // The players still in the game when none of them has an enemy in it; none when one has.
@@ -301,11 +301,11 @@ namespace Moonwell
             {
                 var player = Player.Get(slot);
                 var now = !Out(player) && IsStanding(player) && !HasHall(player);
-                if (now && !crippled[slot])
+                if (now && !Crippled[slot])
                 {
                     Cripple(player);
                 }
-                else if (!now && crippled[slot])
+                else if (!now && Crippled[slot])
                 {
                     Recover(player);
                 }
@@ -315,17 +315,17 @@ namespace Moonwell
         private void Cripple(Player player)
         {
             var slot = player.Slot;
-            crippled[slot] = true;
+            Crippled[slot] = true;
             var timer = Game.Instance.After(CrippleSeconds, () => Reveal(player));
-            timers[slot] = timer;
-            windows[slot] = TimerWindow.Show(Line(player, "TIMER", "Build a town hall"), timer, Game.Instance, player);
+            Timers[slot] = timer;
+            Windows[slot] = TimerWindow.Show(Line(player, "TIMER", "Build a town hall"), timer, Game.Instance, player);
             player.Print(Line(player, "WARNING", "Build a town hall within two minutes or be revealed to your enemies"), LineSeconds);
         }
 
         private void Recover(Player player)
         {
             var slot = player.Slot;
-            crippled[slot] = false;
+            Crippled[slot] = false;
             EndTimer(slot);
             var alive = false;
             for (var other = 0; other < Player.PlayableSlots; other++)
@@ -335,7 +335,7 @@ namespace Moonwell
 
             if (alive)
             {
-                player.Print(Runtime.World.LocalizedText(exposed[slot] ? "CRIPPLE_UNREVEALED" : "CRIPPLE_UNCRIPPLED"), LineSeconds);
+                player.Print(Runtime.World.LocalizedText(Exposed[slot] ? "CRIPPLE_UNREVEALED" : "CRIPPLE_UNCRIPPLED"), LineSeconds);
             }
 
             Expose(player, false);
@@ -344,29 +344,29 @@ namespace Moonwell
         private void Reveal(Player player)
         {
             var slot = player.Slot;
-            if (!crippled[slot])
+            if (!Crippled[slot])
             {
                 return;
             }
 
-            windows[slot]?.End();
-            windows[slot] = null;
+            Windows[slot]?.End();
+            Windows[slot] = null;
             Game.Print(Runtime.World.LocalizedText("CRIPPLE_REVEALING_PREFIX") + player.Name + Runtime.World.LocalizedText("CRIPPLE_REVEALING_POSTFIX"), LineSeconds);
             Expose(player, true);
         }
 
         private void EndTimer(int slot)
         {
-            timers[slot]?.End();
-            timers[slot] = null;
-            windows[slot]?.End();
-            windows[slot] = null;
+            Timers[slot]?.End();
+            Timers[slot] = null;
+            Windows[slot]?.End();
+            Windows[slot] = null;
         }
 
         // Shows the player to every player in the game who is not on its team, or stops: the game clears first, and so does this.
         private void Expose(Player player, bool on)
         {
-            exposed[player.Slot] = on;
+            Exposed[player.Slot] = on;
             Runtime.World.ExposePlayer(player.Handle, new List<player>(), false);
             var to = new List<player>();
             for (var slot = 0; slot < Player.PlayableSlots; slot++)
