@@ -791,16 +791,16 @@ namespace Moonwell.Objects.Tests
         public void a_choice_that_is_no_value_of_its_enum_is_an_error_even_with_beyond_limits()
         {
             Assert.Equal(
-                "OddAttack.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType",
+                "OddAttack.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType: Unknown, Normal, Pierce, Siege, Spells, Chaos, Magic, Hero",
                 Assert.Throws<FieldRuleException>(() => new OddAttack()).Message);
             Assert.Equal(
-                "OddDeath.DeathType is 9; Death Type (udea) allows only the values of DeathType",
+                "OddDeath.DeathType is 9; Death Type (udea) allows only the values of DeathType: CantRaiseDoesNotDecay, CanRaiseDoesNotDecay, CantRaiseDoesDecay, CanRaiseDoesDecay",
                 Assert.Throws<FieldRuleException>(() => new OddDeath()).Message);
             Assert.Equal(
-                "OddPathing.PlacementRequires is 64; Placement Requires (upap) allows only the values of PathingRequire and their combinations",
+                "OddPathing.PlacementRequires is 64; Placement Requires (upap) allows only the values of PathingRequire and their combinations: Unblighted, Buildable, AirPathable, GroundPathable, AmphibiousPathable, SeaPathable",
                 Assert.Throws<FieldRuleException>(() => new OddPathing()).Message);
             Assert.Equal(
-                "LiftedOddAttack.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType",
+                "LiftedOddAttack.AttackType is 42; Attack 1 - Attack Type (ua1t) allows only the values of AttackType: Unknown, Normal, Pierce, Siege, Spells, Chaos, Magic, Hero",
                 Assert.Throws<FieldRuleException>(() => new LiftedOddAttack()).Message);
             Assert.Equal(AttackType.Magic, new GoodChoices().Default.AttackType);
         }
