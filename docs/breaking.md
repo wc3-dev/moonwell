@@ -9,6 +9,18 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.66.0
+
+- **`System.IO` in the map's game code is error MW0030.** `File`, `Directory`, `Path`, streams and readers are not in the
+  game's Lua, so code that used one failed when it ran, and now fails the build, naming `PlayerFile` for a player's own
+  file and a file in `data\` for what the map ships with. Build code (`buildtime\`), test projects and tools of your own
+  are not checked ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
+- **A played unit's cast of a map's ability with `sim.World.PlaySpellEvents` off is kept in `sim.Errors`.** A test that
+  casts so on purpose, to count mana and cooldown, and ends with `sim.Errors.ExpectNone()` or starts with
+  `FailOnError = true`, now fails: turn the switch on, or call `sim.Errors.Clear()` before the end and leave
+  `FailOnError` off ([Fast simulation](guide/simulation.md#fast-simulation)).
+- **`double d = 1.5;` is one MW0005, not two.** A build that listed both by line number sees one.
+
 ## 0.64.0
 
 - **With `StockAssets = Moonwell.StockAssets.Classic`, a stock unit, item, destructable or doodad is drawn with its
