@@ -244,8 +244,8 @@ MW0044 is about names, and the Lua is why: there a namespace's first name and a 
 the natives, and each type is a table where the Lua keeps keys of its own. A native is written `_G.Cos(x)`, so a method,
 local or parameter called `Cos` takes nothing's place, and `xs.Select(Natives.Cos)` works. A name like one of the Lua's
 own keys (`@base`, `@class`, `__index`, ...) is given another name in the Lua, which the code follows, so any member,
-nested type, enum member, record property or parameter may have one; only a nested type's `Type.Name` shows the other
-name (see below).
+nested type, enum member, record property or parameter may have one; what the code shows (a type's `Name`, a record's or an
+anonymous object's text) is the code's own name.
 
 | It rejects | In the game | Write instead |
 |---|---|---|
