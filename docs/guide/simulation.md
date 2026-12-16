@@ -864,18 +864,24 @@ public class GuardTests
     attack during the run, and stood idle there; once for each hit. A peasant runs about 285 with a move order
     whoever hit it. The simulation does so for any unit that is no worker and may not attack the attacker, and a unit
     that may attack it takes it as its target as above.
-  - A hit by code (`Damage(...)`, spell damage) answers by running and by nothing else (since 0.58.0): a played unit
-    with no order, not on hold position, not casting, no structure, that has damage and can walk, hit by an enemy it
-    may not attack, or by one with Locust (Moonwell's dummies count), runs about 292 straight away and stops, once
-    for each hit, its order reading attack during the run. A hit while it runs changes nothing, and the first hit
-    after it stops starts another run. The game did so for a footman with its attacks off, and for one with them on
-    hit by a Locust unit, 290 for each hit, hits every 0.5 s (seen 12-15, 3.0.1.24371); a footman with its attacks
-    on hit by an enemy it may attack went towards it, which the simulation's acquiring already does when the enemy
-    is in range (a code hit from farther off does not turn it, not measured), and a farm and a unit whose `Life` was
-    lowered stayed. A unit with no damage, one that cannot walk, and one hit by an enemy it may attack answer
-    nothing, and so does one whose hit did not land (an invulnerable unit, an amount of 0 left; not measured). Not
-    measured with damage by code: hold position, a pause, a speed of 0 (the simulation leaves them standing), and a
-    worker.
+  - A hit by code (`Damage(...)`, spell damage) answers by running from an attacker the unit may not attack (since
+    0.58.0) and by walking to one it may attack (since 0.62.0): a played unit with no order, not on hold position,
+    not casting, no structure, that has damage and can walk, hit by an enemy it may not attack, or by one with
+    Locust (Moonwell's dummies count), runs about 292 straight away and stops, once for each hit, its order
+    reading attack during the run. A hit while it runs changes nothing, and the first hit after it stops starts
+    another run. The game did so for a footman with its attacks off, and for one with them on hit by a Locust unit,
+    290 for each hit, hits every 0.5 s (seen 12-15, 3.0.1.24371). A footman with its attacks on, hit by code from
+    700 away by an enemy it may attack whose own attacks were off, walked straight to it at once (seen 12-16: 550
+    in 2.8 s), as it does after a swing's hit; the simulation does the same. A farm and a unit whose `Life` was
+    lowered stayed. A unit with no damage and one that cannot walk answer nothing, and so does one whose hit did
+    not land (an invulnerable unit, an amount of 0 left; not measured). Not measured with damage by code: hold
+    position, a pause, a speed of 0 (the simulation leaves them standing), and a worker.
+  - Not played (since 0.62.0): an enemy whose attacks are off, that the footman then hits with its swings, runs
+    from each hit as above and stays where it stops. In the game the units of a computer player's slot came back
+    to the footman after each run and stood beside it (about 50 apart), so the two stayed together and the enemy
+    ran again at the next hit, about every 3 s; a neutral hostile unit's way was not measured. In a simulation the
+    enemy stays where it stopped and the footman follows it away, hit after hit, so a fight of such a pair over
+    many seconds ends far from where it began.
 - An attack a unit took on its own, by acquiring its target, ends when the target stops being an enemy: after
   `MakeAllies` the two idle enemies that were fighting go idle and hit no more (a swing past its damage point still
   lands). An attack that was ordered goes on against a target that became an ally, as the game's did. Not measured in the
