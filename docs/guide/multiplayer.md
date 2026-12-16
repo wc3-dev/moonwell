@@ -431,6 +431,38 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
 - A JSON file is typed from its shape: an object is a class of its keys (`Data.Quests.Intro.Title`), the objects in a
   list share a class with every key they have (`StepsItem` for `Steps`), and a whole number is an `int`. A list at
   the top of the file is `All`.
+- A CSV file can make an object class of each row (since 0.61.0). Write a class of the map's after the colon in the
+  header of the column of ids, and the build writes one class for each row, with the row's id, that inherits it:
+
+  ```
+  data\items.csv
+  Name,Id:ItemFromRow,Gold
+  Ashbreaker,I001,450
+  ```
+
+  ```csharp
+  public abstract class ItemFromRow : Items.ClawsOfAttack15   // the map's own class, in game code
+  {
+      protected ItemFromRow(Data.Items.Row row)               // takes the row of its own file
+      {
+          Default.Name = row.Name;
+          Default.GoldCost = row.Gold;
+      }
+  }
+
+  var ashbreaker = Item.Create(Data.Items.Ashbreaker.TypeId, x, y, scope);   // no switch over the rows
+  var row = Data.Items.ByTypeId(item.TypeId);                                // null when no row has it
+  ```
+
+  The base class decides the kind: a unit, ability, buff, upgrade or destructable class works as an item's does. The
+  rows need names (the first column, and no `:unnamed`). The class of a row is in `Moonwell.DataTypes.Items` (the
+  file's name after it), named as the row is, so it cannot clash with the row's member of `Data.Items`; it is a
+  declared class like any other, with `[ObjectId]`, so rules, tooltips, ids and `ObjectTypes.IdOf<T>()` need
+  nothing more, and the note that a declared class is unused is not given for these. `TypeId` is the id as the number
+  `Item.Create` and `Destructable.Create` take, made once by the build. The build says, at the file, line and column,
+  what is wrong with an id that is not four letters or digits, one that two rows have, one that a class in code
+  has, and a base class that is not in the map's code or has no constructor that takes the row. The base class
+  must be in the map's own project (the build reads its source). JSON files make no classes.
 - Names are made of the letters a to z, digits and `_`, starting with a letter. A file, column, key or row name the
   build can't make one from, two that make the same, a CSV line with more values than columns and a value its column's
   type doesn't take, or a list whose items differ, are mistakes. The build reads on past each one, then stops and names

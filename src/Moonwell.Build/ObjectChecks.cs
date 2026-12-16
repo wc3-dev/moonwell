@@ -401,6 +401,7 @@ namespace Moonwell.Build
                     || listed.Contains(declared.ClassName)
                     || code.Named.Contains(declared.ClassName)
                     || code.AllowUnused.Contains(declared.ClassName)
+                    || declared.ClassName.StartsWith(DataClasses.Namespace + ".", StringComparison.Ordinal)
                     || (ids.TryGetValue(declared.ClassName, out var id) && (placed.Contains(id) || (namedByKept?.Contains(id) ?? false))))
                 {
                     continue;

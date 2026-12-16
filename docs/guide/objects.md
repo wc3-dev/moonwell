@@ -20,6 +20,9 @@ another (a Footman's run speed in Classic). Every new object
 has its id on the class, as World Editor shows it: a hero's starts with an upper-case letter, another unit's with a
 lower-case one.
 
+A CSV file can make a class of each of its rows, from a class of the map's that takes the row (since 0.61.0); see
+[Data files](multiplayer.md#data-files).
+
 A class sets a field for every graphics mode, so one value it writes holds in Reforged and in Classic. The game keeps
 some unit values one for each mode in its `Units\UnitSkin.txt` (`run:sd`, `run:hd`, `modelScale:hd`, `Art:hd`):
 Reforged reads `:de`, else `:hd`, and Classic `:sd`, each else the plain key. A value a class writes replaces all of
