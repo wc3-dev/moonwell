@@ -37,6 +37,25 @@ public class BuildTimeTests
         """;
 
     [Fact]
+    public void files_are_for_build_code_and_not_for_game_code()
+    {
+        const string Code = """
+            using System.IO;
+
+            namespace MyMap
+            {
+                public static class Reader
+                {
+                    public static string Text() => File.ReadAllText("data.txt");
+                }
+            }
+            """;
+
+        Assert.Empty(MapCode.CheckFiles((@"C:\Maps\MyMap\buildtime\Reader.cs", Code)));
+        Assert.Equal(new[] { @"C:\Maps\MyMap\Tools\Reader.cs: MW0030: File" }, MapCode.CheckFiles((@"C:\Maps\MyMap\Tools\Reader.cs", Code)));
+    }
+
+    [Fact]
     public void build_code_and_game_code_that_keep_apart_are_left_alone()
     {
         Assert.Empty(MapCode.CheckFiles((@"C:\Maps\MyMap\buildtime\TreeCount.cs", BuildCode), (@"C:\Maps\MyMap\Map.cs", GameCode)));
