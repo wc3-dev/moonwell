@@ -271,7 +271,6 @@ The analyzer does not see these, so they build and then go wrong in the game:
 | `int.MinValue / -1` | gives a number where .NET throws `OverflowException` | a test for `-1` before dividing |
 | an expression tree or `IQueryable` (`Expression<Func<int, int>> e = x => x + 1`, `AsQueryable()`) | the lambda is a plain function, so `e.Compile()` fails, and `Queryable` is missing | a `Func<...>` and `IEnumerable` |
 | an enum or a `char` property of a record, shown by the record's `ToString` (`$"{shape}"`) | its number: `R { K = 1, C = 99 }` | a `ToString` of your own, or a `string` property |
-| a class, struct or record that implements an interface declared inside it (`class Door : Door.IOpen { public interface IOpen { } }`) | the build stops: "CSharp.lua cannot compile this code", with no line | the interface declared beside the type |
 | a nested type named like a key of the Lua (`class __index`, `class @base`) | it works, but its `Type.Name`, `GetType().Name` and `FullName` show the Lua's name, `__index_` | another name where the type's name is shown |
 | a `float` made into text in exponent form (`1e20f.ToString()`, `3e30f.ToString()`) | a small `e`, and in the Lua the tests run three digits: `1e+020`, `3e+030`, where .NET writes `1E+20`, `3E+30` | `ToString("F2")` and the like, or numbers in range |
 | `char.CompareTo` (`'c'.CompareTo('a')`) | -1, 0 or 1, where .NET gives the difference (2) | `c - 'a'` for the difference |
