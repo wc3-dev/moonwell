@@ -266,6 +266,21 @@ public class GuardTests
   `sim.PressEnterInChat(player)` sends the line as the game does (the chat line reaches `Chat` and `Command` first, then
   `TextChanged` with nothing and `Submitted` with the line; an empty line sends no chat line) and `sim.PressEscInChat(player)`
   closes the box and clears it, sending nothing. They throw `ExpectationFailed` for a slot no person plays.
+- `sim.RectOf(frame, aspect)` (since 0.62.0) gives where a frame lies as a `ScreenRect` (`Left`, `Bottom`, `Right`,
+  `Top`, `Width`, `Height`, `Overlaps(other)` and `Contains(other)`), in the game's units, for a window whose width
+  over height is `aspect` (4:3 unless given: `16f / 9f`). It follows what the map set: the anchor and offset on the
+  parent, a `Fill`, `Attach` ties, the size and the frame's own `Scale` (it grows about its anchor), up to the screen
+  root, which spans the whole window, or under `Screen.AddOver` the 4:3 middle, so a frame anchored to the right
+  follows the window's edge. A test checks that two frames do not overlap, or that one clears the console:
+  `sim.RectOf(window, 16f / 9f).Overlaps(ScreenRect.Console())`. `ScreenRect.TopBar(aspect)` is the top 0.022 of
+  the whole width and `ScreenRect.Console()` the bottom of the 4:3 middle up to 0.16, the box the art lies in (0.13
+  above the unit's panel, 0.10 clear in the middle over it); both are about, seen in Classic graphics, and the
+  parts of the HUD that the game moves are not given. It throws, and gives no rectangle, for a frame with no size of
+  its own here (a label's height, which its lines give, a frame the game sizes, a template's size that the test gave
+  the fake no word of), a tie to a piece of the game's HUD, a frame under one of the game's frames, a frame in a
+  parent whose `Scale` is not 1 (what a parent's scale does to a child's place is the game's own rule, not
+  measured), and one not added or ended. Compared with the game's own picture at 1600 by 900 (6 frames: anchors on
+  four sides, a tie, a scale of 0.5, `AddOver`), every frame's edges were the same to the pixel.
 - With the [Input](frames.md#mouse-keyboard-and-camera) package in the map, the simulation installs a fake input world
   before any `OnGameStart` (since 0.57.0), so `player.Camera()`, `cine.Camera()`, `player.Keyboard()` and
   `player.Mouse()` work in a test, and a test can press a key, click the ground and read each player's camera: see
