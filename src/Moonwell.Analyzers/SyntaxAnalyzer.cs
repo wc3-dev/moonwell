@@ -297,6 +297,9 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         // Task's file, which the build trims with the rest of Threading, holds these too.
         "System.Collections.Generic.IAsyncEnumerable`1", "System.Collections.Generic.IAsyncEnumerator`1", "System.IAsyncDisposable");
 
+    // The game's Lua has no io library: CoreSystem defines System.IO.File and IOException only where io exists, and nothing else of System.IO.
+    private const string NoFiles = "is not in the game's Lua core, which has no files; it fails when it runs. A player's own file is PlayerFile; what the map ships with goes in a file in data\\, read as Data";
+
     private const string Ticks = "counts its time in 64-bit ticks, which the game's 32-bit integers cannot hold, so it fails when it runs; use Moonwell's RealTime";
 
     // In the Lua core, but each use stopped in the game with "number has no integer representation" (game facts, 11-03).
@@ -354,7 +357,11 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         if (symbol is INamedTypeSymbol type)
         {
             var full = Full(type.OriginalDefinition);
-            if (MissingTypes.Contains(full))
+            if (IsFileType(type))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, NoFiles));
+            }
+            else if (MissingTypes.Contains(full))
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, Missing));
             }
@@ -403,6 +410,12 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             var instead = math != null && math.GetMembers(original.Name).Length > 0 ? Missing + "; use Math." + original.Name : Missing;
             context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, instead));
         }
+    }
+
+    private static bool IsFileType(INamedTypeSymbol type)
+    {
+        var space = type.ContainingNamespace.ToDisplayString();
+        return space == "System.IO" || space.StartsWith("System.IO.", StringComparison.Ordinal);
     }
 
     private static string Full(INamedTypeSymbol type) =>

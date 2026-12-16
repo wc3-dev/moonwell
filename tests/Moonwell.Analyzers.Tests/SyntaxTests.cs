@@ -68,6 +68,12 @@ public class SyntaxTests
     [InlineData("MW0030", "var t = new TimeSpan(1, 2, 3);", "TimeSpan")]
     [InlineData("MW0030", "var o = DateTimeOffset.UtcNow;", "DateTimeOffset")]
     [InlineData("MW0030", "Box? b = null; var later = b == null ? default(DateTime) : default;", "DateTime")]
+    // MW0030: System.IO, whose files the game's Lua has none of
+    [InlineData("MW0030", "var t = System.IO.File.ReadAllText(\"a.txt\");", "File")]
+    [InlineData("MW0030", "var e = System.IO.Directory.Exists(\"a\");", "Directory")]
+    [InlineData("MW0030", "var joined = System.IO.Path.Combine(\"a\", \"b\");", "Path")]
+    [InlineData("MW0030", "using var r = new System.IO.StringReader(\"a\");", "StringReader")]
+    [InlineData("MW0030", "System.IO.Stream? s = null;", "Stream")]
     // MW0032: enum text
     [InlineData("MW0032", "var c = Enum.Parse(typeof(Color), \"Blue\");", "Enum.Parse(typeof(Color), \"Blue\")")]
     // MW0042: NaN and the infinities, which the game's own numbers do not have
