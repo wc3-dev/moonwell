@@ -20,6 +20,13 @@ the notes of each release and from the guide's "since" remarks.
   `FailOnError = true`, now fails: turn the switch on, or call `sim.Errors.Clear()` before the end and leave
   `FailOnError` off ([Fast simulation](guide/simulation.md#fast-simulation)).
 - **`double d = 1.5;` is one MW0005, not two.** A build that listed both by line number sees one.
+- **Half a surrogate pair no longer builds: MW0030 rejects it at its line.** The game's Lua holds text as UTF-8 bytes,
+  so a text with a lone `"\uD83D"` (also `$"{x}\uDE00"`) or the char `'\uD83D'` (also `(char)0xDC00`) was three wrong
+  bytes, and `char.ConvertToUtf32`, `char.IsSurrogatePair` and `StringInfo` stopped when they ran. Write the whole pair
+  in a string (`"😀"`). The char forms of `IsSurrogate`, `IsHighSurrogate` and `IsLowSurrogate` still build; their forms
+  that take a text and an index are rejected too, as they were false for every letter. Code that ran only on .NET, in a
+  test project or in build-time code, is not checked
+  ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
 
 ## 0.64.0
 

@@ -38,6 +38,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         context.RegisterGameOperationAction(Boxed, OperationKind.Conversion);
         context.RegisterGameSyntaxNodeAction(BoxedLoop, SyntaxKind.ForEachStatement);
         context.RegisterGameSyntaxNodeAction(WideChar, SyntaxKind.CharacterLiteralExpression, SyntaxKind.CastExpression, SyntaxKind.IdentifierName, SyntaxKind.SimpleMemberAccessExpression);
+        context.RegisterGameSyntaxNodeAction(LoneSurrogateText, SyntaxKind.StringLiteralExpression, SyntaxKind.InterpolatedStringText);
         context.RegisterGameSyntaxNodeAction(Name, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
         context.RegisterGameSyntaxNodeAction(Await, SyntaxKind.AwaitExpression);
         context.RegisterGameSyntaxNodeAction(AwaitStatement, SyntaxKind.ForEachStatement, SyntaxKind.ForEachVariableStatement, SyntaxKind.UsingStatement, SyntaxKind.LocalDeclarationStatement);
@@ -293,7 +294,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableHashSet<string> MissingTypes = ImmutableHashSet.Create(
         "System.Threading.Monitor", "System.Threading.Lock", "System.Threading.Thread", "System.Threading.Tasks.Task",
-        "System.Threading.Tasks.Task`1", "System.Guid", "System.FormattableString",
+        "System.Threading.Tasks.Task`1", "System.Guid", "System.FormattableString", "System.Globalization.StringInfo",
         // Task's file, which the build trims with the rest of Threading, holds these too.
         "System.Collections.Generic.IAsyncEnumerable`1", "System.Collections.Generic.IAsyncEnumerator`1", "System.IAsyncDisposable");
 
@@ -319,6 +320,8 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         ["System.Random.Shared"] = Missing + "; use Game.Random",
         ["System.Linq.Enumerable.Shuffle"] = Missing + ", and would order each machine's list another way; shuffle with Game.Random.Shuffle",
         ["System.Char.ConvertFromUtf32"] = Missing + "; write the letter in a string",
+        ["System.Char.ConvertToUtf32"] = Missing + "; the game's text is UTF-8, so a letter is not two chars there and has no pair to join",
+        ["System.Char.IsSurrogatePair"] = Missing + "; the game's text is UTF-8, so a letter is not two chars there and has no pair to join",
         ["System.Enum.ToObject"] = Missing + "; cast the number to the enum, (Color)5",
         ["System.Attribute.IsDefined"] = NoAttributes,
         ["System.Attribute.GetCustomAttribute"] = NoAttributes,
@@ -332,6 +335,9 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
     }.ToImmutableDictionary();
 
     private const string NoAttributes = "finds no attribute in the game's Lua, which keeps no metadata of the map's types, so it gives none or false; keep the value in a field or a const";
+
+    private const string NoSurrogates = "reads a surrogate of a text, and the game's text is UTF-8 bytes, which hold none, so it is false whatever the letter; "
+        + "a letter outside the Basic Multilingual Plane (an emoji) is one whole piece of text there, so keep it in a string";
 
     private const string GenericEnum = "is not in the game's Lua core in its generic form, which takes the value alone; it fails when it runs. Give the type: Enum.{0}(typeof({1}), value)";
 
@@ -383,6 +389,13 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         }
 
         var key = Full(original.ContainingType) + "." + original.Name;
+        // char.IsSurrogate(text, i) and its High and Low forms read a UTF-16 pair of a text; the char forms are right.
+        if (method is { Name: "IsSurrogate" or "IsHighSurrogate" or "IsLowSurrogate", ContainingType.SpecialType: SpecialType.System_Char, Parameters.Length: 2 })
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, NoSurrogates));
+            return;
+        }
+
         // An attribute's argument, such as a limit of double.PositiveInfinity, is never run in the game.
         if (NotNumbers.TryGetValue(key, out var notANumber) && name.FirstAncestorOrSelf<AttributeSyntax>() == null)
         {
@@ -725,10 +738,85 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // Half a surrogate pair has no letter to write instead as a string: no text of the game's Lua holds it either.
+        if (char.IsSurrogate(value))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, node.GetLocation(), node.ToString(), HalfPair));
+            return;
+        }
+
         var shown = Printable(value) ? value.ToString() : "\\u" + ((int)value).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
         context.ReportDiagnostic(Diagnostic.Create(Rules.WideChar, node.GetLocation(), node.ToString(),
             "is a char from 0x80 up, which the game's Lua cannot hold, as its text is bytes: from 0x80 to 0xFF it is made into text as one wrong byte, and it never equals a char read from a string; write it as a string, \"" + shown
             + "\" (text.Split(\"" + shown + "\"), text.Contains(\"" + shown + "\"), sb.Append(\"" + shown + "\"))"));
+    }
+
+    // ---- MW0030: half a surrogate pair ----
+
+    private const string HalfPair = "is half a surrogate pair, which the game's Lua cannot hold: its text is UTF-8 bytes, so the half is written as three wrong bytes that are no letter "
+        + "and the text's length and chars differ from .NET's; write the whole letter, as a string (\"\\uD83D\\uDE00\" or the emoji itself)";
+
+    /// <summary>
+    /// A text with half a surrogate pair: a high surrogate (\uD800 to \uDBFF) not followed by a low one, or a low one not
+    /// preceded by a high one, in one literal or in one piece of an interpolated string. A literal joined to its other half
+    /// with + as a constant is a whole pair, which is right.
+    /// </summary>
+    private static void LoneSurrogateText(SyntaxNodeAnalysisContext context)
+    {
+        var node = context.Node;
+        if (node.FirstAncestorOrSelf<AttributeSyntax>() != null)
+        {
+            return;
+        }
+
+        var value = node switch
+        {
+            LiteralExpressionSyntax literal => literal.Token.ValueText,
+            InterpolatedStringTextSyntax piece => piece.TextToken.ValueText,
+            _ => null,
+        };
+        if (value == null || !HasLoneSurrogate(value))
+        {
+            return;
+        }
+
+        // The constant this one is folded into: "\uD83D" + "\uDE00", or the same in parentheses.
+        var folded = node is InterpolatedStringTextSyntax ? node.Parent! : node;
+        var whole = folded;
+        for (var up = folded.Parent; up is ParenthesizedExpressionSyntax or BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression }; up = up.Parent)
+        {
+            if (context.SemanticModel.GetConstantValue(up, context.CancellationToken) is { HasValue: true, Value: string })
+            {
+                whole = up;
+            }
+        }
+
+        if (context.SemanticModel.GetConstantValue(whole, context.CancellationToken) is { HasValue: true, Value: string constant })
+        {
+            if (!HasLoneSurrogate(constant))
+            {
+                return;
+            }
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, node.GetLocation(), node.ToString(), HalfPair));
+    }
+
+    private static bool HasLoneSurrogate(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(text[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Whether a char shows as itself in a message: not a control char, half a surrogate, a format char, a space other than
