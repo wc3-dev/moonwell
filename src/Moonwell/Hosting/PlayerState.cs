@@ -35,5 +35,8 @@ namespace Moonwell.Hosting
 
         /// <summary>Whether the player's units give their killer gold and lumber (PLAYER_STATE_GIVES_BOUNTY): 1 or 0.</summary>
         GivesBounty,
+
+        /// <summary>Whether the player wins with its allies (PLAYER_STATE_ALLIED_VICTORY): 1 or 0.</summary>
+        AlliedVictory,
     }
 }

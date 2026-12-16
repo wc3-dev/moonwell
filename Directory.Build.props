@@ -43,6 +43,7 @@
       Moonwell.Frames;
       Moonwell.Kit;
       Moonwell.Spells;
+      Moonwell.Melee;
       Moonwell.Json;
       Moonwell.Procgen;
       Moonwell.AI;

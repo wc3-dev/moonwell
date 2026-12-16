@@ -16,7 +16,7 @@ namespace Moonwell.Build.Tests
         {
             "Moonwell.Natives", "Moonwell", "Moonwell.Objects", "Moonwell.Damage", "Moonwell.Stats", "Moonwell.Maths", "Moonwell.Interactions",
             "Moonwell.Terrain", "Moonwell.Pathing", "Moonwell.Procgen", "Moonwell.AI", "Moonwell.AI.Combat", "Moonwell.Physics", "Moonwell.Areas",
-            "Moonwell.Input", "Moonwell.Frames", "Moonwell.Kit", "Moonwell.Spells", "Moonwell.Json", "Moonwell.Simulation", "Moonwell.Analyzers",
+            "Moonwell.Input", "Moonwell.Frames", "Moonwell.Kit", "Moonwell.Spells", "Moonwell.Melee", "Moonwell.Json", "Moonwell.Simulation", "Moonwell.Analyzers",
         };
 
         private static readonly Lazy<bool> Built = new Lazy<bool>(() => Build("Debug", "Release"));
