@@ -11,7 +11,9 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.63.0
 
-- **A game or player component has a new reaction, `OnUnitSold(soldUnit, sellingShop, buyingUnit)`, so a component class that declares a method of that name with those parameters hides it.** The compiler gives CS0114 (an error where the project turns warnings into errors): add `override`, or rename it ([A shop](guide/players.md#shops)).
+- **A game or player component has a new reaction, `OnUnitSold(soldUnit, sellingShop, buyingUnit)`, so a component
+  class that declares a method of that name with those parameters hides it.** The compiler gives CS0114 (an error
+  where the project turns warnings into errors): add `override`, or rename it ([Shops](guide/players.md#shops)).
 - **A map whose World Editor file has the melee flag and plays the data set Default takes its object data from the
   Melee tables.** The game reads it so (Default reads as Melee when the flag is set), but the build took the Default
   tables' values, so a standard object's field a map changed or read from them could differ by a few values. A map

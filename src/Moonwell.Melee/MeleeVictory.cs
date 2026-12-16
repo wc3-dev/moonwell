@@ -5,7 +5,7 @@ namespace Moonwell
     /// <summary>
     /// The victory and defeat of a melee game (since 0.63.0), by the game's own rules: a team with no building left loses, and
     /// when the players still in the game have no enemy left in it, they win. A player with buildings and no hall is crippled: it
-    /// is warned, a timer window counts 120 seconds, and then it is shown to its enemies until it has a hall again. Add it with
+    /// is warned, a timer window counts 120 seconds, and then it is shown to its enemies (a glimpse of its buildings at that moment, as the game's own does) until it has a hall again. Add it with
     /// <c>Components.Add(new MeleeStart(), new MeleeVictory())</c>. Results are read in <c>HasWon</c> and <c>HasLost</c>. What
     /// stands and what is a hall is asked of <see cref="IsStanding"/> and <see cref="HasHall"/>, so a map with its own rule
     /// overrides those two. A check runs when a building dies, is cancelled, starts, changes hands or changes type, when
