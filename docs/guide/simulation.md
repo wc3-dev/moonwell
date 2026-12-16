@@ -28,7 +28,7 @@ MyMap.Tests\GuardTests.cs
 
   <ItemGroup>
     <ProjectReference Include="..\MyMap\MyMap.csproj" />
-    <PackageReference Include="Moonwell.Simulation" Version="0.16.0" />
+    <PackageReference Include="Moonwell.Simulation" Version="0.59.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -566,6 +566,8 @@ public class GuardTests
   Channel class at the bolt's landing, and a locked one ran its 6 s; seen 12-16). The game's unit took its last order
   up again when the stun was over, which a simulated one does not. The cast point of a locked channel is not held.
   Call `StartCasting` and `TakeEffect` yourself when a test depends on other timing.
+- Units a test places fight each other: an enemy pair with weapons acquires and swings at the next step, so a spell's
+  damage reads too high by what they dealt. `AcquireRange = 0` on each (`unit.AcquireRange`) keeps them idle.
 - A swing is an attack of damage type normal, its damage and dice plus the green damage bonus the unit has at that
   swing (`Stat.Damage`), and the next one comes a cooldown later: the base cooldown over 1 plus the unit's attack speed
   bonus then (`Stat.AttackSpeed`), held between a fifth and five times the base. The attack range is a number of the
@@ -1156,7 +1158,9 @@ public sealed class Firebolt : Bolt
   `PerLevel` like `Damage` (since 0.59.0): `Radius = new PerLevel(200f, 300f, 400f)`, or one number for every level as
   before. A whole number is one too (`Count = 3`) and is read as `(int)Count.At(level)`. The tooltip takes them as it
   takes a field, `Default.Describe("Mend", tip => $"Heals {tip[Heal]} within {tip[Radius]}.")`, so a number is written
-  once. A map that read one (`Radius * 2f`) reads `Radius.At(cast.Level)`.
+  once. A map that read one (`Radius * 2f`) reads `Radius.At(cast.Level)`. Inside an ability class `PerLevel` is also
+  the object data's method `PerLevel(level => ...)` ([Objects](objects.md#objects)): `new PerLevel(...)` is this type,
+  the call with a lambda is that method.
 - A template class has Channel's 3 levels. One whose levels hold one value (`Default.Cooldown = Levels(7f)`) fails the
   build, as another count does (the object has 3 levels): it sets `Default.LevelCount = 1` first in its constructor.
   The template's own numbers need nothing: a level past the last number's takes the last.

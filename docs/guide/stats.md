@@ -23,7 +23,7 @@ public static class Stats
 }
 
 // A buff: +20% damage and -30% move speed while it is on.
-protected override void OnApply()
+public override void OnApply()
 {
     Unit.Modify(Stat.Damage, percent: 20, heldBy: this);
     Unit.Modify(Stat.MoveSpeed, percent: -30, heldBy: this);

@@ -38,12 +38,12 @@ namespace Moonwell
         /// <summary>The reactions this kind of component declares.</summary>
         internal abstract HookTable Table { get; }
 
-        /// <summary>Runs when the component is added to its actor.</summary>
+        /// <summary>Runs when the component is added to its actor. Protected, unlike a reaction: override it as <c>protected override void OnAdded()</c>.</summary>
         protected virtual void OnAdded()
         {
         }
 
-        /// <summary>Runs when the component is removed or its actor ends, before it leaves its actor; HasEnded is still false here.</summary>
+        /// <summary>Runs when the component is removed or its actor ends, before it leaves its actor; HasEnded is still false here. Put back here what OnAdded changed: OnEnd is sealed.</summary>
         protected virtual void OnRemoved()
         {
         }
