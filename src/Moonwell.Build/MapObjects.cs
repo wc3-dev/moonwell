@@ -20,7 +20,7 @@ namespace Moonwell.Build
             }
 
             var settings = MapSettingsReader.Read(targetPath, project);
-            var data = GameData.Of(settings.DataSet, settings.DataVersion);
+            var data = GameData.Of(settings.DataSet, settings.DataVersion, settings.Melee);
             var standard = StandardData.Read(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(targetPath))!, Declarations.ObjectsAssemblyName + ".dll"));
             var declarations = Declarations.Read(targetPath, project, standard, data.ValueSet);
             var ids = ObjectIds.Assign(declarations.Objects, standard.AllIds(), MapObjectIds.Defined(project), (kind, id) => standard.IsMissingOfKind(kind, id, data.ExistenceSet), standard.SlotClashOf);

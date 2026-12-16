@@ -160,9 +160,15 @@ namespace Moonwell
                 slots[i].Team.Number = -1;
             }
 
+            // An open slot's team is the lobby's, so the map's teams are numbered from what its other slots name.
             var next = 0;
             for (var i = 0; i < slots.Count; i++)
             {
+                if (slots[i].IsOpen)
+                {
+                    continue;
+                }
+
                 var team = slots[i].Team;
                 if (team.Number < 0)
                 {

@@ -40,9 +40,10 @@ namespace Moonwell.Build
         /// <summary>The pair for the numbers of <c>Moonwell.DataSet</c> and <c>Moonwell.DataVersion</c>.</summary>
         /// <param name="dataSet">The value of <c>Moonwell.DataSet</c>.</param>
         /// <param name="dataVersion">The value of <c>Moonwell.DataVersion</c>.</param>
+        /// <param name="melee">Whether the info file has the melee flag, with which the game reads the Default data set as Melee (the info file keeps saying Default).</param>
         /// <returns>The game data option.</returns>
         /// <exception cref="BuildException">A value is not one of the enum's values.</exception>
-        public static GameData Of(int dataSet, int dataVersion)
+        public static GameData Of(int dataSet, int dataVersion, bool melee = false)
         {
             var (set, setOption) = dataSet switch
             {
@@ -59,7 +60,7 @@ namespace Moonwell.Build
                 _ => throw new BuildException($"DataVersion {dataVersion} is not a data version of this version of Moonwell"),
             };
 
-            var tables = DataOptions.TablesOf(setOption, versionOption);
+            var tables = DataOptions.TablesOf(melee && setOption == DataSetOption.Default ? DataSetOption.Melee : setOption, versionOption);
             return new GameData(set, version, NullForBase(tables.Values), NullForBase(tables.Objects));
         }
 

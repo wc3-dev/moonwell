@@ -150,7 +150,7 @@ namespace Moonwell.Build
             TextWriter log)
         {
             options.Step?.Invoke("Read objects");
-            var data = GameData.Of(settings.DataSet, settings.DataVersion);
+            var data = GameData.Of(settings.DataSet, settings.DataVersion, settings.Melee);
             var standard = StandardData.Read(objectsDll);
             var declarations = Declarations.Read(targetPath, project, standard, data.ValueSet);
             HeroBonusWriter.Write(project, declarations.Bonus);

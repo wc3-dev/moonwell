@@ -54,6 +54,7 @@ namespace Moonwell.Build
             }
 
             var middle = (info.CameraBounds.BottomLeft + info.CameraBounds.TopRight) / 2f;
+            var open = slots.Any(slot => slot.Open);
             info.Players.Clear();
             foreach (var slot in slots.OrderBy(slot => slot.Number))
             {
@@ -65,12 +66,37 @@ namespace Moonwell.Build
                         log.WriteLine($"note: slot {slot.Number} has a start in code and a start location for Player {slot.Number + 1} elsewhere in {mapName}\\; it starts at the code's");
                     }
 
+                    if (open && (code.X < info.CameraBounds.BottomLeft.X || code.X > info.CameraBounds.TopRight.X || code.Y < info.CameraBounds.BottomLeft.Y || code.Y > info.CameraBounds.TopRight.Y))
+                    {
+                        throw new BuildException($"{settings.TypeName}.Slots: slot {slot.Number}'s start ({code.X}, {code.Y}) lies outside the map's playable area, from ({info.CameraBounds.BottomLeft.X}, {info.CameraBounds.BottomLeft.Y}) to ({info.CameraBounds.TopRight.X}, {info.CameraBounds.TopRight.Y}); give a start inside it");
+                    }
+
                     start = code;
                 }
                 else if (!placed)
                 {
                     start = middle;
                     log.WriteLine($"note: slot {slot.Number} has no start location in {mapName}\\, so it starts in the map's middle; place one for Player {slot.Number + 1} in World Editor");
+                }
+
+                if (slot.Open)
+                {
+                    // As World Editor writes a melee map's players: a person in each, whose race, colour and start the lobby takes, so the
+                    // start is a default, not a fixed one; the race stays selectable, where World Editor's own list the four races in turn.
+                    info.Players.Add(new PlayerData
+                    {
+                        Id = slot.Number,
+                        Controller = PlayerController.User,
+                        Race = PlayerRace.Selectable,
+                        Flags = 0,
+                        Name = "Player " + (slot.Number + 1),
+                        StartPosition = start,
+                        AllyLowPriorityFlags = new Bitmask32(0),
+                        AllyHighPriorityFlags = new Bitmask32(0),
+                        EnemyLowPriorityFlags = new Bitmask32(0),
+                        EnemyHighPriorityFlags = new Bitmask32(0),
+                    });
+                    continue;
                 }
 
                 info.Players.Add(new PlayerData
@@ -89,6 +115,33 @@ namespace Moonwell.Build
             }
 
             info.Forces.Clear();
+            if (open)
+            {
+                // As World Editor's melee maps have them: teammates the lobby puts together take the starts next to each other, so each
+                // start names the others about as near as its nearest (4 starts in a square: the two beside it, not the one across).
+                foreach (var player in info.Players)
+                {
+                    var distances = info.Players.Where(other => other.Id != player.Id).Select(other => (other.Id, Distance: Vector2.Distance(player.StartPosition, other.StartPosition))).ToList();
+                    if (distances.Count == 0 || distances.Min(one => one.Distance) <= 0f)
+                    {
+                        continue;
+                    }
+
+                    var nearest = distances.Min(one => one.Distance);
+                    player.AllyHighPriorityFlags = new Bitmask32(distances.Where(one => one.Distance <= nearest * 1.25f).Aggregate(0, (members, one) => members | (1 << one.Id)));
+                }
+
+                if (info.Players.Any(player => (int)player.AllyHighPriorityFlags != 0))
+                {
+                    info.MapFlags |= MapFlags.ModifyAllyPriorities;
+                }
+
+                // One force of everyone and neither flag: the lobby makes the teams, and each player is an enemy of the others until it does.
+                info.Forces.Add(new ForceData { Name = "Force 1", Flags = 0, Players = new Bitmask32(slots.Aggregate(0, (members, slot) => members | (1 << slot.Number))) });
+                info.MapFlags &= ~(MapFlags.UseCustomForces | MapFlags.FixedPlayerSettingsForCustomForces);
+                return;
+            }
+
             for (var index = 0; index < teams.Count; index++)
             {
                 var team = teams[index];
@@ -118,6 +171,29 @@ namespace Moonwell.Build
             }
 
             info.MapFlags |= MapFlags.UseCustomForces | MapFlags.FixedPlayerSettingsForCustomForces;
+        }
+
+        /// <summary>Sets or clears the info file's melee flag as the map class says, and notes what the game does with it; does nothing when the class sets none.</summary>
+        /// <param name="info">The map's info file.</param>
+        /// <param name="settings">The map class's settings.</param>
+        /// <param name="log">The build log.</param>
+        public static void ApplyMelee(MapInfo info, MapSettings settings, TextWriter log)
+        {
+            if (!settings.MeleeSet)
+            {
+                return;
+            }
+
+            var had = info.MapFlags.HasFlag(MapFlags.MeleeMap);
+            info.MapFlags = settings.Melee ? info.MapFlags | MapFlags.MeleeMap : info.MapFlags & ~MapFlags.MeleeMap;
+            if (settings.Melee)
+            {
+                log.WriteLine($"note: the melee flag is set{(had ? "" : ", where World Editor's file has none")}: the game reads the data set Default as Melee, so the Melee tables' values apply{(settings.DataSet == 0 ? "" : " (the map's own data set " + (settings.DataSet == 1 ? "Custom" : "Melee") + " is read as it is)")}");
+            }
+            else if (had)
+            {
+                log.WriteLine("note: the melee flag World Editor set is cleared: the game reads the data set Default as Default, not as Melee");
+            }
         }
 
         /// <summary>

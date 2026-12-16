@@ -28,6 +28,21 @@ namespace Moonwell
         /// <summary>The game data set the map's class set, null for none (the build keeps World Editor's).</summary>
         internal DataSet? DataSetSetting { get; private set; }
 
+        /// <summary>
+        /// Whether war3map.w3i carries World Editor's melee flag (since 0.63.0): a map that sets none keeps the one World Editor saved, and this
+        /// reads false. The flag is no lobby switch only: the game reads the data set Default as Melee when it is set, with the Melee
+        /// tables' values (a footman takes 80.36 of 100 pierce damage where Default's own tables give 89.29), and the build notes it
+        /// when it sets or clears the flag. A map of <c>Slots.Open</c> that plays melee rules sets it.
+        /// </summary>
+        public bool Melee
+        {
+            get { return MeleeSetting ?? false; }
+            protected set { MeleeSetting = value; }
+        }
+
+        /// <summary>The melee flag the map's class set, null for none (the build keeps World Editor's).</summary>
+        internal bool? MeleeSetting { get; private set; }
+
         /// <summary>The folder of CustomMapData the map's player files go in, letters, digits, hyphens and underscores; empty takes the map's name in letters and digits only, so set it to keep players' files when the name changes.</summary>
         public string SaveFolder { get; protected set; } = "";
 
