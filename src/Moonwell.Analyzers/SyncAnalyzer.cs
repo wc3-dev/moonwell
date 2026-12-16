@@ -92,6 +92,8 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
         /// <summary>The classes outside System.Collections whose objects a changing call changes.</summary>
         private readonly INamedTypeSymbol?[] changingTypes;
         private readonly INamedTypeSymbol? handle;
+        /// <summary>The names, in lower case, of the handle types the natives make from a number (ConvertRace gives a race): the game's enums.</summary>
+        private readonly Lazy<HashSet<string>> enumHandles;
         /// <summary>A JSON node, which a tree's Add or indexer takes in as its child, changing the node's Parent.</summary>
         private readonly INamedTypeSymbol? jsonNode;
 
@@ -172,6 +174,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             };
             jsonNode = compilation.GetTypeByMetadataName("Moonwell.Json.JsonNode");
             handle = compilation.GetTypeByMetadataName("Moonwell.handle");
+            enumHandles = new(() => FindEnumHandles(compilation), LazyThreadSafetyMode.ExecutionAndPublication);
             overriders = new(FindOverriders, LazyThreadSafetyMode.ExecutionAndPublication);
             memberValues = new(FindMemberValues, LazyThreadSafetyMode.ExecutionAndPublication);
             localParameters = new(FindLocalParameters, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -197,7 +200,8 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            if (IsNative(member) && member.Name is "GetHandleId" or "GetHandleIdBJ")
+            if (IsNative(member) && member.Name is "GetHandleId" or "GetHandleIdBJ"
+                && !(operation is IInvocationOperation { Arguments.Length: > 0 } call && IsEnumHandle(Unwrap(call.Arguments[0].Value).Type)))
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rules.HandleId, location));
             }
@@ -278,6 +282,31 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
 
         private const string HandleText = "; in the game's Lua a handle as text is its address";
 
+        private const string EnumText = "; in the game's Lua a handle as text is its address, a race or a difficulty too: write Natives.GetHandleId(value), the number it was made from, which is the same on every machine";
+
+        /// <summary>The suffix of MW0002's message for a handle as text: the number to write in place of a game enum's value, else the address.</summary>
+        private string TextOf(ITypeSymbol? type) => IsEnumHandle(type) ? EnumText : HandleText;
+
+        // A handle of a type the natives make from a number (aidifficulty, race, playercolor, unitevent): its id is that number.
+        private bool IsEnumHandle(ITypeSymbol? type) => type != null && enumHandles.Value.Contains(type.Name.ToLowerInvariant());
+
+        private static HashSet<string> FindEnumHandles(Compilation compilation)
+        {
+            var found = new HashSet<string>();
+            var natives = compilation.GetTypeByMetadataName("Moonwell.Natives");
+            foreach (var method in natives?.GetMembers().OfType<IMethodSymbol>() ?? Enumerable.Empty<IMethodSymbol>())
+            {
+                if (method.IsStatic && method.Parameters.Length == 1 && method.Parameters[0].Type.SpecialType == SpecialType.System_Int32
+                    && method.Name.StartsWith("Convert", StringComparison.Ordinal)
+                    && string.Equals(method.Name.Substring(7), method.ReturnType.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    found.Add(method.ReturnType.Name.ToLowerInvariant());
+                }
+            }
+
+            return found;
+        }
+
         /// <summary>
         /// Why a .NET library member gives a different answer on each machine, as the suffix of MW0002's message: the
         /// clock, or an address in the game's Lua (the hash of a handle or of a class without its own, a handle as text).
@@ -321,7 +350,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
                 return Address;
             }
 
-            return member.Name == "ToString" && IsHandle(receiver) ? HandleText : null;
+            return member.Name == "ToString" && IsHandle(receiver) ? TextOf(receiver) : null;
         }
 
         /// <summary>
@@ -373,7 +402,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             {
                 if (value.Type != null && IsHandle(value.Type) && !IsLocal(operation, context.ContainingSymbol) && !Silenced(operation, context.ContainingSymbol))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(Rules.LocalOutside, value.Syntax.GetLocation(), value.Syntax.ToString(), HandleText));
+                    context.ReportDiagnostic(Diagnostic.Create(Rules.LocalOutside, value.Syntax.GetLocation(), value.Syntax.ToString(), TextOf(value.Type)));
                 }
             }
         }
@@ -585,7 +614,7 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
                 && (method.ContainingType.SpecialType == SpecialType.System_String || IsNamed(method.ContainingType, "System.Text.StringBuilder"))
                 && ItemType(value.Type) is { } item && IsHandle(item) && !IsLocal(argument, context.ContainingSymbol) && !Silenced(argument, context.ContainingSymbol))
             {
-                context.ReportDiagnostic(Diagnostic.Create(Rules.LocalOutside, value.Syntax.GetLocation(), value.Syntax.ToString(), HandleText));
+                context.ReportDiagnostic(Diagnostic.Create(Rules.LocalOutside, value.Syntax.GetLocation(), value.Syntax.ToString(), TextOf(item)));
             }
         }
 
