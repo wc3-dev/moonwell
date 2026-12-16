@@ -225,23 +225,25 @@ public class GuardTests
   simulation's units where they stand: a unit has a place while it is alive, shown and not in a transport, and an item
   while it lies on the ground.
 - A simulation installs neither the [Terrain](terrain.md#terrain) nor the [Pathing](terrain.md#pathing) package by
-  itself, so code that calls `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the
-  test installs them: `var ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is
-  flat at height 0 over the whole world (the map's own size, below) and, since 0.58.0, has the map's own pathing
-  (below); where a map has none it is open: walkable, flyable and buildable everywhere and with no water. Shape it
-  with `ground.Block(minX, minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float`
-  too), `ground.Water(...)` and `ground.Clear(...)` (open ground, also where the map's pathing is a wall), each by
-  the 32 by 32 cells the rect touches; and give the types the code asks of with
-  `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game
-  started with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0,
-  whether or not its code asks a type's size) and its building types when its code asks where a building fits (since
-  0.49.0): `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`,
-  `CanBuild<T>`, `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test
-  gives by `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a
-  build (an empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three
-  building calls throw for a type with no row. Give a building with `ground.Building("hhou", 4, 4)`: its id, its cells
-  across and up (cells of 32: a Farm is 4 by 4, a Town Hall 16 by 16), then the ground none of its cells may have
-  (`avoid`, by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
+  itself, except for a map that references the physics package (the Spells package does, through its missiles and
+  pushes), whose start installs the ground as `sim.InstallPathing()` does (since 0.59.0): a `Bolt`, `Wave`, `Dash` or
+  `Leap` flies and moves its caster in a test of such a map with no call. For any other map, code that calls
+  `Paths.FindPathFor`, `Paths.CanStand`, `Terrain.IsWalkable` and the like throws until the test installs them: `var
+  ground = sim.InstallPathing();` (after the start, before the code that asks). The ground is flat at height 0 over
+  the whole world (the map's own size, below) and, since 0.58.0, has the map's own pathing (below); where a map has
+  none it is open: walkable, flyable and buildable everywhere and with no water. Shape it with `ground.Block(minX,
+  minY, maxX, maxY, GroundKinds.Walk | GroundKinds.Build)` (`GroundKinds.Fly` and `Float` too), `ground.Water(...)`
+  and `ground.Clear(...)` (open ground, also where the map's pathing is a wall), each by the 32 by 32 cells the rect
+  touches; and give the types the code asks of with `ground.UnitType("hfoo", 31f, Movement.Ground)`. A game started
+  with a map whose last `moonwell build` used the pathing package has its unit types already (since 0.57.0, whether or
+  not its code asks a type's size) and its building types when its code asks where a building fits (since 0.49.0):
+  `sim.InstallPathing()` applies them from the map's assembly, so `Paths.CollisionOf`, `FindPathFor`, `CanBuild<T>`,
+  `BuildPlace<T>` and `BuildSpots<T>` answer for the map's types with no hand table, and what the test gives by
+  `UnitType` and `Building` comes on top: the same id replaces the build's row, the others stay. Without a build (an
+  empty `Simulation.Start()`, or a map not built since 0.49.0) they know only the types given, and the three building
+  calls throw for a type with no row. Give a building with `ground.Building("hhou", 4, 4)`: its id, its cells across
+  and up (cells of 32: a Farm is 4 by 4, a Town Hall 16 by 16), then the ground none of its cells may have (`avoid`,
+  by default `BuildingGround.Unbuildable`, which `Block` makes), the ground each must have (`need`, as
   `BuildingGround.Blighted` for an Undead building) and its `kind` (`BuildingKind.TakesGold` for a hall, refused
   within 768 of a gold mine; `GoldMine`). A footprint of only some cells of its rectangle cannot be given by hand.
   Units stand in the way as the package sees them in the game: a living, shown unit on the ground, a building too,
@@ -952,9 +954,10 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
   `cast.Refuse` in `OnCasting` stops the cast and spends nothing. A spell whose effect a test gave through
   `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not measured.
-- A missile, `Push` or `Knockback` with no `sim.InstallPathing()` reports "Moonwell.Terrain is not installed" on every
-  step, and `sim.Errors` keeps each; since 0.57.0 the message names the call. `Terrain.IsInstalled` tells in code that
-  makes ground at its start whether the package is there.
+- A missile, `Push` or `Knockback` where nothing installed the ground (a game started with no map, or a map that does
+  not reference the physics package and gets its missiles from a component of the test) reports "Moonwell.Terrain is
+  not installed" on every step, and `sim.Errors` keeps each; since 0.57.0 the message names the call.
+  `Terrain.IsInstalled` tells in code that makes ground at its start whether the package is there.
 - Both are off by default: `PlaySpellEvents` on moves each cast's effect to its cast point and changes when mana and
   cooldown are taken, and `InstallPathing()` takes memory and time for the ground (see the cost below).
 - `unit.FindPath`, `CanStand` and `NearestSpot` throw for a unit whose type has no pathing row, as

@@ -54,13 +54,15 @@ namespace Moonwell.Tests
             Assert.True(unit.FindPath(1500f, 0f).Reaches);
         }
 
-        /// <summary>Terrain.IsInstalled tells before the package is installed, and after.</summary>
+        /// <summary>Terrain.IsInstalled tells before the package is installed, and after; a game with no map installs nothing by itself, and the start of a map that references the physics package installs the ground.</summary>
         [Fact]
         public void Terrain_says_whether_it_is_installed()
         {
-            var sim = Simulation.Start(new EmptyMap());
+            var sim = Simulation.Start();
             Assert.False(Terrain.IsInstalled);
             sim.InstallPathing();
+            Assert.True(Terrain.IsInstalled);
+            Simulation.Start(new EmptyMap());
             Assert.True(Terrain.IsInstalled);
         }
     }
