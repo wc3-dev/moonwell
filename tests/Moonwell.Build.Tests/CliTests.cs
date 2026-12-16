@@ -559,7 +559,7 @@ namespace Moonwell.Build.Tests
         {
             var error = Assert.Throws<BuildException>(() => NewMap.Write(name, folders.TemporaryFolderOutsideRepository(), "1.2.3"));
 
-            Assert.Equal($"\"{name}\" cannot be a map's name: use letters, digits, _, - and . only (the code's namespace is made from it)", error.Message);
+            Assert.Equal($"\"{name}\" cannot be a map's name: use the letters A to Z (no accents), digits, _, -, . and spaces only (the code's namespace is made from it)", error.Message);
         }
 
         [Theory]

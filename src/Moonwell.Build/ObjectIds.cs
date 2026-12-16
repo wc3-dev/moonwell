@@ -105,6 +105,82 @@ namespace Moonwell.Build
             return ids;
         }
 
+        /// <summary><see cref="Assign"/> for a map's project: the error of two classes with one id names the file and line of each (<see cref="Located"/>).</summary>
+        /// <param name="project">The map project, whose compiled files are read to place the classes.</param>
+        /// <param name="objects">The declared objects.</param>
+        /// <param name="standardIds">The ids of the standard objects.</param>
+        /// <param name="sourceMapIds">The ids the source map's object files define.</param>
+        /// <param name="isMissingStandard">See <see cref="Assign"/>.</param>
+        /// <param name="slotClash">See <see cref="Assign"/>.</param>
+        internal static IReadOnlyDictionary<string, string> Assign(
+            MapProject project,
+            IReadOnlyList<DeclaredObject> objects,
+            IReadOnlySet<string> standardIds,
+            IReadOnlySet<string> sourceMapIds,
+            Func<string, string, bool>? isMissingStandard = null,
+            Func<string, string, StandardData.SlotClash?>? slotClash = null)
+        {
+            try
+            {
+                return Assign(objects, standardIds, sourceMapIds, isMissingStandard, slotClash);
+            }
+            catch (BuildException failure) when (project.Sources != null && Located(failure.Message, project.Sources, project.Folder) != failure.Message)
+            {
+                throw new BuildException(Located(failure.Message, project.Sources, project.Folder));
+            }
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex Both = new System.Text.RegularExpressions.Regex(@"^(?<a>\S+) and (?<b>\S+) both have the id (?<id>\S+)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// The error of two classes with one id, with the file and line of each class in front of a line of its own, as the
+        /// compiler's errors have them; the message as it is for any other error, and for a class no file declares.
+        /// </summary>
+        /// <param name="message">The message of <see cref="Assign"/>'s error.</param>
+        /// <param name="sources">The full paths of the map's C# files.</param>
+        /// <param name="folder">The project's folder, which the files are named from.</param>
+        /// <returns>One line for each class, <c>Heroes\Smite.cs(7,18): MyMap.Heroes.Smite has the id A001, which MyMap.Dup has too</c>.</returns>
+        internal static string Located(string message, IEnumerable<string> sources, string folder)
+        {
+            var both = Both.Match(message);
+            if (!both.Success)
+            {
+                return message;
+            }
+
+            var files = sources.ToList();
+            var lines = new List<string>();
+            foreach (var (name, other) in new[] { (both.Groups["a"].Value, both.Groups["b"].Value), (both.Groups["b"].Value, both.Groups["a"].Value) })
+            {
+                var simple = name.Split('#')[0];
+                simple = simple[(simple.LastIndexOfAny(new[] { '.', '+' }) + 1)..];
+                var declaration = new System.Text.RegularExpressions.Regex(@"\b(?:class|struct|record)\s+(?<name>" + System.Text.RegularExpressions.Regex.Escape(simple) + @")\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+                foreach (var file in files)
+                {
+                    var text = File.ReadAllText(file);
+                    if (declaration.Match(text) is { Success: true } found)
+                    {
+                        var before = text.AsSpan(0, found.Groups["name"].Index);
+                        var line = 1;
+                        var lineStart = 0;
+                        for (var i = 0; i < before.Length; i++)
+                        {
+                            if (before[i] == '\n')
+                            {
+                                line++;
+                                lineStart = i + 1;
+                            }
+                        }
+
+                        lines.Add($"{Path.GetRelativePath(folder, file)}({line},{found.Groups["name"].Index - lineStart + 1}): {name} has the id {both.Groups["id"].Value}, which {other} has too");
+                        break;
+                    }
+                }
+            }
+
+            return lines.Count == 2 ? string.Join("\n", lines) : message;
+        }
+
         // One line per class with no id (a buff also with no carrier), then one per buff with no carrier, each naming free ids.
         private static string Suggestions(
             List<DeclaredObject> missing,

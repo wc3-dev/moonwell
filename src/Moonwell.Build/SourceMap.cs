@@ -14,6 +14,22 @@ namespace Moonwell.Build
         internal const MapFiles ScriptFiles = MapFiles.Info | MapFiles.Units | MapFiles.UnitObjectData | MapFiles.Doodads
             | MapFiles.Regions | MapFiles.Cameras | MapFiles.Sounds | MapFiles.Environment | MapFiles.TriggerStrings;
 
+        /// <summary>The error of a map file that cannot be read: when another program holds the file open, which is World Editor with the map open, it says so and what to do.</summary>
+        /// <param name="mapName">The map folder's name in the project.</param>
+        /// <param name="failure">What reading threw.</param>
+        internal static BuildException CannotRead(string mapName, Exception failure)
+        {
+            var held = false;
+            for (var inner = failure; inner != null; inner = inner.InnerException)
+            {
+                // The sharing and lock violations of Windows (32 and 33); the text of the message is in the user's language.
+                held |= inner is IOException && (inner.HResult & 0xFFFF) is 32 or 33;
+            }
+
+            return new BuildException($@"cannot read the World Editor map in {mapName}\: {failure.Message}"
+                + (held ? $@". Another program holds that file open, most likely World Editor with the map open: save and close the map there, then build again" : string.Empty));
+        }
+
         /// <summary>Opens the project's map without its GUI triggers and applies the map class's settings, its game data option and its slots among them.</summary>
         /// <param name="project">The map project.</param>
         /// <param name="settings">The settings read from the map class; empty ones keep World Editor's values.</param>
@@ -28,7 +44,7 @@ namespace Moonwell.Build
             }
             catch (Exception failure) when (failure is not BuildException)
             {
-                throw new BuildException($@"cannot read the World Editor map in {project.MapName}\: {failure.Message}");
+                throw CannotRead(project.MapName, failure);
             }
 
             var info = map.Info ?? throw new BuildException($@"no World Editor map: {project.MapName}\war3map.w3i is missing");

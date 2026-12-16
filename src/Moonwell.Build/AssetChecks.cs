@@ -27,6 +27,14 @@ namespace Moonwell.Build
 
         private static readonly Regex PathText = new Regex(@"[\w\-. ()\\/]+\.(?:blp|dds|tga|png|mdx|mdl|wav|flac|ogg|mp3)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        /// <summary>The warning for a game whose files cannot be read: the paths are not checked, and with no install at all the scripts the build compiled with came from the cache.</summary>
+        /// <param name="reason">Why the files cannot be read.</param>
+        /// <param name="noInstall">Whether no folder holds an install, as when MOONWELL_WAR3 names a wrong one.</param>
+        /// <param name="cacheRoot">The folder the build keeps the game's scripts in.</param>
+        internal static string CannotRead(string reason, bool noInstall, string cacheRoot) =>
+            $"warning: the game's files cannot be read ({reason}), so the paths the map names are not checked"
+            + (noInstall ? $"; the build compiled with the common.j and Blizzard.j kept in {cacheRoot}, not read from the game" : string.Empty);
+
         /// <summary>Runs both checks on the staged map.</summary>
         /// <param name="project">The map project, staged.</param>
         /// <param name="targetPath">The map's built assembly.</param>
@@ -44,7 +52,7 @@ namespace Moonwell.Build
             }
             catch (Exception failure) when (failure is IOException or InvalidDataException)
             {
-                log.WriteLine($"note: the game's files cannot be read ({failure.Message}), so the paths the map names are not checked");
+                log.WriteLine(CannotRead(failure.Message, GameInstall.Find() == null, GameScripts.CacheRoot));
                 return;
             }
 
