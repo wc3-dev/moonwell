@@ -84,8 +84,10 @@ guard post the game gives a new unit, so the script can use it.
   `AlliedVictory`, which the lobby keeps as World Editor's setting does). A player who left, or has a result
   already, is out of the game.
 - A player with buildings and no hall is crippled. It is warned, a timer window of 120 seconds is shown to it, and
-  when the time is up its enemies see it, until it has a hall again. Starting a hall, or any building that is one,
-  ends it.
+  when the time is up the game shows it to its enemies, as its own calls do: they see its buildings for
+  about half a second, and the buildings then stay on their map as the fog's last sight, so what the enemy sees is
+  the player's place at that moment, not its buildings as they go on (measured, 0.5 s reads). Starting a hall, or any
+  building that is one, ends the exposure.
 - A check runs when a building dies, is cancelled, starts, changes hands or changes type, when an alliance changes,
   when a player leaves, and once two seconds into the game. It never runs on a timer of its own. A game of one player
   wins when the first check runs, as the game's own does; a development build, which is how a map is started alone,
