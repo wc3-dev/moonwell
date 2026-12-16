@@ -46,6 +46,16 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A map of one person alone.</summary>
+    public sealed class MeleeLoneMap : Map
+    {
+        /// <summary>Makes the map.</summary>
+        public MeleeLoneMap()
+        {
+            Slots.Add(new Slot(0, new Team("West"), Controller.User, Race.Human) { Start = new StartLocation(-2000.0f, 0.0f) });
+        }
+    }
+
     /// <summary>A map component that counts the units sold.</summary>
     public sealed class SaleWatcher : GameComponent
     {
@@ -573,6 +583,28 @@ namespace Moonwell.Testing
             Expect.True(Player.Three.HasLost && Player.Four.HasLost, "the computers had nothing left of their own");
             Expect.True(Player.One.HasWon, "the person who stayed wins");
             Expect.True(!HasResult(Player.Two), "the leaver has no result of its own");
+        }
+
+        /// <summary>One person alone: no check is made, whatever is lost, cancelled or started, and nobody is crippled.</summary>
+        public static void LonePlayerIsHeldEveryWay(FakeWorld world)
+        {
+            var sim = Start(new MeleeLoneMap());
+            Begin(sim);
+            var victory = Judge();
+            var west = Player.One;
+            var barracks = Unit.Create(Id("hbar"), west, 0.0f, 0.0f, Game.Instance);
+            var printed = sim.World.PrintedTexts.Count;
+            Find(west, "htow")!.Kill();
+            victory.OnConstructionStarted(barracks);
+            victory.OnUnitTypeChanged(barracks, Id("hbar"));
+            victory.OnConstructionCancelled(barracks);
+            Expect.Equal(printed, sim.World.PrintedTexts.Count, "nobody is warned of a missing hall");
+            sim.Run(3.0f);
+            Expect.Equal(printed, sim.World.PrintedTexts.Count, "and not by the check two seconds in");
+            barracks.Kill();
+            Expect.True(!west.HasLost && !west.HasWon, "the lone player has no result");
+            sim.Leave(west);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported");
         }
     }
 }
