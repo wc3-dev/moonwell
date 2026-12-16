@@ -1209,6 +1209,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.camera.angle-under-the-ground-is-said", Run = SimulationInputCases.CameraAngleUnderTheGroundIsSaid });
             list.Add(new Case { Name = "debug.channel-order.wrong-kind-is-said", Run = ChannelOrderCases.WrongKindOfOrderIsSaid });
             list.Add(new Case { Name = "debug.channel-order.unknown-kind-is-quiet", Run = ChannelOrderCases.UnknownKindIsQuiet });
+            list.Add(new Case { Name = "debug.melee.lone-player-is-held-every-way", Run = MeleeCases.LonePlayerIsHeldEveryWay });
             list.Add(new Case { Name = "debug.clock.halt", Run = ClockCases.Halt });
             list.Add(new Case { Name = "debug.clock.step-advances", Run = ClockCases.StepAdvances });
             list.Add(new Case { Name = "debug.clock.speed", Run = ClockCases.Speed });

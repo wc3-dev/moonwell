@@ -168,7 +168,7 @@ namespace Moonwell
         /// </summary>
         public override void OnLeave(Player leavingPlayer)
         {
-            if (Over || leavingPlayer.IsObserver)
+            if (Over || Held || leavingPlayer.IsObserver)
             {
                 return;
             }
@@ -340,7 +340,7 @@ namespace Moonwell
         // The game's check of crippled players: a player with buildings and no hall.
         private void CheckCrippled()
         {
-            if (!Ready)
+            if (!Ready || Held)
             {
                 return;
             }
