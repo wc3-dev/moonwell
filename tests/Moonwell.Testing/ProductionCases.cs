@@ -573,5 +573,123 @@ namespace Moonwell.Testing
             Expect.Equal(3, sim.Alive(player), "and takes its 20 s from then");
             Expect.Equal(4, player.FoodUsed, "food");
         }
+
+        /// <summary>An Acolyte lays down a second building of the type as soon as it is free, and a Peasant that left its building does so too; a building that loses its worker to another build does not take the new build with it when it dies.</summary>
+        public static void WorkersTakeNewBuilds(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Rich();
+            var acolyte = Unit.Create(AcolyteId, player, 0.0f, 2000.0f, Game.Instance);
+            acolyte.Build(FarmId, 300.0f, 2000.0f);
+            sim.Run(2.7f);
+            Expect.True(acolyte.Build(FarmId, 300.0f, 2300.0f), "a second Farm from the free Acolyte");
+            sim.Run(3.0f);
+            Expect.Equal(3, sim.Alive(player), "the Acolyte and two Farms");
+            Expect.Equal(1840, player.Gold, "both paid");
+            sim.Run(40.0f);
+            Expect.Equal(32, player.FoodCap, "both stand");
+            var peasant = Unit.Create(PeasantId, player, 0.0f, 0.0f, Game.Instance);
+            peasant.Build(FarmId, 300.0f, 0.0f);
+            sim.Run(5.0f);
+            var a = Site.Last!;
+            sim.Run(3.0f);
+            var lifeA = a.Life;
+            peasant.OrderAt(Orders.Move, 0.0f, 500.0f);
+            Expect.True(peasant.Build(FarmId, 300.0f, 500.0f), "a second Farm from a Peasant that left the first");
+            var gold = player.Gold;
+            sim.Run(5.0f);
+            var b = Site.Last!;
+            Expect.True(b != a, "the second building rose");
+            Expect.Near(lifeA, a.Life, "the first stands still while its Peasant raises the second");
+            a.Kill();
+            sim.Run(3.0f);
+            Expect.Equal(gold, player.Gold, "the first one's death takes nothing from the second build");
+            Expect.Equal(852024, peasant.CurrentOrderId, "the Peasant is still on the second");
+            sim.Run(40.0f);
+            Expect.Equal(500, (int)b.Life, "the second Farm stands");
+        }
+
+        /// <summary>A building rises while any worker is repairing it: one whose Peasant died waits for another, and two workers give the same speed as one.</summary>
+        public static void AnyWorkerKeepsItRising(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Rich();
+            var first = Unit.Create(PeasantId, player, 0.0f, 0.0f, Game.Instance);
+            var second = Unit.Create(PeasantId, player, 0.0f, 100.0f, Game.Instance);
+            first.Build(FarmId, 300.0f, 0.0f);
+            sim.Run(5.0f);
+            var farm = Site.Last!;
+            first.Kill();
+            var life = farm.Life;
+            sim.Run(5.0f);
+            Expect.Near(life, farm.Life, "nobody repairs it, so it waits");
+            Expect.True(second.OrderOn(Orders.Repair, farm), "another Peasant is sent");
+            var before = farm.Life;
+            sim.Run(5.0f);
+            var one = farm.Life - before;
+            Expect.True(one > 10.0f, "it rises again");
+            var helper = Unit.Create(PeasantId, player, 0.0f, 200.0f, Game.Instance);
+            helper.OrderOn(Orders.Repair, farm);
+            before = farm.Life;
+            sim.Run(5.0f);
+            Expect.Near(one, farm.Life - before, "a second worker gives the same speed");
+            sim.Run(40.0f);
+            Expect.Equal(500, (int)farm.Life, "it stands");
+            Expect.Equal(0, second.CurrentOrderId, "the workers are free");
+            Expect.Equal(0, helper.CurrentOrderId, "both of them");
+            Expect.Equal(26, player.FoodCap, "and it gives its food");
+        }
+
+        /// <summary>With production on, a unit made adds its food and a standing Farm its cap to what a test set; a death or a removal takes them off, a change of owner moves them, a rising Farm gives no cap, and a trained unit's food is counted once.</summary>
+        public static void FoodFollowsTheUnits(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Player.One;
+            player.Gold = 5000;
+            player.Lumber = 5000;
+            player.FoodCap = 100;
+            var other = Player.Two;
+            var footman = Unit.Create(FootmanId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(2, player.FoodUsed, "a Footman made");
+            footman.Kill();
+            Expect.Equal(0, player.FoodUsed, "dead, it holds none");
+            var second = Unit.Create(FootmanId, player, 0.0f, 0.0f, Game.Instance);
+            second.Remove();
+            Expect.Equal(0, player.FoodUsed, "removed, none");
+            var hero = Unit.Create(HeroId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(5, player.FoodUsed, "a hero");
+            hero.Kill();
+            Expect.Equal(0, player.FoodUsed, "a dead hero holds none");
+            var farm = Unit.Create(FarmId, player, 400.0f, 0.0f, Game.Instance);
+            Expect.Equal(106, player.FoodCap, "a Farm made on top of the cap set by hand");
+            farm.Kill();
+            Expect.Equal(100, player.FoodCap, "lost");
+            var moved = Unit.Create(FootmanId, player, 0.0f, 0.0f, Game.Instance);
+            var farm2 = Unit.Create(FarmId, player, 400.0f, 400.0f, Game.Instance);
+            moved.SetOwner(other);
+            farm2.SetOwner(other);
+            Expect.Equal("0/100", player.FoodUsed + "/" + player.FoodCap, "the first player's");
+            Expect.Equal("2/6", other.FoodUsed + "/" + other.FoodCap, "the second's, whose cap was never set by hand");
+            var barracks = Unit.Create(BarracksId, player, 0.0f, 0.0f, Game.Instance);
+            barracks.Train(FootmanId);
+            Expect.Equal(2, player.FoodUsed, "the training's food");
+            sim.Run(20.0f);
+            Expect.Equal(2, player.FoodUsed, "counted once when the unit is made");
+            var peasant = Unit.Create(PeasantId, player, 0.0f, 300.0f, Game.Instance);
+            Expect.Equal(3, player.FoodUsed, "a Peasant");
+            peasant.Build(FarmId, 300.0f, 300.0f);
+            sim.Run(5.0f);
+            Expect.Equal(100, player.FoodCap, "a rising Farm gives no cap");
+            Site.Last!.Kill();
+            Expect.Equal(100, player.FoodCap, "and takes none when it dies");
+            peasant.Build(FarmId, 300.0f, 600.0f);
+            sim.Run(45.0f);
+            Expect.Equal(106, player.FoodCap, "a standing one gives 6");
+            Site.Last!.Kill();
+            Expect.Equal(100, player.FoodCap, "and takes them off");
+            player.FoodUsed = 50;
+            Unit.Create(FootmanId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.Equal(52, player.FoodUsed, "a number set by hand is built on");
+        }
     }
 }

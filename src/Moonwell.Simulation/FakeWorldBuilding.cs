@@ -85,7 +85,7 @@ namespace Moonwell
             var gold = Known(type.GoldCost, typeId, "gold cost");
             var lumber = Known(type.LumberCost, typeId, "lumber cost");
             var seconds = KnownSeconds(type.BuildTime, typeId, "build time");
-            if (!MeetsAll(slot, type.Requires) || (jobs.TryGetValue(builder, out var had) && had.Started && had.TypeId == typeId))
+            if (!MeetsAll(slot, type.Requires) || (jobs.TryGetValue(builder, out var had) && had.Started && had.TypeId == typeId && OnBuilding(had)))
             {
                 return false;
             }
@@ -159,9 +159,66 @@ namespace Moonwell
             rising.Remove(building);
         }
 
+        /// <summary>The buildings a worker is repairing now, found once for each step: a worker of any player on the repair order with the building as its target.</summary>
+        private readonly HashSet<unit> repaired = new HashSet<unit>();
+
+        private void RepairedNow()
+        {
+            repaired.Clear();
+            for (var i = 0; i < madeUnits.Count; i++)
+            {
+                var one = madeUnits[i];
+                if (RawOrderOf(one) == RepairOrder && played.TryGetValue(one, out var play) && play.Target != null && risingJobs.ContainsKey(play.Target) && !Gone(one))
+                {
+                    repaired.Add(play.Target);
+                }
+            }
+        }
+
+        /// <summary>Whether the worker of a build is on the building it laid down: a Peasant on the repair order with that building as its target, any other race while the building rises.</summary>
+        private bool OnBuilding(BuildJob job)
+        {
+            if (job.Building == null || !risingJobs.ContainsKey(job.Building))
+            {
+                return false;
+            }
+
+            if (job.Race != BuilderRace.Human)
+            {
+                return true;
+            }
+
+            return RawOrderOf(job.Builder) == RepairOrder && played.TryGetValue(job.Builder, out var play) && play.Target == job.Building;
+        }
+
+        /// <summary>Frees the workers that were repairing a building that stands, is cancelled or is gone: they read no order.</summary>
+        private void FreeRepairers(unit? building)
+        {
+            if (building == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < madeUnits.Count; i++)
+            {
+                var one = madeUnits[i];
+                if (RawOrderOf(one) == RepairOrder && played.TryGetValue(one, out var play) && play.Target == building)
+                {
+                    currentOrders[one] = 0;
+                }
+            }
+        }
+
         /// <summary>Frees a worker of its building: it reads no order, and a Peon or a Wisp that was inside comes out.</summary>
         private void Release(BuildJob job)
         {
+            FreeRepairers(job.Building);
+            if (!jobs.TryGetValue(job.Builder, out var current) || current != job)
+            {
+                // The worker has a newer build, or none: it is not this building's to free.
+                return;
+            }
+
             jobs.Remove(job.Builder);
             if (!Gone(job.Builder))
             {
@@ -183,6 +240,12 @@ namespace Moonwell
         /// </summary>
         private bool BuilderActs(unit made, PlayedUnit unitPlay, int id)
         {
+            if (id == RepairOrder && rising.Count != 0 && unitPlay.Target != null && rising.Contains(unitPlay.Target))
+            {
+                // A worker on the repair order of a building that rises stays on it, whoever laid the building down.
+                return true;
+            }
+
             if (!jobs.TryGetValue(made, out var job))
             {
                 return false;
@@ -190,8 +253,8 @@ namespace Moonwell
 
             if (job.Started)
             {
-                // A Peasant stays on its repair order; the others stay on the order they started with, an Acolyte for a second.
-                return job.Race == BuilderRace.Human ? id == RepairOrder : id == job.TypeId;
+                // A Peon or a Wisp inside stays on the order it started with, an Acolyte for a second.
+                return job.Race != BuilderRace.Human && id == job.TypeId;
             }
 
             if (id != job.TypeId)
@@ -237,7 +300,9 @@ namespace Moonwell
         private void BeginBuilding(BuildJob job)
         {
             job.Started = true;
+            placing = true;
             var building = SpawnUnit(PlayerAt(job.Slot), job.TypeId, job.X, job.Y, 270.0f);
+            placing = false;
             job.Building = building;
             rising.Add(building);
             risingJobs[building] = job;
@@ -268,6 +333,7 @@ namespace Moonwell
             }
 
             var visit = risingOrder.ToArray();
+            RepairedNow();
             for (var i = 0; i < visit.Length; i++)
             {
                 if (!risingJobs.TryGetValue(visit[i], out var job))
@@ -275,15 +341,20 @@ namespace Moonwell
                     continue;
                 }
 
-                if (job.Race == BuilderRace.Human && (Gone(job.Builder) || RawOrderOf(job.Builder) != RepairOrder))
+                if (job.Race == BuilderRace.Human && !repaired.Contains(visit[i]))
                 {
                     continue;
                 }
 
                 job.Done++;
-                if (job.Race == BuilderRace.Undead && job.Done == 50 && RawOrderOf(job.Builder) == job.TypeId)
+                if (job.Race == BuilderRace.Undead && job.Done == 50 && jobs.TryGetValue(job.Builder, out var own) && own == job)
                 {
-                    currentOrders[job.Builder] = 0;
+                    // The Acolyte is free a second on: its order ends and it is no longer this building's worker.
+                    jobs.Remove(job.Builder);
+                    if (RawOrderOf(job.Builder) == job.TypeId)
+                    {
+                        currentOrders[job.Builder] = 0;
+                    }
                 }
 
                 if (job.Done < job.Total)
@@ -314,6 +385,7 @@ namespace Moonwell
 
             if (job.FoodMade != 0)
             {
+                capCounted[building] = job.FoodMade;
                 SetStateAt(job.Slot, PlayerState.FoodCap, StateAt(job.Slot, PlayerState.FoodCap) + job.FoodMade);
             }
 

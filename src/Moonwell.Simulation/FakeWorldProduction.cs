@@ -62,6 +62,88 @@ namespace Moonwell
         private readonly HashSet<int> upgradeless = new HashSet<int>();
 #endif
 
+        /// <summary>The food each living unit holds of its player's food used, and the cap each standing building gives, as production counted them (seen 12-16: a unit made adds its food, its death takes it off at once, a removal within the frame, an owner change moves both, a Farm adds its 6 once it stands and a rising one adds none).</summary>
+        private readonly Dictionary<unit, int> foodCounted = new Dictionary<unit, int>();
+
+        private readonly Dictionary<unit, int> capCounted = new Dictionary<unit, int>();
+
+        /// <summary>Set while production makes a unit whose food it counts itself: a trained unit's food was taken as it started, a rising building gives its cap when it stands.</summary>
+        private bool placing;
+
+        /// <summary>
+        /// With production on, a unit made counts its type's food in the player's food used and its food made in the cap, in what a test
+        /// set by hand (seen 12-16, 3.0.1.24371). Units that stand before the switch is set are not counted, nor is a type whose food
+        /// neither the production numbers nor the unit numbers give.
+        /// </summary>
+        private void CountFood(unit made)
+        {
+            if (!RunProduction || placing)
+            {
+                return;
+            }
+
+            var typeId = unitTypes[made];
+            var type = ProductionOrNull(typeId);
+            var numbers = NumbersOf(typeId);
+            var food = type != null && type.Food >= 0 ? type.Food : numbers != null ? numbers.Food : 0;
+            var cap = type != null ? type.FoodMade : 0;
+            var slot = UnitSlot(made);
+            if (food != 0)
+            {
+                foodCounted[made] = food;
+                SetStateAt(slot, PlayerState.FoodUsed, StateAt(slot, PlayerState.FoodUsed) + food);
+            }
+
+            if (cap != 0)
+            {
+                capCounted[made] = cap;
+                SetStateAt(slot, PlayerState.FoodCap, StateAt(slot, PlayerState.FoodCap) + cap);
+            }
+        }
+
+        /// <summary>A unit that dies or is removed takes its food and its cap off the player's, once; a dead hero holds none (seen 12-16).</summary>
+        private void ReleaseFood(unit gone)
+        {
+            if (foodCounted.Count == 0 && capCounted.Count == 0)
+            {
+                return;
+            }
+
+            var slot = UnitSlot(gone);
+            if (foodCounted.TryGetValue(gone, out var food))
+            {
+                foodCounted.Remove(gone);
+                SetStateAt(slot, PlayerState.FoodUsed, StateAt(slot, PlayerState.FoodUsed) - food);
+            }
+
+            if (capCounted.TryGetValue(gone, out var cap))
+            {
+                capCounted.Remove(gone);
+                SetStateAt(slot, PlayerState.FoodCap, StateAt(slot, PlayerState.FoodCap) - cap);
+            }
+        }
+
+        /// <summary>A unit that changes hands takes its food and its cap from the old player to the new at once (seen 12-16).</summary>
+        private void MoveFood(unit moved, int from, int to)
+        {
+            if (from == to || from < 0 || to < 0)
+            {
+                return;
+            }
+
+            if (foodCounted.TryGetValue(moved, out var food))
+            {
+                SetStateAt(from, PlayerState.FoodUsed, StateAt(from, PlayerState.FoodUsed) - food);
+                SetStateAt(to, PlayerState.FoodUsed, StateAt(to, PlayerState.FoodUsed) + food);
+            }
+
+            if (capCounted.TryGetValue(moved, out var cap))
+            {
+                SetStateAt(from, PlayerState.FoodCap, StateAt(from, PlayerState.FoodCap) - cap);
+                SetStateAt(to, PlayerState.FoodCap, StateAt(to, PlayerState.FoodCap) + cap);
+            }
+        }
+
         /// <summary>The seconds the play's clock gives a step.</summary>
         private const float StepSeconds = 0.02f;
 
@@ -661,9 +743,16 @@ namespace Moonwell
             var owner = PlayerAt(UnitSlot(building));
             if (work.Kind == WorkTrain)
             {
+                placing = true;
                 var made = SpawnUnit(owner, work.Id, UnitX(building), UnitY(building), 270.0f);
+                placing = false;
                 if (made != null)
                 {
+                    if (work.Food != 0)
+                    {
+                        foodCounted[made] = work.Food;
+                    }
+
                     FinishTraining(building, made);
                 }
             }
@@ -680,6 +769,14 @@ namespace Moonwell
                 {
                     var slot = UnitSlot(building);
                     SetStateAt(slot, PlayerState.FoodCap, StateAt(slot, PlayerState.FoodCap) + after.FoodMade - before.FoodMade);
+                    if (after.FoodMade != 0)
+                    {
+                        capCounted[building] = after.FoodMade;
+                    }
+                    else
+                    {
+                        capCounted.Remove(building);
+                    }
                 }
             }
         }
