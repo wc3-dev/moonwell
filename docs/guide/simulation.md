@@ -270,6 +270,12 @@ public class GuardTests
   `player.Mouse()` work in a test, and a test can press a key, click the ground and read each player's camera: see
   [Input and cameras](#input-and-cameras).
 - No destructable type is a tree in a simulation until a test adds it to `sim.World.TreeTypes`: `IsTree()` reads false.
+- `unit.Damage(destructable, amount)` takes the destructable's life as the game does (since 0.62.0): by the amount, as
+  it is, whatever the attack type and damage type (a destructable has no armor), a fraction too; 0 and a negative
+  amount take nothing. A life left at 0.405 or less is its death, run inside the call with `OnDeath` and the
+  components' reactions, life 0 after and no killer. A dead destructable, a removed one and an invulnerable one take
+  nothing. No damage event runs for a destructable, in the game as here. A unit's own swing and a spell's area do
+  not reach destructables in a simulation: call `Damage` for it, or `Kill()`.
 - With a map, a player's files go in the folder the build would pick: the map's `SaveFolder`, else its name, else the
   map project's name, in letters and digits (and hyphens and underscores in a `SaveFolder`), so `sim.World.Files` holds `MyRpg\settings.txt`. An empty game writes
   under `Map`. A computer's slot has its `Slot`'s `Name`, as in the game; a person's slot stays `Player 1`, where the

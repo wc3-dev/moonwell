@@ -3432,6 +3432,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "damage.deal-is-attack", Run = DamageCases.DealIsAttack });
             list.Add(new Case { Name = "damage.destructable", Run = DamageCases.DealToDestructable });
             list.Add(new Case { Name = "damage.destructable-gone", Run = DamageCases.DealToDestructableGone });
+            list.Add(new Case { Name = "damage.destructable-takes-life", Run = DamageCases.DestructableTakesLife });
+            list.Add(new Case { Name = "damage.destructable-dies", Run = DamageCases.DestructableDies });
+            list.Add(new Case { Name = "damage.destructable-invulnerable", Run = DamageCases.DestructableInvulnerableTakesNone });
             list.Add(new Case { Name = "items.charges", Run = ItemCases.Charges });
             list.Add(new Case { Name = "items.last-use-of-a-perishable-item", Run = ItemCases.LastUseOfAPerishableItem });
             list.Add(new Case { Name = "items.player", Run = ItemCases.PlayerOf });

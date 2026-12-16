@@ -152,6 +152,59 @@ namespace Moonwell.Testing
             Expect.Equal(0, world.Logged.Count, "the lines logged");
         }
 
+        /// <summary>Damage to a destructable takes its life by the amount whatever the attack and damage type, as the game does (no armor), and leaves it at 0.5 or 0.41 alive.</summary>
+        public static void DestructableTakesLife(FakeWorld world)
+        {
+            var source = Unit.Of(world.NewUnit(ObjectTypes.FourCC("ofoo"), slot: 0))!;
+            var handle = world.NewDestructable(ObjectTypes.FourCC("dfoo"));
+            var target = Destructable.Of(handle)!;
+            Expect.Near(50f, target.Life, "the life at the start");
+            source.Damage(target, 10f);
+            Expect.Near(40f, target.Life, "a spell's magic");
+            source.Damage(target, 10f, DamageKind.Normal, AttackType.Normal, isAttack: true);
+            Expect.Near(30f, target.Life, "an attack");
+            source.Damage(target, 7.5f, DamageKind.Fire, AttackType.Siege, isAttack: true, ranged: true);
+            Expect.Near(22.5f, target.Life, "a fraction, with other types");
+            source.Damage(target, 0f);
+            source.Damage(target, -20f);
+            Expect.Near(22.5f, target.Life, "0 and a negative amount take nothing and heal nothing");
+            source.Damage(target, 22.09f);
+            Expect.Near(0.41f, target.Life, "0.41 is left");
+            Expect.True(target.IsAlive, "and lives");
+        }
+
+        /// <summary>Damage that leaves a destructable 0.405 or less kills it inside the call: its life reads 0 and its death reactions run once; a hit on the dead takes nothing and runs nothing.</summary>
+        public static void DestructableDies(FakeWorld world)
+        {
+            var source = Unit.Of(world.NewUnit(ObjectTypes.FourCC("ofoo"), slot: 0))!;
+            var target = Destructable.Of(world.NewDestructable(ObjectTypes.FourCC("dfoo")))!;
+            target.Add(new GatePart());
+            TestLog.Lines.Clear();
+            source.Damage(target, 49.6f);
+            Expect.Near(0f, target.Life, "0.4 left is dead");
+            Expect.True(!target.IsAlive, "not alive");
+            Expect.Equal(1, TestLog.Lines.Count, "its death ran inside the call");
+            source.Damage(target, 10f);
+            Expect.Equal(1, TestLog.Lines.Count, "a hit on the dead runs nothing");
+            Expect.Near(0f, target.Life, "and it stays at 0");
+            var big = Destructable.Of(world.NewDestructable(ObjectTypes.FourCC("dfoo")))!;
+            source.Damage(big, 5000f);
+            Expect.Near(0f, big.Life, "an overkill reads 0");
+            Expect.True(!big.IsAlive, "and is dead");
+        }
+
+        /// <summary>An invulnerable destructable takes no damage, however much, though the call is recorded.</summary>
+        public static void DestructableInvulnerableTakesNone(FakeWorld world)
+        {
+            var source = Unit.Of(world.NewUnit(ObjectTypes.FourCC("ofoo"), slot: 0))!;
+            var target = Destructable.Of(world.NewDestructable(ObjectTypes.FourCC("dfoo")))!;
+            target.Invulnerable = true;
+            source.Damage(target, 5000f);
+            Expect.Near(50f, target.Life, "its life");
+            Expect.True(target.IsAlive, "alive");
+            Expect.Equal(1, world.DealtToDestructables.Count, "the call was made");
+        }
+
         /// <summary>When the game deals nothing, Unit.Damage returns null.</summary>
         public static void DealRefused(FakeWorld world)
         {
