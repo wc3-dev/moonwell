@@ -483,8 +483,8 @@ shares the base as the killer's own heroes do when the killer's player gives tha
 the hero alone got 32, and an ally's hero beside a footman got the 32. Only when the ally gives it, or neither does,
 the ally's hero gets none and takes no share, and nor does a dead hero. When none of those heroes is within the range,
 the base is split among all of them wherever they are (two heroes 1,500 and 2,500 away got 16 each, one alone 2,500
-away got 32). A killed level 1 hero of a player gave a level 1 hero 100. Not measured: a killed hero whose Stats -
-Level is not the standard one. A [simulation](simulation.md#fast-simulation) plays all of this.
+away got 32). A killed level 1 hero of a player gave a level 1 hero 100, whatever its Stats - Level
+(`ulev` 5, 1 and 9 alike). A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |
 |---|---|

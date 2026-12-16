@@ -75,7 +75,7 @@ namespace Moonwell
         /// player gives the ally Shared Experience, and when only the ally gives it, or neither, it gets none and takes no share (seen 12-16). A
         /// unit killed by Kill(), a timed life or damage of no unit gave no hero any (seen 12-16, also a hero killed so), and a summoned unit's
         /// (a timed life or a summon) kill gave half, the base cut to a whole number first (<c>SummonedKillFactor</c>: 85 gave 42, 40 gave 20,
-        /// also from a player's unit). Not measured: a hero killed whose Stats - Level is not the standard one, and a hero whose
+        /// also from a player's unit). A hero killed gave the same whatever its Stats - Level (seen 12-16). Not measured: a hero whose
         /// experience is suspended (SuspendHeroXP is not played). A hero's kill by its hero level, a building's none and the
         /// formula's unit levels 1 to 7 and 9 to 11 were read from one hero's run.
         /// </summary>
