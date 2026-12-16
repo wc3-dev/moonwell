@@ -9,6 +9,14 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.61.0
+
+- **A plain `dotnet build` or `dotnet test` of a map whose `data` holds files stops with one message when
+  `build\generated\Data.g.cs` is not there or is older than a file of `data`.** It was a hundred errors of a missing
+  type, or old values and types read without a word. Run `moonwell build` after a fresh checkout and after a change to
+  `data`, as before; a build server that only runs `dotnet test` runs it once first
+  ([Data files](guide/multiplayer.md#data-files)).
+
 ## 0.60.0
 
 - **The kit's windows have new members, so a class of the map that derives from one and declares the same name hides
