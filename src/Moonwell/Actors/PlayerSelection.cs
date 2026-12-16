@@ -61,6 +61,7 @@ namespace Moonwell
         {
             if (unit.InGame() && Selectable(unit))
             {
+                UnitPool.Refuse(unit, "Player.Select");
                 Runtime.World.ClearSelectionFor(Handle);
                 Runtime.World.SelectFor(Handle, unit.Handle, true);
             }
@@ -77,6 +78,7 @@ namespace Moonwell
         {
             if (unit.InGame())
             {
+                UnitPool.Refuse(unit, "Player.AddToSelection");
                 Runtime.World.SelectFor(Handle, unit.Handle, true);
             }
         }

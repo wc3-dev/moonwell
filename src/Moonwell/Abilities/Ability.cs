@@ -185,6 +185,7 @@ namespace Moonwell
         /// <summary>Sets the level in the game and keeps the level it gave; whether that is the level asked for. When it is not, a development build reports the level the map asked for and the one the game gave.</summary>
         internal bool SetLevelInGame(int level, int asked)
         {
+            UnitPool.LevelWas(Unit, Id);
             var given = Runtime.World.ChangeAbilityLevel(Unit.Handle, Id, level);
             lastLevel = given;
             Events.AbilitiesListener?.Invoke(Unit);
@@ -229,6 +230,7 @@ namespace Moonwell
             if (Has())
             {
                 var index = Level - 1;
+                UnitPool.Changed(Unit, Id, "LiveCooldown");
                 var own = cooldownNumber.Of(index, Runtime.World.AbilityCooldown(Unit.Handle, Id, index));
                 var put = own * cooldownNumber.Scale;
                 Runtime.World.SetAbilityCooldown(Unit.Handle, Id, index, put);
@@ -272,6 +274,7 @@ namespace Moonwell
             if (Has())
             {
                 var index = Level - 1;
+                UnitPool.Changed(Unit, Id, "LiveManaCost");
                 var own = manaCostNumber.Of(index, Runtime.World.AbilityManaCost(Unit.Handle, Id, index));
                 var put = (int)Math.Floor(own * manaCostNumber.Scale + 0.5f);
                 Runtime.World.SetAbilityManaCost(Unit.Handle, Id, index, put);
@@ -311,6 +314,7 @@ namespace Moonwell
             if (Has())
             {
                 var index = Level - 1;
+                UnitPool.Changed(Unit, Id, "LiveRange");
                 var own = rangeNumber.Of(index, Runtime.World.AbilityRange(Unit.Handle, Id, index));
                 var put = own * rangeNumber.Scale;
                 Runtime.World.SetAbilityRange(Unit.Handle, Id, index, put);
@@ -366,6 +370,7 @@ namespace Moonwell
                 if (Usable("Permanent"))
                 {
                     permanent = value;
+                    UnitPool.Changed(Unit, Id, "Permanent");
                     Runtime.World.MakeAbilityPermanent(Unit.Handle, Id, value);
                 }
             }
@@ -382,6 +387,7 @@ namespace Moonwell
             if (Usable("Disable"))
             {
                 disabled = true;
+                UnitPool.Changed(Unit, Id, "Disable");
                 Runtime.World.DisableAbility(Unit.Handle, Id, true, hideButton);
             }
         }
@@ -410,6 +416,7 @@ namespace Moonwell
                 return;
             }
 
+            UnitPool.Cooled(Unit, Id);
             Runtime.World.StartAbilityCooldown(Unit.Handle, Id, seconds);
         }
 

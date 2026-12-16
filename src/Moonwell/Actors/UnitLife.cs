@@ -262,6 +262,7 @@ namespace Moonwell
                 if (InGame())
                 {
                     exploded = value;
+                    UnitPool.Refuse(this, "Explodes");
                     Runtime.World.SetExploded(Handle, value);
                 }
             }

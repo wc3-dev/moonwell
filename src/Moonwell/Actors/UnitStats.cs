@@ -13,6 +13,7 @@ namespace Moonwell
             {
                 if (InGame())
                 {
+                    UnitPool.Refuse(this, "LiveDefenseType");
                     Runtime.World.SetDefenseTypeOf(Handle, TypeCodes.DefenseCode(value));
                 }
             }
@@ -36,6 +37,7 @@ namespace Moonwell
                 }
                 else
                 {
+                    UnitPool.Refuse(this, "LiveArmor");
                     Runtime.World.SetBaseArmor(Handle, value);
                 }
             }

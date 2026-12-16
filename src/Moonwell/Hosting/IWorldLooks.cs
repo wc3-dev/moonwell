@@ -8,6 +8,9 @@ namespace Moonwell.Hosting
         /// <summary>Sets the size of a unit's model on all three axes.</summary>
         void ScaleUnit(unit unit, float scale);
 
+        /// <summary>Sets the size of a unit's model to the scale the game gives its type on this machine (UNIT_RF_SCALING_VALUE, which does not follow a set and differs by graphics mode), read and set in the one call so that the number, which differs by machine, never reaches Moonwell's code.</summary>
+        void ResetScale(unit unit);
+
         /// <summary>Tints a unit's model; each value is 0-255.</summary>
         void TintUnit(unit unit, int red, int green, int blue, int alpha);
 
