@@ -277,6 +277,28 @@ namespace Moonwell.Tests
             Assert.True(caster.OrderOn("thunderbolt", own));
         }
 
+        /// <summary>The order by class (OrderOn of the ability's class) at a unit the ability's Targets Allowed does not take is refused as the order by string is: false, and no mana spent.</summary>
+        [Fact]
+        public void ASpellOrderByClassAtAUnitItsTargetsAllowedRefusesIsRefused()
+        {
+            var caster = Start(3, false, 0.0f, 0.0f);
+            var foe = Make(FoeType, 300.0f, 0.0f, Player.Two);
+            var own = Make(FoeType, 300.0f, 100.0f, Player.One);
+            sim.World.SetAbilityOrder(BoltSpell, "thunderbolt");
+            ObjectTypes.AbilityOrder(BoltSpell, "thunderbolt");
+            sim.World.SetAbilityTargets(BoltSpell, "air,ground,structure,vulnerable,enemies,neutral");
+            var bolt = caster.AddAbility(BoltSpell);
+            bolt.LiveManaCost = 50;
+
+            Assert.False(caster.OrderOn<SpyAbility>(own), "an own unit is not an enemy");
+            Assert.Equal(200.0f, caster.Mana, 0.01f);
+            Assert.True(caster.OrderOn<SpyAbility>(foe));
+
+            sim.World.SetAbilityTargets(BoltSpell, "air,ground,structure,vulnerable,player,allies,self");
+            Assert.False(caster.OrderOn<SpyAbility>(foe), "a foe is not an ally");
+            Assert.True(caster.OrderOn<SpyAbility>(own));
+        }
+
         /// <summary>A new order inside the cast point ends the cast with the end-cast event, no effect and nothing spent (seen 11-19); one inside the backswing ends it with no finish.</summary>
         [Fact]
         public void ANewOrderEndsACastInItsCastPointOrBackswing()
