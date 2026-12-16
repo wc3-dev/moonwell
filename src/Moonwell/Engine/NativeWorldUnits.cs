@@ -208,16 +208,16 @@ namespace Moonwell.Engine
             Natives.BlzPauseUnitEx(unit, held);
         }
 
-        /// <summary>The angle a unit must face within to walk: GetUnitPropWindow.</summary>
+        /// <summary>The angle in radians a unit must face within to walk: GetUnitPropWindow.</summary>
         public float PropWindowOf(unit unit)
         {
             return Natives.GetUnitPropWindow(unit);
         }
 
-        /// <summary>Sets the angle a unit must face within to walk: SetUnitPropWindow.</summary>
-        public void SetPropWindow(unit unit, float degrees)
+        /// <summary>Sets the angle in radians a unit must face within to walk: SetUnitPropWindow.</summary>
+        public void SetPropWindow(unit unit, float radians)
         {
-            Natives.SetUnitPropWindow(unit, degrees);
+            Natives.SetUnitPropWindow(unit, radians);
         }
 
         /// <summary>Whether a unit is hidden: IsUnitHidden.</summary>

@@ -34,7 +34,10 @@ namespace Moonwell
         protected override void OnRemoved()
         {
             Unit.holdBits &= ~Unit.RootBit;
-            Runtime.World.SetPropWindow(Unit.Handle, window);
+            if (!Unit.IsGone)
+            {
+                Runtime.World.SetPropWindow(Unit.Handle, window);
+            }
         }
     }
 }

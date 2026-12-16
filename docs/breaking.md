@@ -61,6 +61,22 @@ the notes of each release and from the guide's "since" remarks.
 - **A kill with no hero of the player within range is split among all its heroes in a simulation.** The experience
   went to none when no hero stood within `HeroExpRange` (1200) of the dying unit; it is split equally among all the
   heroes that may share it, wherever they stand, as the game does, so a test with a hero far from a kill sees it gain.
+- **`Unit` has `Stun`, `Root`, `IsStunned` and `IsRooted`, so a map's own member of those names changes meaning.** A
+  call `unit.Stun(2f)` that meant the map's own extension method now calls Moonwell's, with no warning, because an
+  instance method wins over an extension method whose parameters fit; the same goes for `Root`. Rename the extension
+  method, or call it as a plain static method of its class. A member of one of those names in a map's own unit or
+  hero class hides Moonwell's and the compiler warns (CS0108): rename it, or add `new` if it is to hide it
+  ([Components](guide/components.md)).
+- **A unit brain does not think while its unit's current order is the game's stunned one.** A brain went on thinking
+  while its unit was paused by the map or stunned (a Storm Bolt, `Stun`), and sent orders the unit held until the
+  stun ended. It forgets its last order and thinks again when the stun ends, so a brain whose thinks were what
+  unpaused its unit, or counted a stun's time, needs another component to do that ([AI](guide/ai.md)).
+- **In a simulation a paused or stunned unit's current order reads 851973, and an item used with no target casts its
+  ability.** `CurrentOrderId` of a paused unit, a unit under a Storm Bolt buff and a unit held by `Stun` reads the
+  game's stunned order, not the order it had, which it takes up again when the stun ends. A use of an item with no
+  target now runs its ability's `OnCast` before the unit's `OnItemUsed`, and starts the ability's cooldown, as the
+  game does; a test that counted casts or read the cooldown after such a use sees one more cast and the cooldown
+  ([Simulation](guide/simulation.md)).
 
 ## 0.58.0
 
