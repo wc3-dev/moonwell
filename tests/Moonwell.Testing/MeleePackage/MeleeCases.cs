@@ -30,6 +30,22 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A map of two teams of two, one of two people and one of two computers, who win together.</summary>
+    public sealed class MeleeComputersMap : Map
+    {
+        /// <summary>Makes the map.</summary>
+        public MeleeComputersMap()
+        {
+            var west = new Team("West") { AlliedVictory = true };
+            var east = new Team("East") { AlliedVictory = true };
+            Slots.Add(
+                new Slot(0, west, Controller.User, Race.Human) { Start = new StartLocation(-2000.0f, 500.0f) },
+                new Slot(1, west, Controller.User, Race.Orc) { Start = new StartLocation(-2000.0f, -500.0f) },
+                new Slot(2, east, Controller.Computer, Race.Undead) { Start = new StartLocation(2000.0f, 500.0f) },
+                new Slot(3, east, Controller.Computer, Race.NightElf) { Start = new StartLocation(2000.0f, -500.0f) });
+        }
+    }
+
     /// <summary>A map component that counts the units sold.</summary>
     public sealed class SaleWatcher : GameComponent
     {
@@ -455,6 +471,108 @@ namespace Moonwell.Testing
             Judge();
             sim.Leave(Player.One);
             Expect.True(Player.Two.HasWon, "the computer is the last");
+        }
+
+        // The reported refusals and errors of the game so far: the lines the game's log holds that say a call failed.
+        private static int Refusals(FakeWorld world)
+        {
+            var count = 0;
+            for (var i = 0; i < world.Logged.Count; i++)
+            {
+                if (world.Logged[i].Contains("failed"))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private static bool HasResult(Player player)
+        {
+            return player.HasWon || player.HasLost || player.HasDrawn;
+        }
+
+        // Both components added in the order given, then started in it, as the game starts the map's components.
+        private static void StartBoth(MeleeStart start, MeleeVictory victory, bool victoryFirst)
+        {
+            if (victoryFirst)
+            {
+                Game.Instance.Add(victory);
+                Game.Instance.Add(start);
+                victory.OnGameStart();
+                start.OnGameStart();
+            }
+            else
+            {
+                Game.Instance.Add(start);
+                Game.Instance.Add(victory);
+                start.OnGameStart();
+                victory.OnGameStart();
+            }
+        }
+
+        private static void ComputersAllied(bool victoryFirst)
+        {
+            var sim = Start(new MeleeComputersMap());
+            StartBoth(new MeleeStart(), new MeleeVictory(), victoryFirst);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported at the start");
+            for (var slot = 0; slot < 4; slot++)
+            {
+                Expect.True(!HasResult(Player.Get(slot)), "nobody has a result at the start, slot " + slot);
+            }
+
+            sim.Run(3.0f);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported by the check two seconds in");
+            for (var slot = 0; slot < 4; slot++)
+            {
+                Expect.True(!HasResult(Player.Get(slot)), "the game goes on, slot " + slot);
+            }
+
+            Find(Player.Three, "unpl")!.Kill();
+            Expect.True(!Player.Three.HasLost, "the ally still has buildings");
+            Find(Player.Four, "etol")!.Kill();
+            Expect.True(Player.Three.HasLost && Player.Four.HasLost, "both computers lose");
+            Expect.True(Player.One.HasWon && Player.Two.HasWon, "the other team wins");
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported at the end");
+        }
+
+        /// <summary>Two computers on one team, the start before the victory: the alliance the start gives them is no check, nobody loses at the start, and the game ends when their buildings are gone.</summary>
+        public static void ComputersAlliedAtStart(FakeWorld world)
+        {
+            ComputersAllied(false);
+        }
+
+        /// <summary>The same with the victory added before the start.</summary>
+        public static void ComputersAlliedVictoryFirst(FakeWorld world)
+        {
+            ComputersAllied(true);
+        }
+
+        /// <summary>What happens before the victory has read who plays does nothing: a building lost, a building given away and a player who leaves are all met by the check two seconds in, and the leaver is not counted as playing.</summary>
+        public static void ReactionsBeforeItsStartDoNothing(FakeWorld world)
+        {
+            var sim = Start(new MeleeComputersMap());
+            var start = new MeleeStart();
+            var victory = new MeleeVictory();
+            Game.Instance.Add(start);
+            Game.Instance.Add(victory);
+            start.OnGameStart();
+            Find(Player.Four, "etol")!.Kill();
+            Find(Player.Three, "unpl")!.Owner = Player.One;
+            sim.Leave(Player.Two);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported");
+            for (var slot = 0; slot < 4; slot++)
+            {
+                Expect.True(!HasResult(Player.Get(slot)), "no result before it started, slot " + slot);
+            }
+
+            victory.OnGameStart();
+            sim.Run(3.0f);
+            Expect.Equal(0, Refusals(sim.World), "no refusal reported by the check two seconds in");
+            Expect.True(Player.Three.HasLost && Player.Four.HasLost, "the computers had nothing left of their own");
+            Expect.True(Player.One.HasWon, "the person who stayed wins");
+            Expect.True(!HasResult(Player.Two), "the leaver has no result of its own");
         }
     }
 }
