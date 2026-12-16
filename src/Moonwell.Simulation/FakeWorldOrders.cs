@@ -509,6 +509,21 @@ namespace Moonwell
         /// <summary>The order a unit carries out now, as the game's GetUnitCurrentOrder reads it.</summary>
         public int CurrentOrderOf(unit unit)
         {
+            if (!dead.Contains(unit) && (PausedUnits.Contains(unit) || HeldCount(unit) > 0 || IsStunnedByBuff(unit)))
+            {
+                // A unit a pause, a hold or a stun keeps still reads the game's stunned order, whatever it was told (seen 12-16); it takes it up again when the hold ends.
+                return StunnedOrder;
+            }
+
+            return RawOrderOf(unit);
+        }
+
+        /// <summary>The game's stunned order, which a paused, held or stunned unit reads as its current order.</summary>
+        private const int StunnedOrder = 851973;
+
+        /// <summary>The order a unit has been given and carries out when nothing keeps it still, which the play reads.</summary>
+        private int RawOrderOf(unit unit)
+        {
             return currentOrders.TryGetValue(unit, out var id) ? id : 0;
         }
 

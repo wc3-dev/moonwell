@@ -133,6 +133,23 @@ public sealed class KillCounter : UnitComponent
   gave it) shortened the same way, and the time starts again each time it is given again. When that duration cannot be
   known (the buff has no `Source`, which has lost the ability, or the spell has no duration, as an aura's) the game ends
   it as before.
+- `unit.Stun(seconds)` and `unit.Root(seconds)` hold a unit from code, since 0.59.0, each with a source and a scope
+  as `Apply` takes them: `unit.Stun(2f, caster, heldBy: this)` lasts 2 s or until `this` ends, whichever is first, and
+  with only a scope, until it ends; with no seconds and no scope nothing is done. A stun and a root are each one buff
+  of the unit (`Stacking.Strongest`): a second one adds no time, the unit is held until the last ends, and a death
+  ends them. `CrowdControlReduction` shortens them, and a `BuffRow` shows them. `unit.IsStunned` and `unit.IsRooted`
+  read these two, not a stun or an ensnare the game gave.
+  - A stun holds the unit with the game's own hold, not the map's pause: it stands, shows the stun's stars over
+    its head, and its current order reads as the game's stunned order. `IsPaused` is left as the map set it, so a
+    stun, the map's pause and a Storm Bolt each hold the unit until its own end, and one ending does not free the
+    unit of the others. An order the unit is given meanwhile is taken, and waits: at the end the last of them is
+    carried out, and with none the unit goes on with the order it had. No hit lands while it lasts (the next comes
+    within a second of its end), a channel under way ends, and cooldowns, buffs and timed life run on.
+  - A root leaves the unit its attacks and casts: it walks no more. A walking order is taken and stays its current
+    order, though the unit does not go, and it is not walked to a target out of reach; it turns to attack and
+    casts at a target in range. A place the map gives it (`PlaceAt`, `MoveTo`) or a push is kept, and the
+    ensnare's net shows at its feet. The root ends with its time or scope, and the unit walks on with the order it
+    had. The game's own ensnare is not used.
 - The game's dispels (Dispel Magic, Abolish Magic, Purge) and spell immunity do not reach a buff put on by `Apply`: it
   goes on and its icon stays, on a spell-immune unit too. A dispel of the map's own removes it, with `unit.Remove<Burn>()`, which takes
   the first of a class, whoever added it.

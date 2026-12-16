@@ -125,7 +125,7 @@ namespace Moonwell
                 return false;
             }
 
-            var current = CurrentOrderOf(unit);
+            var current = RawOrderOf(unit);
             if (id == AttackId && kind == OrderKind.Target && target is unit)
             {
                 queues.Remove(unit);
@@ -158,7 +158,7 @@ namespace Moonwell
         /// </summary>
         private void StartNextQueued(unit made)
         {
-            if (!queues.TryGetValue(made, out var list) || CurrentOrderOf(made) != 0)
+            if (!queues.TryGetValue(made, out var list) || RawOrderOf(made) != 0)
             {
                 return;
             }
