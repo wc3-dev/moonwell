@@ -44,7 +44,7 @@ namespace Moonwell.Build
 
         /// <summary>
         /// The build's note for a map that raises its top hero level and leaves the factors of <c>HeroFactorXP</c> as they are, when those
-        /// reach 0: a hero from that level gets no experience from kills, whatever the top level is.
+        /// reach 0: a hero from that level gets no experience from kills of Neutral Hostile's units, whatever the top level is.
         /// </summary>
         /// <param name="maxLevel">The map's top hero level.</param>
         /// <param name="standardMaxLevel">The top hero level of the data set the map plays under.</param>
@@ -61,7 +61,7 @@ namespace Moonwell.Build
             return "note: the map's war3mapMisc.txt raises MaxHeroLevel to " + maxLevel.ToString(CultureInfo.InvariantCulture)
                 + " and leaves HeroFactorXP at " + string.Join(",", Factors.Select(Number))
                 + ", so a hero of level " + (zero + 1).ToString(CultureInfo.InvariantCulture)
-                + " and up gets no experience from kills; set HeroFactorXP in the file to change it";
+                + " and up gets no experience from kills of creeps (units of Neutral Aggressive, Victim and Extra); set HeroFactorXP in the file to change it";
         }
 
         private string Call()
