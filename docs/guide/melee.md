@@ -10,7 +10,7 @@ rules from the `Moonwell.Melee` package (since 0.63.0), two game components and 
 map's own where it has one. The template's `.csproj` has the line, commented:
 
 ```xml
-<PackageReference Include="Moonwell.Melee" Version="0.62.0" />
+<PackageReference Include="Moonwell.Melee" Version="0.63.0" />
 ```
 
 Its types are in the `Moonwell` namespace, and a map that does not reference it carries none of its code.
