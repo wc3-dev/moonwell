@@ -207,8 +207,9 @@ cache.Close();                                     // since 0.60.0: empties it, 
   every machine a value only one player knows, see [Files and sharing](#files-and-sharing): a scope's `ReadFile` hands one machine's text to every machine over the sync messages.
 - `Close()` (since 0.60.0) lets go of a cache: it flushes it with the game's own `FlushGameCache`, after which the
   game's handle reads and stores nothing (seen), and every call on the cache does nothing, reads give 0, false or `""`,
-  and `Save` gives false (`IsClosed` tells). The game has no call that destroys a cache, and whether a closed one gives
-  back one of the 255 is not known: code that runs again and again opens a file's cache once and keeps it.
+  and `Save` gives false (`IsClosed` tells). The game has no call that destroys a cache, and a closed one does not
+  give back its place (seen 12-16: with a close after each of 300 opens, the 245th cache read back nothing, as
+  without; the game's limit is reached at about 245 files opened in a run): open a file's cache once and keep it.
 - Units (StoreUnit, RestoreUnit) are not offered.
 - Not checked in the game: what a sync of each kind costs, how often it can be called, and what the replay keeps of it.
 
