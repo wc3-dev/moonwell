@@ -15,7 +15,7 @@ namespace Moonwell.Build.Tests
         // A use of each group as CSharp.lua writes it (a probe of the compiler, 2026-12-01), and a check that it runs.
         public static readonly TheoryData<string, string> Uses = new TheoryData<string, string>
         {
-            { "Span", "local SpanInt32 = System.Span(System.Int32)\nlocal s = SpanInt32(3)\ns:set(0, 5)\nassert(s:get(0) == 5)" },
+            { "Span", "local SpanInt32 = System.Span(System.Int32)\nlocal s = SpanInt32(3)\ns:set(0, 5)\nassert(s:get(0) == 5)\nassert(type(s:ToString()) == \"string\")" },
             { "MemoryExtensions", "local d = System.MemoryExtensions.AsSpan(System.Array(System.Int32)(3))\nassert(d:getLength() == 3)" },
             { "ReadOnlySpan", "local ReadOnlySpanInt32 = System.ReadOnlySpan(System.Int32)\nlocal f = ReadOnlySpanInt32.ctorArray(System.Array(System.Int32)(2))\nassert(f:getLength() == 2)" },
             { "Queue", "local QueueInt32 = System.Queue(System.Int32)\nlocal q = QueueInt32()\nq:Enqueue(4)\nassert(q:Dequeue() == 4)" },
@@ -115,13 +115,22 @@ namespace Moonwell.Build.Tests
 
             Assert.Contains(FirstLine(group), script);
             Assert.DoesNotContain("moonwell trim", script);
-            foreach (var other in OneByOne.Where(other => other != group && !(group == "MemoryExtensions" && other == "Span")))
+            foreach (var other in OneByOne.Where(other => other != group && !Needs(group).Contains(other)))
             {
                 Assert.DoesNotContain(FirstLine(other), script);
             }
 
             Run(script);
         }
+
+        // The groups a kept group names when it loads or runs: the extension methods read a Span, and a Span's ToString calls
+        // System.spanToString, which the ReadOnlySpan file defines (the core package 2.0.3-moonwell.24 on).
+        private static string[] Needs(string group) => group switch
+        {
+            "MemoryExtensions" => new[] { "Span", "ReadOnlySpan" },
+            "Span" => new[] { "ReadOnlySpan" },
+            _ => Array.Empty<string>(),
+        };
 
         [Fact]
         public void the_samples_scripts_have_none_of_them()
