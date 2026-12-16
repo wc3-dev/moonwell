@@ -1134,7 +1134,9 @@ public sealed class Firebolt : Bolt
   the mana goes at the cast, and nothing is hit. A stop at the start of a cast was seen to cost nothing for Storm
   Bolt, and not seen for a Channel ability, so the package does not try one. A point-cast bolt (the map sets
   `TargetType`) takes the list too, and cast at open ground or at a place with a unit on it it flew and hit as a
-  unit-cast one does (seen 12-16). A class that sets `Default.TargetsAllowed` itself sets
+  unit-cast one does (seen 12-16). The game refused a spell-immune unit with every list for a Storm Bolt copy and for
+  `Bolt` and `Chain` classes; an ultimate, or a stock spell the game lets through spell immunity, was not measured,
+  and a simulation refuses a spell-immune unit for all of them. A class that sets `Default.TargetsAllowed` itself sets
   it after `Affects`, which writes over it.
 - A template's numbers (`Radius`, `Distance`, `Speed`, `Count`, `Jumps`, `Falloff` and the rest of the table) are
   `PerLevel` like `Damage` (since 0.59.0): `Radius = new PerLevel(200f, 300f, 400f)`, or one number for every level as
