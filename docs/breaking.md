@@ -32,6 +32,13 @@ the notes of each release and from the guide's "since" remarks.
   function in the game's Lua, so `Compile()`, `Body` and `Parameters` stopped when they ran, and `Queryable` is missing.
   Write a `Func<...>` and an `IEnumerable`; LINQ on lists and arrays works
   ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
+- **Some values show other text in the game, as they do on .NET.** A record lists its public fields and properties, its
+  base record's first, and shows an enum by its name and a `char` as its letter, where it listed others and showed
+  numbers; an anonymous object reads `{ X = 1 }`; an enum cast to `object`, `Enum` or `IComparable` gives its name; a
+  number with an exponent reads `1E+20`, not `1e+20`. Code that reads such a text back, or a save that holds one, has to
+  know both.
+- **`CompareTo` of a `char`, `byte`, `sbyte`, `short` or `ushort` gives the difference, as .NET does, not -1, 0 or 1.**
+  Compare the result with 0, not with 1 or -1.
 
 ## 0.64.0
 
