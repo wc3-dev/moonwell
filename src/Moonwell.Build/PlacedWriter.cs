@@ -243,7 +243,7 @@ namespace Moonwell.Build
         }
 
         // The id the first argument of a class's [ObjectId] gives, when it is a string literal.
-        private static string? IdOf(ClassDeclarationSyntax declared)
+        internal static string? IdOf(ClassDeclarationSyntax declared)
         {
             foreach (var attribute in declared.AttributeLists.SelectMany(list => list.Attributes))
             {
@@ -264,7 +264,7 @@ namespace Moonwell.Build
             return null;
         }
 
-        private static string FullName(ClassDeclarationSyntax declared)
+        internal static string FullName(ClassDeclarationSyntax declared)
         {
             var parts = new List<string>();
             for (SyntaxNode? node = declared; node != null; node = node.Parent)

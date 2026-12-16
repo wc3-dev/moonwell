@@ -18,7 +18,8 @@ namespace Moonwell.Build
     /// file's order. When the first column holds names, not numbers, each row is also a member named by it. A column is
     /// <c>int</c> when every value is a whole number (Moonwell.Json's rule, decision 178), else <c>float</c> when every value is a
     /// number, else <c>string</c>; a column with a <c>;</c> in a value is a list of them. <c>Damage:float</c>, <c>:int</c> or
-    /// <c>:text</c> in the header gives the type, and <c>Scene:unnamed</c> on the first column has no row named by it. An empty value is 0, or the empty text or list.
+    /// <c>:text</c> in the header gives the type, and <c>Scene:unnamed</c> on the first column has no row named by it. A class's name after the colon of a column of ids (<c>Id:ItemFromRow</c>)
+    /// makes a class of the map's own, which takes the row, of each row (<see cref="DataClasses"/>). An empty value is 0, or the empty text or list.
     /// </para>
     /// <para>
     /// A JSON file is typed from its shape: an object is a static class of its keys, a list of objects a list of an <c>Item</c>
@@ -75,6 +76,7 @@ namespace Moonwell.Build
             text.Append("    /// <summary>The CSV and JSON files in the project's data folder, a class for each.</summary>\n");
             text.Append("    public static class Data\n    {\n");
             var made = new Dictionary<string, string>(StringComparer.Ordinal);
+            var classes = new DataClasses(project);
             var first = true;
             var before = mistakes.Count;
             foreach (var file in files.Concat(gives))
@@ -105,7 +107,7 @@ namespace Moonwell.Build
 
                 if (Path.GetExtension(file).Equals(".csv", StringComparison.OrdinalIgnoreCase))
                 {
-                    Csv(lines, name, shown, read, inFile);
+                    Csv(lines, name, shown, read, inFile, classes);
                 }
                 else
                 {
@@ -121,6 +123,7 @@ namespace Moonwell.Build
             }
 
             text.Append("    }\n}\n");
+            text.Append(classes);
             Directory.CreateDirectory(project.GeneratedFolder);
             File.WriteAllText(path, text.ToString());
         }
@@ -140,7 +143,7 @@ namespace Moonwell.Build
         // A CSV table: a static class with the Row class, a member for each named row and All.
         // A wrong type, column name or value is kept and the next one read; a file that cannot be split into lines and cells, or
         // has none, ends there.
-        private static void Csv(Lines lines, string name, string shown, string text, DataMistakes.InFile mistakes)
+        private static void Csv(Lines lines, string name, string shown, string text, DataMistakes.InFile mistakes, DataClasses classes)
         {
             var table = mistakes.Check<List<(int Line, List<string> Cells, List<int> Columns)>?>(0, () => CsvTable.ParseAt(text, shown), null);
             if (table == null)
@@ -157,6 +160,9 @@ namespace Moonwell.Build
             var header = table[0];
             var columns = new List<Column>();
             var unnamed = false;
+            string? classText = null;
+            var classColumn = -1;
+            var classHeaderAt = string.Empty;
             var names = new HashSet<string>(StringComparer.Ordinal) { "Row" };
             for (var cellAt = 0; cellAt < header.Cells.Count; cellAt++)
             {
@@ -178,6 +184,22 @@ namespace Moonwell.Build
                     }
 
                     forced = null;
+                }
+                else if (forced != null && IsClassName(forced))
+                {
+                    // The column of ids that says which class of the map's each row is made from (since 0.61.0); its values are text.
+                    if (classText == null)
+                    {
+                        classText = forced;
+                        classColumn = cellAt;
+                        classHeaderAt = headerAt;
+                    }
+                    else
+                    {
+                        mistakes.Add(header.Line, $"{headerAt}: the column {cell} names a class, and so does the column before it; only one column of ids can");
+                    }
+
+                    forced = "text";
                 }
                 else if (forced is not (null or "int" or "float" or "text"))
                 {
@@ -206,6 +228,28 @@ namespace Moonwell.Build
 
             var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => (row.Line, at < row.Cells.Count ? row.Cells[at] : string.Empty, at < row.Cells.Count ? row.Columns[at] : 0)), shown, mistakes)).ToList();
             var rowNames = shapes.Count > 0 && !unnamed && shapes[0] is Scalar { Kind: ScalarKind.Text } ? RowNames(rows, name, shown, mistakes) : null;
+            if (classText != null)
+            {
+                if (rowNames == null)
+                {
+                    mistakes.Add(header.Line, $"{classHeaderAt}: a class is made for each row, named by the row, and the rows have no names; put a column of names first, with no :unnamed");
+                }
+                else if (names.Contains("TypeId"))
+                {
+                    mistakes.Add(header.Line, $"{classHeaderAt}: the rows have a TypeId of their own, which the column TypeId makes the name of; name the column otherwise");
+                }
+                else
+                {
+                    classes.Make(
+                        name,
+                        shown,
+                        mistakes,
+                        classText,
+                        classHeaderAt,
+                        rows.Select((row, at) => (row.Line, classColumn < row.Cells.Count ? row.Columns[classColumn] : 0, classColumn < row.Cells.Count ? row.Cells[classColumn].Trim() : string.Empty, rowNames[at])).ToList());
+                }
+            }
+
             if (mistakes.Count > 0)
             {
                 return;
@@ -221,10 +265,19 @@ namespace Moonwell.Build
                 lines.Add($"public readonly {TypeOf(shapes[at], columns[at].Name)} {columns[at].Name};");
             }
 
-            Constructor(lines, "Row", columns.Select((column, at) => (column.Name, TypeOf(shapes[at], column.Name))).ToList());
+            var fields = columns.Select((column, at) => (column.Name, TypeOf(shapes[at], column.Name))).ToList();
+            if (classText != null)
+            {
+                lines.Add("/// <summary>The row's id as the number Item.Create, Destructable.Create and the other creating calls take.</summary>");
+                lines.Add("public readonly int TypeId;");
+                fields.Add(("TypeId", "int"));
+            }
+
+            Constructor(lines, "Row", fields);
             lines.Close();
 
-            var calls = rows.Select(row => "new Row(" + string.Join(", ", columns.Select((column, at) => Literal(Cell(at < row.Cells.Count ? row.Cells[at] : string.Empty, shapes[at], column.Forced), shapes[at], column.Name))) + ")").ToList();
+            var calls = rows.Select(row => "new Row(" + string.Join(", ", columns.Select((column, at) => Literal(Cell(at < row.Cells.Count ? row.Cells[at] : string.Empty, shapes[at], column.Forced), shapes[at], column.Name))
+                .Concat(classText == null ? Enumerable.Empty<string>() : new[] { DataClasses.TypeIdOf(row.Cells[classColumn].Trim()).ToString(CultureInfo.InvariantCulture) })) + ")").ToList();
             if (rowNames != null)
             {
                 for (var at = 0; at < rows.Count; at++)
@@ -236,6 +289,19 @@ namespace Moonwell.Build
 
             lines.Add("/// <summary>Every row, in the file's order.</summary>");
             lines.Add("public static readonly Row[] All = new Row[] { " + string.Join(", ", calls) + " };");
+            if (classText != null)
+            {
+                lines.Add("/// <summary>The row with this type id, or null when none has it.</summary>");
+                lines.Open("public static Row ByTypeId(int typeId)");
+                lines.Open("for (var at = 0; at < All.Length; at++)");
+                lines.Open("if (All[at].TypeId == typeId)");
+                lines.Add("return All[at];");
+                lines.Close();
+                lines.Close();
+                lines.Add("return null;");
+                lines.Close();
+            }
+
             lines.Close();
         }
 
@@ -287,6 +353,13 @@ namespace Moonwell.Build
 
             Shape scalar = new Scalar(kind);
             return list ? new ListShape(scalar) : scalar;
+        }
+
+        // A type word of a header that names a class: it starts with a capital or has a dot, as int, float, text and a mistaken number or double do not.
+        private static bool IsClassName(string forced)
+        {
+            return forced.Length > 0 && (char.IsAsciiLetterUpper(forced[0]) || forced.Contains('.', StringComparison.Ordinal))
+                && forced.Split('.').All(part => part.Length > 0 && (char.IsAsciiLetter(part[0]) || part[0] == '_') && part.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'));
         }
 
         private static object? Cell(string cell, Shape shape, string? forced)
