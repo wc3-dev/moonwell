@@ -103,6 +103,13 @@ public sealed class KillCounter : UnitComponent
   life running out, or a unit's own damage.
 - An event runs the type's reaction first, then its components' in the order added, then the game's, then those of
   the players whose units it involves (above). A reaction that fails is reported, and the others still run.
+- A map throws .NET's own exception for its own error: `InvalidOperationException` for a state that is wrong,
+  `ArgumentException` for an argument that is. `MoonwellException` is Moonwell's, and a map cannot make one. Whatever
+  type escapes a reaction, a timer or a chat command is caught and reported as `Moonwell: Wave.OnTick failed: message`
+  (a development build shows the message; a release build shows only the first words, and the log file has the
+  message either way). The type is not part of the report, so the message should say what went wrong. The code after
+  the throw in that reaction does not run, and the others and the game go on. A report shows at its first time and at
+  each power of ten after, and `sim.Errors` keeps every one in a test.
 - An event the game fires inside a call a reaction makes runs its reactions inside that call: `next.Kill()` in an
   `OnDeath` runs the other unit's `OnDeath` before it returns. The game stops running events nested too deep, with no
   error: past 98 in a plain Lua map, and sooner in C#, where each `try` takes some of that room. Events nested more
