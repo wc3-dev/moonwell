@@ -372,7 +372,7 @@ public class GuardTests
   var barracks = Unit.Create<Human.Units.Barracks>(player, 0f, 0f, Game.Instance);
   barracks.Train<Human.Units.Footman>();       // true: 135 gold taken now, the start reaction has run
   barracks.Research<Human.Upgrades.Defend>();  // true: waits behind the Footman in the same queue
-  sim.Run(20f);                                 // the Footman stands beside the barracks, OnTrained has run
+  sim.Run(20f);                                 // the Footman is made at the barracks' place, OnTrained ran
   ```
 
   - A training or a research is refused (answers false, takes nothing, fires no event) for a building that is still
@@ -405,22 +405,31 @@ public class GuardTests
     reads no order and never goes. The worker needs numbers (`sim.SetNumbers`, for its move speed) and walks until it
     is 60 from the site, which starts the building: it is made with a tenth of its life, `OnConstructionStarted` runs,
     and its life grows to the most over the build time. Then the worker does what its race does: a Peasant is given
-    the repair order on the building (an order event outside any call) and the building rises only while the Peasant
-    is on that order, so a move or a stop pauses it and `OrderOn(Orders.Repair, building)` takes it up again; a Peon
-    or a Wisp is hidden inside and comes out reading no order when the building is done; an Acolyte reads the
-    building's type for a second, is free, and the building rises alone. At the end the player's food cap grows by
-    what the type gives and `OnConstructionFinished` runs. A worker that gets another order, is killed or is removed
-    before it starts gives the whole cost back first, inside the call; `building.Cancel()` on a rising building gives
-    75 % of the cost back, rounded down, then the building dies, then `OnConstructionCancelled` runs; a rising
-    building that is killed gives nothing back. An order by a hall's type id to a type its `UpgradesTo` lists is an
-    upgrade: it takes the new type's cost, runs `OnUpgradeStarted`, keeps the type until the new type's build time is
-    up, refuses training meanwhile, and `Cancel()` gives back 75 % of the cost before `OnUpgradeCancelled`; a hall
-    killed meanwhile gives nothing back. Not played: whether the site can be built on (ask `Paths.CanBuild` first),
-    the grid the site is moved onto, the worker's walk back to a building it is put on again by `repair`, a second
-    worker helping, repair of a finished building, the night elf Ancients that take their Wisp with them, and orders
-    to a hidden worker. Whether a building under construction counts for a requirement was not measured; here it does
-    not. Training in a hall that is upgrading, and an upgrade ordered while it trains, are refused here; the game's
-    answer was not measured.
+    the repair order on the building (an order event outside any call) and the building rises only while a worker of
+    any player is on that order with the building as its target, so a move or a stop of its Peasant pauses it and
+    `OrderOn(Orders.Repair, building)` by that Peasant or another takes it up again (a building whose Peasant died
+    waits for another); one worker or several give the same speed, and a second worker's help is not played; a Peon or
+    a Wisp is hidden inside and comes out reading no order when the building is done; an Acolyte reads the building's
+    type for a second, is free (it may lay down another of the type then), and the building rises alone. At the end
+    the player's food cap grows by what the type gives and `OnConstructionFinished` runs. A worker that gets another
+    order, is killed or is removed before it starts gives the whole cost back first, inside the call;
+    `building.Cancel()` on a rising building gives 75 % of the cost back, rounded down, then the building dies, then
+    `OnConstructionCancelled` runs; a rising building that is killed gives nothing back. An order by a hall's type id
+    to a type its `UpgradesTo` lists is an upgrade: it takes the new type's cost, runs `OnUpgradeStarted`, keeps the
+    type until the new type's build time is up, refuses training meanwhile, and `Cancel()` gives back 75 % of the cost
+    before `OnUpgradeCancelled`; a hall killed meanwhile gives nothing back. Not played: whether the site can be built
+    on (ask `Paths.CanBuild` first), the grid the site is moved onto, the worker's walk back to a building it is put
+    on again by `repair`, a second worker helping, repair of a finished building, the night elf Ancients that take
+    their Wisp with them, and orders to a hidden worker. Whether a building under construction counts for a
+    requirement was not measured; here it does not. Training in a hall that is upgrading, and an upgrade ordered while
+    it trains, are refused here; the game's answer was not measured.
+  - The food follows the units (seen 12-16): a unit made, by training or by `Unit.Create`, adds its type's food to
+    `player.FoodUsed`, and a Farm that stands adds its food to `FoodCap`, on top of what a test set by hand; a death
+    takes it off at once and a removal within the frame (here at once), also a hero's, which holds none when dead; a
+    change of owner moves both; a Farm that rises gives no cap until it stands, and none is lost when it dies. A
+    trained unit's food is counted once, as it started. Setting `FoodUsed` or `FoodCap` by hand changes the number the
+    rest builds on. Only units made after the switch is set count, so set it right after the start; a unit that stood
+    before leaves no food when it dies. A type whose food the numbers do not give counts none.
   - Where the numbers come from: a unit type's cost, build time, food, requirements, what it trains and researches and
     an upgrade's levels are read from the object data on .NET, for the map's own types and for the standard ones.
     There is no object data in Lua, so there a test gives them: `sim.SetProduction(typeId, new ProductionNumbers {
