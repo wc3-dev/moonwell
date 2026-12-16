@@ -298,7 +298,12 @@ namespace Moonwell.Build.Tests
                 + "    {\n"
                 + "        public static string Text()\n"
                 + "        {\n"
-                + "            return \"a\" + true + null;\n"
+                + "            System.Span<int> items = new int[2];\n"
+                + "            foreach (ref var item in items)\n"
+                + "            {\n"
+                + "                item = 1;\n"
+                + "            }\n"
+                + "            return \"\";\n"
                 + "        }\n"
                 + "    }\n"
                 + "}\n");
@@ -306,7 +311,7 @@ namespace Moonwell.Build.Tests
             var error = Assert.Throws<BuildException>(() => MapBuild.Run(folder, new BuildOptions(), TextWriter.Null));
 
             // The line and column of the statement CSharp.lua stopped in, in the project's file rather than the marked copy.
-            Assert.StartsWith(Path.Combine(folder, "Stop.cs") + "(7,13): CSharp.lua cannot compile this code", error.Message);
+            Assert.StartsWith(Path.Combine(folder, "Stop.cs") + "(8,13): CSharp.lua cannot compile this code", error.Message);
             Assert.DoesNotContain("marked", error.Message);
         }
 
@@ -318,9 +323,9 @@ namespace Moonwell.Build.Tests
                 Path.Combine(folder, "Door.cs"),
                 "namespace Sample\n"
                 + "{\n"
-                + "    public sealed class Door : Door.IOpen\n"
+                + "    public sealed class Door : System.Collections.Generic.List<Door.Part>\n"
                 + "    {\n"
-                + "        public interface IOpen\n"
+                + "        public sealed class Part\n"
                 + "        {\n"
                 + "        }\n"
                 + "    }\n"
@@ -328,10 +333,11 @@ namespace Moonwell.Build.Tests
 
             var error = Assert.Throws<BuildException>(() => MapBuild.Run(folder, new BuildOptions(), TextWriter.Null));
 
-            // A type implementing an interface declared inside it (upstream C109): CSharp.lua names the two types, not a line.
-            // The types it names vary with the compiler (2.0.4-moonwell.34 names more of the project's); the two at fault are among them.
+            // A type whose base type is built on a type declared inside it, a circle of two types the compiler cannot order:
+            // CSharp.lua names the two types, not a line. The types it names vary with the compiler (2.0.4-moonwell.34 names more
+            // of the project's); the two at fault are among them.
             Assert.StartsWith("CSharp.lua cannot compile this code (check depend failed, ", error.Message);
-            Assert.Contains("Sample.Door,Sample.Door.IOpen", error.Message);
+            Assert.Contains("Sample.Door,Sample.Door.Part", error.Message);
             Assert.Contains("); write it another way", error.Message);
         }
         [Fact]
