@@ -1626,6 +1626,7 @@ namespace Moonwell
             lives[unit] = 0.0f;
             UnitDied?.Invoke(unit);
             Spending.UnitHeard(unit);
+            EndWork(unit, true);
             // Its channel's end-cast comes inside the kill (seen 11-06, a dummy's); before the death event is this fake's guess, for a played unit's cast too.
             Dummies.Stopped(unit);
             if (played.TryGetValue(unit, out var unitPlay))

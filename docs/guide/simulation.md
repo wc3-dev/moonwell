@@ -359,11 +359,61 @@ public class GuardTests
   `SetPlayerTechResearched` does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's
   reaction. The three take no cost and give no refusal: they tell only the events, and a finish is not held to the
   upgrade's top level.
-- `unit.Cancel()` (since 0.50.0) reaches the simulation as the order 851976 and cancels nothing: the fake does not
-  know what a building is training, upgrading, researching or building, so it answers as it answers any order
-  (`OrderAnswer`), runs the order reactions, and leaves the building on the order it had, as the game's reads 0 there.
-  The game answers true for an idle building and does nothing, false for a unit that is no building, and takes the
-  last entry of a queue of units, which the simulation does not (seen 12-14).
+- `sim.World.RunProduction = true` (since 0.62.0) makes a simulation carry out the orders to train and research that a
+  map or its computer player gives, by its clock; it is off unless set, and then nothing below changes. It needs a
+  `Simulation`, since the clock is its step, and it takes what the game takes, in the order the game does:
+
+  ```csharp
+  var sim = Simulation.Start<MyMap>();
+  sim.World.RunProduction = true;
+  var player = Player.One;
+  player.Gold = 1000; player.Lumber = 200; player.FoodCap = 20;   // mining is not played: a test gives the gold
+  var barracks = Unit.Create<Human.Units.Barracks>(player, 0f, 0f, Game.Instance);
+  barracks.Train<Human.Units.Footman>();       // true: 135 gold taken now, the start reaction has run
+  barracks.Research<Human.Upgrades.Defend>();  // true: waits behind the Footman in the same queue
+  sim.Run(20f);                                 // the Footman stands beside the barracks, OnTrained has run
+  ```
+
+  - A training or a research is refused (answers false, takes nothing, fires no event) for a building that is still
+    rising or upgrading, a queue that holds seven, a type or upgrade the building does not list, a requirement the
+    player does not meet, too little gold or lumber, too little food (the food used plus the unit's above the cap),
+    and a type at the player's tech limit (`SetTechMax`). A requirement is met by a standing unit of the type, or of a
+    type listed in its Dependency Equivalents, or by the upgrade at level 1 or more; a building still rising counts
+    for none. A research refuses a level past the upgrade's last, and an upgrade already in a queue. A hero takes a
+    hero token (`player.HeroTokens`) in place of its gold and lumber when the player has one.
+  - A taken order fires the order event, takes the whole cost (gold, then lumber, the food at once), then, when the
+    building was idle, the start reaction (`OnTrainStarted`, `OnResearchStarted`), all inside the call. An order that
+    waits starts when the one before is done, with no cost. The queue runs one at a time, each for the type's build
+    time (the upgrade's time at the level it gains) counted in the play's 0.02 s steps, so `Run` in one large step
+    and in many small ones give the same.
+  - A trained unit is made for the owner at the building's place and the reactions run in the game's order: the unit's
+    own, the map's `OnUnitCreated`, then the building's `OnTrained` and its components'. A research puts the owner a
+    level up first, runs `Upgrade.OnResearched`, then the building's `OnResearchFinished`. The building's
+    `CurrentOrder` reads "" meanwhile.
+  - `unit.Cancel()` takes the last entry of the queue, fires its cancel reaction, then gives back all of its gold and
+    lumber, and its food (a hero's token when it took one). A building that dies gives back everything in its queue
+    before its death reaction, with no cancel reaction; one that is removed gives it back inside the call, and the
+    spent totals of `player.GoldSpent` and `LumberSpent` hold the cost while it waits and not after a refund (a
+    removal's refund is not taken off them).
+  - Where the numbers come from: a unit type's cost, build time, food, requirements, what it trains and researches and
+    an upgrade's levels are read from the object data on .NET, for the map's own types and for the standard ones.
+    There is no object data in Lua, so there a test gives them: `sim.SetProduction(typeId, new ProductionNumbers {
+    GoldCost = 135, LumberCost = 0, BuildTime = 20, Food = 2 })` for a type, with `Trains`, `Researches`, `Requires`
+    and `Equivalents` for a building, and `sim.SetUpgrade(id, new UpgradeNumbers { ... })` for an upgrade; what a test
+    gives replaces the object data on .NET too. A number that is not there is not taken as 0: the order throws an
+    `InvalidOperationException` that names the type and what to give.
+  - Not part of it, and not simulated: mining and chopping (a test gives the gold), a rally point, where beside the
+    building the unit stands (it is made at the building's place; where the game puts it was not measured), what a
+    paused building does, a building that changes owner while it works, a hero limit and a hero type the player
+    already has (not measured), what a click on an entry that is not the last does, and the order event of a refused
+    order (none is fired here; not measured). Food of an order that waits is taken at its order; the game's reading of
+    it was not separated. A food cap past `FoodCapCeiling` is not held to it. `Advance` plays no production, only
+    `Run` does. `StartTraining`, `FinishTraining` and their like stay, and may be mixed with it.
+- `unit.Cancel()` (since 0.50.0) reaches the simulation as the order 851976 and, unless `RunProduction` is set (above),
+  cancels nothing: the fake does not know what a building is training, upgrading, researching or building, so it
+  answers as it answers any order (`OrderAnswer`), runs the order reactions, and leaves the building on the order it
+  had, as the game's reads 0 there. The game answers true for an idle building and does nothing, false for a unit that
+  is no building, and takes the last entry of a queue of units, which the simulation does not (seen 12-14).
   A test that wants the cancel's reactions calls `CancelTraining`, `CancelUpgrade`, `CancelResearch` or
   `CancelConstruction`; nothing is given back to the player either.
   The string "cancel" is no order of the game's, so `Order("cancel")` answers false there too and issues nothing

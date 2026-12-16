@@ -993,6 +993,17 @@ namespace Moonwell
             return null;
         }
 
+        /// <summary>The function that makes the object of a registered upgrade type; null for an id that is not registered.</summary>
+        internal static Func<Moonwell.Upgrade>? UpgradeMaker(int id)
+        {
+            if (upgradeMakers.TryGetValue(id, out var maker))
+            {
+                return maker;
+            }
+
+            return null;
+        }
+
         /// <summary>The function that makes the object of a registered ability type; null for an id that is not registered.</summary>
         internal static Func<Ability>? AbilityMaker(int id)
         {

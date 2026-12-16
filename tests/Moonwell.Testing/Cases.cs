@@ -109,7 +109,23 @@ namespace Moonwell.Testing
             AddFlowField(list);
             AddRelease032StatTable(list);
             AddRelease032Cache(list);
+            AddProduction(list);
             return list;
+        }
+
+        /// <summary>Adds the cases of a simulation that carries out production (since 0.62.0).</summary>
+        private static void AddProduction(List<Case> list)
+        {
+            list.Add(new Case { Name = "production.off-by-default", Run = ProductionCases.OffByDefault });
+            list.Add(new Case { Name = "production.trains-by-the-clock", Run = ProductionCases.TrainsByTheClock });
+            list.Add(new Case { Name = "production.queues-one-at-a-time", Run = ProductionCases.QueuesOneAtATime });
+            list.Add(new Case { Name = "production.cancel-gives-back", Run = ProductionCases.CancelGivesBack });
+            list.Add(new Case { Name = "production.refuses-as-the-game-does", Run = ProductionCases.RefusesAsTheGameDoes });
+            list.Add(new Case { Name = "production.hero-tokens", Run = ProductionCases.HeroTokens });
+            list.Add(new Case { Name = "production.researches-by-level", Run = ProductionCases.ResearchesByLevel });
+            list.Add(new Case { Name = "production.death-gives-back", Run = ProductionCases.DeathGivesBack });
+            list.Add(new Case { Name = "production.large-steps-are-the-same", Run = ProductionCases.LargeStepsAreTheSame });
+            list.Add(new Case { Name = "production.hand-played-and-unknown", Run = ProductionCases.HandPlayedAndUnknown });
         }
 
         /// <summary>Adds the cases for release/0.30.0.</summary>
