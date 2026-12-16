@@ -80,7 +80,7 @@ finds that namespace and fails with CS0234. A folder called `Items` is the likel
 `using Std = Moonwell.Objects.Items;` names the group (`Std.ClawsOfAttack15`).
 
 Most Moonwell packages put their types in the `Moonwell` namespace, so `using Moonwell;` reaches `Frames`, `Input`, `Kit`,
-`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas` and `Interactions`, and `using Moonwell.Frames;` is
+`Damage`, `Stats`, `Maths`, `Terrain`, `Pathing`, `Physics`, `Areas`, `Melee` and `Interactions`, and `using Moonwell.Frames;` is
 CS0234; only `Moonwell.Objects`, `Moonwell.AI`, `Moonwell.AI.Combat`, `Moonwell.Procgen`, `Moonwell.Spells`, `Moonwell.Json` and
 `Moonwell.BuildTime` have a namespace of their own.
 

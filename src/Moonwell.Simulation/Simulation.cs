@@ -490,6 +490,11 @@ namespace Moonwell
                 }
 
                 world.MoveToTeam(world.PlayerAt(slot.Number), teams.IndexOf(slot.Team));
+                if (slot.Team.AlliedVictory)
+                {
+                    ((Moonwell.Hosting.IWorld)world).SetState(world.PlayerAt(slot.Number), Moonwell.Hosting.PlayerState.AlliedVictory, 1);
+                }
+
                 for (var j = 0; j < i; j++)
                 {
                     var other = slots[j];

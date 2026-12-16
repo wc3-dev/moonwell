@@ -24,5 +24,6 @@ internal static class Packages
         typeof(Moonwell.Kit).Assembly,
         typeof(Moonwell.Spells.SpellTemplate).Assembly,
         typeof(Moonwell.Json.JsonNode).Assembly,
+        typeof(Moonwell.MeleeStart).Assembly,
     };
 }

@@ -110,10 +110,28 @@ namespace Moonwell.Testing
             AddRelease032StatTable(list);
             AddRelease032Cache(list);
             AddProduction(list);
+            AddMelee(list);
             return list;
         }
 
         /// <summary>Adds the cases of a simulation that carries out production (since 0.62.0).</summary>
+        private static void AddMelee(List<Case> list)
+        {
+            list.Add(new Case { Name = "melee.starts-with-no-mine", Run = MeleeCases.StartsWithNoMine });
+            list.Add(new Case { Name = "melee.undead-and-elves-with-no-mine", Run = MeleeCases.UndeadAndElvesWithNoMine });
+            list.Add(new Case { Name = "melee.starts-by-a-mine", Run = MeleeCases.StartsByAMine });
+            list.Add(new Case { Name = "melee.undead-by-a-mine", Run = MeleeCases.UndeadByAMine });
+            list.Add(new Case { Name = "melee.steps-turn-off", Run = MeleeCases.StepsTurnOff });
+            list.Add(new Case { Name = "melee.starts-a-race-of-its-own", Run = MeleeCases.StartsARaceOfItsOwn });
+            list.Add(new Case { Name = "melee.gives-one-town-portal", Run = MeleeCases.GivesOneTownPortal });
+            list.Add(new Case { Name = "melee.plays-a-whole-game", Run = MeleeCases.PlaysAWholeGame });
+            list.Add(new Case { Name = "melee.crippled-is-revealed", Run = MeleeCases.CrippledIsRevealed });
+            list.Add(new Case { Name = "melee.last-building-given-away", Run = MeleeCases.LastBuildingGivenAway });
+            list.Add(new Case { Name = "melee.computer-loses", Run = MeleeCases.ComputerLoses });
+            list.Add(new Case { Name = "melee.teams-win-together", Run = MeleeCases.TeamsWinTogether });
+            list.Add(new Case { Name = "melee.leaver-is-out", Run = MeleeCases.LeaverIsOut });
+        }
+
         private static void AddProduction(List<Case> list)
         {
             list.Add(new Case { Name = "production.off-by-default", Run = ProductionCases.OffByDefault });
