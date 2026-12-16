@@ -433,7 +433,7 @@ namespace Moonwell.Build
             return InputUse.NamesKeyboard(CompiledFiles.MapAssemblies(targetPath));
         }
 
-        // Says once, when the map raises MaxHeroLevel and leaves HeroFactorXP, that heroes from level 5 get no experience from kills.
+        // Says once, when the map raises MaxHeroLevel and leaves HeroFactorXP, that heroes from level 5 get no experience from kills of creeps.
         private static void KillNote(KillExperience kills, HeroExperience experience, KillExperience standardKills, HeroExperience standardExperience, TextWriter log)
         {
             var note = kills.NoteFor(experience.MaxLevel, standardExperience.MaxLevel, standardKills);
