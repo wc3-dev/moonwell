@@ -124,6 +124,7 @@ namespace Moonwell
                 {
                     lastName = value;
                     Keep(Kept.Name);
+                    UnitPool.Refuse(this, "Name");
                     Runtime.World.RenameUnit(Handle, value);
                 }
             }

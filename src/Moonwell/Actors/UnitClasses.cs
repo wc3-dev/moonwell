@@ -177,10 +177,25 @@ namespace Moonwell
 
                 if (stats != null)
                 {
+                    UnitPool.Refuse(this, "AcquireRange with the unit's stats used");
                     stats.SetAcquire(Handle, value);
                 }
                 else
                 {
+                    if (UnitPool.Needs(this, UnitPool.AcquireKey))
+                    {
+                        // The game takes a set above 50 only, so a range at 50 or below could not be put back.
+                        var now = Runtime.World.AcquireRangeOf(Handle);
+                        if (now > 50.0f && UnitPool.Clean(this))
+                        {
+                            UnitPool.Was(this, UnitPool.AcquireKey, now);
+                        }
+                        else
+                        {
+                            UnitPool.Refuse(this, "AcquireRange (at 50 or below, or with a game buff or an item on the unit)");
+                        }
+                    }
+
                     Runtime.World.SetAcquireRange(Handle, value);
                 }
             }
@@ -199,6 +214,7 @@ namespace Moonwell
             {
                 if (!IsGone)
                 {
+                    UnitPool.Refuse(this, "Resources");
                     Runtime.World.SetResources(Handle, value);
                 }
             }
@@ -236,6 +252,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "AddKind");
                 Runtime.World.AddKind(Handle, kind);
             }
         }
@@ -245,6 +262,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "RemoveKind");
                 Runtime.World.RemoveKind(Handle, kind);
             }
         }

@@ -476,6 +476,7 @@ namespace Moonwell
         /// <summary>Makes a unit invulnerable, or not, through the debug world: -god.</summary>
         internal static void SetInvulnerable(Unit unit, bool invulnerable)
         {
+            UnitPool.Refuse(unit, "the debug command -god");
             world?.SetInvulnerable(unit.Handle, invulnerable);
         }
 

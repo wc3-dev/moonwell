@@ -10,7 +10,7 @@ namespace Moonwell
         /// <summary>Whether the scale has been read or set, so that lastScale holds it.</summary>
         internal bool scaleKnown;
 
-        /// <summary>Whether code set the scale (the setter), not only read it: a pooled unit is given the data's scale again only then.</summary>
+        /// <summary>Whether code set the scale (the setter), not only read it: a pooled unit is given the scale of its type on the machine again only then.</summary>
         internal bool scaleSet;
 
         /// <summary>The speed AnimationSpeed last set; the game keeps none to read.</summary>
@@ -138,6 +138,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "Tint");
                 Runtime.World.TintUnit(Handle, Clamp(red), Clamp(green), Clamp(blue), Clamp(alpha));
             }
         }
@@ -203,6 +204,7 @@ namespace Moonwell
                 if (InGame())
                 {
                     animationSpeed = value;
+                    UnitPool.Refuse(this, "AnimationSpeed");
                     Runtime.World.SetUnitAnimationSpeed(Handle, value);
                 }
             }
@@ -213,6 +215,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "AddAnimationTag");
                 Runtime.World.TagUnitAnimation(Handle, tag, true);
             }
         }
@@ -222,6 +225,7 @@ namespace Moonwell
         {
             if (InGame())
             {
+                UnitPool.Refuse(this, "RemoveAnimationTag");
                 Runtime.World.TagUnitAnimation(Handle, tag, false);
             }
         }

@@ -67,6 +67,7 @@ namespace Moonwell
             }
 
             ability.lastLevel = 1;
+            UnitPool.Added(this, abilityId);
             Events.AbilitiesListener?.Invoke(this);
             var hero = this as Hero;
             if (hero != null && Runtime.World.IsHeroAbility(Handle, abilityId))
@@ -95,6 +96,7 @@ namespace Moonwell
                 return false;
             }
 
+            UnitPool.Removed(this, abilityId);
             if (abilities.TryGetValue(abilityId, out var known))
             {
                 known.lastLevel = 0;

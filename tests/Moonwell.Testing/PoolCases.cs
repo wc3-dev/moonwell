@@ -156,5 +156,357 @@ namespace Moonwell.Testing
 
             Expect.Same(unit.Handle, world.PutAwayUnits[0], "kept when its scope ended");
         }
+
+        private static readonly int Marker = ObjectTypes.FourCC("AHhb");
+
+        /// <summary>An ability code gave a unit is taken off when the unit is kept, so the unit given out has none; a unit code changed nothing on makes no ability call.</summary>
+        public static void AddedAbilityTakenOff(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var knight = ObjectTypes.FourCC("hkni");
+            ObjectTypes.Pooled(knight);
+            var plain = Unit.Create(knight, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            plain.Remove();
+            Expect.Equal(1, world.PutAwayUnits.Count, "a unit nothing changed on is kept");
+            Expect.Equal(0, CountCalls(world, "remove "), "no ability call for a unit nothing changed on");
+
+            var first = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = first.Handle;
+            first.AddAbility(Marker);
+            Expect.Equal(true, world.AbilityLevel(handle, Marker) > 0, "the ability given");
+            first.Remove();
+
+            Expect.Equal(2, world.PutAwayUnits.Count, "kept");
+            Expect.Equal(0, world.AbilityLevel(handle, Marker), "the ability taken off");
+            var second = Unit.Create(Footman, Player.Get(1), 0.0f, 0.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(false, second.HasAbility(Marker), "no ability on the unit given out");
+        }
+
+        /// <summary>An ability of the unit's type whose level code changed is put back to its first level; a started cooldown is ended (BlzEndUnitAbilityCooldown).</summary>
+        public static void AbilityLevelAndCooldownPutBack(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            world.SetLevelCount(Marker, 3);
+            var first = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = first.Handle;
+            world.SetAbilityLevel(handle, Marker, 1);
+            var ability = first.AbilityOf(Marker);
+            ability.Level = 3;
+            ability.StartCooldown(30.0f);
+            Expect.Equal(3, world.AbilityLevel(handle, Marker), "the level set");
+            Expect.Equal(true, world.AbilityCooldownLeft(handle, Marker) > 0.0f, "cooling");
+            first.Remove();
+
+            Expect.Equal(1, world.PutAwayUnits.Count, "kept");
+            Expect.Equal(1, world.AbilityLevel(handle, Marker), "the level put back");
+            Expect.Equal(true, world.AbilityCooldownLeft(handle, Marker) <= 0.0f, "the cooldown ended");
+        }
+
+        /// <summary>The numbers of a unit that code changed (base damage, move speed, acquisition range, attack range, pause, fly height) are put back to what they were before the first change.</summary>
+        public static void NumbersPutBack(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = first.Handle;
+            world.SetBaseDamage(handle, 12, 0);
+            world.SetMoveSpeed(handle, 300.0f);
+            world.SetAcquireRange(handle, 500.0f);
+            world.AddAttackRange(handle, 90.0f);
+            var range = world.AttackRangeOf(handle);
+            first.Weapon(0).BaseDamage = 40;
+            first.Weapon(0).BaseDamage = 41;
+            first.MoveSpeed = 200.0f;
+            first.AcquireRange = 800.0f;
+            first.Weapon(0).Range = 700.0f;
+            first.IsPaused = true;
+            first.IsInvulnerable = true;
+            first.SetFlyHeight(300.0f);
+            Expect.Equal(41, world.BaseDamageOf(handle, 0), "the damage set");
+            first.Remove();
+
+            Expect.Equal(1, world.PutAwayUnits.Count, "kept");
+            Expect.Equal(12, world.BaseDamageOf(handle, 0), "base damage as before the first change");
+            Expect.Near(300.0f, world.MoveSpeedOf(handle), "move speed put back");
+            Expect.Near(500.0f, world.AcquireRangeOf(handle), "acquisition range put back");
+            Expect.Near(range, world.AttackRangeOf(handle), "attack range put back");
+            Expect.Equal(false, world.IsPausedUnit(handle), "not paused");
+            Expect.Equal(false, world.IsInvulnerable(handle), "not invulnerable");
+            Expect.Near(world.DefaultFlyHeightOf(handle), world.FlyHeightOf(handle), "fly height put back");
+        }
+
+        /// <summary>A unit given out takes its owner with the owner's colour, which puts back a team colour code set.</summary>
+        public static void TeamColourGoesWithOwner(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = first.Handle;
+            first.SetTeamColor(PlayerColor.Blue);
+            first.Remove();
+            var second = Unit.Create(Footman, Player.Get(1), 0.0f, 0.0f, Game.Instance);
+
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(true, world.UnitCalls.Contains("owner 1 True"), "given to its owner with the colour change");
+        }
+
+        /// <summary>A member whose change the pool cannot put back marks the unit, and a marked unit is removed when it ends: nothing is kept.</summary>
+        public static void MarkedUnitsNotKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var changes = new System.Collections.Generic.Dictionary<string, System.Action<Unit>>
+            {
+                ["armor"] = unit => unit.LiveArmor = 5.0f,
+                ["defense type"] = unit => unit.LiveDefenseType = DefenseType.Large,
+                ["tint"] = unit => unit.Tint(255, 0, 0),
+                ["animation speed"] = unit => unit.AnimationSpeed = 2.0f,
+                ["animation tag"] = unit => unit.AddAnimationTag("defend"),
+                ["kind"] = unit => unit.AddKind(UnitKind.Worker),
+                ["resources"] = unit => unit.Resources = 10,
+                ["cargo capacity"] = unit => unit.CargoCapacity = 4,
+                ["name"] = unit => unit.Name = "Renamed",
+                ["explodes"] = unit => unit.Explodes = true,
+                ["dice"] = unit => unit.Weapon(0).DiceCount = 2,
+                ["weapon cooldown"] = unit => unit.Weapon(0).Cooldown = 2.0f,
+                ["attack enabled"] = unit => unit.Weapon(0).Enabled = false,
+                ["selected by code"] = unit => Player.Get(0).Select(unit),
+                ["removed own ability"] = unit =>
+                {
+                    world.SetAbilityLevel(unit.Handle, Marker, 1);
+                    unit.RemoveAbility(Marker);
+                },
+                ["number of own ability"] = unit =>
+                {
+                    world.SetAbilityLevel(unit.Handle, Marker, 1);
+                    unit.AbilityOf(Marker).LiveCooldown = 1.0f;
+                },
+                ["move speed outside 150 to 400"] = unit =>
+                {
+                    world.MinMoveSpeed = 50.0f;
+                    world.SetMoveSpeed(unit.Handle, 100.0f);
+                    unit.MoveSpeed = 200.0f;
+                },
+                ["own ability disabled"] = unit =>
+                {
+                    world.SetAbilityLevel(unit.Handle, Marker, 1);
+                    unit.AbilityOf(Marker).Disable();
+                },
+                ["own ability permanent"] = unit =>
+                {
+                    world.SetAbilityLevel(unit.Handle, Marker, 1);
+                    unit.AbilityOf(Marker).Permanent = true;
+                },
+            };
+
+            foreach (var pair in changes)
+            {
+                var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+                var handle = unit.Handle;
+                pair.Value(unit);
+                unit.Remove();
+                Expect.Equal(true, world.RemovedUnits.Contains(handle), pair.Key + ": removed, not kept");
+            }
+
+            Expect.Equal(0, world.PutAwayUnits.Count, "nothing kept");
+            var plain = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            plain.Remove();
+            Expect.Same(plain.Handle, world.PutAwayUnits[0], "a unit nothing changed on is kept");
+        }
+
+        /// <summary>An ability code gave and then took off leaves nothing to put back, and a unit that was given one and lost it is kept.</summary>
+        public static void AddedThenRemovedKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            unit.AddAbility(Marker);
+            unit.RemoveAbility(Marker);
+            unit.Remove();
+            Expect.Same(unit.Handle, world.PutAwayUnits[0], "kept");
+        }
+
+        /// <summary>A modifier on the move speed that ended before the unit did (a slow that ran out) leaves nothing: the unit is kept and has its speed.</summary>
+        public static void SlowThatRanOutKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = unit.Handle;
+            world.SetMoveSpeed(handle, 300.0f);
+            var slow = new TestScope("slow", new System.Collections.Generic.List<string>());
+            Game.Instance.Adopt(slow);
+            unit.Modify(Stat.MoveSpeed, -100.0f, slow);
+            Expect.Near(200.0f, world.MoveSpeedOf(handle), "slowed");
+            slow.End();
+            Expect.Near(300.0f, world.MoveSpeedOf(handle), "the slow over");
+            unit.Remove();
+
+            Expect.Same(handle, world.PutAwayUnits[0], "kept: a sheet that held a modifier does not keep the unit out");
+            Expect.Near(300.0f, world.MoveSpeedOf(handle), "its speed as before");
+        }
+
+        /// <summary>A modifier still on when the unit ends, held by a scope that lives on, is ended with the unit: the number is put back and the unit kept.</summary>
+        public static void SlowStillOnKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = unit.Handle;
+            world.SetMoveSpeed(handle, 300.0f);
+            var other = new TestScope("other", new System.Collections.Generic.List<string>());
+            Game.Instance.Adopt(other);
+            var slow = unit.Modify(Stat.MoveSpeed, -100.0f, other);
+            unit.Modify(Stat.MaxLife, 50.0f, other);
+            Expect.Near(200.0f, world.MoveSpeedOf(handle), "slowed");
+            unit.Remove();
+
+            Expect.Same(handle, world.PutAwayUnits[0], "kept");
+            Expect.Equal(true, slow.HasEnded, "the modifier ended with the unit");
+            Expect.Near(300.0f, world.MoveSpeedOf(handle), "the speed put back");
+            Expect.Equal(true, other.HasEnded == false, "the scope that held it lives on");
+        }
+
+        /// <summary>A class or type with a base for a game stat comes in with a sheet: the unit is kept, and given out it has the base put again as a new one has.</summary>
+        public static void TypedBaseKept(FakeWorld world)
+        {
+            // A type of its own: in Lua a stat's base for a type stays for the cases after.
+            var peasant = ObjectTypes.FourCC("hpea");
+            ObjectTypes.Pooled(peasant);
+            Stat.MaxMana.SetBase(peasant, 400.0f);
+            var unit = Unit.Create(peasant, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = unit.Handle;
+            Expect.Near(400.0f, world.MaxManaOf(handle), "the type's base put");
+            unit.Modify(Stat.MaxMana, 100.0f, Game.Instance);
+            Expect.Near(500.0f, world.MaxManaOf(handle), "with a modifier");
+            unit.Remove();
+
+            Expect.Same(handle, world.PutAwayUnits[0], "kept");
+            Expect.Near(400.0f, world.MaxManaOf(handle), "the base, no modifier");
+            var second = Unit.Create(peasant, Player.Get(1), 0.0f, 0.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "given out again");
+            Expect.Near(400.0f, world.MaxManaOf(handle), "the base put again");
+        }
+
+        /// <summary>A base the unit set itself on a game stat is put back to the number before the set; a unit whose number had a buff or an item in it is not kept.</summary>
+        public static void OwnBaseWrittenBack(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = unit.Handle;
+            world.SetMoveSpeed(handle, 300.0f);
+            unit.SetBase(Stat.MoveSpeed, 220.0f);
+            unit.Modify(Stat.MoveSpeed, 10.0f, Game.Instance);
+            Expect.Near(230.0f, world.MoveSpeedOf(handle), "owned base and a modifier");
+            unit.Remove();
+
+            Expect.Same(handle, world.PutAwayUnits[0], "kept");
+            Expect.Near(300.0f, world.MoveSpeedOf(handle), "the number before the first set");
+
+            var rifleman = ObjectTypes.FourCC("hrif");
+            ObjectTypes.Pooled(rifleman);
+            var other = Unit.Create(rifleman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            world.GameBuffs.Give(other.Handle, ObjectTypes.FourCC("BPSE"), 5.0f);
+            other.SetBase(Stat.MoveSpeed, 220.0f);
+            other.Remove();
+            Expect.Equal(true, world.RemovedUnits.Contains(other.Handle), "a number read with a game buff on is not put back: removed");
+        }
+
+        /// <summary>A modifier on a stat that writes the unit's ability numbers marks the unit: they are not undone when the unit ends.</summary>
+        public static void AbilityNumberStatsNotKept(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            unit.Modify(Stat.CastSpeed, 20.0f, Game.Instance);
+            unit.Remove();
+
+            Expect.Equal(true, world.RemovedUnits.Contains(unit.Handle), "removed, not kept");
+        }
+
+        /// <summary>A first number read with an item in an equipment slot is not the unit's own, so a unit that set its speed then is not kept; a unit that wears nothing is.</summary>
+        public static void WornItemNotClean(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var worn = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            world.SetAbilityLevel(worn.Handle, ObjectTypes.FourCC("AEqu"), 1);
+            world.BagSizes[worn.Handle] = 30;
+            world.SetMoveSpeed(worn.Handle, 300.0f);
+            Expect.Equal(true, worn.Equip(Item.Of(world.NewItem(ObjectTypes.FourCC("ebtf")))!), "equipped");
+            worn.MoveSpeed = 200.0f;
+            worn.Remove();
+            Expect.Equal(true, world.RemovedUnits.Contains(worn.Handle), "removed, not kept: the read had the item in it");
+
+            var bare = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            world.SetAbilityLevel(bare.Handle, ObjectTypes.FourCC("AEqu"), 1);
+            world.SetMoveSpeed(bare.Handle, 300.0f);
+            bare.MoveSpeed = 200.0f;
+            bare.Remove();
+            Expect.Same(bare.Handle, world.PutAwayUnits[0], "kept with the slots empty");
+            Expect.Near(300.0f, world.MoveSpeedOf(bare.Handle), "its speed put back");
+        }
+
+        /// <summary>Modifiers and bases on several stats of one unit are ended and written back in the order the stats were first used, which is the same on every machine (the sheet keeps them in an OrderedMap, not a Dictionary: in Lua that is walked in the order of its keys' hashes).</summary>
+        public static void StatsReleasedInOrderOfUse(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var unit = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = unit.Handle;
+            world.SetMoveSpeed(handle, 300.0f);
+            unit.Modify(Stat.MaxMana, 10.0f, Game.Instance);
+            unit.Modify(Stat.MoveSpeed, 10.0f, Game.Instance);
+            unit.Modify(Stat.Armor, 1.0f, Game.Instance);
+            unit.Modify(Stat.MaxLife, 10.0f, Game.Instance);
+            unit.SetBase(Stat.Armor, 5.0f);
+            unit.SetBase(Stat.MaxLife, 500.0f);
+            unit.SetBase(Stat.MaxMana, 100.0f);
+            unit.SetBase(Stat.MoveSpeed, 250.0f);
+            world.StatCalls.Clear();
+            unit.Remove();
+
+            Expect.Same(handle, world.PutAwayUnits[0], "kept");
+            var calls = world.StatCalls;
+            var first = new System.Collections.Generic.List<string>();
+            var last = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < calls.Count; i++)
+            {
+                if (!first.Contains(calls[i]))
+                {
+                    first.Add(calls[i]);
+                }
+
+                last.Remove(calls[i]);
+                last.Add(calls[i]);
+            }
+
+            Expect.Equal("mana speed armor life", string.Join(" ", first), "modifiers ended in the order of their first use");
+            Expect.Equal("armor life mana speed", string.Join(" ", last), "numbers written back in the order of the bases: " + string.Join(" ", calls));
+        }
+
+        /// <summary>A unit whose Scale code set is given the scale the game reads for its type on this machine (Classic's 1.0 where the data's is 0.8), not the data's: the world sets it in one call. An unset Scale on the unit given out still reads the data's, the same on every machine.</summary>
+        public static void ScaleIsTheMachinesOwn(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            world.SetTypeValue(Footman, "usca", 0.8f);
+            world.SetMachineScale(Footman, 1.0f);
+            var first = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var handle = first.Handle;
+            first.Scale = 1.6f;
+            Expect.Near(1.6f, world.ScaleOf(handle), "the scale set");
+            first.Remove();
+
+            var second = Unit.Create(Footman, Player.Get(1), 0.0f, 0.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Near(1.0f, world.ScaleOf(handle), "the machine's own scale put back, as an untouched unit has");
+            Expect.Near(0.8f, second.Scale, "an unset Scale reads the data's, the same on every machine");
+        }
+
+        private static int CountCalls(FakeWorld world, string start)
+        {
+            var count = 0;
+            for (var i = 0; i < world.AbilityCalls.Count; i++)
+            {
+                if (world.AbilityCalls[i].StartsWith(start))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
     }
 }

@@ -46,6 +46,19 @@ namespace Moonwell
                 }
                 else
                 {
+                    if (UnitPool.Needs(this, UnitPool.MoveSpeedKey))
+                    {
+                        var first = Runtime.World.MoveSpeedOf(Handle);
+                        if (UnitPool.SpeedPuttable(first) && UnitPool.Clean(this))
+                        {
+                            UnitPool.Was(this, UnitPool.MoveSpeedKey, first);
+                        }
+                        else
+                        {
+                            UnitPool.Refuse(this, "MoveSpeed (outside 150 to 400, or with a game buff or an item on the unit)");
+                        }
+                    }
+
                     Runtime.World.SetMoveSpeed(Handle, value);
                 }
             }
@@ -229,6 +242,11 @@ namespace Moonwell
             {
                 lastFlyHeight = height;
                 Keep(Kept.FlyHeight);
+                if (UnitPool.Needs(this, UnitPool.FlyHeightKey))
+                {
+                    UnitPool.Was(this, UnitPool.FlyHeightKey, Runtime.World.FlyHeightOf(Handle));
+                }
+
                 if (!flyReady)
                 {
                     flyReady = true;

@@ -25,6 +25,14 @@ the notes of each release and from the guide's "since" remarks.
 - **A number written with a decimal point or an exponent in a JSON data file is a `float`, so a field that held `75.0`
   in every place changes from `int` to `float`.** Code that reads it as an `int` stops compiling: use the `float`, or
   write the number without the point ([Data files](guide/multiplayer.md#data-files)).
+- **A unit of a `[Pooled]` class is given out again as a new one for what a map changes through Moonwell, and a unit
+  whose change the pool cannot put back is removed when it ends, not kept.** What was left on the unit before (an
+  added ability, a weapon's damage, a speed) is now put back, so an `OnLeave` that undid it can go. A pooled unit that
+  uses `Tint`, `LiveArmor`, `Name`, a weapon's dice and the like is no longer kept, so its next `Unit.Create` makes a
+  new unit: a map that counted on the same handle coming back, or on such a change lasting into the next life, finds
+  neither. A unit whose `Scale` was set now has the scale the game gives its type in the machine's graphics mode,
+  so it is drawn as an untouched one in Classic graphics too. A development build names the type and the member once.
+  The lists are in [Objects](guide/objects.md).
 
 ## 0.63.0
 
@@ -667,10 +675,9 @@ the notes of each release and from the guide's "since" remarks.
 - **A kept unit of a `[Pooled]` class comes out with its type's maximum life and maximum mana, and its scale when code
   set it.** On 0.47.0 a `MaxLife`, `MaxMana` or `Scale` set on a unit stayed on it when it went back to the pool, so
   the next `Unit.Create<T>()` had the old maximum (with its life cut to it) or the old size. The maximums are put back
-  with the life and mana, and a unit whose `Scale` code set gets the scale an unset `Scale` reads (the data's value).
-  In Reforged graphics the reused unit is then drawn exactly as an untouched one; in classic graphics about 4 %
-  smaller, because classic draws an untouched unit slightly larger than its data's scale (the difference `unit.Scale`
-  already has between the modes) (seen 12-14). A map that set one of these on a pooled unit to carry it into the next
+  with the life and mana, and a unit whose `Scale` code set gets a scale put back. On 0.48.0 to 0.63.1 that was the
+  data's value, which drew the unit right in Reforged graphics and 22 % smaller than an untouched one in classic graphics
+  (the body measured without its shadow); since 0.64.0 it is the scale the game gives the type on that machine. A map that set one of these on a pooled unit to carry it into the next
   one must set it again after `Unit.Create`; one that undid it in `OnLeave` is unchanged. Abilities, weapon numbers,
   stats, colour and a scale changed by a native are still not reset.
 - **A staggered hit's ticks are of attack type chaos, not spells.** The game cuts spell damage on a hero by 30 %, so a

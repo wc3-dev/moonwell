@@ -38,6 +38,7 @@ namespace Moonwell
             {
                 if (!unit.IsGone)
                 {
+                    UnitPool.Refuse(unit, "Weapon.Enabled");
                     Runtime.World.SetAttackEnabled(unit.Handle, index, value);
                 }
             }
@@ -92,6 +93,18 @@ namespace Moonwell
                 var handle = unit.Handle;
                 var world = Runtime.World;
                 var stats = unit.stats;
+                if (UnitPool.Needs(unit, UnitPool.BaseDamageKey + index))
+                {
+                    if (UnitPool.Clean(unit))
+                    {
+                        UnitPool.Was(unit, UnitPool.BaseDamageKey + index, world.BaseDamageOf(handle, index));
+                    }
+                    else
+                    {
+                        UnitPool.Refuse(unit, "Weapon.BaseDamage with a game buff or an item on the unit");
+                    }
+                }
+
                 if (stats == null || index != 0)
                 {
                     world.SetBaseDamage(handle, value, index);
@@ -134,6 +147,7 @@ namespace Moonwell
             {
                 if (!unit.IsGone)
                 {
+                    UnitPool.Refuse(unit, "Weapon.Cooldown");
                     Runtime.World.SetWeaponCooldown(unit.Handle, value, index);
                 }
             }
@@ -166,6 +180,22 @@ namespace Moonwell
                 var range = value < 0.0f ? 0.0f : value;
                 if (unit.stats != null)
                 {
+                    UnitPool.Refuse(unit, "Weapon.Range with the unit's stats used");
+                }
+                else if (UnitPool.Needs(unit, UnitPool.AttackRangeKey))
+                {
+                    if (UnitPool.Clean(unit))
+                    {
+                        UnitPool.Was(unit, UnitPool.AttackRangeKey, Runtime.World.AttackRangeOf(unit.Handle));
+                    }
+                    else
+                    {
+                        UnitPool.Refuse(unit, "Weapon.Range with a game buff or an item on the unit");
+                    }
+                }
+
+                if (unit.stats != null)
+                {
                     unit.stats.SetRange(unit.Handle, range);
                 }
                 else
@@ -183,6 +213,7 @@ namespace Moonwell
                 return;
             }
 
+            UnitPool.Refuse(unit, "Weapon.DiceCount or DiceSides");
             var handle = unit.Handle;
             var world = Runtime.World;
             var stats = unit.stats;

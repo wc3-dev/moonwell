@@ -160,6 +160,25 @@ namespace Moonwell
         /// <summary>The 3.0 equipment slots a unit with them has (seen 11-08).</summary>
         private const int EquipmentSlots = 9;
 
+        /// <summary>Whether an item is in one of the unit's 3.0 equipment slots, where its bonuses add to the unit's numbers; a unit without the slots costs one check.</summary>
+        internal bool WearsItem()
+        {
+            if (!HasEquipmentSlots())
+            {
+                return false;
+            }
+
+            for (var slot = 0; slot < EquipmentSlots; slot++)
+            {
+                if (Runtime.World.ItemInEquipmentSlot(Handle, slot) != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Whether the unit has the 3.0 equipment slots, by the ability that gives them (AEqu); false once the unit is gone.</summary>
         internal bool HasEquipmentSlots()
         {
@@ -217,6 +236,7 @@ namespace Moonwell
                 Dev.Report(Names.NameOf(this) + ".AddStock", "the shop has no Sell Items (Asid), so the game sells nothing added to it");
             }
 
+            UnitPool.Refuse(this, "AddStock");
             Runtime.World.AddStock(Handle, ObjectTypes.IdOf<T>(), count, max);
         }
 
@@ -225,6 +245,7 @@ namespace Moonwell
         {
             if (!IsGone)
             {
+                UnitPool.Refuse(this, "RemoveStock");
                 Runtime.World.RemoveStock(Handle, ObjectTypes.IdOf<T>());
             }
         }
