@@ -59,6 +59,7 @@ public class GuideCompileTests
                     {
                         public readonly string Name = "";
                         public readonly int Life;
+                        public readonly string Model = "";
                         public readonly int TypeId;
                     }
 
