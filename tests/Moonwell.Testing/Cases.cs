@@ -2990,6 +2990,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "stats.capped-by", Run = StatCases.CappedBy });
             list.Add(new Case { Name = "stats.named", Run = StatCases.Named });
             list.Add(new Case { Name = "stats.bases", Run = StatCases.Bases });
+            list.Add(new Case { Name = "stats.links-in-scope", Run = StatCases.LinksInScope });
             list.Add(new Case { Name = "stats.stages", Run = StatCases.Stages });
             list.Add(new Case { Name = "stats.game-stages", Run = StatCases.GameStages });
             list.Add(new Case { Name = "stats.change", Run = StatCases.Change });
