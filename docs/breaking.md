@@ -27,6 +27,11 @@ the notes of each release and from the guide's "since" remarks.
   that take a text and an index are rejected too, as they were false for every letter. Code that ran only on .NET, in a
   test project or in build-time code, is not checked
   ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
+- **An expression tree and `IQueryable` no longer build: MW0030 rejects the types of `System.Linq.Expressions`,
+  `IQueryable`, `Queryable` and `AsQueryable()` at their line.** A lambda given to `Expression<Func<...>>` is a plain
+  function in the game's Lua, so `Compile()`, `Body` and `Parameters` stopped when they ran, and `Queryable` is missing.
+  Write a `Func<...>` and an `IEnumerable`; LINQ on lists and arrays works
+  ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
 
 ## 0.64.0
 

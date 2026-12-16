@@ -339,6 +339,17 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
     private const string NoSurrogates = "reads a surrogate of a text, and the game's text is UTF-8 bytes, which hold none, so it is false whatever the letter; "
         + "a letter outside the Basic Multilingual Plane (an emoji) is one whole piece of text there, so keep it in a string";
 
+    private const string ExpressionTree = "is an expression tree, which the game's Lua cannot make: its lambda is a plain function, so Compile(), Body and Parameters fail when they run; "
+        + "write a Func<...> (or an Action) and call it";
+
+    private const string NoQueryable = "is IQueryable, which the game's Lua core does not have (Queryable is missing), so it fails when it runs; "
+        + "use an IEnumerable: LINQ on a list or an array (Where, Select, OrderBy) works";
+
+    // What of System.Linq the core lacks: the queryable half, which takes expression trees. The types of System.Linq.Expressions all go with it.
+    private static readonly ImmutableHashSet<string> QueryableTypes = ImmutableHashSet.Create(
+        "System.Linq.IQueryable", "System.Linq.IQueryable`1", "System.Linq.IOrderedQueryable", "System.Linq.IOrderedQueryable`1",
+        "System.Linq.IQueryProvider", "System.Linq.Queryable", "System.Linq.EnumerableQuery", "System.Linq.EnumerableQuery`1");
+
     private const string GenericEnum = "is not in the game's Lua core in its generic form, which takes the value alone; it fails when it runs. Give the type: Enum.{0}(typeof({1}), value)";
 
     // The static methods of int and float the Lua core has; .NET's others (int.Clamp, float.Lerp and about 80 more) it lacks.
@@ -377,6 +388,14 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
             {
                 context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, Ticks));
             }
+            else if (full.StartsWith("System.Linq.Expressions.", System.StringComparison.Ordinal))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, ExpressionTree));
+            }
+            else if (QueryableTypes.Contains(full))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, NoQueryable));
+            }
 
             return;
         }
@@ -389,6 +408,14 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         }
 
         var key = Full(original.ContainingType) + "." + original.Name;
+        // list.AsQueryable() and the Queryable calls on it, and Queryable.Where(...) named through its type (reported once at the type's name).
+        if (Full(original.ContainingType) == "System.Linq.Queryable"
+            && !(name.Parent is MemberAccessExpressionSyntax { Name: var right } access && right == name && context.SemanticModel.GetSymbolInfo(access.Expression, context.CancellationToken).Symbol is INamedTypeSymbol))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rules.LuaMember, name.GetLocation(), name.Identifier.Text, NoQueryable));
+            return;
+        }
+
         // char.IsSurrogate(text, i) and its High and Low forms read a UTF-16 pair of a text; the char forms are right.
         if (method is { Name: "IsSurrogate" or "IsHighSurrogate" or "IsLowSurrogate", ContainingType.SpecialType: SpecialType.System_Char, Parameters.Length: 2 })
         {
