@@ -359,9 +359,10 @@ public class GuardTests
   `SetPlayerTechResearched` does; `player.SetLevel<T>()` runs `OnResearched` for each level gained, with no building's
   reaction. The three take no cost and give no refusal: they tell only the events, and a finish is not held to the
   upgrade's top level.
-- `sim.World.RunProduction = true` (since 0.62.0) makes a simulation carry out the orders to train and research that a
-  map or its computer player gives, by its clock; it is off unless set, and then nothing below changes. It needs a
-  `Simulation`, since the clock is its step, and it takes what the game takes, in the order the game does:
+- `sim.World.RunProduction = true` (since 0.62.0) makes a simulation carry out the orders to train, research, build
+  and upgrade a building that a map or its computer player gives, by its clock; it is off unless set, and then nothing
+  below changes. It needs a `Simulation`, since the clock is its step, and it takes what the game takes, in the order
+  the game does:
 
   ```csharp
   var sim = Simulation.Start<MyMap>();
@@ -384,8 +385,8 @@ public class GuardTests
   - A taken order fires the order event, takes the whole cost (gold, then lumber, the food at once), then, when the
     building was idle, the start reaction (`OnTrainStarted`, `OnResearchStarted`), all inside the call. An order that
     waits starts when the one before is done, with no cost. The queue runs one at a time, each for the type's build
-    time (the upgrade's time at the level it gains) counted in the play's 0.02 s steps, so `Run` in one large step
-    and in many small ones give the same.
+    time (the upgrade's time at the level it gains) counted in the play's 0.02 s steps, so `Run` in one large step and
+    in many small ones give the same.
   - A trained unit is made for the owner at the building's place and the reactions run in the game's order: the unit's
     own, the map's `OnUnitCreated`, then the building's `OnTrained` and its components'. A research puts the owner a
     level up first, runs `Upgrade.OnResearched`, then the building's `OnResearchFinished`. The building's
@@ -395,6 +396,28 @@ public class GuardTests
     before its death reaction, with no cancel reaction; one that is removed gives it back inside the call, and the
     spent totals of `player.GoldSpent` and `LumberSpent` hold the cost while it waits and not after a refund (a
     removal's refund is not taken off them).
+  - `Build<T>(x, y)` is refused for a type the worker does not list (`Builds`) and for a requirement the player lacks,
+    and the same building asked again of a worker that is raising it. A taken order fires the order event and takes
+    the gold, then the lumber, inside the call; with too little of either it is taken all the same and the worker
+    reads no order and never goes. The worker needs numbers (`sim.SetNumbers`, for its move speed) and walks until it
+    is 60 from the site, which starts the building: it is made with a tenth of its life, `OnConstructionStarted` runs,
+    and its life grows to the most over the build time. Then the worker does what its race does: a Peasant is given
+    the repair order on the building (an order event outside any call) and the building rises only while the Peasant
+    is on that order, so a move or a stop pauses it and `OrderOn(Orders.Repair, building)` takes it up again; a Peon
+    or a Wisp is hidden inside and comes out reading no order when the building is done; an Acolyte reads the
+    building's type for a second, is free, and the building rises alone. At the end the player's food cap grows by
+    what the type gives and `OnConstructionFinished` runs. A worker that gets another order, is killed or is removed
+    before it starts gives the whole cost back first, inside the call; `building.Cancel()` on a rising building gives
+    75 % of the cost back, rounded down, then the building dies, then `OnConstructionCancelled` runs; a rising
+    building that is killed gives nothing back. An order by a hall's type id to a type its `UpgradesTo` lists is an
+    upgrade: it takes the new type's cost, runs `OnUpgradeStarted`, keeps the type until the new type's build time is
+    up, refuses training meanwhile, and `Cancel()` gives back 75 % of the cost before `OnUpgradeCancelled`; a hall
+    killed meanwhile gives nothing back. Not played: whether the site can be built on (ask `Paths.CanBuild` first),
+    the grid the site is moved onto, the worker's walk back to a building it is put on again by `repair`, a second
+    worker helping, repair of a finished building, the night elf Ancients that take their Wisp with them, and orders
+    to a hidden worker. Whether a building under construction counts for a requirement was not measured; here it does
+    not. Training in a hall that is upgrading, and an upgrade ordered while it trains, are refused here; the game's
+    answer was not measured.
   - Where the numbers come from: a unit type's cost, build time, food, requirements, what it trains and researches and
     an upgrade's levels are read from the object data on .NET, for the map's own types and for the standard ones.
     There is no object data in Lua, so there a test gives them: `sim.SetProduction(typeId, new ProductionNumbers {

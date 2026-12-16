@@ -126,6 +126,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "production.death-gives-back", Run = ProductionCases.DeathGivesBack });
             list.Add(new Case { Name = "production.large-steps-are-the-same", Run = ProductionCases.LargeStepsAreTheSame });
             list.Add(new Case { Name = "production.hand-played-and-unknown", Run = ProductionCases.HandPlayedAndUnknown });
+            list.Add(new Case { Name = "production.human-builds", Run = ProductionCases.HumanBuilds });
+            list.Add(new Case { Name = "production.build-refusals-and-refunds", Run = ProductionCases.BuildRefusalsAndRefunds });
+            list.Add(new Case { Name = "production.rising-building-ends", Run = ProductionCases.RisingBuildingEnds });
+            list.Add(new Case { Name = "production.workers-by-race", Run = ProductionCases.WorkersByRace });
+            list.Add(new Case { Name = "production.building-upgrades", Run = ProductionCases.BuildingUpgrades });
         }
 
         /// <summary>Adds the cases for release/0.30.0.</summary>

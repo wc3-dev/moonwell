@@ -38,6 +38,31 @@ namespace Moonwell
 
         /// <summary>The building types a building of the type upgrades to; null or empty for none.</summary>
         public int[]? UpgradesTo;
+
+        /// <summary>The building types a worker of the type builds; null when not known, an empty array for none.</summary>
+        public int[]? Builds;
+
+        /// <summary>The race of a worker of the type, which decides what it does while it builds; <c>Unknown</c> when not known.</summary>
+        public BuilderRace Race;
+    }
+
+    /// <summary>The race of a worker, which decides what the game's worker does while its building rises (since 0.62.0).</summary>
+    public enum BuilderRace
+    {
+        /// <summary>Not known: an order to build says so.</summary>
+        Unknown,
+
+        /// <summary>A Peasant works at its building until it is done, and the building rises only while it does.</summary>
+        Human,
+
+        /// <summary>A Peon goes into the building and comes out when it is done.</summary>
+        Orc,
+
+        /// <summary>An Acolyte lays the building down and is free a second later; the building rises alone.</summary>
+        Undead,
+
+        /// <summary>A Wisp goes into the building and comes out when it is done.</summary>
+        NightElf,
     }
 
     /// <summary>

@@ -344,5 +344,213 @@ namespace Moonwell.Testing
             var lacking = Unit.Create(ObjectTypes.FourCC("h0py"), player, 0.0f, 0.0f, Game.Instance);
             Expect.Throws<System.InvalidOperationException>(() => lacking.Train(ObjectTypes.FourCC("h0pz")), "a unit whose cost is not known");
         }
+
+        private static readonly int PeasantId = ObjectTypes.FourCC("h0pp");
+        private static readonly int PeonId = ObjectTypes.FourCC("o0pp");
+        private static readonly int AcolyteId = ObjectTypes.FourCC("u0pp");
+        private static readonly int FarmId = ObjectTypes.FourCC("h0pm");
+        private static readonly int HallId = ObjectTypes.FourCC("h0pl");
+
+        /// <summary>A map component that logs the construction reactions with the life of the building and the gold then.</summary>
+        private sealed class Site : GameComponent
+        {
+            /// <summary>The building whose construction started last.</summary>
+            public static Unit? Last;
+
+            public override void OnConstructionStarted(Unit building)
+            {
+                Last = building;
+                TestLog.Lines.Add("started " + (int)building.Life + " " + building.Owner.Gold);
+            }
+
+            public override void OnConstructionCancelled(Unit building)
+            {
+                TestLog.Lines.Add("cancelled " + building.Owner.Gold);
+            }
+
+            public override void OnConstructionFinished(Unit building)
+            {
+                TestLog.Lines.Add("finished " + (int)building.Life);
+            }
+
+            public override void OnUpgradeStarted(Unit building)
+            {
+                TestLog.Lines.Add("upgrade started");
+            }
+
+            public override void OnUpgradeCancelled(Unit building)
+            {
+                TestLog.Lines.Add("upgrade cancelled");
+            }
+
+            public override void OnUpgradeFinished(Unit building, int previousTypeId)
+            {
+                TestLog.Lines.Add("upgrade finished " + Names.IdText(building.TypeId) + " from " + Names.IdText(previousTypeId));
+            }
+        }
+
+        /// <summary>The world of the training cases with a worker of each race that builds a Farm (80 gold, 20 lumber, 35 s, 6 food, 500 life), a Hall that upgrades to a Keep, and the workers' numbers.</summary>
+        private static Simulation StartBuilding()
+        {
+            var sim = Start();
+            foreach (var worker in new[] { PeasantId, PeonId, AcolyteId })
+            {
+                var race = worker == PeasantId ? BuilderRace.Human : worker == PeonId ? BuilderRace.Orc : BuilderRace.Undead;
+                sim.SetProduction(worker, new ProductionNumbers { GoldCost = 75, LumberCost = 0, BuildTime = 15, Food = 1, Builds = new[] { FarmId, TowerId }, Race = race });
+                sim.SetNumbers(worker, new UnitNumbers { Life = 220.0f, MoveSpeed = 220.0f });
+            }
+
+            sim.SetProduction(FarmId, new ProductionNumbers { GoldCost = 80, LumberCost = 20, BuildTime = 35, FoodMade = 6 });
+            sim.SetProduction(TowerId, new ProductionNumbers { GoldCost = 100, LumberCost = 20, BuildTime = 30, Requires = new[] { KeepId } });
+            sim.SetNumbers(FarmId, new UnitNumbers { Life = 500.0f });
+            sim.SetProduction(HallId, new ProductionNumbers { GoldCost = 385, LumberCost = 205, BuildTime = 150, Trains = new[] { PeasantId }, Researches = new int[0], UpgradesTo = new[] { KeepId } });
+            sim.SetProduction(KeepId, new ProductionNumbers { GoldCost = 320, LumberCost = 210, BuildTime = 140, FoodMade = 12, Trains = new[] { PeasantId }, Researches = new int[0], UpgradesTo = new int[0] });
+            Game.Instance.Add(new Site());
+            return sim;
+        }
+
+        /// <summary>A Peasant walks to the site, pays when the order is taken, starts the building 60 from the site with a tenth of its life, works on it until the 35 s are done, and reads the repair order meanwhile.</summary>
+        public static void HumanBuilds(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Rich();
+            var peasant = Unit.Create(PeasantId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.True(peasant.Build(FarmId, 600.0f, 0.0f), "taken");
+            Expect.Equal(1920, player.Gold, "the gold at the order");
+            Expect.Equal(480, player.Lumber, "the lumber at the order");
+            Expect.Equal(80, player.GoldSpent, "counted as spent");
+            Expect.Equal(1, sim.Alive(player), "nothing stands yet");
+            sim.Run(2.0f);
+            Expect.Equal(1, sim.Alive(player), "still walking");
+            sim.Run(1.0f);
+            Expect.Equal(2, sim.Alive(player), "the building has started");
+            Expect.Equal("started 50 1920", string.Join(",", TestLog.Lines), "its life then and the gold");
+            Expect.Equal(852024, peasant.CurrentOrderId, "the peasant repairs");
+            Expect.True(peasant.X > 520.0f && peasant.X < 545.0f, "60 from the site: " + peasant.X);
+            Expect.Equal(80, player.GoldSpent, "the start takes nothing more");
+            sim.Run(17.5f);
+            Expect.True(sim.Alive(player) == 2 && TestLog.Lines.Count == 1, "not finished");
+            sim.Run(18.0f);
+            Expect.Equal("started 50 1920,finished 500", string.Join(",", TestLog.Lines), "finished with its whole life");
+            Expect.Equal(26, player.FoodCap, "the food it makes");
+            Expect.Equal(0, peasant.CurrentOrderId, "the peasant is free");
+        }
+
+        /// <summary>A worker with too little gold has its order taken and never goes; one stopped before it starts gets everything back before the stop; and a request the worker or the player cannot meet is refused.</summary>
+        public static void BuildRefusalsAndRefunds(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Player.One;
+            player.Gold = 50;
+            player.Lumber = 100;
+            var peasant = Unit.Create(PeasantId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.True(peasant.Build(FarmId, 600.0f, 0.0f), "answered true for want of gold");
+            Expect.Equal(0, peasant.CurrentOrderId, "and reads no order");
+            sim.Run(10.0f);
+            Expect.Equal(1, sim.Alive(player), "nothing built");
+            Expect.Equal(50, player.Gold, "nothing paid");
+            Expect.True(!peasant.Build(HallId, 600.0f, 0.0f), "a type the worker does not list");
+            Expect.True(!peasant.Build(TowerId, 600.0f, 0.0f), "a Tower needs a Keep");
+            player.Gold = 500;
+            Expect.True(peasant.Build(FarmId, 600.0f, 0.0f), "taken");
+            Expect.Equal(420, player.Gold, "paid");
+            peasant.Stop();
+            Expect.Equal(500, player.Gold, "the cost back at the stop");
+            Expect.Equal(100, player.Lumber, "and the lumber");
+            Expect.Equal(0, player.GoldSpent, "not counted as spent");
+            sim.Run(10.0f);
+            Expect.Equal(1, sim.Alive(player), "no building came");
+            Expect.True(peasant.Build(FarmId, 600.0f, 0.0f), "again");
+            peasant.Kill();
+            Expect.Equal(500, player.Gold, "a worker that is killed gives it back");
+        }
+
+        /// <summary>A cancel on a rising building gives 75 % back first, then the building dies, then the cancel reaction runs; a building killed while it rises gives nothing back; both leave the worker free.</summary>
+        public static void RisingBuildingEnds(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Rich();
+            var peasant = Unit.Create(PeasantId, player, 0.0f, 0.0f, Game.Instance);
+            peasant.Build(FarmId, 300.0f, 0.0f);
+            sim.Run(5.0f);
+            var farm = Site.Last;
+            Expect.True(farm != null, "it rises");
+            TestLog.Lines.Clear();
+            Expect.True(farm!.Cancel(), "cancel");
+            Expect.Equal(1980, player.Gold, "75 % of 80 back");
+            Expect.Equal("died 1980,cancelled 1980", string.Join(",", TestLog.Lines), "the refund came before both reactions");
+            Expect.Equal(20, player.GoldSpent, "a fourth of it was spent");
+            Expect.True(!farm.IsAlive, "the building is gone");
+            Expect.Equal(0, peasant.CurrentOrderId, "the peasant is free");
+            Expect.Equal(20, player.FoodCap, "no food was made");
+            peasant.Build(FarmId, 300.0f, 0.0f);
+            sim.Run(5.0f);
+            var second = Site.Last;
+            Expect.Equal(1900, player.Gold, "paid again");
+            second!.Kill();
+            Expect.Equal(1900, player.Gold, "a building killed while it rises gives nothing");
+            sim.Run(40.0f);
+            Expect.Equal(20, player.FoodCap, "and makes no food");
+        }
+
+        /// <summary>A Peasant that leaves its building stops it rising until it is on the repair order again; a Peon is hidden inside until it is done and comes out reading no order; an Acolyte is free after a second and the building rises alone.</summary>
+        public static void WorkersByRace(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Rich();
+            var peasant = Unit.Create(PeasantId, player, 0.0f, 0.0f, Game.Instance);
+            peasant.Build(FarmId, 300.0f, 0.0f);
+            sim.Run(5.0f);
+            var farm = Site.Last!;
+            sim.Run(8.0f);
+            var life = farm.Life;
+            Expect.True(life > 100.0f, "it grows");
+            peasant.OrderAt(Orders.Move, 0.0f, 500.0f);
+            sim.Run(5.0f);
+            Expect.Near(life, farm.Life, "it stops rising while the peasant is away");
+            Expect.True(peasant.OrderOn(Orders.Repair, farm), "repair takes it up again");
+            sim.Run(10.0f);
+            Expect.True(farm.Life > life + 10.0f, "it rises again");
+            var peon = Unit.Create(PeonId, player, 0.0f, 1000.0f, Game.Instance);
+            peon.Build(FarmId, 300.0f, 1000.0f);
+            sim.Run(5.0f);
+            Expect.True(peon.IsHidden, "the Peon is inside");
+            sim.Run(36.0f);
+            Expect.True(!peon.IsHidden, "and out when it is done");
+            Expect.Equal(0, peon.CurrentOrderId, "reading no order");
+            var acolyte = Unit.Create(AcolyteId, player, 0.0f, 2000.0f, Game.Instance);
+            acolyte.Build(FarmId, 300.0f, 2000.0f);
+            sim.Run(1.6f);
+            Expect.True(acolyte.CurrentOrderId != 0, "the Acolyte reads the building's type just after it starts");
+            sim.Run(1.0f);
+            Expect.Equal(0, acolyte.CurrentOrderId, "and is free a second on");
+            Expect.True(!acolyte.IsHidden, "in view all along");
+        }
+
+        /// <summary>A hall's upgrade takes its cost at the order, fires the upgrade reactions, keeps its type until the time is up, refuses training meanwhile, and gives back 75 % of the cost when it is cancelled (the refund first), nothing when the hall is killed.</summary>
+        public static void BuildingUpgrades(FakeWorld world)
+        {
+            var sim = StartBuilding();
+            var player = Rich();
+            var hall = Unit.Create(HallId, player, 0.0f, 0.0f, Game.Instance);
+            Expect.True(hall.Train(KeepId), "the upgrade is ordered by the new type");
+            Expect.Equal(1680, player.Gold, "paid");
+            Expect.Equal(290, player.Lumber, "paid");
+            Expect.Equal("upgrade started", string.Join(",", TestLog.Lines), "the start reaction");
+            Expect.True(!hall.Train(PeasantId), "no training while it upgrades");
+            Expect.True(hall.Cancel(), "cancel");
+            Expect.Equal(1920, player.Gold, "75 % back");
+            Expect.Equal(447, player.Lumber, "157 of 210 back");
+            Expect.Equal("upgrade started,upgrade cancelled", string.Join(",", TestLog.Lines), "the cancel reaction");
+            Expect.Equal(HallId, hall.TypeId, "the type never changed");
+            hall.Train(KeepId);
+            sim.Run(139.98f);
+            Expect.Equal(HallId, hall.TypeId, "not yet");
+            sim.Run(0.02f);
+            Expect.Equal(KeepId, hall.TypeId, "a Keep at 140 s");
+            Expect.Equal("upgrade started,upgrade cancelled,upgrade started,upgrade finished h0pe from h0pl", string.Join(",", TestLog.Lines), "the finish reaction sees the new type");
+            Expect.Equal(32, player.FoodCap, "the Keep makes 12 where the Hall made none");
+            Expect.True(hall.Train(PeasantId), "training again");
+        }
     }
 }

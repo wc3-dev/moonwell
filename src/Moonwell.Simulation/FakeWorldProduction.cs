@@ -591,6 +591,7 @@ namespace Moonwell
         /// <summary>The work of one step: each building's under way entry that is due ends, and the next entry of its queue starts.</summary>
         private void ProductionStep(int k)
         {
+            BuildingStep();
             if (working.Count == 0)
             {
                 return;
@@ -652,12 +653,6 @@ namespace Moonwell
                     SetStateAt(slot, PlayerState.FoodCap, StateAt(slot, PlayerState.FoodCap) + after.FoodMade - before.FoodMade);
                 }
             }
-        }
-
-        /// <summary>Cancels a building that is rising (see FakeWorldBuilding).</summary>
-        private bool CancelRising(unit building)
-        {
-            return true;
         }
     }
 }

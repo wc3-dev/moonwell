@@ -135,6 +135,8 @@ namespace Moonwell
         public void DeleteUnit(unit unit)
         {
             RemovedUnits.Add(unit);
+            BuilderGone(unit);
+            BuildingGone(unit);
             EndWork(unit, false);
             if (inventories.TryGetValue(unit, out var slots))
             {
