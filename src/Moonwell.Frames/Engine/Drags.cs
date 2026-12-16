@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Moonwell.Hosting;
 
@@ -51,6 +52,11 @@ namespace Moonwell.Engine
 
         private bool listening;
 
+        private bool listeningEscape;
+
+        /// <summary>What hears every player's Esc besides the put-back, with the player; null when nothing does.</summary>
+        private Action<Player>? escaped;
+
         private Timer? follow;
 
         /// <summary>Listens for every player's mouse releases and Esc, once: at the first draggable frame or drop target. Does nothing inside Local.For and leaves the listening undone, as the triggers it makes would exist on that machine only; a frame that is draggable or has Dropped handlers asks again when its game frame is made, on every machine, and a later call outside a local block listens.</summary>
@@ -63,6 +69,28 @@ namespace Moonwell.Engine
 
             listening = true;
             FramesSystem.World.ListenMouseUp(MouseUp);
+            ListenEsc();
+        }
+
+        /// <summary>Has every player's Esc run the handler, after the put-back, from now on; the one handler a map's window group gives. Listens for Esc at once, apart from the mouse: a call inside Local.For only keeps the handler, and the next call outside listens.</summary>
+        internal void ListenEscaped(Action<Player> handler)
+        {
+            escaped = handler;
+            if (Local.Depth == 0)
+            {
+                ListenEsc();
+            }
+        }
+
+        /// <summary>One trigger for Esc, made once.</summary>
+        private void ListenEsc()
+        {
+            if (listeningEscape)
+            {
+                return;
+            }
+
+            listeningEscape = true;
             FramesSystem.World.ListenEscape(Escape);
         }
 
@@ -271,6 +299,7 @@ namespace Moonwell.Engine
             if (who != null)
             {
                 PutBack(who);
+                escaped?.Invoke(who);
             }
         }
     }

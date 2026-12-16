@@ -33,7 +33,17 @@ namespace Moonwell
                 {
                     FramesSystem.World.ShowFrame(handle, ShowsHere());
                 }
+
+                if (value && Local.Depth == 0)
+                {
+                    VisibleSet();
+                }
             }
+        }
+
+        /// <summary>Runs after Visible was set to true everywhere, also when it was true already; a window of a group closes the others of it here.</summary>
+        internal virtual void VisibleSet()
+        {
         }
 
         /// <summary>The frame's opacity, 0 to 255, kept within them; 255 unless set.</summary>

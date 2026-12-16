@@ -2596,6 +2596,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.window-made", Run = KitCases.WindowMade });
             list.Add(new Case { Name = "kit.themes", Run = KitCases.Themes });
             list.Add(new Case { Name = "kit.close", Run = KitCases.Close });
+            list.Add(new Case { Name = "kit.window-group", Run = KitCases.WindowGroupShowsOne });
+            list.Add(new Case { Name = "kit.window-escape", Run = KitCases.WindowClosesOnEscape });
             list.Add(new Case { Name = "kit.body", Run = KitCases.Body });
             list.Add(new Case { Name = "kit.move", Run = KitCases.Move });
             list.Add(new Case { Name = "kit.tabs", Run = KitCases.TabsPages });

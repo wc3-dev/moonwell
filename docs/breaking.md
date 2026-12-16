@@ -9,6 +9,15 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.60.0
+
+- **The kit's windows have new members, so a class of the map that derives from one and declares the same name hides
+  it.** `Window` has `Group` and `ClosesOnEscape`, `TalentWindow` has `Owner`, `Learn` and `Needed`, `Talent` has
+  `Key`, `Player` and `NeedsRank`, `ShopWindow` has `TooltipFor` and `Setting<T>` has `Set`. A map's window or talent
+  class with a member of one of these names gets the compiler's CS0108 (a warning, an error where the project turns
+  warnings into errors) and calls the map's own as before: add `new` to it, or rename it
+  ([UI kit](guide/ui.md#the-ui-kit)).
+
 ## 0.59.0
 
 - **A simulation of a map that references the physics package has the ground from its start.** Of Moonwell's packages

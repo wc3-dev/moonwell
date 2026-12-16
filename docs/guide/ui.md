@@ -148,6 +148,25 @@ heroes.Picked += (who, hero) => who.Select(hero);
   screen alone until then; its new place reaches every machine when it is put down, as its `Offset` from the screen's
   centre. Only a window added to the screen moves, and `Movable = false` keeps it still. A frame added to a window with
   no place or size of its own covers the body, below the title.
+- `Group = "main"` (since 0.60.0) makes a window one of a group: setting `Visible = true` on one hides the others of
+  the group that the same player sees, so opening a window closes the one open. A window made for one player
+  (`shownTo`) closes only that player's; one made for everyone closes the group's for all and is closed by any other's
+  opening. Only a window added to the screen counts, and `Closed` does not run for one hidden this way.
+  `ClosesOnEscape = true` has Esc hide the open windows that have it, for the player who pressed it, and run `Closed`
+  with them: all the open ones, not the last opened. Esc is the game's own key too: it skips a cinematic and closes
+  the game's menus, and the game's skip-cinematic event reaches the map beside them, on every press. Which the game
+  does first is not measured.
+
+  ```csharp
+  var stash = new Window { Title = "Stash", Group = "main", ClosesOnEscape = true };
+  var forge = new Window { Title = "Forge", Group = "main", ClosesOnEscape = true };
+  Screen.Add(stash, this, shownTo: player);
+  Screen.Add(forge, this, shownTo: player);
+  stash.Visible = false;
+  forge.Visible = false;
+  // later, from a key's reaction or a button: opening the stash closes the forge if it is open
+  stash.Visible = true;
+  ```
 - `Tabs` has a row of tab buttons over its pages: `Page(title)` adds one and gives its panel. The first shows unless
   `Selected` is set; the chosen tab's button is turned off. A click on a tab shows its page and runs `Changed`.
 - `ScrollList<T>` shows `Rows` rows (8 unless set) of its `Items`, as frames cannot be clipped: the rows stay and the
