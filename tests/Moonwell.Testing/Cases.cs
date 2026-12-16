@@ -133,6 +133,12 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "melee.hired-hero-gets-the-scroll", Run = MeleeCases.HiredHeroGetsTheScroll });
             list.Add(new Case { Name = "melee.sold-unit-is-heard", Run = MeleeCases.SoldUnitIsHeard });
             list.Add(new Case { Name = "melee.observer-is-left-out", Run = MeleeCases.ObserverIsLeftOut });
+            list.Add(new Case { Name = "melee.computers-allied-at-start", Run = MeleeCases.ComputersAlliedAtStart });
+            list.Add(new Case { Name = "melee.computers-allied-victory-first", Run = MeleeCases.ComputersAlliedVictoryFirst });
+            list.Add(new Case { Name = "melee.reactions-before-its-start-do-nothing", Run = MeleeCases.ReactionsBeforeItsStartDoNothing });
+            list.Add(new Case { Name = "melee.removed-slot-is-not-made-to-lose", Run = MeleeCases.RemovedSlotIsNotMadeToLose });
+            list.Add(new Case { Name = "melee.computer-with-no-start-loses", Run = MeleeCases.ComputerWithNoStartLoses });
+            list.Add(new Case { Name = "melee.leaver-is-not-refused", Run = MeleeCases.LeaverIsNotRefused });
         }
 
         private static void AddProduction(List<Case> list)
@@ -1206,6 +1212,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "debug.camera.angle-under-the-ground-is-said", Run = SimulationInputCases.CameraAngleUnderTheGroundIsSaid });
             list.Add(new Case { Name = "debug.channel-order.wrong-kind-is-said", Run = ChannelOrderCases.WrongKindOfOrderIsSaid });
             list.Add(new Case { Name = "debug.channel-order.unknown-kind-is-quiet", Run = ChannelOrderCases.UnknownKindIsQuiet });
+            list.Add(new Case { Name = "debug.melee.lone-player-is-held-every-way", Run = MeleeCases.LonePlayerIsHeldEveryWay });
             list.Add(new Case { Name = "debug.clock.halt", Run = ClockCases.Halt });
             list.Add(new Case { Name = "debug.clock.step-advances", Run = ClockCases.StepAdvances });
             list.Add(new Case { Name = "debug.clock.speed", Run = ClockCases.Speed });

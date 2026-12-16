@@ -31,6 +31,13 @@ namespace Moonwell
 
         private bool Over { get; set; }
 
+        // Set once OnGameStart has read who plays: until then every reaction does nothing, and the check two seconds in
+        // reads what it missed.
+        private bool Ready { get; set; }
+
+        // Players who left before that, whose units are handed over when it is ready.
+        private bool[] Gone { get; } = new bool[Player.MaxSlots];
+
         // Set while a check hands units over, whose change of owner would ask for a check inside the check.
         private bool Checking { get; set; }
 
@@ -83,8 +90,10 @@ namespace Moonwell
             for (var slot = 0; slot < Player.PlayableSlots; slot++)
             {
                 var seat = Player.Get(slot);
-                Done[slot] = seat.SlotState != SlotState.Playing || seat.IsObserver;
+                Done[slot] = Gone[slot] || seat.SlotState != SlotState.Playing || seat.IsObserver;
             }
+
+            Ready = true;
 #if DEBUG
             // A game of one player has nobody to win against, and the game's own start ends it at once with a victory; a development
             // build, which is how a map is started alone, leaves it be, and says so.
@@ -94,6 +103,17 @@ namespace Moonwell
                 Runtime.World.Log("Moonwell.Melee: only one player is in the game, so the victory check is held off; a release build would give it the victory at once, as the game does.");
             }
 #endif
+            if (!Held)
+            {
+                for (var slot = 0; slot < Player.PlayableSlots; slot++)
+                {
+                    if (Gone[slot])
+                    {
+                        Release(Player.Get(slot));
+                    }
+                }
+            }
+
             Game.Instance.After(2.0f, CheckAll);
         }
 
@@ -148,13 +168,25 @@ namespace Moonwell
         /// </summary>
         public override void OnLeave(Player leavingPlayer)
         {
-            if (Over || leavingPlayer.IsObserver)
+            if (Over || Held || leavingPlayer.IsObserver)
             {
                 return;
             }
 
-            Release(leavingPlayer);
+            if (!Ready)
+            {
+                Gone[leavingPlayer.Slot] = true;
+                return;
+            }
+
+            // Out before its units are handed over: the hand-over asks for checks, which must not make it lose.
+            var done = Done[leavingPlayer.Slot];
             Done[leavingPlayer.Slot] = true;
+            if (!done)
+            {
+                Release(leavingPlayer);
+            }
+
             CheckAll();
         }
 
@@ -166,7 +198,7 @@ namespace Moonwell
         // The game's check of losers and victors, then of the crippled.
         private void CheckLost()
         {
-            if (Held)
+            if (!Ready || Held)
             {
                 return;
             }
@@ -225,10 +257,10 @@ namespace Moonwell
             CheckCrippled();
         }
 
-        // Whether the player has a result already or is not in the game.
+        // Whether the player has a result already or is not in the game, as it was at the start or since.
         private bool Out(Player player)
         {
-            return Done[player.Slot] || player.HasWon || player.HasLost || player.HasDrawn;
+            return Done[player.Slot] || player.HasWon || player.HasLost || player.HasDrawn || player.SlotState != SlotState.Playing;
         }
 
         // The players still in the game when none of them has an enemy in it; none when one has.
@@ -314,6 +346,11 @@ namespace Moonwell
         // The game's check of crippled players: a player with buildings and no hall.
         private void CheckCrippled()
         {
+            if (!Ready || Held)
+            {
+                return;
+            }
+
             for (var slot = 0; slot < Player.PlayableSlots; slot++)
             {
                 var player = Player.Get(slot);

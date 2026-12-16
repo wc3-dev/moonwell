@@ -193,7 +193,7 @@ MyMap\tests\BuildTime\CreepPathTests.cs
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Moonwell.BuildTime" Version="0.63.0" />
+    <PackageReference Include="Moonwell.BuildTime" Version="0.63.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
