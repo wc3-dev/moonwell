@@ -188,7 +188,7 @@ namespace Moonwell
         /// <summary>How many holds each unit has (BlzPauseUnitEx): a hold keeps a unit still as a stun does, a count that each hold let go lowers by one, and the pause is not touched.</summary>
         private readonly Dictionary<unit, int> heldUnits = new Dictionary<unit, int>();
 
-        /// <summary>The prop window each unit was set to; a unit not in it has 60, the game's for a footman.</summary>
+        /// <summary>The prop window each unit was set to; a unit not in it has 1.0472 radians (60 degrees), the game's for a footman.</summary>
         private readonly Dictionary<unit, float> propWindows = new Dictionary<unit, float>();
 
         /// <summary>How many times a unit's scale was set.</summary>

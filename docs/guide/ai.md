@@ -444,10 +444,11 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
   needs none: `Spell.On<StormBolt>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` read the order the build
   registered for it, the same one `unit.Order<T>()` gives (a Channel class's own, a stock ability's); one with no order
   known throws when the spell is made.
-- A condition that needs the fighter as well as the unit it is asked of is added with `When((f, unit) => ...)`, since
-  0.59.0: `Spell.On<StormBolt>().When((f, t) => f.Unit.Mana > 100f && t.Life > 300f)`. It is given the target for
-  `On` and `At`, the ally weighed for `Ally`, and its unit for `Self` and `OnSelf`. It must hold as well
-  as the condition the spell was made with and any `When` added before. `f.Unit` is the unit the fighter fights for.
+- A condition that needs the fighter as well as the unit it is asked of is added with `When((f, unit) => ...)`,
+  since 0.59.0: `Spell.On<StormBolt>().When((f, t) => f.Unit.Mana > 100f && t.Life > 300f)`. It is given the target
+  for `On` and `At`, the ally weighed for `Ally`, and the fighter's own unit for `Self` and `OnSelf`. It must hold
+  as well as the condition the spell was made with and any `When` added before. `f.Unit` is the unit the fighter
+  fights for.
 - A lane walker thinks every 0.25 s with full control ([Full control](#full-control)), both set in its `OnAdded`; a
   map's own `OnAdded` changes them after `base.OnAdded()`. Its tree, built at its first think, pulls back while it
   should, else fights while it meets an enemy, else walks its route.

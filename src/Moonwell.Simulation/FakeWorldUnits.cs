@@ -331,23 +331,23 @@ namespace Moonwell
         }
 
         /// <summary>How many holds a unit has now.</summary>
-        internal int HeldCount(unit unit)
+        public int HeldCount(unit unit)
         {
             return heldUnits.TryGetValue(unit, out var count) ? count : 0;
         }
 
-        /// <summary>The prop window of a unit: what it was set to, else 60.</summary>
+        /// <summary>The prop window of a unit in radians: what it was set to, else 1.0472 (60 degrees), which a footman and a hero read (seen 12-16).</summary>
         public float PropWindowOf(unit unit)
         {
             NoteGone(unit);
-            return propWindows.TryGetValue(unit, out var angle) ? angle : 60.0f;
+            return propWindows.TryGetValue(unit, out var angle) ? angle : 1.0471976f;
         }
 
-        /// <summary>Sets the prop window of a unit; a unit with 0 does not walk, though its orders stay as they are (seen 12-16).</summary>
-        public void SetPropWindow(unit unit, float degrees)
+        /// <summary>Sets the prop window of a unit in radians; a unit with 0 does not walk, though its orders stay as they are (seen 12-16).</summary>
+        public void SetPropWindow(unit unit, float radians)
         {
             NoteGone(unit);
-            propWindows[unit] = degrees;
+            propWindows[unit] = radians;
         }
 
         /// <summary>The name of a unit; "" until set.</summary>

@@ -30,7 +30,10 @@ namespace Moonwell
         protected override void OnRemoved()
         {
             Unit.holdBits &= ~Unit.StunBit;
-            Runtime.World.HoldUnit(Unit.Handle, false);
+            if (!Unit.IsGone)
+            {
+                Runtime.World.HoldUnit(Unit.Handle, false);
+            }
         }
     }
 }

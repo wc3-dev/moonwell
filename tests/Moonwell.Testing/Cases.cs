@@ -289,6 +289,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "hold.stuns", Run = UnitHoldCases.Stuns });
             list.Add(new Case { Name = "hold.walkers", Run = UnitHoldCases.Walkers });
             list.Add(new Case { Name = "hold.holds", Run = UnitHoldCases.Holds });
+            list.Add(new Case { Name = "hold.end-with-the-unit", Run = UnitHoldCases.HoldsEndWithTheUnit });
             list.Add(new Case { Name = "hold.brains-wait", Run = UnitHoldCases.BrainsWait });
             list.Add(new Case { Name = "ai.combat.fighter-conditions", Run = CombatCases.FighterConditions });
             list.Add(new Case { Name = "ai.combat.spells", Run = CombatCases.Spells });

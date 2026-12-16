@@ -106,6 +106,46 @@ namespace Moonwell.Testing
             Expect.True(unit.Y > 100f, "and carried out at the end");
         }
 
+        /// <summary>A unit removed while stunned and rooted lets go of both with no call on the gone unit; a pooled one is given out again free, with the window it had; a hero that dies stunned and rooted is free when revived.</summary>
+        public static void HoldsEndWithTheUnit(FakeWorld world)
+        {
+            var window = 1.0471976f;
+            var gone = Footman(world, 0f, 0f);
+            var goneHandle = gone.Handle;
+            gone.Stun(10f);
+            gone.Root(10f);
+            Expect.Equal(1, world.HeldCount(goneHandle), "held");
+            Expect.Near(0f, world.PropWindowOf(goneHandle), "its window is 0");
+            world.GoneCalls = 0;
+            gone.Remove();
+            Expect.Equal(0, world.HeldCount(goneHandle), "let go on removal");
+            Expect.Equal(0, world.GoneCalls, "nothing asked of the unit once it is gone");
+
+            ObjectTypes.Pooled(ObjectTypes.FourCC("hfoo"));
+            var first = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Get(0), 10f, 20f, Game.Instance);
+            var handle = first.Handle;
+            first.Stun(10f);
+            first.Root(10f);
+            first.Remove();
+            Expect.Equal(0, world.HeldCount(handle), "a pooled unit is let go as it is put away");
+            Expect.Near(window, world.PropWindowOf(handle), "with its window back");
+            var second = Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Get(0), 30f, 40f, Game.Instance);
+            Expect.Same(handle, second.Handle, "given out again");
+            Expect.True(!second.IsStunned && !second.IsRooted, "free");
+            Expect.True(second.CurrentOrderId != 851973, "and not held");
+            Expect.Near(window, world.PropWindowOf(handle), "its window as before");
+
+            var hero = (Hero)Unit.Of(world.NewUnit(ObjectTypes.FourCC("Hpal"), hero: true))!;
+            var heroHandle = hero.Handle;
+            hero.Stun(10f);
+            hero.Root(10f);
+            hero.Kill();
+            Expect.Equal(0, world.HeldCount(heroHandle), "a hero that dies is let go");
+            Expect.True(hero.Revive(1f, 2f), "revived");
+            Expect.True(!hero.IsStunned && !hero.IsRooted && hero.CurrentOrderId != 851973, "free once revived");
+            Expect.Near(window, world.PropWindowOf(heroHandle), "its window as before");
+        }
+
         /// <summary>A stunned walker stands where it is and carries out the last order it was given when the stun ends, and a rooted one does not walk with its orders going on, keeps a place the map gives it and walks again when the root is over.</summary>
         public static void Walkers(FakeWorld world)
         {
