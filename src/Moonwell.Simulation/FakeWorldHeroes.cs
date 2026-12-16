@@ -63,10 +63,19 @@ namespace Moonwell
         /// <summary>
         /// Whether a kill gives experience, as the game does (false until set; a Simulation turns it on): the base of the dying unit's level
         /// (the gameplay constants' <c>GrantNormalXP</c> and its formula, <c>GrantHeroXP</c> for a hero) is split equally among the living
-        /// heroes of the killer's player, and of each player it gives Shared Experience (<c>Alliance.SharedXp</c>, which a <c>Team</c> gives), within <c>HeroExpRange</c> of the dying unit, then each share is cut to the percent of
-        /// <c>HeroFactorXP</c> for the hero's level (see KillGain for a share that takes the hero over a level) and rounded, and given with the levels that come with it, before the death event
-        /// (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4 32, 28, 24 and 20 and a hero of level 5 none,
-        /// also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1 got 10 and 16). A hero of an ally in range shares the base when the killer's player gives the ally Shared Experience, and when only the ally gives it, or neither, it gets none and takes no share (seen 12-16, within the same range as the killer's own; with none of them in range it splits among all of them wherever they are), a Forest Troll killed by Kill() gave none (a hero's death by it is not measured), and a summoned unit's (a timed life or a summon) kill gave half, the base cut to a whole number first (<c>SummonedKillFactor</c>: 85 gave 42, 40 gave 20). Not measured: a hero killed whose Stats - Level is not the standard one, and a hero whose
+        /// heroes of the killer's player, and of each player it gives Shared Experience (<c>Alliance.SharedXp</c>, which a <c>Team</c> gives),
+        /// within <c>HeroExpRange</c> of the dying unit, or among all of them wherever they are when none is within it (seen 12-16: heroes
+        /// 1500 and 2500 away got 16 each). Only a kill of a unit of Neutral Aggressive, Neutral Victim or Neutral Extra cuts each share to
+        /// the percent of <c>HeroFactorXP</c> for the hero's level (see KillGain for a share that takes the hero over a level); a unit of a
+        /// player, also one given to it by a neutral before it died, gives the whole share at any level up to the top one, and one of Neutral
+        /// Passive gives none (seen 12-16, a Footman and a level 3 hero of each, hero levels 1, 3, 5 and 10). The share is rounded and given with the
+        /// levels that come with it, before the death event (seen 12-15: a Neutral Aggressive Forest Troll, base 40, gave heroes of level 1 to 4
+        /// 32, 28, 24 and 20 and a hero of level 5 none, also with <c>MaxHeroLevel</c> 20; two heroes of levels 5 and 4 got 0 and 10, of 4 and 1
+        /// got 10 and 16, and of 5 and 1 beside a player's footman 20 and 20). A hero of an ally in range shares the base when the killer's
+        /// player gives the ally Shared Experience, and when only the ally gives it, or neither, it gets none and takes no share (seen 12-16). A
+        /// unit killed by Kill(), a timed life or damage of no unit gave no hero any (seen 12-16, also a hero killed so), and a summoned unit's
+        /// (a timed life or a summon) kill gave half, the base cut to a whole number first (<c>SummonedKillFactor</c>: 85 gave 42, 40 gave 20,
+        /// also from a player's unit). Not measured: a hero killed whose Stats - Level is not the standard one, and a hero whose
         /// experience is suspended (SuspendHeroXP is not played). A hero's kill by its hero level, a building's none and the
         /// formula's unit levels 1 to 7 and 9 to 11 were read from one hero's run.
         /// </summary>
@@ -132,9 +141,12 @@ namespace Moonwell
                 receivers = anywhere;
             }
 
+            // The percent of HeroFactorXP cuts only a kill of a unit of Neutral Aggressive, Neutral Victim or Neutral Extra (seen 12-16);
+            // a unit of a player, also one given to it from a neutral before it died, gives the whole share at any hero level.
+            var cut = UnitSlot(dying) >= NeutralAggressive;
             foreach (var hero in receivers)
             {
-                var gain = KillGain(hero, experience / receivers.Count);
+                var gain = KillGain(hero, experience / receivers.Count, cut);
                 if (gain > 0)
                 {
                     GiveExperience(hero, ExperienceOf(hero) + gain);
@@ -149,11 +161,17 @@ namespace Moonwell
         /// (seen 12-15: a hero of level 1 got 66 where 85 at 80 percent is 68, taking it over level 2 at 200 from 152, and the rest at
         /// 70 percent; 65.5 read 66, 80.5 read 81, and a hero of level 4 got 94 from 220 and stopped at level 5's 1400).
         /// </summary>
-        private int KillGain(unit hero, float share)
+        private int KillGain(unit hero, float share, bool cut)
         {
             var table = HeroTable.Experience;
             var level = LevelOf(hero);
             var have = (float)ExperienceOf(hero);
+            if (!cut)
+            {
+                var room = table[table.Length - 1] - have;
+                return (int)((share < room ? share : (room > 0.0f ? room : 0.0f)) + 0.5f);
+            }
+
             var total = 0.0f;
             while (share > 0.0f && level < table.Length)
             {
