@@ -67,9 +67,9 @@ namespace Moonwell.Testing
         }
 
         /// <summary>A world with a Barracks that trains Footmen and Knights (a Knight needs a Tower) and researches Swords, an Altar that trains a hero, and the types' numbers.</summary>
-        private static Simulation Start()
+        private static Simulation Start(Map? map = null)
         {
-            var sim = Simulation.Start();
+            var sim = map == null ? Simulation.Start() : Simulation.Start(map);
             sim.World.RunProduction = true;
             sim.SetProduction(BarracksId, new ProductionNumbers { GoldCost = 160, LumberCost = 60, BuildTime = 60, Trains = new[] { FootmanId, KnightId }, Researches = new[] { SwordsId }, UpgradesTo = new int[0] });
             sim.SetProduction(AltarId, new ProductionNumbers { GoldCost = 180, LumberCost = 50, BuildTime = 60, Trains = new[] { HeroId }, Researches = new int[0], UpgradesTo = new int[0] });
@@ -391,9 +391,9 @@ namespace Moonwell.Testing
         }
 
         /// <summary>The world of the training cases with a worker of each race that builds a Farm (80 gold, 20 lumber, 35 s, 6 food, 500 life), a Hall that upgrades to a Keep, and the workers' numbers.</summary>
-        private static Simulation StartBuilding()
+        private static Simulation StartBuilding(Map? map = null)
         {
-            var sim = Start();
+            var sim = Start(map);
             foreach (var worker in new[] { PeasantId, PeonId, AcolyteId })
             {
                 var race = worker == PeasantId ? BuilderRace.Human : worker == PeonId ? BuilderRace.Orc : BuilderRace.Undead;
@@ -690,6 +690,377 @@ namespace Moonwell.Testing
             player.FoodUsed = 50;
             Unit.Create(FootmanId, player, 0.0f, 0.0f, Game.Instance);
             Expect.Equal(52, player.FoodUsed, "a number set by hand is built on");
+        }
+
+                /// <summary>What the long game's brain and its tests have paid and been given back, by the brain's own count.</summary>
+        private static class Ledger
+        {
+            public static int Gold;
+            public static int Lumber;
+            public static int RefundGold;
+            public static int RefundLumber;
+            public static bool Stop;
+            public static int FootmenOrdered;
+            public static int FootmenMade;
+        }
+
+        /// <summary>Counts the Footmen the game made, which the brain reads as it would count its orders still waiting.</summary>
+        private sealed class MadeCount : GameComponent
+        {
+            public override void OnTrained(Unit building, Unit trained)
+            {
+                if (trained.TypeId == FootmanId)
+                {
+                    Ledger.FootmenMade++;
+                }
+            }
+        }
+
+        /// <summary>The map of the long game: one slot, the economy of a computer player on it.</summary>
+        private sealed class LongMap : Map
+        {
+            public LongMap()
+            {
+                Slots.Add(new Slot(0, MarchMap.Blue, Controller.User));
+                PlayerComponents.Add(() => new Economy());
+            }
+        }
+
+        /// <summary>A computer player as a map writes one: three Peasants, farms when the food runs short, a barracks, an altar and its hero, research, a hall's upgrade, and Footmen to twelve.</summary>
+        private sealed class Economy : Moonwell.AI.PlayerBrain
+        {
+            private int seconds;
+            private int nextPeasant;
+            private int sites;
+            private bool keepOrdered;
+            private bool heroOrdered;
+
+            protected override void OnAdded()
+            {
+                ThinkEvery = 1.0f;
+            }
+
+            /// <summary>Gives an order when the player can pay for it, and keeps the cost in the ledger only when the game took the order.</summary>
+            private bool Order(int gold, int lumber, System.Func<bool> order)
+            {
+                if (!Pay(gold, lumber))
+                {
+                    return false;
+                }
+
+                if (order())
+                {
+                    return true;
+                }
+
+                Ledger.Gold -= gold;
+                Ledger.Lumber -= lumber;
+                return false;
+            }
+
+            private bool Pay(int gold, int lumber)
+            {
+                if (Player.Gold < gold || Player.Lumber < lumber)
+                {
+                    return false;
+                }
+
+                Ledger.Gold += gold;
+                Ledger.Lumber += lumber;
+                return true;
+            }
+
+            protected override void Think()
+            {
+                seconds = (int)Game.Time;
+                if (Ledger.Stop)
+                {
+                    return;
+                }
+
+                Unit? hall = null;
+                Unit? barracks = null;
+                Unit? altar = null;
+                Unit? idle = null;
+                var peasants = 0;
+                var footmen = 0;
+                var heroes = 0;
+                var busy = false;
+                foreach (var one in Player.Units)
+                {
+                    if (!one.IsAlive)
+                    {
+                        continue;
+                    }
+
+                    if (one.TypeId == HallId || one.TypeId == KeepId)
+                    {
+                        hall = one;
+                    }
+                    else if (one.TypeId == BarracksId && one.Life >= 500.0f)
+                    {
+                        barracks = one;
+                    }
+                    else if (one.TypeId == AltarId && one.Life >= 500.0f)
+                    {
+                        altar = one;
+                    }
+                    else if (one.TypeId == FootmanId)
+                    {
+                        footmen++;
+                    }
+                    else if (one.TypeId == HeroId)
+                    {
+                        heroes++;
+                    }
+                    else if (one.TypeId == PeasantId)
+                    {
+                        peasants++;
+                        if (one.CurrentOrderId != 0)
+                        {
+                            busy = true;
+                        }
+                        else
+                        {
+                            idle = one;
+                        }
+                    }
+                }
+
+                if (hall != null && peasants < 3 && seconds >= nextPeasant && Order(75, 0, () => hall.Train(PeasantId)))
+                {
+                    nextPeasant = seconds + 16;
+                }
+                else if (idle != null && !busy && barracks == null && Player.Gold >= 240 && Order(160, 60, () => Place(idle, BarracksId)))
+                {
+                }
+                else if (idle != null && !busy && barracks != null && altar == null && Player.Gold >= 300 && Order(180, 50, () => Place(idle, AltarId)))
+                {
+                }
+                else if (idle != null && !busy && Player.FoodCap - Player.FoodUsed < 6 && Order(80, 20, () => Place(idle, FarmId)))
+                {
+                }
+
+                if (altar != null && heroes == 0 && !heroOrdered && Pay(425, 100))
+                {
+                    heroOrdered = altar.Train(HeroId);
+                    if (!heroOrdered)
+                    {
+                        Ledger.Gold -= 425;
+                        Ledger.Lumber -= 100;
+                    }
+                }
+
+                if (barracks != null && Player.LevelOf<Swords>() < 1 && Pay(100, 50) && !barracks.Research<Swords>())
+                {
+                    Ledger.Gold -= 100;
+                    Ledger.Lumber -= 50;
+                }
+
+                if (hall != null && barracks != null && !keepOrdered && hall.TypeId == HallId && Player.LevelOf<Swords>() >= 1 && Pay(320, 210))
+                {
+                    keepOrdered = true;
+                    if (!hall.Train(KeepId))
+                    {
+                        keepOrdered = false;
+                        Ledger.Gold -= 320;
+                        Ledger.Lumber -= 210;
+                    }
+                }
+
+                if (barracks != null && hall != null && hall.TypeId == KeepId && Player.LevelOf<Swords>() == 1 && Pay(175, 175) && !barracks.Research<Swords>())
+                {
+                    Ledger.Gold -= 175;
+                    Ledger.Lumber -= 175;
+                }
+
+                if (barracks != null && footmen + Ledger.FootmenOrdered - Ledger.FootmenMade < 12 && Ledger.FootmenOrdered - Ledger.FootmenMade < 2 && Pay(135, 0))
+                {
+                    if (barracks.Train(FootmanId))
+                    {
+                        Ledger.FootmenOrdered++;
+                    }
+                    else
+                    {
+                        Ledger.Gold -= 135;
+                    }
+                }
+            }
+
+            private bool Place(Unit worker, int typeId)
+            {
+                var x = 700.0f + (sites % 6) * 220.0f;
+                var y = -500.0f - (sites / 6) * 220.0f;
+                sites++;
+                if (worker.Build(typeId, x, y))
+                {
+                    return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>A computer player's game of twelve minutes with production on, by a brain written as a map writes one, with gold given at a steady rate, Footmen killed at times, a builder killed on its way and another under way, and a Farm killed: what is made, what was spent and what the food reads at the end.</summary>
+        public static void LongGame(FakeWorld world)
+        {
+            Ledger.Gold = 0;
+            Ledger.Lumber = 0;
+            Ledger.RefundGold = 0;
+            Ledger.RefundLumber = 0;
+            Ledger.Stop = false;
+            Ledger.FootmenOrdered = 0;
+            Ledger.FootmenMade = 0;
+            var sim = StartBuilding(new LongMap());
+            sim.SetProduction(HallId, new ProductionNumbers { GoldCost = 385, LumberCost = 205, BuildTime = 150, FoodMade = 12, Trains = new[] { PeasantId }, Researches = new int[0], UpgradesTo = new[] { KeepId } });
+            sim.SetProduction(PeasantId, new ProductionNumbers { GoldCost = 75, LumberCost = 0, BuildTime = 15, Food = 1, Builds = new[] { FarmId, BarracksId, AltarId }, Race = BuilderRace.Human });
+            sim.SetProduction(BarracksId, new ProductionNumbers { GoldCost = 160, LumberCost = 60, BuildTime = 40, Trains = new[] { FootmanId }, Researches = new[] { SwordsId }, UpgradesTo = new int[0] });
+            sim.SetProduction(AltarId, new ProductionNumbers { GoldCost = 180, LumberCost = 50, BuildTime = 40, Trains = new[] { HeroId }, Researches = new int[0], UpgradesTo = new int[0] });
+            sim.SetNumbers(BarracksId, new UnitNumbers { Life = 500.0f });
+            sim.SetNumbers(AltarId, new UnitNumbers { Life = 500.0f });
+            sim.SetNumbers(FootmanId, new UnitNumbers { Life = 420.0f, MoveSpeed = 270.0f });
+            sim.SetNumbers(HeroId, new UnitNumbers { Life = 600.0f, MoveSpeed = 300.0f });
+            Game.Instance.Add(new MadeCount());
+            var player = Player.One;
+            player.Gold = 600;
+            player.Lumber = 300;
+            Unit.Create(HallId, player, 0.0f, 0.0f, Game.Instance);
+            for (var i = 0; i < 3; i++)
+            {
+                Unit.Create(PeasantId, player, -200.0f + i * 100.0f, 0.0f, Game.Instance);
+            }
+
+            var seconds = 0;
+            var killedWalker = false;
+            var killedBuilder = false;
+            var killedFarm = false;
+            var footmenKilled = 0;
+            Game.Instance.Every(1.0f, () =>
+            {
+                seconds++;
+                if (seconds < 660)
+                {
+                    player.Gold += 12;
+                    player.Lumber += 3;
+                }
+
+                if (seconds == 660)
+                {
+                    Ledger.Stop = true;
+                }
+
+                foreach (var one in player.Units)
+                {
+                    if (!one.IsAlive)
+                    {
+                        continue;
+                    }
+
+                    if (!killedWalker && seconds > 150 && one.TypeId == PeasantId && one.CurrentOrderId != 0 && one.CurrentOrderId != 852024 && Site.Last != null && one.CurrentOrderId > 0x01000000)
+                    {
+                        // A worker that has paid and has not started: its cost comes back.
+                        var cost = one.CurrentOrderId == FarmId ? 80 : one.CurrentOrderId == BarracksId ? 160 : 180;
+                        var lumber = one.CurrentOrderId == FarmId ? 20 : one.CurrentOrderId == BarracksId ? 60 : 50;
+                        killedWalker = true;
+                        Ledger.RefundGold += cost;
+                        Ledger.RefundLumber += lumber;
+                        one.Kill();
+                    }
+                    else if (!killedBuilder && seconds > 260 && one.TypeId == PeasantId && one.CurrentOrderId == 852024)
+                    {
+                        killedBuilder = true;
+                        one.Kill();
+                    }
+                    else if (!killedFarm && seconds > 360 && one.TypeId == FarmId && one.Life >= 500.0f)
+                    {
+                        killedFarm = true;
+                        one.Kill();
+                    }
+                    else if (one.TypeId == FootmanId && seconds > 200 && seconds % 70 == 0 && footmenKilled < 6 && footmenKilled / 2 == (seconds - 210) / 70)
+                    {
+                        footmenKilled++;
+                        one.Kill();
+                    }
+                }
+            });
+            sim.Run(700.0f);
+            Expect.True(killedWalker, "a worker was killed on its way to a site");
+            Expect.True(killedBuilder, "a worker was killed under way");
+            Expect.True(killedFarm, "a Farm was killed");
+            var peasants = 0;
+            var footmen = 0;
+            var farms = 0;
+            var hero = 0;
+            var food = 0;
+            var barracks = 0;
+            var altars = 0;
+            var halls = 0;
+            foreach (var one in player.Units)
+            {
+                if (!one.IsAlive)
+                {
+                    continue;
+                }
+
+                if (one.TypeId == PeasantId)
+                {
+                    peasants++;
+                    food += 1;
+                }
+                else if (one.TypeId == FootmanId)
+                {
+                    footmen++;
+                    food += 2;
+                }
+                else if (one.TypeId == HeroId)
+                {
+                    hero++;
+                    food += 5;
+                }
+                else if (one.TypeId == FarmId && one.Life >= 500.0f)
+                {
+                    farms++;
+                }
+                else if (one.TypeId == BarracksId)
+                {
+                    barracks++;
+                }
+                else if (one.TypeId == AltarId)
+                {
+                    altars++;
+                }
+                else if (one.TypeId == HallId || one.TypeId == KeepId)
+                {
+                    halls++;
+                }
+            }
+
+            Expect.Equal(3, peasants, "three Peasants, the dead ones replaced");
+Expect.Equal(12, footmen, "twelve Footmen stand again after the six killed");
+            Expect.Equal(1, hero, "the hero");
+            Expect.Equal(1, barracks, "a barracks");
+            Expect.Equal(1, altars, "an altar");
+            Expect.Equal(1, halls, "the hall");
+            Expect.True(farms >= 2, "farms stand: " + farms);
+            Expect.Equal(2, player.LevelOf<Swords>(), "both levels researched");
+            Expect.Equal(KeepId, FindHall(player), "the hall is a Keep");
+            Expect.Equal(food, player.FoodUsed, "the food used is the food of the living");
+            Expect.Equal(12 + 6 * farms, player.FoodCap, "the cap is the hall's and the standing farms'");
+            Expect.Equal(Ledger.Gold - Ledger.RefundGold, player.GoldSpent, "the gold spent is what was ordered less what came back");
+            Expect.Equal(Ledger.Lumber - Ledger.RefundLumber, player.LumberSpent, "the lumber spent is what was ordered less what came back");
+        }
+
+        private static int FindHall(Player player)
+        {
+            foreach (var one in player.Units)
+            {
+                if (one.IsAlive && (one.TypeId == HallId || one.TypeId == KeepId))
+                {
+                    return one.TypeId;
+                }
+            }
+
+            return 0;
         }
     }
 }

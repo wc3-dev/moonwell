@@ -134,6 +134,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "production.building-upgrades", Run = ProductionCases.BuildingUpgrades });
             list.Add(new Case { Name = "production.workers-take-new-builds", Run = ProductionCases.WorkersTakeNewBuilds });
             list.Add(new Case { Name = "production.any-worker-keeps-it-rising", Run = ProductionCases.AnyWorkerKeepsItRising });
+            list.Add(new Case { Name = "production.long-game", Run = ProductionCases.LongGame });
             list.Add(new Case { Name = "production.food-follows-the-units", Run = ProductionCases.FoodFollowsTheUnits });
         }
 
