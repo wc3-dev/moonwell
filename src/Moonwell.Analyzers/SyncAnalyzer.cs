@@ -633,6 +633,12 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             var literal = context.Operation;
             if (literal.Type is { } type && Banned(type) is { } banned && (banned == "decimal" || !Silenced(literal, context.ContainingSymbol)))
             {
+                // double d = 1.5; is one declaration: the declarator says it, and the literal that starts it does not say it again.
+                if (literal.Parent is IVariableInitializerOperation { Parent: IVariableDeclaratorOperation declarator } && Banned(declarator.Symbol.Type) == banned)
+                {
+                    return;
+                }
+
                 context.ReportDiagnostic(Diagnostic.Create(Rules.NumberType, literal.Syntax.GetLocation(), banned, Why(banned)));
             }
         }

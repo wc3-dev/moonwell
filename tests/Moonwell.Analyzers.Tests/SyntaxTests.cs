@@ -130,6 +130,13 @@ public class SyntaxTests
     }
 
     [Fact]
+    public void await_points_to_After_Every_and_Run()
+    {
+        var messages = MapCode.Messages("async void Go(System.Threading.Tasks.Task t) { await t; }");
+        Assert.Contains(messages, message => message.Contains("After(seconds, action), Every(seconds, action) or Run(steps)"));
+    }
+
+    [Fact]
     public void a_DateTime_points_to_RealTime()
     {
         var messages = MapCode.MessagesOfFile("using System;\n\nclass Dates\n{\n    int M() { return new DateTime(2026, 11, 3).Year; }\n}\n");
