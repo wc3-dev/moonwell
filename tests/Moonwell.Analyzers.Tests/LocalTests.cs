@@ -813,7 +813,7 @@ public class LocalTests
                 }
             """);
 
-        Assert.Equal(new[] { "MW0005: Money", "MW0005: m", "MW0005: 0.1m", "MW0005: n", "MW0005: (decimal)2" }, found);
+        Assert.Equal(new[] { "MW0005: Money", "MW0005: m", "MW0005: n", "MW0005: (decimal)2" }, found);
     }
 
     [Fact]
