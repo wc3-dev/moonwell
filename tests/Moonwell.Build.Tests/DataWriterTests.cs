@@ -540,6 +540,121 @@ namespace Moonwell.Build.Tests
             Assert.Equal(expected, error.Message);
         }
 
+        private const string JsonItems = """
+            {
+              "$class": "Sample.ItemFromRow",
+              "Ashbreaker": { "Id": "I001", "Gold": 450, "Damage": [75, 150, 225] },
+              "Sun Shield": { "Id": "I0A2", "Gold": 300, "Aura": { "Range": 900.5 } }
+            }
+            """;
+
+        [Fact]
+        public void a_json_file_with_a_class_key_makes_the_same_row_classes_a_csv_does()
+        {
+            var written = WriteWith(RowBase, ("items.json", JsonItems));
+
+            Assert.Contains("                public readonly string Name;\n", written);
+            Assert.Contains("                public readonly int[] Damage;\n", written);
+            Assert.Contains("                public readonly AuraItem Aura;\n", written);
+            Assert.Contains("                public readonly int TypeId;\n", written);
+            Assert.Contains("public static readonly Row Ashbreaker = new Row(\"Ashbreaker\", \"I001\", 450, new int[] { 75, 150, 225 }, null, " + ObjectLua.FourCC("I001") + ");", written);
+            Assert.Contains("public static readonly Row SunShield = new Row(\"Sun Shield\", \"I0A2\", 300, new int[0], new Row.AuraItem(900.5f), " + ObjectLua.FourCC("I0A2") + ");", written);
+            Assert.Contains("public static readonly Row[] All = new Row[] { Ashbreaker, SunShield };", written);
+            Assert.Contains("public static Row ByTypeId(int typeId)", written);
+            Assert.Contains("    [global::Moonwell.Objects.ObjectId(\"I0A2\")]\n    public sealed class SunShield : global::Sample.ItemFromRow\n", written);
+            Assert.Contains("public SunShield() : base(global::Moonwell.Data.Items.SunShield)", written);
+        }
+
+        [Fact]
+        public void a_json_file_and_a_csv_with_the_same_rows_write_the_same_row_class_members_and_object_classes()
+        {
+            var json = WriteWith(RowBase, ("items.json", """{ "$class": "Sample.ItemFromRow", "Ashbreaker": { "Id": "I001", "Gold": 450 }, "Sun Shield": { "Id": "I0A2", "Gold": 300 } }"""));
+            var csv = WriteWith(RowBase, ("items.csv", "Name,Id:Sample.ItemFromRow,Gold\nAshbreaker,I001,450\nSun Shield,I0A2,300\n"));
+
+            string Strip(string text) => string.Join("\n", text.Split('\n').Where(line => !line.TrimStart().StartsWith("///", StringComparison.Ordinal) && !line.StartsWith("//", StringComparison.Ordinal)));
+
+            Assert.Equal(Strip(csv), Strip(json));
+        }
+
+        [Fact]
+        public void a_json_file_without_the_class_key_is_data_as_before()
+        {
+            var written = Write(("items.json", """{ "Ashbreaker": { "Id": "I001", "Gold": 450 } }"""));
+
+            Assert.Contains("public static class Ashbreaker", written);
+            Assert.DoesNotContain("TypeId", written);
+            Assert.DoesNotContain("DataTypes", written);
+        }
+
+        [Theory]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": "I001" }, "B": { "Id": "I00" } }""", @"data\items.json:1:65: the id 'I00' of the row B is not four characters of letters and digits; an object id is four, such as I001")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": "I001" }, "B": { "Id": "I001" } }""", @"data\items.json:1:65: the id I001 of the row B is also the id of the row A on line 1; each row needs an id of its own")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": "H001" } }""", @"data\items.json:1:42: the id H001 of the row A is the id of the class Sample.Arthas in the map's code ([ObjectId(""H001"")]); give the row or the class another id")]
+        [InlineData("""{ "$class": "Sample.Missing", "A": { "Id": "I001" } }""", @"data\items.json:1:3: the class Sample.Missing is not in the map's code; write it, a class of the map's own on a standard object, with a constructor that takes the row: public abstract class Missing : Moonwell.Objects.Items.ClawsOfAttack15 { protected Missing(Data.Items.Row row) { ... } }")]
+        [InlineData("""{ "$class": "Sample.Sealed", "A": { "Id": "I001" } }""", @"data\items.json:1:3: the class Sample.Sealed is sealed, and a class for each row cannot inherit it; make it abstract")]
+        [InlineData("""{ "$class": "Sample.NoRow", "A": { "Id": "I001" } }""", @"data\items.json:1:3: the class Sample.NoRow has no constructor that takes the row; add protected NoRow(Data.Items.Row row) { ... } to it, which sets what the row gives")]
+        [InlineData("""{ "$class": 5, "A": { "Id": "I001" } }""", @"data\items.json:1:3: the key $class holds the class of the map's code each entry is made from, as ""$class"": ""ItemFromRow""; since 0.64.0 it makes the file a table of object classes, so a file that holds $class as plain data must name the key otherwise")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "": { "Id": "I001" } }""", @"data\items.json:1:35: an entry has no name; the key of each entry is its name")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Gold": 1 } }""", @"data\items.json:1:35: the entry A has no Id; an object id is four characters of letters and digits, such as ""Id"": ""I001""")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": 7 } }""", @"data\items.json:1:42: the Id of the entry A is not text; an object id is four characters of letters and digits, written in quotes, such as ""I001""")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": 7 }""", @"data\items.json:1:35: the entry A is not an object; write it as { ""Id"": ""I001"", ... }")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": "I001" }, "A": { "Id": "I002" } }""", @"data\items.json:1:58: the entry A is written twice; each entry needs a name of its own")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "Big Bash": { "Id": "I001" }, "BigBash": { "Id": "I002" } }""", @"data\items.json:1:65: the entry's name BigBash is taken by an earlier entry")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": "I001", "Gold": 1 }, "B": { "Id": "I002", "Gold": "x" } }""", @"data\items.json:1:90: Items.Gold holds a number in one place and text in another; the entries share one shape")]
+        [InlineData("""{ "$class": "Sample.ItemFromRow", "A": { "Id": "I001", "TypeId": 1 } }""", @"data\items.json:1:3: the rows have a TypeId of their own, which the key TypeId makes the name of; name the key otherwise")]
+        public void a_json_class_that_cannot_be_made_is_said_where_the_file_has_it(string text, string expected)
+        {
+            var more = """
+                namespace Sample
+                {
+                    public sealed class Sealed : Moonwell.Objects.Items.ClawsOfAttack15 { public Sealed(Moonwell.Data.Items.Row row) { } }
+                    public abstract class NoRow : Moonwell.Objects.Items.ClawsOfAttack15 { protected NoRow() { } }
+                }
+                """;
+            var error = Assert.Throws<BuildException>(() => WriteWith(RowBase + "\n" + more, ("items.json", text)));
+
+            Assert.Equal(expected, error.Message);
+        }
+
+        [Fact]
+        public void a_json_number_with_a_point_is_a_float_and_one_in_a_list_makes_the_whole_list_float()
+        {
+            var written = Write(("stats.json", """{ "Damage": [75.0, 150, 225], "Whole": [1, 2], "Big": 3e2, "Plain": 7 }"""));
+
+            Assert.Contains("public static readonly float[] Damage = new float[] { 75f, 150f, 225f };", written);
+            Assert.Contains("public static readonly int[] Whole = new int[] { 1, 2 };", written);
+            Assert.Contains("public static readonly float Big = 300f;", written);
+            Assert.Contains("public static readonly int Plain = 7;", written);
+        }
+
+        [Fact]
+        public void one_entry_with_a_decimal_point_makes_the_field_float_for_every_entry()
+        {
+            var written = WriteWith(RowBase, ("items.json", """{ "$class": "Sample.ItemFromRow", "A": { "Id": "I001", "Rate": 1.5 }, "B": { "Id": "I002", "Rate": 2 } }"""));
+
+            Assert.Contains("public readonly float Rate;", written);
+            Assert.Contains("new Row(\"B\", \"I002\", 2f, ", written);
+        }
+
+        [Fact]
+        public void a_map_files_numbers_are_typed_by_their_point_as_a_gives_are()
+        {
+            var text = """{ "A": 2.0, "B": 2, "C": [1, 2.5] }""";
+            var written = Write(("stats.json", text));
+
+            Assert.Contains("public static readonly float A = 2f;", written);
+            Assert.Contains("public static readonly int B = 2;", written);
+            Assert.Contains("public static readonly float[] C = new float[] { 1f, 2.5f };", written);
+        }
+
+        [Fact]
+        public void an_entry_whose_id_differs_only_in_case_is_told_which_key_to_write()
+        {
+            var error = Assert.Throws<BuildException>(() => WriteWith(RowBase, ("items.json", """{ "$class": "Sample.ItemFromRow", "A": { "id": "I001" } }""")));
+
+            Assert.Equal(@"data\items.json:1:42: the entry A has the key id, and the key of its id is Id, with a capital I", error.Message);
+        }
+
         private string WriteWith(string code, params (string Name, string Text)[] files)
         {
             var project = MapProject.Find(folders.TemporaryCopyOfSample());

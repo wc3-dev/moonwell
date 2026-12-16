@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Moonwell.Build
 {
     /// <summary>
-    /// The object classes the CSV files make from their rows (<see cref="DataWriter"/>): the header of a column of ids names the
+    /// The object classes the CSV and JSON files make from their rows (<see cref="DataWriter"/>): the header of a column of ids, or a JSON file's <c>$class</c>, names the
     /// map's class each row is made from, and each row gets a class of its own on it, with the row's id. The map's code is read
     /// as syntax, before any compile, so a mistake is said in the data file's terms and not as the compiler's error in a generated file.
     /// </summary>
@@ -44,7 +44,7 @@ namespace Moonwell.Build
         /// <param name="shown">The file as the build names it.</param>
         /// <param name="mistakes">Where the mistakes go.</param>
         /// <param name="baseText">The class as the header wrote it.</param>
-        /// <param name="headerAt">Where the header's cell is, as <c>data\items.csv:1:9</c>.</param>
+        /// <param name="headerAt">Where the header's cell or the <c>$class</c> key is, as <c>data\items.csv:1:9</c>.</param>
         /// <param name="rows">Each row: its line, the column of its id, the id as written and the name that makes its member of the file's class.</param>
         public void Make(string file, string shown, DataMistakes.InFile mistakes, string baseText, string headerAt, IReadOnlyList<(int Line, int Column, string Id, string Name)> rows)
         {

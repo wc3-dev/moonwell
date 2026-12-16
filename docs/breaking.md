@@ -19,6 +19,12 @@ the notes of each release and from the guide's "since" remarks.
   that scales from them (`Scale *= 1.5f`) gets another number. A class that sets a value itself, or its own model, keeps
   it; a map that wants the Reforged values sets them in the class, or leaves `StockAssets` at `None`
   ([What the game keeps for each graphics mode](guide/objects.md#what-the-game-keeps-for-each-graphics-mode)).
+- **A JSON data file with the key `$class` at its top makes object classes from its entries, so a file that held that
+  key as plain data no longer builds as it did.** The build stops with an error at the key: rename it
+  ([Data files](guide/multiplayer.md#data-files)).
+- **A number written with a decimal point or an exponent in a JSON data file is a `float`, so a field that held `75.0`
+  in every place changes from `int` to `float`.** Code that reads it as an `int` stops compiling: use the `float`, or
+  write the number without the point ([Data files](guide/multiplayer.md#data-files)).
 
 ## 0.63.0
 
