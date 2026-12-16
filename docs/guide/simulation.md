@@ -533,8 +533,8 @@ public class GuardTests
 - An ability's `LiveRange` reads the cast range its object data declares at the ability's level (`Default.Range` of a
   class, a stock ability's), on .NET, as `LiveCooldown` and `LiveManaCost` do, unless code or `SetAbilityData` gave
   another; so `Stat.CastRange` of 50 takes a declared 800 to 1200 with no range set by hand. It read 0 before 0.49.0.
-  The area (`AbilityAreas`), the cast time and follow through time and the durations are not read from the object
-  data: they read what a test set, else 0.
+  The area (`AbilityAreas`), the cast time and the durations are not read from the object data: they read what a test
+  set, else 0; a Channel class's Follow Through Time is (see the cast below).
 - A cast goes off where the unit stands, whatever its range, at the end of its hold: by default it fires no spell
   events, deals no damage and gives no buff. So `unit.Order<SomeSpell>(...)` then `sim.Run()` starts the cooldown and
   spends the mana, but a `SpellTemplate`'s `OnCast`, an ability class's `OnCasting`, `OnCast` and `OnFinished`, and
@@ -553,7 +553,8 @@ public class GuardTests
   backswing (`CastBackswingOf`); the order reads idle from the finish on. The events have the order's target and place
   (a unit target's own place, a point order's point, 0 and 0 for a spell with no target). A new order inside the cast
   point ends the cast with its end-cast event, no effect and nothing spent; one inside the backswing with its end-cast
-  event and no finish. A cast point of 0 puts the effect in the step of the channel event, and a backswing of 0 the
+  event and no finish. The caster's death ends a cast so, inside the kill, before the death event: a channel's pulses
+  stop with it. A cast point of 0 puts the effect in the step of the channel event, and a backswing of 0 the
   finish in the effect's: `SetCastPoint(unit, 0)` and `SetCastBackswing(unit, 0)` give the earlier all-in-one-step
   play, and so does a unit type with numbers a test gave. The cast still starts at the end of the order's 8-step hold
   wherever the unit stands, where the game walks it into the cast range first and gives the channel event in the

@@ -97,6 +97,31 @@ namespace Moonwell.Testing
             Expect.Equal("move", unit.CurrentOrder, "the unit walks");
         }
 
+        /// <summary>The caster's death ends a locked channel inside the kill: the cast ends with no finish and RanToEnd false, and none comes later; its removal ends it too.</summary>
+        public static void DeathAndRemovalEndAChannel(FakeWorld world)
+        {
+            var sim = Simulation.Start();
+            var unit = Arena(sim, true);
+            Expect.True(unit.Order<HeldSpell>(), "the cast is taken");
+            sim.Run(1.7f);
+            Expect.Equal(-1, ended, "not over");
+            unit.Kill();
+            Expect.Equal(0, ended, "the cast ended inside the kill, not run to its end");
+            sim.Run(3.0f);
+            Expect.Equal(0, finished, "and no finish comes");
+
+            sim = Simulation.Start();
+            var second = Arena(sim, true);
+            Expect.True(second.Order<HeldSpell>(), "the second cast is taken");
+            sim.Run(1.7f);
+            Expect.Equal(-1, ended, "the second not over");
+            second.Remove();
+            sim.Run(0.1f);
+            Expect.Equal(0, ended, "its removal ended it");
+            sim.Run(3.0f);
+            Expect.Equal(0, finished, "with no finish");
+        }
+
         /// <summary>A smart order at a place answers false in the game though the unit takes it and walks (seen 12-15, an idle footman); a move answers true.</summary>
         public static void SmartAtAPlaceAnswersFalse(FakeWorld world)
         {
