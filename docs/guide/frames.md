@@ -176,6 +176,10 @@ public sealed class Shop : Panel // a window of the map's own, made for one buye
   round the text. They are read when the label is made, so set them before adding it: the game takes a label's font and height only from a template, and
   changing them later does nothing (seen). The build writes a template for each height from 0.005 to 0.04 of the
   game's units, in steps of 0.0005, for the game's font and each `.ttf` in the assets, and a label takes the nearest.
+  A map that never sets `Screen.DesignHeight` (0.6, the height of the screen in the game's units) gives `Size` in the
+  game's units: `Size = 0.0095f` is the game's own text, about 14 pixels on a window 900 high, `0.015f` about 22 and
+  `0.02f` about 30, and the sizes drawn run from 0.005 (7 pixels) to 0.04 (60). A number of the other kind, 12 of 768,
+  is for a map that sets `DesignHeight = 768f`; with that set, `0.0095f` is reported and drawn at the smallest size.
   `Scale` sizes the text too, and leaves the label's place and box alone: the game scales a label's offset and box with
   it (seen), so Moonwell gives them divided by it. That is so since 0.17.0, where a scaled label used to move: a map
   that divides a label's place or box by its `Scale` itself should stop, or the label is off by the scale twice.
