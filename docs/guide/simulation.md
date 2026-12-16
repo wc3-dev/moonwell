@@ -121,12 +121,14 @@ public class GuardTests
   table, so a test sees a changed `HeroFactorXP` after a build and a compile. A unit with a timed life or a summon
   gives half, the half cut to a whole number (85 gave 42, 40 gave 20), a hero of an ally within the same range
   shares the base when the killer's player gives that ally Shared Experience (a `Team` does) and gets none
-  otherwise, and a Forest Troll killed with `Kill()` gives none, all seen. Not measured: a killed hero whose Stats -
-  Level is not the standard one (the game gave 80, 40 and 27 for 5, 1 and 9, where this plays them all as a hero of
-  its hero level), units of level 8, the kill of a unit that is the killer's own, and a hero whose experience is
-  suspended (`SuspendHeroXP` is not played). `sim.World.KillsGiveExperience = false` turns it off for a map whose
-  tests give the experience of a kill by hand; the map's own code that does so now sees the game's experience on top
-  of its own.
+  otherwise, and a Forest Troll killed with `Kill()` gives none, all seen. When none of those heroes is within the
+  range, the base is split among all of them wherever they are (seen: heroes 1,500 and 2,500 away got 16 each). A hero
+  killed with `Kill()`, by timed life or by a unit with no killer to give it gave no hero experience, whoever it
+  belonged to. A killed level 1 hero gave a level 1 hero 100 (the three `ulev` copies of a Paladin too), where this
+  plays 80, and the rule for it is not known. Not measured: units of level 8, the kill of a unit that is the killer's
+  own, and a hero whose experience is suspended (`SuspendHeroXP` is not played). Setting
+  `sim.World.KillsGiveExperience = false` turns it off for a map whose tests give the experience of a kill by hand;
+  the map's own code that does so now sees the game's experience on top of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
