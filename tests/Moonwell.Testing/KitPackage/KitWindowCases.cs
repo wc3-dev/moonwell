@@ -152,6 +152,52 @@ namespace Moonwell.Testing
             Expect.Equal(false, gone.Value, "a setting the file lacks keeps its own");
         }
 
+        /// <summary>Set does what a click does from code: the line shows it, Changed runs (also for the value it has) and the file is written; a choice can start at a number; a value outside the line, or a call before the window is added, is refused; nothing is written until the file has arrived.</summary>
+        public static void SettingsSetFromCode(FakeWorld world)
+        {
+            world.LocalSlot = 0;
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            FrameCases.Installed();
+            var settings = new SettingsWindow();
+            var damage = settings.Check("Show damage");
+            var zoom = settings.Slider("Camera distance", 1000.0f, 3000.0f, 1650.0f);
+            var level = settings.Choice("Difficulty", 1, "Easy", "Normal", "Hard");
+            var wrapped = settings.Choice("Speed", "Slow", "Fast");
+            var heard = new List<string>();
+            damage.Changed += (who, on) => heard.Add("damage " + on);
+            zoom.Changed += (who, value) => heard.Add("zoom " + value);
+            level.Changed += (who, index) => heard.Add("level " + index);
+            Expect.Equal(1, level.Value, "a choice starts at its number");
+            Expect.Equal(0, wrapped.Value, "and at the first with none");
+            Expect.Equal("Normal", FindIn<Button>(settings, "Normal").Text, "the button shows it");
+            var printed = world.Printed.Count;
+            damage.Set(true);
+            Expect.True(world.Printed.Count > printed, "a call before the window is added is reported");
+            Expect.Equal(false, damage.Value, "and changes nothing");
+            Screen.Add(settings, Game.Instance, shownTo: Player.One);
+            damage.Set(true);
+            Expect.Equal("damage True", string.Join(", ", heard), "it runs Changed at once");
+            Expect.Equal(true, FindIn<CheckBox>(settings).Checked, "and shows it");
+            Expect.True(!world.Files.ContainsKey("Map\\kit-settings.txt"), "nothing written before the file has arrived");
+            world.Advance(0.1f);
+            heard.Clear();
+            level.Set(level.Value);
+            zoom.Set(2000.0f);
+            level.Set(3);
+            zoom.Set(5000.0f);
+            Expect.Equal("level 1, zoom 2000", string.Join(", ", heard), "the value it has runs Changed too; a value outside the line does not");
+            Expect.Near(2000.0f, FindIn<Slider>(settings).Value, "the slider shows it");
+            Expect.True(world.Files.ContainsKey("Map\\kit-settings.txt"), "written once it has");
+            settings.End();
+            var next = new SettingsWindow();
+            next.Check("Show damage");
+            next.Slider("Camera distance", 1000.0f, 3000.0f, 1650.0f);
+            var level2 = next.Choice("Difficulty", 1, "Easy", "Normal", "Hard");
+            Screen.Add(next, Game.Instance, shownTo: Player.One);
+            world.Advance(0.1f);
+            Expect.Equal(1, level2.Value, "what Set wrote came back");
+        }
+
         /// <summary>A spoiled file, or one with a value out of range, is let be.</summary>
         public static void SettingsSpoiled(FakeWorld world)
         {

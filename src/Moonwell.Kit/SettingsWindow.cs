@@ -8,7 +8,8 @@ namespace Moonwell
     /// at the right, a check box (Check), a slider (Slider) or a button that steps through choices (Choice). It is one
     /// player's, as check boxes and sliders are: add it with shownTo. Each setting's Changed runs when the player changes it,
     /// synced; the values are kept in that player's file (FileName) and come back in their next game, running Changed once
-    /// the file has arrived, a moment after the window is added. Reading the file needs the Moonwell.Objects package.
+    /// the file has arrived, a moment after the window is added; a person with no file keeps each setting's own value, with
+    /// Changed not run (Set runs it). Reading the file needs the Moonwell.Objects package.
     /// </summary>
     public class SettingsWindow : Window
     {
@@ -29,6 +30,9 @@ namespace Moonwell
 
         /// <summary>Whether the values are being set from the file, which writes nothing back.</summary>
         internal bool loading;
+
+        /// <summary>Whether the player's file has arrived (or none did): until then nothing is written, so a value set at once does not replace what the file holds.</summary>
+        internal bool arrived;
 
         /// <summary>Makes an empty settings window titled Settings, to be given settings and added for one player.</summary>
         public SettingsWindow()
@@ -62,6 +66,7 @@ namespace Moonwell
             var start = value ?? min;
             var setting = new Setting<float>(this, label, start);
             var slider = Line(label, new Slider { Min = min, Max = max, Step = step, Value = start, Width = SliderWidth });
+            setting.accepts = now => now >= min && now <= max;
             slider.ValueChanged += (who, now) => setting.Change(who, now);
             setting.show = now => slider.Value = now;
             lines.Add(new SettingLine(label, KindSlider, bytes => bytes.WriteFloat(setting.value), bytes =>
@@ -78,8 +83,15 @@ namespace Moonwell
         /// <summary>Adds a line with a button that steps to the next choice at each click, its Value the choice's number from 0; the first unless the player's file says otherwise.</summary>
         public Setting<int> Choice(string label, params string[] choices)
         {
-            var setting = new Setting<int>(this, label, 0);
-            var button = Line(label, new Button { Text = choices.Length > 0 ? choices[0] : "", Width = ChoiceWidth, Height = LineHeight - 0.004f });
+            return Choice(label, 0, choices);
+        }
+
+        /// <summary>Adds a line with a button that steps to the next choice at each click, its Value the choice's number from 0; the choice number value (0 is the first) unless the player's file says otherwise.</summary>
+        public Setting<int> Choice(string label, int value, params string[] choices)
+        {
+            var setting = new Setting<int>(this, label, value >= 0 && value < choices.Length ? value : 0);
+            var button = Line(label, new Button { Text = choices.Length > 0 ? choices[setting.value] : "", Width = ChoiceWidth, Height = LineHeight - 0.004f });
+            setting.accepts = index => index >= 0 && index < choices.Length;
             button.Clicked += who =>
             {
                 if (choices.Length > 0)
@@ -115,7 +127,7 @@ namespace Moonwell
         /// <summary>Writes every value to the player's file, on their machine; nothing while the file's values are being set.</summary>
         internal void Save()
         {
-            if (loading || player == null)
+            if (loading || player == null || !arrived)
             {
                 return;
             }
@@ -135,6 +147,7 @@ namespace Moonwell
         /// <summary>Sets the values the player's file holds, for the settings of the same label and kind, running their Changed; a file the game or the player spoiled is let be.</summary>
         private void Loaded(string? text)
         {
+            arrived = true;
             var bytes = text == null ? null : ByteReader.FromCode(text);
             if (bytes == null)
             {
@@ -223,6 +236,9 @@ namespace Moonwell
 
         internal Action<T>? show;
 
+        /// <summary>Whether a value is one the line takes; null for a check box, which takes either.</summary>
+        internal Func<T, bool>? accepts;
+
         internal List<Action<Player, T>>? changed;
 
         internal Setting(SettingsWindow window, string label, T value)
@@ -241,6 +257,25 @@ namespace Moonwell
         public T Value
         {
             get { return value; }
+        }
+
+        /// <summary>
+        /// Sets the value as the player's click does, from code (a chat command, a preset, the map's own default): the line shows
+        /// it, Changed runs with the window's player, and the player's file is written. It runs Changed also when the value is the
+        /// one it has, so setting.Set(setting.Value) applies a default the person's file never overrode. A value outside a slider's
+        /// range or the choices, and a call before the window is added for its player, are reported and change nothing. Synced:
+        /// call it on every machine, not inside Local.For. Until the person's file has arrived the value is kept but not written,
+        /// and the file's own value, when there is one, replaces it.
+        /// </summary>
+        public void Set(T now)
+        {
+            if (window.player == null || (accepts != null && !accepts(now)))
+            {
+                Errors.Refuse("Setting " + Label + ".Set", window.player == null ? "set before its window was added for a player" : "a value outside what the line takes");
+                return;
+            }
+
+            Change(window.player, now);
         }
 
         /// <summary>Runs when the player changes the setting, and once when their file brings a value, with the player and the value. Synced: a handler may change the game. Not inside Local.For.</summary>

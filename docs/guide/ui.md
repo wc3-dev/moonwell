@@ -223,7 +223,15 @@ heroes.Picked += (who, hero) => who.Select(hero);
   choices. Each gives a `Setting` with its `Value` and a `Changed` event, synced. The values are kept in the player's
   `kit-settings.txt` (`FileName`) and come back in their next game a moment after the window is added, running
   `Changed` once, so the map applies a setting in one place; a spoiled file, or a value out of range, is let be.
-  Reading the file needs the `Moonwell.Objects` package, as every file does.
+  Reading the file needs the `Moonwell.Objects` package, as every file does. `Choice(label, 1, "Easy", "Normal",
+  "Hard")` starts at the choice number given, 0 is the first. A person with no file keeps each setting's own value and
+  `Changed` does not run for it: read `Value` after adding the window, or call `setting.Set(setting.Value)`, which
+  runs `Changed` for the value it has.
+- `setting.Set(value)` (since 0.60.0) sets a setting from code as a click does: the line shows it, `Changed` runs with
+  the window's player and their file is written. It is for a chat command, a preset or a test, synced and not inside
+  `Local.For`; a value outside a slider's range or the choices, and a call before the window is added for its player,
+  are reported and change nothing. Until the person's file has arrived the value is kept but not written, and the
+  file's own value replaces it.
 
   ```csharp
   var settings = new SettingsWindow();
