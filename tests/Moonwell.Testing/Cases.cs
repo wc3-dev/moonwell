@@ -1154,6 +1154,7 @@ namespace Moonwell.Testing
         {
             // Every case here must be named debug.*: the release Lua test leaves those out of its count by that prefix.
 #if DEBUG
+            list.Add(new Case { Name = "debug.camera.angle-under-the-ground-is-said", Run = SimulationInputCases.CameraAngleUnderTheGroundIsSaid });
             list.Add(new Case { Name = "debug.channel-order.wrong-kind-is-said", Run = ChannelOrderCases.WrongKindOfOrderIsSaid });
             list.Add(new Case { Name = "debug.channel-order.unknown-kind-is-quiet", Run = ChannelOrderCases.UnknownKindIsQuiet });
             list.Add(new Case { Name = "debug.clock.halt", Run = ClockCases.Halt });

@@ -42,6 +42,11 @@ player.Camera().Apply(CameraSetup.Named("Intro"), 2f); // World Editor's camera,
 - A camera is read inside `Local.For`, and a read is this machine's camera whichever player's it is read from; changing
   it (`PanTo`, `SetDistance`, `Follow`, `Apply`, `Reset`) is safe anywhere and moves only that player's camera.
   `CameraSetup.Named` may sit in a field: named before the package starts, it is looked up when applied.
+- The angle of attack (`SetAngleOfAttack`, `CameraSetup.Create`'s `angle`) is in degrees and counts from 360, level,
+  down to 270, straight down: the game's own view is 304, 56 degrees down, and 40 degrees down is 320 (`360f - 40f`).
+  An angle from 0 to 180 puts the eye under the ground looking up (seen at a distance of 1000: 304
+  put the eye 829 above the target and 56 put it 829 below), and a development build reports it once at its line
+  (since 0.61.0).
 - `player.Camera().Keep(scope)` (since 0.60.0) puts that player's camera back as it was when the scope ends: the place
   it looks at, the distance, the angle of attack, the rotation, the roll, the field of view, the far clipping distance
   and the height offset. Each machine reads and holds its own camera inside the call and nothing reaches the game's

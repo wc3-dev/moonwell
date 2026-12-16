@@ -1,3 +1,6 @@
+using System;
+using System.Diagnostics;
+
 namespace Moonwell
 {
     /// <summary>Moonwell's own numbers for the camera's fields, which the world maps to the game's constants and the build writes into World Editor's cameras.</summary>
@@ -23,5 +26,16 @@ namespace Moonwell
 
         /// <summary>The height offset.</summary>
         internal const int ZOffset = 6;
+
+        /// <summary>A development build reports an angle of attack that puts the eye under the target, looking up (0 to 180 degrees; the game's own view is 304), at the line that set it. A release build leaves the check out.</summary>
+        [Conditional("DEBUG")]
+        internal static void CheckAngle(string label, float degrees)
+        {
+            var turn = degrees - 360f * (float)Math.Floor(degrees / 360f);
+            if (turn > 0f && turn < 180f)
+            {
+                Dev.Report(label, "the angle of attack " + degrees + " looks up from under the ground: it counts from 360 (level) down to 270 (straight down), and the game's own view is 304, 56 degrees down; for " + degrees + " degrees down write " + (360f - degrees));
+            }
+        }
     }
 }
