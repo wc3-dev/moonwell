@@ -405,8 +405,10 @@ StartHidden = true;                                            // black screen a
   - Cost, on the 3.0.1.24371 install: about 8,400 paths and 2,600 look values, which makes the object files about 55 KB
     larger, and 3.1 MiB of tree textures and models put into the map; the build takes about a second longer. The log
     says how many of each it wrote and which kinds it left.
-  - Limits: the look values are not yet checked in the game, and neither is whether the game reads `war3.w3mod:` before a
-    model path with no extension or before each path of a list. A simulation reads a stock type's Reforged values.
+  - Limits: scale, selection scale, walk and run animation speed and tints were seen in the game on eleven stock units
+    (the same in Reforged and Classic graphics); missile heights and the looks of items, destructables and doodads were
+    not, nor whether the game reads `war3.w3mod:` before a model path with no extension or before each path of a list.
+    A simulation reads a stock type's Reforged values.
 - The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
   in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
 
