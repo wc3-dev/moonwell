@@ -1624,6 +1624,7 @@ namespace Moonwell
             }
 
             lives[unit] = 0.0f;
+            ReleaseFood(unit);
             BuilderGone(unit);
             BuildingGone(unit);
             UnitDied?.Invoke(unit);
