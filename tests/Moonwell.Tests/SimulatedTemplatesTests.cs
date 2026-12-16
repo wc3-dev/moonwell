@@ -45,6 +45,18 @@ namespace Moonwell.Tests
             public override void OnHit(Cast cast, Unit target) => TestLog.Lines.Add("bolt " + (int)target.X);
         }
 
+        private sealed class LongPulse : PulseChannel
+        {
+            public LongPulse()
+            {
+                Interval = 1.0f;
+                Damage = 1.0f;
+                Default.FollowThroughTime = 6.0f;
+            }
+
+            public override void OnHit(Cast cast, Unit target) => TestLog.Lines.Add("pulse " + cast.Caster.IsAlive);
+        }
+
         private sealed class PushingDash : Dash
         {
             public PushingDash()
@@ -87,6 +99,41 @@ namespace Moonwell.Tests
             sim.Run(3.0f);
             Assert.Equal(new[] { "dash 200" }, TestLog.Lines);
             Assert.True(caster.X > 300.0f, "the caster went most of the way: " + caster.X);
+            Assert.Empty(sim.Errors);
+        }
+
+        /// <summary>A pulsing channel of 6 s, cast by a played unit, channels its 6 s read from its object data and pulses to the end; a caster killed 2.5 s in ends the channel at once, so the pulses stop.</summary>
+        [Fact]
+        public void APulseChannelRunsItsFollowThroughTimeAndStopsWithItsCastersDeath()
+        {
+            var sim = Simulation.Start(new EmptyMap());
+            sim.World.PlaySpellEvents = true;
+            sim.SetNumbers(CasterType, new UnitNumbers { Life = 500.0f, MoveSpeed = 300.0f, MaxMana = 200.0f, Mana = 200.0f });
+            sim.SetNumbers(FoeType, new UnitNumbers { Life = 5000.0f });
+            ObjectTypes.Ability(BoltSpell, () => new LongPulse());
+            ObjectTypes.Channel(BoltSpell);
+            sim.World.SetAbilityOrder(BoltSpell, "blizzard");
+            TestLog.Lines.Clear();
+            var caster = Unit.Create(CasterType, Player.One, 0.0f, 0.0f, Game.Instance);
+            Unit.Create(FoeType, Player.Two, 100.0f, 0.0f, Game.Instance);
+            caster.AddAbility(BoltSpell);
+            Assert.True(caster.OrderAt("blizzard", 100.0f, 0.0f));
+            sim.Run(5.5f);
+            var pulses = TestLog.Lines.Count;
+            Assert.True(pulses >= 5, "it pulses past 2.4 s: " + pulses);
+            sim.Run(2.0f);
+            Assert.True(TestLog.Lines.Count <= 7, "and no more than its 6 s: " + TestLog.Lines.Count);
+
+            TestLog.Lines.Clear();
+            var second = Unit.Create(CasterType, Player.One, 0.0f, 1000.0f, Game.Instance);
+            Unit.Create(FoeType, Player.Two, 100.0f, 1000.0f, Game.Instance);
+            second.AddAbility(BoltSpell);
+            Assert.True(second.OrderAt("blizzard", 100.0f, 1000.0f));
+            sim.Run(2.5f);
+            var before = TestLog.Lines.Count;
+            second.Kill();
+            sim.Run(4.0f);
+            Assert.Equal(before, TestLog.Lines.Count);
             Assert.Empty(sim.Errors);
         }
 
