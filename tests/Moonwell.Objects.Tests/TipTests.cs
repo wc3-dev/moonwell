@@ -20,6 +20,7 @@ namespace Moonwell.Objects.Tests
         }
     }
 
+    [Collection(StandardValuesCollection.Name)]
     public class TipTests
     {
         private const string Gold = "|cffffcc00";

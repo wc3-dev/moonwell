@@ -19,6 +19,7 @@ namespace Moonwell.Objects.Tests
     }
 
     /// <summary>A hero's default has no declared level: it reads 1, whatever <c>ulev</c> (the level the game uses for kill experience) a class sets by id; a unit's reads the level it declares.</summary>
+    [Collection(StandardValuesCollection.Name)]
     public class HeroDefaultLevelTests
     {
         [Fact]
