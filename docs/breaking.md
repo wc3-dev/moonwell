@@ -40,9 +40,6 @@ the notes of each release and from the guide's "since" remarks.
   a unit of the wrong side, a dead or invulnerable one, or one immune to spells answers false and spends no mana, as
   the game refuses it. A test that ordered a spell at such a unit and counted on the cast needs a target the spell
   takes.
-- **A simulation refuses a spell order at a unit the spell's Targets Allowed does not take.** A played unit's order at a
-  unit of the wrong side, a dead or invulnerable one, or one immune to spells answers false and spends no mana, as the
-  game refuses it. A test that ordered a spell at such a unit and counted on the cast needs a target the spell takes.
 - **A kill of a player's unit gives a hero its whole share in a simulation, and only a creep's is cut by the hero's
   level.** `HeroFactorXP` (80, 70, 60, 50 and 0 percent) cut every kill on 0.58.0; the game cuts only the kill of a
   unit of Neutral Aggressive, Neutral Victim or Neutral Extra, and a unit of a player gives the same share at any
