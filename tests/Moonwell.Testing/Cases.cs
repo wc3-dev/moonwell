@@ -1034,6 +1034,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "dice.pick-and-shuffle", Run = DiceCases.PickAndShuffle });
             list.Add(new Case { Name = "dice.game-generator", Run = DiceCases.GameGenerator });
             list.Add(new Case { Name = "dice.native-real", Run = DiceCases.NativeRealDraw });
+            list.Add(new Case { Name = "dice.weighted-pick", Run = DiceCases.WeightedPick });
             list.Add(new Case { Name = "lua-library.call-through-binding", Run = LuaLibraryCases.CallThroughBinding });
         }
 

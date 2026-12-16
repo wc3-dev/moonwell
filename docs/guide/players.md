@@ -10,8 +10,15 @@ ends included), `Real(0f, 1f)`, `Chance(0.25f)` (true one time in four), `Angle(
 in every game and in .NET tests, for a level built from a seed. Neither may be used inside `Local.For`, where only one
 machine would draw (MW0001), and `new Random()` without a seed is refused everywhere (MW0038).
 
+`Pick(list, item => item.Weight)` (since 0.60.0) picks as likely as an item's whole-number weight is a share of all the
+weights, with one draw (`Int(1, sum)`); the same seed gives the same item on every machine. An item of weight 0 is
+never picked. A weight below 0, a list where no item has a weight above 0, and weights that add up to more than
+2147483646 throw an `ArgumentException`, as an empty list does. The function is called for each item as the pick is
+made, so it should give the same number each time. Weights in fractions are not taken: scale them to whole numbers.
+
 ```csharp
 var spawn = Game.Random.Pick(spawnPoints);
+var drop = Game.Random.Pick(loot, entry => entry.Weight);
 if (Game.Random.Chance(0.1f)) Game.Print("A rare creep appears.");
 
 var level = new Dice(seed: 1234);
