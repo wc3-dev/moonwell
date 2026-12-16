@@ -16,6 +16,25 @@ namespace Moonwell.Tests
         {
         }
 
+        /// <summary>A map whose start asks the terrain and the paths, as code of a map does.</summary>
+        private sealed class AskingMap : Map
+        {
+            public AskingMap()
+            {
+                Components.Add(new Asker());
+            }
+        }
+
+        private sealed class Asker : GameComponent
+        {
+            public override void OnGameStart()
+            {
+                TestLog.Lines.Add("installed " + Terrain.IsInstalled);
+                TestLog.Lines.Add("walkable " + Terrain.IsWalkable(0.0f, 0.0f));
+                TestLog.Lines.Add("stand " + Paths.CanStand(16.0f, 0.0f, 0.0f));
+            }
+        }
+
         private sealed class FlyingBolt : Bolt
         {
             public FlyingBolt()
@@ -69,6 +88,23 @@ namespace Moonwell.Tests
             Assert.Equal(new[] { "dash 200" }, TestLog.Lines);
             Assert.True(caster.X > 300.0f, "the caster went most of the way: " + caster.X);
             Assert.Empty(sim.Errors);
+        }
+
+        /// <summary>The ground is there from the first OnGameStart, and what the map's code asks of the terrain and the paths is answered; a test that installs it again gets a fresh ground, which sim.Ground is, and loses what was shaped on the one before.</summary>
+        [Fact]
+        public void TheGroundIsThereFromTheFirstOnGameStartAndAnInstallMakesItAfresh()
+        {
+            TestLog.Lines.Clear();
+            var sim = Simulation.Start(new AskingMap());
+            Assert.Equal(new[] { "installed True", "walkable True", "stand True" }, TestLog.Lines);
+            var first = sim.Ground;
+            Assert.NotNull(first);
+            first!.Block(-100.0f, -100.0f, 100.0f, 100.0f);
+            Assert.False(Terrain.IsWalkable(0.0f, 0.0f));
+            var second = sim.InstallPathing();
+            Assert.NotSame(first, second);
+            Assert.Same(second, sim.Ground);
+            Assert.True(Terrain.IsWalkable(0.0f, 0.0f));
         }
     }
 }

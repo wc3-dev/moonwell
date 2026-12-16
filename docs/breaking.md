@@ -11,6 +11,18 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.59.0
 
+- **A simulation of a map that references the physics package has the ground from its start.** Of Moonwell's packages
+  only Spells references it (Damage, Interactions, Areas, AI, Input and Stats do not); a map's own reference counts
+  too, also through a library of the map's own. `Simulation.Start` now calls `sim.InstallPathing()` before the first
+  `OnGameStart`, so `Terrain.IsInstalled` is true there, code that asks the terrain or the paths
+  (`Terrain.IsWalkable`, `Paths.CanStand` and the rest) answers where it threw, and a missile, a `Push` or a
+  `Knockback`, so a `Bolt`, a `Wave`, a `Dash` and a `Leap`, moves where it only reported "Moonwell.Terrain is not
+  installed" into `sim.Errors`. The map's own pathing holds from the start, so a unit cannot stand or walk through
+  what the real map forbids; `new StartOptions { OpenGround = true }` keeps the ground open. A test that calls
+  `sim.InstallPathing()` after the start gets a fresh ground: what the map or the test shaped on the one before
+  (`Block`, `Water`, a building given) is gone, and `sim.Ground` is the new one. A test that expected
+  `Terrain.IsInstalled` to be false after `Simulation.Start` of such a map, or counted on the missiles to do nothing,
+  needs a change.
 - **An order by a string the game has no order for answers false in a simulation.** `unit.Order("mvoe")`, `OrderAt`
   and `OrderOn` with a string that is not one of the game's orders and not the order string of an ability the unit
   has answered true and left the unit idle; they answer false now, with no order event, and the unit goes on with

@@ -958,8 +958,9 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   not reference the physics package and gets its missiles from a component of the test) reports "Moonwell.Terrain is
   not installed" on every step, and `sim.Errors` keeps each; since 0.57.0 the message names the call.
   `Terrain.IsInstalled` tells in code that makes ground at its start whether the package is there.
-- Both are off by default: `PlaySpellEvents` on moves each cast's effect to its cast point and changes when mana and
-  cooldown are taken, and `InstallPathing()` takes memory and time for the ground (see the cost below).
+- `PlaySpellEvents` is off by default: on, it moves each cast's effect to its cast point and changes when mana and
+  cooldown are taken. `InstallPathing()` is off for a map that does not reference the physics package, as it takes
+  memory and time for the ground (see the cost below).
 - `unit.FindPath`, `CanStand` and `NearestSpot` throw for a unit whose type has no pathing row, as
   `Paths.CollisionOf(typeId)` and the building calls do. A built map has a row for each of its unit types without a
   call of those in its code (the build writes them for the simulation alone); the throw names `ground.UnitType(id,
@@ -997,14 +998,19 @@ target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half
   the tests); a map with no terrain data or no `war3map.wpm`, or one not built since 0.58.0, has open ground, which
   `new StartOptions { OpenGround = true }` gives any map. Not applied: the file's blight flag (the starting blight),
   a tile's variation and deformations.
-- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of
-  64 by 64 and holds about 2 MB more. The map's pathing is packed small in the generated file and read once for a
-  test run, not for each start; a large map's own file was not measured.
-- **In a simulation**: the package runs on the fake's own units. Call `sim.InstallPathing()` first, for the ground the
-  package reads (flat at 0, as the pathing chapter says; no cliffs or hills). Missiles, `Push`, `Knockback`, walls and
-  `Body` then move, fall, land and meet as in the game, a step at a time (`Interactions.Step`, 1/32 second). Left out:
-  placed bridges are not read, so no deck is ground; shadows and looping sounds are drawn and heard nowhere; a unit
-  that walks while a push moves it gets both moves, with no pathing round the push.
+- Cost, measured in a Release build: a world of 480 by 480 with `InstallPathing()` starts about as fast as one of 64
+  by 64 and holds about 2 MB more. The call itself took 0.2 ms for a world of 128 by 128 tiles and 2.3 ms for 480 by
+  480 (the average of 10), and 0.1 ms and 0.0 ms for a map's own ground of those sizes with its pathing, which is read
+  in cells when asked, so the start of a map that references the physics package takes no more than that to start
+  (measured 0.59.0). The map's pathing is packed small in the generated file and read once for a test run, not for
+  each start; a large map's own file was not measured.
+- **In a simulation**: the package runs on the fake's own units, on the ground the package reads (flat at 0, as the
+  pathing chapter says; no cliffs or hills), which the start of a map that references the package installs (since
+  0.59.0; before it, `sim.InstallPathing()` had to be called first, and it is still the call for a game started with
+  no map). Missiles, `Push`, `Knockback`, walls and `Body` then move, fall, land and meet as in the game, a step at a
+  time (`Interactions.Step`, 1/32 second). Left out: placed bridges are not read, so no deck is ground; shadows and
+  looping sounds are drawn and heard nowhere; a unit that walks while a push moves it gets both moves, with no pathing
+  round the push.
 - Every missile moves the same way: `Acceleration` (up to `MaxSpeed`), `Gravity` (`Physics.Gravity` is 800), then the
   move. Set `Speed` or `Velocity`, and `Radius` (16), `Mass`, `Bounciness`, `Friction`, `Duration` or `MaxDistance`, in
   the constructor.
