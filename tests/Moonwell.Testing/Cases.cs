@@ -3841,6 +3841,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.count-loop-changed-through-something-else", Run = SilentFormCases.CountLoopChangedThroughSomethingElse });
             list.Add(new Case { Name = "compiler.using-later-value-throws", Run = SilentFormCases.UsingLaterValueThrows });
             list.Add(new Case { Name = "compiler.null-in-text-chain", Run = SilentFormCases.NullInTextChain });
+            list.Add(new Case { Name = "compiler.generic-nested-accessors", Run = SilentFormCases.GenericNestedAccessors });
             list.Add(new Case { Name = "flags.core-enum", Run = FlagCases.CoreEnum });
             list.Add(new Case { Name = "flags.ignored-enum", Run = FlagCases.IgnoredEnum });
             list.Add(new Case { Name = "flags.top-bits", Run = FlagCases.TopBits });
