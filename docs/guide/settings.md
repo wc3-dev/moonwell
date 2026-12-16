@@ -1,0 +1,437 @@
+# Map settings
+
+[Guide](../guide.md)
+
+## The map's settings
+
+`Map.cs` holds the one class of the project that inherits `Map`. Its constructor sets `Name`, `Author`, `Description`
+and `RecommendedPlayers`; one left empty keeps World Editor's value, and one that replaces a different value there is
+noted by the build. `DataSet` and `DataVersion` pick the balance the
+map plays with, as World Editor's Data Set and Data Version; a map that sets neither keeps the ones World Editor saved in
+`war3map.w3i`, which is what an imported map plays with (the build notes a map that changes them). `Components` lists the game components the game
+starts with: `Components.Add(new Start(), new Rules());` adds them, and `Components = new() { new Start(), new Rules() };`
+replaces the list.
+
+`PlayerComponents` lists what every player in the game starts with, people and computers:
+`PlayerComponents.Add(() => new Aim(), () => new Score());`. A component is on one actor only, so each `() =>` makes a
+new one for each player. They are added when the game starts, before the units already in the map come in, so their
+`OnUnitCreated` hears of their own player's units among those. One added later, such as `player.Add(new Aim())` for a
+single player or a neutral one, does not.
+
+`Slots` sets up the player slots in place of World Editor's players and forces. Each slot, numbered from 0 as
+`Player.Get` takes it, is on a team, played by a person or a computer, with a race or, without one, the player's pick.
+A team is declared on the map class as a static field, so code finds it by name; its players are allies, and
+`SharedVision` and `SharedControl` share more between them. `AlliedVictory` is World Editor's Allied Victory: the
+team's players win together in the game's own victory checks, such as the melee ones.
+
+```csharp compile
+public sealed class Arena : Map
+{
+    public static readonly Team West = new("West") { SharedVision = true };
+    public static readonly Team East = new("East") { SharedVision = true };
+
+    public Arena()
+    {
+        Slots.Add(
+            new Slot(0, West, Controller.User),
+            new Slot(1, West, Controller.User),
+            new Slot(4, East, Controller.User, Race.Orc),
+            new Slot(10, East, Controller.Computer, Race.Undead) { Name = "The Scourge" });
+    }
+}
+```
+
+The build writes them into the map's `war3map.w3i` with fixed player settings: the lobby shows the teams, nobody changes
+their team or race there, and the game starts with each team's alliances set. Teams are numbered in the order the
+slots first name them. A team is the object, not its name: two `new Team("West")` are two teams, and their
+players are enemies. The build notes it (since 0.61.0), naming the slots of each, so that a map makes the team once
+and gives it to every slot that means it. A slot starts at its start location placed in World Editor; one without
+starts in the map's middle, and the build notes it. `Start` sets it in code instead,
+`new Slot(0, West, Controller.User) { Start = new(64, 5120) }`, and two slots may share one. The game reads only the
+code's start then: World Editor's start location for that slot is left in the map but not used, and the build notes a
+slot whose two starts are in different places. The lobby's map preview still shows World Editor's markers, as it draws
+them from `war3map.mmp`. Fixed settings lock alliance changes: the Allies menu (F11) is greyed out, and only code
+changes alliances. A map with no slots keeps World Editor's setup.
+
+A `moonwell run` game seats the computers World Editor's players set up on a map without custom forces, or with custom
+forces and fixed player settings, as `Slots` writes them. With custom forces and fixed player settings off, it leaves
+them empty and seats a computer in slot 1 instead; the build notes such a map.
+
+### An open lobby
+
+`Slots.Open(count)` (since 0.63.0) gives the lobby of a melee map: `count` people, 1 to 24, in slots 0 up, who pick
+their race, team and colour in the lobby and add computers there. It writes no custom forces and no fixed player
+settings, so the Allies menu stays open, and in the game each player is on a team of their own until the lobby says
+otherwise.
+
+```csharp compile
+public sealed class Skirmish : Map
+{
+    public Skirmish()
+    {
+        Melee = true;
+        Slots.Open(4);
+    }
+}
+```
+
+Each slot starts at its start location placed in World Editor, as a `Slot` does. The first slots can have theirs in
+code instead: `Slots.Open(4, new StartLocation(-2432, 2176), new StartLocation(2432, 2176))`. A map made without
+World Editor needs nothing else. A slot with neither starts in the map's middle, and the build notes it; a start in
+code outside the playable area stops the build. The lobby shuffles which player takes which start. The build writes
+the info file as World Editor writes a melee map's, so the lobby needs nothing more: a person with a selectable race
+in each slot, one force of everyone, and for each start the starts about as near as its nearest as its teammates'
+places, so that a team the lobby makes stands side by side.
+
+The lobby and fixed slots do not mix: `Slots.Open` together with `new Slot(...)` stops the build, which says to write
+`Slots.Open(count)` alone for a lobby, or fixed slots alone for the map's own teams, races and computers. More than
+24 players is an error in the constructor.
+
+`Melee = true` sets World Editor's melee flag in `war3map.w3i` (since 0.63.0), and `false` clears it; a map that
+sets neither keeps World Editor's, and `Melee` reads false then. It is more than a lobby switch: with it the game
+reads the data set Default as Melee, with the Melee tables' values, so the build takes the map's object data from
+those, and notes that it sets or clears the flag. A map of `Slots.Open` that plays by the melee rules sets it. The
+rules themselves, the start and the victory, are the package `Moonwell.Melee`'s, in [Melee rules](melee.md).
+
+A `moonwell run` game has no lobby: it seats you in the first slot, with a random race, and the other slots stay
+empty (seen three times in the game, 3.0.1.24371), so a map of `Slots.Open` is a game of one player there. The melee
+victory gives one player the win at once, as the game's own does; [Melee rules](melee.md#the-victory) says how a
+development build holds that off. What only the lobby shows, the picking of race, team and colour and the placing of
+teams, is not seen there.
+
+### The playable area, lighting and sounds
+
+`CameraBounds`, `LightEnvironment`, `SoundEnvironment`, `AmbientSounds`, `SupportedGraphics`, `MaskedPartlyVisible` and `HudRace` set what World Editor's Scenario menu sets, with
+no World Editor step. One left out keeps World Editor's value, and one that replaces a different value is noted by the
+build.
+
+```csharp
+CameraBounds = new CameraBounds(-2560, -2048, 2304, 2560);     // left, bottom, right, top
+LightEnvironment = LightEnvironment.Dungeon;                   // the day and night models of a tileset
+SoundEnvironment = SoundEnvironment.Lake;                      // Default, Dungeon, Lake or Psychotic
+AmbientSounds = new AmbientSounds { Day = "DungeonDay", Night = "DungeonNight" };
+SupportedGraphics = GraphicsModes.Classic | GraphicsModes.Reforged;   // Classic, Reforged and DefinitiveEdition
+MaskedPartlyVisible = true;                                    // masked areas drawn part see-through (since 0.35.0)
+HudRace = HudRace.Selectable;                                  // the default; None, Human, Orc, NightElf, Undead, Forsaken (since 0.35.0)
+StartHidden = true;                                            // black screen and no HUD until Game.Reveal() (since 0.35.0)
+```
+
+- **The playable area is the one place for the camera's bounds.** `war3map.w3i` holds it, as World Editor's border in
+  tiles on each side, and the script's `main` (World Editor's own, written the same way by the build) reads it there:
+  `SetCameraBounds(left + GetCameraMargin(CAMERA_MARGIN_LEFT), bottom + GetCameraMargin(CAMERA_MARGIN_BOTTOM), right -
+  GetCameraMargin(CAMERA_MARGIN_RIGHT), top - GetCameraMargin(CAMERA_MARGIN_TOP), ...)`, with the area's edges. The game's
+  playable map area (`GetPlayableMapRect`) is the same rectangle. `CameraBounds` writes it into the info file, so nothing
+  else holds a second copy: a map that sets none keeps the one World Editor saved, and its `main` is as before. Each
+  edge must be a whole number of tiles (128) from the ground's edge, inside the ground, and the area wider than 1024 and
+  higher than 512; the build stops naming the edge that is not. A slot with no start location starts in the middle of the
+  area's camera bounds. `CameraBounds` cannot make the ground larger, as it stays inside the ground; `moonwell resize`
+  makes the ground itself another size ([Another size for the ground](old-maps.md#another-size-for-the-ground)).
+- **The margins are the game's, not the map's.** `GetCameraMargin` read 512 at the left and right and 256 at the top and bottom
+  at every point seen: while the script loaded, in `main` when it set the bounds, when the game started and up to 7.5 s
+  after (classic and Reforged graphics, a hidden window). So `GetCameraBoundMinX` and the others read the area's edges
+  moved in by those: for the area above, -2048, -1792 to 1792, 2304, as the build writes them into the info file. A map
+  cannot set the margins, and its camera bounds need no second `SetCameraBounds`; to let the camera go further out, give
+  a larger `CameraBounds`. A smaller margin (256 and 128 while the map loaded) was once reported and did not come back in
+  these runs, so code should read `GetCameraMargin` when it needs it, never keep a number.
+- **`LightEnvironment`** is World Editor's lighting: the tileset whose day and night models light the terrain and the
+  units. The map's own tileset lights it when none is set. The build writes the tileset's letter into the info file, which
+  the `main` turns into `SetDayNightModels`.
+- **A custom light made in World Editor 3.0's Light Editor** (since 0.44.0) is kept by the build. The editor saves it in
+  `war3map.w3l`, with its models, `.mdl` files named by long ids, in the map folder. The terrain light and the unit light
+  are each kept when its custom light is on: the `main` calls `SetDayNightModels` with the terrain light's model first and
+  the unit light's second, as the editor's own script does, and a light that is off keeps the tileset's model for its place.
+  A `LightEnvironment` in the map class replaces both, and the build notes the models it replaces. A custom light whose
+  model is not in the map folder stops the build: save the map in World Editor again. A `war3map.w3l` of another version
+  than 3 is copied and not applied, with a note.
+- **Making the two custom lights from code** (since 0.47.0, with `Moonwell.MapFiles`): a tool of your own writes the models
+  and the two files into the map folder (`map.w3x/`), and the next build carries them over as above. The terrain and the
+  unit light are two models of their own; `LightFile` names them and switches each on (`TerrainCustomLightValue` and
+  `UnitCustomLightValue`, 1 for on), and `PostProcessingFile` holds only the values you set. Colours are given as red,
+  green, blue with `OfRgb`, `FromRgb` and `SetStaticRgb`. The numbers the API holds are blue, green, red, as MDL text
+  and every key track do; an MDX model's two static colour fields are red, green, blue in the file, and Moonwell
+  reverses them on reading and writing, so a colour means the same in both forms. Seen in the game 12-14 (MDL and
+  MDX, static and track) for the directional and the ambient colour, with Reforged graphics; classic graphics were not looked at.
+  So every colour in MDL and every colour track in MDX is blue, green, red, and only MDX's two static fields are red, green, blue.
+
+  ```csharp
+  using Moonwell.MapFiles;
+
+  var mapFolder = @"C:\maps\MyMap\map.w3x";
+
+  // The terrain light: static colours.
+  var terrain = LightModel.CreateDirectional(LightValueData.OfRgb(0.9f, 0.8f, 0.6f), LightValueData.OfRgb(0.3f, 0.3f, 0.4f));
+  terrain.Lights[0].Intensity.SetStatic(1.2f);
+
+  // The unit light: a colour track over the day (times in the model's milliseconds, the day is 333 to 60333).
+  var unit = LightModel.CreateDirectional(LightValueData.Of(new LightTrack(LightInterpolation.Linear, null,
+  [
+      LightKey.FromRgb(333, 1f, 0.6f, 0.3f),
+      LightKey.FromRgb(30333, 0.3f, 0.4f, 1f),
+      LightKey.FromRgb(60333, 1f, 0.6f, 0.3f),
+  ])));
+  unit.Lights[0].Color.SetKeyTime(1, 28000);                // moves the middle key
+
+  File.WriteAllBytes(Path.Combine(mapFolder, "dusk-terrain.mdl"), terrain.Write());
+  File.WriteAllBytes(Path.Combine(mapFolder, "dusk-unit.mdl"), unit.Write());
+
+  // war3map.w3l: the two models, and the two custom flags.
+  var lights = LightFile.Empty();
+  lights.TerrainModelPath = "dusk-terrain.mdl";
+  lights.TerrainCustomLightValue = 1;
+  lights.UnitModelPath = "dusk-unit.mdl";
+  lights.UnitCustomLightValue = 1;
+  File.WriteAllBytes(Path.Combine(mapFolder, LightFile.FileName), lights.ToBytes());
+
+  // war3mapPostProcessing.txt: bloom and tonemap on, two values changed.
+  var post = PostProcessingFile.Empty();
+  post.Set(PostProcessingSettings.Bloom.Enabled, true);
+  post.Set(PostProcessingSettings.Bloom.BaseIntensity, 0.8);
+  post.Set(PostProcessingSettings.Tonemap.Enabled, true);
+  post.Set(PostProcessingSettings.Tonemap.Exposure, 1.5);
+  File.WriteAllBytes(Path.Combine(mapFolder, PostProcessingFile.FileName), post.ToBytes());
+  ```
+
+  The build applies a light only when its flag is on and its path is set, and stops when the model is not in the folder
+  (`MapScenery.ApplyCustomLight`); it checks only that the file is there, and the example does not list the models in `war3map.imp`, as the editor's own saves do. `LightModel.Read`
+  reads a model back, and `ConvertTo(LightModelFormat.Mdx)` makes the binary form the editor's presets use. The build
+  copies `war3mapPostProcessing.txt` unread. The example ran in the game 12-14 as written: at noon the terrain was
+  warmer and the units bluer than under the stock lights, and the post processing override visibly brightened the picture.
+  A `LightEnvironment` in the map class overrides both custom lights, these too: `ApplyCustomLight` notes the models and
+  returns before it keeps them, so `main` calls `SetDayNightModels` with the tileset's two.
+
+  What pictures showed of custom lights (seen 12-14, hidden pictures of 1900 by 1013 with the time of day fixed). Of
+  the two models a map gives the game, the terrain model moves the ground and the unit model moves buildings and units
+  (in both graphics modes); the unit light does not reach the ground. A model a map supplies is used as it is in both
+  modes, while the game's own tileset path resolves to a different file in Reforged graphics: the HD tier's terrain
+  model has two lights (a key light with intensity keys 0.56 to 1.22 and a rim light, ambient -0.03 and 0) where the
+  classic one has one light (intensity 1.3, ambient 0.2). So a custom pair made from the classic models, as the Light
+  Editor's own presets are, draws the ground about 4 % lighter in Reforged graphics than the game's stock lights, and
+  exactly as the stock ones in classic graphics; a map that wants Reforged's stock look starts from the HD tier's
+  models. Custom lights take effect in classic graphics too (a strong pair: ground blue only, buildings red only).
+
+  What pictures showed of post processing (seen 12-14, Reforged graphics, the same pictures): a
+  `war3mapPostProcessing.txt` at the game's defaults changes nothing. Exposure
+  (`PostProcessingSettings.Tonemap.Enabled` on and `PostProcessingSettings.Tonemap.Exposure` 1.5) brightens the whole
+  picture (the ground's red went from 107 to 155 at dusk); an exposure value without the tonemap enabled changes
+  nothing. Bloom at its defaults (`PostProcessingSettings.Bloom.Enabled` on) brightens only lit doodads, slightly;
+  strong bloom (`PostProcessingSettings.Bloom.BloomIntensity` 2.5 and `PostProcessingSettings.Bloom.BloomThreshold`
+  0.3) also brightens a lit wall by about 12 % and never the ground. Ambient occlusion off
+  (`PostProcessingSettings.Assao.Enabled` off) shows no change in an open scene; strong
+  (`PostProcessingSettings.Assao.ShadowMultiplier` 3 and `PostProcessingSettings.Assao.Radius` 120) darkens the
+  surroundings of objects by 6 to 11 %. In classic graphics the file changes nothing at all.
+- **The lights of a doodad and the Post Processing window** (since 0.46.0) are kept by the build. World Editor 3.0's
+  doodad window has a Lights tab: each doodad holds its lights in `war3map.doo` (version 13), and the build copies the file
+  as it is, writes it back with them when `moonwell resize` or `moonwell import --terrain` with `--doodads` changes it, and
+  reads them for build code as `Map.Doodads` (`DoodadLights` of each doodad; [Build-time code](build-time.md)). The window shows
+  the quadratic falloff times 10,000, the linear falloff times 100 and the damping times 1,000,000 of the numbers the file
+  holds; the other numbers are as stored, and a colour is stored as the bytes blue, green, red, alpha. The Post Processing
+  window saves `war3mapPostProcessing.txt` in the map's root, which the build copies unchanged and `moonwell import` takes
+  out of an old map's archive; as seen in one map the editor writes only the values that differ from the game's own
+  `PostProcessingConfig.txt`. The build reads neither for its own use; how the doodad lights look in the game has not
+  been checked, and what the post processing file does is told above. `Moonwell.MapFiles` has `PostProcessingFile` to
+  read and write the text file.
+- **`SoundEnvironment`** is World Editor's list of four, written into the info file and set by the `main`'s
+  `NewSoundEnvironment`.
+- **`AmbientSounds`** names the labels of the ambient sounds of the day and the night (`"LordaeronSummerDay"`). World
+  Editor sets them from the tileset only and has no field for them, so the build writes them into the `main`'s
+  `SetAmbientDaySound` and `SetAmbientNightSound`; a label left empty keeps the tileset's. The build does not check the
+  labels.
+- **`SupportedGraphics`** is World Editor's Supported Modes: the graphics modes the map says it plays in, Classic (SD),
+  Reforged (HD) and DefinitiveEdition (DE), combined with `|`. The build writes them into the info file. A map that sets
+  none keeps the modes of its source map, and a set that replaces different ones is noted. The build stops for a value
+  that names no mode. A player's graphics mode, not this setting, decides which per-mode values a unit reads
+  ([Objects](objects.md#objects)).
+- **`MaskedPartlyVisible`** (since 0.35.0) is World Editor's "Masked areas are partially visible", a flag of the info file: `true`
+  draws the black of ground no unit has seen part see-through, `false` solid black. Left out, it keeps World Editor's, and
+  a value that replaces a different one is noted. How the game draws it has not been checked in the game.
+- **`HudRace`** (since 0.35.0) is the HUD race of World Editor's map properties, written into the info file: `HudRace.Selectable`, the
+  default, a race's HUD (`Human`, `Orc`, `NightElf`, `Undead`, `Forsaken`) or `None`. Unlike the other settings it always
+  writes, so a map class that sets none gets Selectable, not the race World Editor saved (Moonwell's template map names
+  Selectable, no longer Forsaken). The build notes a value that replaces a different one. It is seen to draw the emblem
+  over a loading screen ([The loading screen](#the-loading-screen)) and is World Editor's map property. It was seen not to
+  change the game's HUD (seen 12-13, game 3.0.1.24371): the HUD a player sees is that of the player's race. On a
+  `moonwell new` map `HudRace.Orc` still drew the Night Elf HUD, while slot 0's race set to Orc
+  (`new Slot(0, team, Controller.User, Race.Orc)`) drew the Orc one; and a slot whose race is selectable gets a race at the
+  start, so three starts of one unchanged map drew the Undead, Night Elf and Orc HUDs. Set the slot's race to fix the HUD.
+- **`StartHidden`** (since 0.35.0; `StartHidden = true;`, off by default) starts the map with the game's HUD hidden and a black cover over
+  the screen until the map calls `Game.Reveal()` (`yield return Game.Reveal(1.0f)` fades the cover out over a second). The
+  runtime puts them up in the script's `main`, as soon as it starts and before it adds the map's components, not in
+  `OnGameStart`, which runs after the game has drawn its first picture. A map's own code that hides the HUD with
+  `GameUi.Visible = false` does so again after `Reveal`, as `Reveal` shows the game's whole HUD. The HUD reads hidden at
+  `OnGameStart` and shown after `Reveal` (seen 12-11); whether the first picture the game draws is already black has not
+  been checked in the game.
+- **`KeepPathing`** (since 0.36.0; `KeepPathing = true;`, off by default) has the build keep the cells of `war3map.wpm` in the script, for
+  `Terrain.StartingPathing` ([Terrain](terrain.md#terrain)): it needs the map to reference the terrain package, and costs two
+  characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
+  the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
+  sets it without the package.
+- **`OrderedDictionaries`** (since 0.37.0; `OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
+  the order they were added, as .NET's does, in place of the game's plain table of the keys, which a `foreach` walks in the table's
+  hash order ([Dictionary order](multiplayer.md#dictionary-order) has what it costs).
+- **`Cliffs`** (since 0.36.0; `Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
+  ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
+  raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff
+  level (0 to 15; 2 is the ground at height 0, each level 128 higher, as `Terrain.CliffLevel` reads it) and, when `tile` is
+  given, a cliff type: the cliff `Tile` constants (`Tile.LordaeronSummerGrassCliff`, `cLc1`) are the ids the game's
+  scripts give a cliff's ground tile, and the build lists the cliff type war3map.w3e knows it by (`CLgr`, the id World
+  Editor's palette uses) in the map's cliff list, marked custom like a tile of another tileset, up to the 16 a corner can
+  name. `Cliff.OnRamp(left, bottom, right, top)` marks corners as ramp corners (`ramp: false` clears the mark). The
+  changes apply in list order; a corner is one of the points 128 apart from the ground's left and bottom edge, and the
+  build refuses a level outside 0 to 15 and a tile that is no cliff tile. A tile with corners on more than one level and no
+  ramp corner is a cliff, as `Terrain.IsCliff` reads it: the build blocks walking and building on its 4 by 4 cells of
+  `war3map.wpm` (flying stays), and opens the cells of a tile a change made level or a ramp. World Editor writes a
+  cliff's pathing finer and wider than that, from each cliff model's path texture, so the cells are an approximation, and
+  what the game does with them has not been checked in the game. A map with no `war3map.wpm` gets the ground changed and a
+  note. The ground the terrain package reads (`Height`, `IsCliff`, `CliffLevel`) is the changed one.
+- **`ScopeLeakBudget`** (since 0.41.0; `ScopeLeakBudget = 5000;`, 500 by default) sets how many things a scope may hold, that
+  it has not ended, before a development build reports it as a leak ([The leak check](build.md#the-leak-check)). Raise it for a
+  component that makes many things on purpose and keeps them, such as permanent scenery made at the start. A release build
+  reports no leaks, so the setting changes nothing there; a value under 1 is reported and the 500 stays.
+- **`TerrainDds`** (`TerrainDds = true;`, off by default) has the build write each terrain texture in `assets\`, a `.blp` or a
+  `.png` under `TerrainArt\`, also as a `.dds` at the same path: DXT5 with every mipmap down to 1x1, the form the game's own
+  terrain sheets have in the install (`TerrainArt\LordaeronSummer\Lords_Dirt.dds` is a 512 by 256 DXT5 of ten levels). The BLP
+  stays for Classic. The picture keeps its size, so a sheet made for another size than the game's own needs resizing
+  first; a `.dds` of your own at that path is used as it is. Whether Reforged and Definitive Edition draw the converted
+  sheet as the game's own has not been checked in a game.
+- **`StockAssets`** (since 0.36.0; `StockAssets = Moonwell.StockAssets.Classic;`, `None` by default) has the build make
+  the game's own units, heroes, abilities, buffs, items, destructables, doodads and upgrades draw their Classic models and
+  icons in every graphics mode, so a map built on stock objects looks the same in Reforged and Classic. It writes, for
+  each standard object and each object of the map based on one, the Classic path of every model and icon field (with
+  `war3.w3mod:` in front) and, beside each Classic model, the values the game keeps per graphics mode that belong to
+  it: a unit's scale, selection scale, walk and run animation speed, selection circle height, missile launch and impact
+  heights and tints, an item's tints, and the scale limits of a destructable and doodad (since 0.64.0; a footman is
+  drawn at 1.0, not 0.8, and walks at 210). A value a class or World Editor's file sets stays, and balance values
+  (life, damage, speed, cost) are never touched. The 38 standard destructables that use tree textures become Classic by
+  the build putting the Classic textures into the map. It needs the map to use `Moonwell.Objects`.
+  With it on, a stock type's `Default.Scale` and an unset `unit.Scale` outside `Local.For` read the Classic value
+  (1.0 for a footman), the value drawn, on every machine; a class that sets its own model keeps the Reforged values.
+  - Stays Reforged: any object whose Classic file the game's Classic storage lacks (counted per kind in the log);
+    22 models with a light node, which Reforged lights the ground with; 50 cave and cliff doodads that draw white; a few
+    doodads whose Classic files are numbered while the data says one variation, or have fewer files than variations;
+    names, texts and sounds; and a path or value a class sets itself (write `war3.w3mod:` by hand to point a path at
+    the Classic file).
+  - Cost, on the 3.0.1.24371 install: about 8,400 paths and 2,600 look values, which makes the object files about 55 KB
+    larger, and 3.1 MiB of tree textures and models put into the map; the build takes about a second longer. The log
+    says how many of each it wrote and which kinds it left.
+  - Limits: scale, selection scale, walk and run animation speed and tints were seen in the game on eleven stock units
+    (the same in Reforged and Classic graphics); missile heights and the looks of items, destructables and doodads were
+    not, nor whether the game reads `war3.w3mod:` before a model path with no extension or before each path of a list.
+    A simulation reads a stock type's Reforged values.
+- The music a map starts with stays `SetMapMusic("Music", true, 0)` in the `main`, as World Editor writes it; change it
+  in code with `Music.PlayLabel` or `Music.Play` ([Sounds and music](spells.md#sound-and-music)).
+
+### The minimap's picture
+
+`MinimapPicture` puts a picture of the map's own on the minimap, with no World Editor step:
+
+```csharp
+MinimapPicture = @"minimap\Siege.png";
+```
+
+- The picture is a PNG or a JPG in `assets\` of the playable area, of any size. The build does not pack it as a texture:
+  it writes it over the map's `war3mapMap.blp`, 256 by 256 pixels. Without `MinimapPicture`, the one World Editor saved
+  is kept.
+- On a map that is not square the game shows the playable area in the middle of the square minimap, the longer side
+  across all of it (seen), so the build scales the picture into that part and leaves the rest black. Give the picture the
+  area's shape (520 by 200 for an area of 52 by 20 tiles); another shape is stretched to it, which the build notes.
+- The picture is the minimap's ground only: the game draws units, icons, fog and the camera's frame over it. A
+  see-through part shows black (seen).
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG or JPG or can't be read, and
+  for a file in `assets\` that would be `war3mapMap.blp` too.
+
+### The loading screen
+
+`LoadingScreen` shows a picture of the map's own while it loads, with up to three lines of text, with no World Editor
+step:
+
+```csharp
+LoadingScreen = new LoadingScreen(@"loading\Siege.png")
+{
+    Title = "The siege",
+    Subtitle = "|cffffcc00Hold the walls|r",
+    Text = "Twenty waves.\nBuild towers between them.",
+};
+```
+
+- The picture is a PNG or a JPG in `assets\`, of any shape, at least 256 pixels on each side. The build does not pack it
+  as a texture: it writes it at the map's root, in the way `Texture` asks, with a model of its own, `LoadingScreen.mdx`,
+  that shows it.
+  - `LoadingTexture.Blp`, the default, writes it as one BLP, `LoadingScreen.blp`, up to 4096 pixels on a side, which
+    the model shows at full resolution.
+  - `LoadingTexture.Pieces` cuts it into four BLPs (`LoadingScreen-TopLeft.blp` and the others), as the game's own
+    loading screens are made, up to 2048 pixels on a side.
+  - `LoadingTexture.Dds` writes it as one DDS, `LoadingScreen.dds`, compressed as DXT1 with its mipmaps, up to 4096 on a
+    side. DXT1 is close to the picture in a photo but bands smooth gradients: their steps come out two to three times
+    wider (seen in the build's output). Keep `Blp` or `Pieces` for a picture of soft gradients.
+  - All three, at 1920 by 1080 and one BLP or DDS at 4096 by 2304, were seen in classic and Reforged graphics.
+  - A larger picture is scaled down to fit, keeping its shape, and the build notes it. 1920 by 1080 suits most screens.
+  - A DDS of the project's own (`new LoadingScreen(@"loading\Siege.dds")`) goes in as it is, as `LoadingScreen.dds`.
+    DXT1 and DXT5 with mipmaps are taken; the build refuses an uncompressed one, which the game does not show (seen),
+    and one with no mipmaps.
+- What each takes in the map, for a photo of 1920 by 1080: four pieces about 560 KB, one BLP about 540 KB, one DDS about
+  710 KB. A picture with less detail takes less.
+- The game shows the picture as large as fits in the window and keeps its shape: a 16:9 picture fills a 16:9 window; a
+  4:3 window shows it across the width with bars above and below; a wider window (about 21:9) shows it at full height
+  at the left, with a black band at the right only (seen, both graphics modes). The loading bar is drawn under the
+  picture's middle, and the texts at its right, a little above the middle, so keep those parts quiet.
+- A text left empty is not shown, and the game's own (the map's name and description) neither. A line break starts a new
+  line, and colour codes work.
+- A HUD race of one race, such as Forsaken, draws its emblem over the picture, above the texts; Selectable and none draw
+  none (seen). The build notes it and leaves the HUD race as the map class's `HudRace` (Selectable unless set) or World
+  Editor set it; set `HudRace` to `Selectable` or `None` for the picture alone. (It was not seen to pick the game's HUD; see
+  `HudRace` above.)
+- Without `LoadingScreen`, the loading screen World Editor set is kept. With it, World Editor's is replaced, and the
+  build notes what it replaced.
+- The build stops, naming each mistake, for a picture that is not in `assets\`, is no PNG, JPG or DDS, can't be read, is
+  smaller than 256 pixels on a side or is a DDS the game does not show, and for a file in `assets\` at one of the paths
+  the build writes. Each texture of a loading screen must load, or the game shows none of it: the screen stays black, or
+  shows only the HUD race's emblem (seen). The build writes only textures the game was seen to show.
+
+### The command card's buttons
+
+`Commands` sets the command card's own buttons (Move, Attack, Rally and the rest), which are no object data: the texts
+(`Tip`, the name in the tooltip; `Ubertip`, its description; `Hotkey`), the place on the card (`Column` and `Row`) and the
+picture (`Art`). A setting left out keeps the game's.
+
+```csharp
+Commands.Rally = new CommandButton { Tip = "Sync", Ubertip = "Sends new units to the target.", Hotkey = "Y" };
+Commands.Stop = new CommandButton { Tip = "Halt", Column = 2, Row = 1 };
+Commands.HoldPosition = new CommandButton { Art = @"ReplaceableTextures\CommandButtons\BTNStop.blp" };
+```
+
+- The buttons are `Move`, `Attack`, `AttackGround`, `Stop`, `HoldPosition`, `Patrol`, `Rally`, `SelectSkill` (Hero
+  Abilities), `Purchase` (Sell Items), `Cancel`, `CancelBuild`, `CancelTrain`, `CancelRevive`, `Build` and the workers'
+  `BuildHuman`, `BuildOrc`, `BuildNightElf`, `BuildUndead` and `BuildNaga`: one for each section `[Cmd...]` of the
+  game's `Units\CommandStrings.txt`.
+- **The build writes the whole file.** A `Units\CommandStrings.txt` in a map replaces the game's whole file, so a button
+  it leaves out loses its text. When `Commands` sets any text, the build writes the file into the map: it starts from
+  the map's own copy when it has one (`assets\Units\CommandStrings.txt`, then the map's folder), else from the game's
+  file, and replaces only the keys the map class sets. Every other line stays as it was. A value that replaces a
+  different one in the map's own copy is noted. With none set, the map's file, if it has one, is copied as it is.
+- **The text is English.** The game's file the build starts from is the English locale's, so a map played in another
+  language shows English command texts, the ones it sets and the game's. The game reads a map's strings file for the
+  player's language (`assets\_Locales\deDE.w3mod\Units\...`) over the map's `Units\` one (seen with unit names), so a
+  `CommandStrings.txt` the map has there stands for that language, in place of what `Commands` writes.
+- A text cannot hold a line break (write `|n` in a tooltip) or a double quote. `Hotkey` is a letter, or the key's code as
+  the game's file writes it: Cancel's `27` is Escape. Setting `Hotkey` of a Cancel button changes the file's `Hotkey` line
+  only; its `Hotkey:custom` and `Hotkey:melee` lines stay.
+- **Places.** `Column` is 0 to 3 from the left and `Row` 0 to 2 from the top, as the game's `Buttonpos=x,y` reads. Set both
+  or neither: the build stops, naming the button, for one alone or a number outside the card. The places are in
+  `Units\CommandFunc.txt`, which the game also replaces as a whole (a button it leaves out loses its art and place), so the
+  build writes it the same way: from the map's own copy when it has one, else from the game's file, replacing only the
+  `Buttonpos` line of each button placed and leaving every other line as it was. Buttons that share a place move to the next
+  free one (seen). The file is written only when a button is placed. The game's file has no section for `BuildNaga`, so
+  placing it stops the build. Seen: Stop and Hold Position, placed anew, stood there on a footman's card, a peasant's
+  and two other workers', and the other buttons of the footman's kept their places.
+- **Art.** `Art` is a texture's path. The game's `Units\CommandFunc.txt` does not hold the pictures: each button's `Art=`
+  there names a skin key (`Art=CommandMove`), and the game's `UI\war3skins.txt` gives the key its path. The build sets
+  the key in the map's own `war3mapSkin.txt`, section `[CustomSkin]` (`CommandMove=ReplaceableTextures\CommandButtons\BTNMove.blp`),
+  from the map's own copy when it has one and else a new file, replacing only the keys set. A key serves every button that
+  names it: `Cancel`, `CancelBuild`, `CancelTrain` and `CancelRevive` share `CommandCancel`, so they take one picture (the
+  build stops when they are given different ones), and `BuildNaga` has no key. Seen (classic graphics, the Orc HUD):
+  `Move` and `Cancel` drew the pictures set. **The build buttons did not**: a peasant's with `BuildHuman.Art`, and the
+  `Build` button of two workers of other races with `Build.Art`, kept the game's own pictures, so don't count on a build
+  button's `Art`; another race's HUD is not seen. The build still writes those keys, and warns when `Build.Art` or
+  `BuildHuman.Art` is set. The path is not checked, and a wrong one shows a green square.
+- The build reads the game's files from the install, so it stops, naming `Commands`, when the game cannot be read and the
+  map has no copy of its own.

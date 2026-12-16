@@ -444,7 +444,7 @@ one of them: the Reforged value (the Definitive Edition's reading), the same on 
 is 0.8 for a footman where its unit in Classic graphics reads 1.0, and `unit.Default.Scale` reads 0.8 on both machines.
 A class that sets a field writes it for every mode, so it is the same everywhere; a class that does not set one reads its
 base's Reforged value on `Default` while its unit draws the base's value for the machine's mode. With `StockAssets =
-Moonwell.StockAssets.Classic` (since 0.64.0, see [the setting](start.md)) the build writes Classic's value of these fields
+Moonwell.StockAssets.Classic` (since 0.64.0, see [the setting](settings.md#the-maps-settings)) the build writes Classic's value of these fields
 beside each Classic model it writes, so the stock unit draws it in every mode, and `Default` and an unset `unit.Scale` outside
 `Local.For` read it too (1.0 for a footman): every machine reads what is drawn. A class that sets its own model, or one whose
 Classic model is left as Reforged, keeps the Reforged values. A simulation has no such data and reads the Reforged ones.

@@ -43,10 +43,10 @@ the notes of each release and from the guide's "since" remarks.
   Melee tables.** The game reads it so (Default reads as Melee when the flag is set), but the build took the Default
   tables' values, so a standard object's field a map changed or read from them could differ by a few values. A map
   that depends on the old numbers sets `Melee = false`, which clears the flag, so the game reads Default as Default
-  again ([An open lobby](guide/start.md#an-open-lobby)).
+  again ([An open lobby](guide/settings.md#an-open-lobby)).
 - **`Map` has a new member, `Melee`, so a class of the map that derives from `Map` and declares the same name hides
   it.** The compiler gives CS0108 (an error where the project turns warnings into errors): add `new` to it, or
-  rename it ([An open lobby](guide/start.md#an-open-lobby)).
+  rename it ([An open lobby](guide/settings.md#an-open-lobby)).
 
 ## 0.62.0
 
