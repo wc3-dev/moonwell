@@ -93,6 +93,54 @@ namespace Moonwell.Testing
             Expect.Throws<System.ArgumentException>(() => dice.Pick(new List<int>()), "an empty list");
         }
 
+        /// <summary>A weighted pick draws once, from the sum, in the order of the list: a weight of 0 is never picked, a weight below 0, no weight above 0 and a sum too large throw (since 0.60.0).</summary>
+        public static void WeightedPick(FakeWorld world)
+        {
+            var names = new[] { "a", "b", "c", "d" };
+            var weights = new[] { 1, 0, 3, 2 };
+            var dice = new Dice(42);
+            var same = new Dice(42);
+            var picked = "";
+            var walked = "";
+            var counts = new int[4];
+            for (var i = 0; i < 600; i++)
+            {
+                var item = dice.Pick(names, name => weights[System.Array.IndexOf(names, name)]);
+                counts[System.Array.IndexOf(names, item)]++;
+                if (i < 12)
+                {
+                    picked = picked + item;
+                }
+
+                var number = same.Int(1, 6);
+                var expected = number <= 1 ? "a" : number <= 4 ? "c" : "d";
+                if (i < 12)
+                {
+                    walked = walked + expected;
+                }
+
+                Expect.Equal(expected, item, "draw " + i + " is one Int(1, 6) walked down the weights");
+            }
+
+            Expect.Equal(walked, picked, "the first twelve");
+            Expect.Equal(0, counts[1], "weight 0 is never picked");
+            Expect.Equal(true, counts[2] > counts[3] && counts[3] > counts[0] && counts[0] > 0, "more weight, more picks: " + counts[0] + " " + counts[2] + " " + counts[3]);
+            Expect.Equal("c", new Dice(1).Pick(new[] { "x", "c" }, name => name == "c" ? 1 : 0), "the only item above 0");
+            Expect.Throws<System.ArgumentException>(() => dice.Pick(names, name => name == "a" ? -1 : 1), "a weight below 0");
+            Expect.Throws<System.ArgumentException>(() => dice.Pick(names, name => 0), "every weight 0");
+            Expect.Throws<System.ArgumentException>(() => dice.Pick(new List<string>(), name => 1), "an empty list");
+            Expect.Throws<System.ArgumentException>(() => dice.Pick(names, name => 1000000000), "weights that add up past the generator's span");
+            var game = "";
+            world.Pick = (low, high) =>
+            {
+                game = game + low + "-" + high + " ";
+                return high;
+            };
+
+            Expect.Equal("d", Game.Random.Pick(names, name => weights[System.Array.IndexOf(names, name)]), "the game's generator");
+            Expect.Equal("1-6 ", game, "one draw, from 1 to the sum");
+        }
+
         /// <summary>Game.Random asks the game's generator, with the bounds low first.</summary>
         public static void GameGenerator(FakeWorld world)
         {
