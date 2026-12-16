@@ -234,7 +234,7 @@ namespace Moonwell
                 // CancelUpgrade, CancelResearch or CancelConstruction for the reaction. Revisit when the fake tracks a building's work.
                 if (id == 851976)
                 {
-                    return OrderAnswer && TrainOrdered(unit, id);
+                    return OrderAnswer && (RunProduction ? CancelOrdered(unit) : TrainOrdered(unit, id));
                 }
 
                 if (OrderAnswer)
@@ -245,7 +245,7 @@ namespace Moonwell
                 return OrderAnswer;
             }
 
-            return OrderAnswer && TrainOrdered(unit, id);
+            return OrderAnswer && (RunProduction ? ProductionOrdered(unit, id) : TrainOrdered(unit, id));
         }
 
         /// <summary>Records an order by its id to a place as "point id" and the order's name or number, its x and y in OrderPoints, and gives the answer set in OrderAnswer; one taken is the unit's order and fires its event inside the call.</summary>

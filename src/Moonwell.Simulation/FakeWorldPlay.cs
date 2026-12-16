@@ -143,6 +143,7 @@ namespace Moonwell
             AdvanceTo(k / 50.0f);
             nextPlay = k + 1;
             LandHits(k);
+            ProductionStep(k);
             var count = madeUnits.Count;
             for (var i = 0; i < count; i++)
             {
