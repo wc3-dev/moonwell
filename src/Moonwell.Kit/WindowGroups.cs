@@ -16,6 +16,7 @@ namespace Moonwell
         internal static void Join(Window window)
         {
             Renew();
+            Sweep();
             if (!members.Contains(window))
             {
                 members.Add(window);
@@ -31,14 +32,11 @@ namespace Moonwell
         internal static void Opened(Window window)
         {
             Renew();
+            Sweep();
             for (var i = members.Count - 1; i >= 0; i--)
             {
                 var other = members[i];
-                if (other.HasEnded)
-                {
-                    members.RemoveAt(i);
-                }
-                else if (other != window && other.group == window.group && other.rooted && other.Visible && Together(other, window))
+                if (other != window && other.group == window.group && other.rooted && other.Visible && Together(other, window))
                 {
                     other.Visible = false;
                 }
@@ -55,6 +53,7 @@ namespace Moonwell
         private static void Escaped(Player who)
         {
             Renew();
+            Sweep();
             var open = new List<Window>();
             for (var i = 0; i < members.Count; i++)
             {
@@ -70,6 +69,21 @@ namespace Moonwell
                 if (!open[i].HasEnded)
                 {
                     open[i].Close(who);
+                }
+            }
+        }
+
+        /// <summary>How many windows it keeps; those that ended are let go at the next Join, Opened or Escaped.</summary>
+        internal static int Count => members.Count;
+
+        /// <summary>Lets go of the windows that ended, so a map that makes and ends many keeps only the living.</summary>
+        private static void Sweep()
+        {
+            for (var i = members.Count - 1; i >= 0; i--)
+            {
+                if (members[i].HasEnded)
+                {
+                    members.RemoveAt(i);
                 }
             }
         }

@@ -110,6 +110,23 @@ namespace Moonwell.Testing
             Expect.True(one.Visible, "it stays once it no longer closes on Esc");
         }
 
+        /// <summary>Windows made with ClosesOnEscape or a Group and ended are not kept: the list holds only the living after the next one joins.</summary>
+        public static void WindowGroupLetsGoOfEnded(FakeWorld world)
+        {
+            FrameCases.Installed();
+            for (var i = 0; i < 50; i++)
+            {
+                var window = Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance, shownTo: Player.One);
+                window.End();
+            }
+
+            var kept = Screen.Add(new Window { Group = "main" }, Game.Instance, shownTo: Player.One);
+            Expect.Equal(1, WindowGroups.Count, "only the living window is kept");
+            kept.End();
+            Screen.Add(new Window { ClosesOnEscape = true }, Game.Instance, shownTo: Player.One).Visible = true;
+            Expect.Equal(1, WindowGroups.Count, "an ended one goes at the next join");
+        }
+
         /// <summary>The close button hides the window and runs Closed with the player; Visible shows it again.</summary>
         public static void Close(FakeWorld world)
         {
