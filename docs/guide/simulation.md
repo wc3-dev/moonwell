@@ -1122,8 +1122,7 @@ public sealed class Firebolt : Bolt
   Lightning does, and a bolt or a chain ordered at one hits it, as the game's Storm Bolt does. A bolt flies on past a
   unit it cannot hit. Which templates take the caster when the side does (since 0.59.0): a `Bolt`, `Wave`, `Dash` and
   `Leap` leave the caster out, as what travels away from it or carries it hits what it passes or lands on, unless the
-  cast is ordered at the caster; a `Blast`, `PulseChannel` and a `Chain`'s jump take it, as an area heal does in the
-  game.
+  cast is ordered at the caster; a `Blast`, `PulseChannel` and a `Chain`'s jump take it.
 - A template cast at a unit (`Bolt`, `Chain`) writes `Affects` to the ability's Targets Allowed (since 0.59.0):
   ground, air and structures that are not invulnerable, of that side, Neutral Passive's units on the enemy side. The
   game then refuses an order at a unit of the other side, or an invulnerable one, when it is given, before the spell
