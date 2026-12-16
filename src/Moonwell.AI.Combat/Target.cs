@@ -33,28 +33,32 @@ namespace Moonwell.AI.Combat
         /// <summary>The map's function, for a map's own rule; null for any other.</summary>
         internal readonly Func<Unit, float>? by;
 
+        /// <summary>The map's function of the fighter and the enemy, for a map's own rule made with one; null for any other.</summary>
+        internal readonly Func<Fighter, Unit, float>? byFighter;
+
         /// <summary>The power the rule's score is raised to in the enemy's score.</summary>
         internal readonly float weight;
 
         /// <summary>Makes a rule.</summary>
-        private Target(int rule, Func<Unit, float>? by, float weight)
+        private Target(int rule, Func<Unit, float>? by, Func<Fighter, Unit, float>? byFighter, float weight)
         {
             this.rule = rule;
             this.by = by;
+            this.byFighter = byFighter;
             this.weight = weight;
         }
 
         /// <summary>The nearest first: the distance to the nearest enemy met over the distance to this one, a distance below 16 counted as 16.</summary>
-        public static Target Nearest => new Target(NearestRule, null, 1f);
+        public static Target Nearest => new Target(NearestRule, null, null, 1f);
 
         /// <summary>The weakest first: the least life left among the enemies met over this one's, as amounts, not shares of their most life.</summary>
-        public static Target Weakest => new Target(WeakestRule, null, 1f);
+        public static Target Weakest => new Target(WeakestRule, null, null, 1f);
 
         /// <summary>The most dangerous first: this one's damage a second over the most among the enemies met. Its damage a second is the middle of its white damage over its attack cooldown, and below 1 counts as 1.</summary>
-        public static Target MostDangerous => new Target(DangerRule, null, 1f);
+        public static Target MostDangerous => new Target(DangerRule, null, null, 1f);
 
         /// <summary>Who hits the fighter first: 1 for an enemy that damaged the fighter's unit in the last 3 s, 0.5 for any other.</summary>
-        public static Target Attacker => new Target(AttackerRule, null, 1f);
+        public static Target Attacker => new Target(AttackerRule, null, null, 1f);
 
         /// <summary>A map's own rule: the function's score of each enemy met, clamped to 0..1, and 0 rules the enemy out: <c>Target.By(u =&gt; u is Hero ? 1f : 0.3f)</c>. A null function throws an ArgumentNullException.</summary>
         public static Target By(Func<Unit, float> score)
@@ -64,7 +68,18 @@ namespace Moonwell.AI.Combat
                 throw new ArgumentNullException(nameof(score));
             }
 
-            return new Target(ByRule, score, 1f);
+            return new Target(ByRule, score, null, 1f);
+        }
+
+        /// <summary>As <c>By</c>, given the fighter that scores and the enemy: <c>Target.By((f, u) =&gt; u == f.Target ? 1f : 0.5f)</c> keeps to the one it has. A null function throws an ArgumentNullException.</summary>
+        public static Target By(Func<Fighter, Unit, float> score)
+        {
+            if (score == null)
+            {
+                throw new ArgumentNullException(nameof(score));
+            }
+
+            return new Target(ByRule, null, score, 1f);
         }
 
         /// <summary>The same rule with a weight, the power its score is raised to: <c>Target.Weakest.Weight(2f)</c> counts as two rules, and 0 leaves the score out but for ruling an enemy out. The rule itself is not changed. Below 0 throws an ArgumentException.</summary>
@@ -75,7 +90,7 @@ namespace Moonwell.AI.Combat
                 throw new ArgumentException("The weight of a target rule must be 0 or more, not " + weight + ".");
             }
 
-            return new Target(rule, by, weight);
+            return new Target(rule, by, byFighter, weight);
         }
     }
 }

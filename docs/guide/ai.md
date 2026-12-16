@@ -387,6 +387,8 @@ public sealed class Guard : UnitBrain
   is stopped, so that child's `Stop` runs after the new branch has started. A `When` whose child fails at once, as an
   attack on a dead target, leaves the running child alone. A running `When` whose condition no longer holds fails, and
   the select goes on to the next child in the same pass. Nothing outside the select is watched, and an `If` never is.
+  Any other child is not asked again while a later one runs on: `Select(Do(TrySkill), Fight(fighter))` tries the skill
+  once and never again while `Fight` runs, so a skill that should cut in is `When(canCast, Do(TrySkill))`.
 - Thresholds and timings are numbers to tune: keep them in a `data` file and read them through `Data`, as
   `Data.Guards.Gate.FleeBelow` above comes from `data\guards.csv` ([Data files](multiplayer.md#data-files)).
 
@@ -437,6 +439,10 @@ unit.Add(new LaneWalker(road.Toward(camp))                // a Route: a procgen 
   needs none: `Spell.On<StormBolt>()`, `Self<T>()`, `OnSelf<T>()`, `Ally<T>()` and `At<T>()` read the order the build
   registered for it, the same one `unit.Order<T>()` gives (a Channel class's own, a stock ability's); one with no order
   known throws when the spell is made.
+- A condition that needs the walker as well as the unit it is asked of is added with `When((f, unit) => ...)`, since
+  0.59.0: `Spell.On<StormBolt>().When((f, t) => f.Unit.Mana > 100f && t.Life > 300f)`. It is given the target for
+  `On` and `At`, the ally weighed for `Ally`, and the walker's own unit for `Self` and `OnSelf`. It must hold as well
+  as the condition the spell was made with and any `When` added before. `f.Unit` is the unit the fighter fights for.
 - A lane walker thinks every 0.25 s with full control ([Full control](#full-control)), both set in its `OnAdded`; a
   map's own `OnAdded` changes them after `base.OnAdded()`. Its tree, built at its first think, pulls back while it
   should, else fights while it meets an enemy, else walks its route.
@@ -488,6 +494,7 @@ the best of them scores 1 and none scores 0:
 | `Target.MostDangerous` | its damage a second over the most: the middle of its white damage over its attack cooldown, below 1 counted as 1 |
 | `Target.Attacker` | 1 when it damaged the walker in the last 3 s, else 0.5 |
 | `Target.By(u => ...)` | the function's value, clamped to 0..1; 0 rules the enemy out |
+| `Target.By((f, u) => ...)` | the same, given the fighter too (since 0.59.0): `u == f.Target ? 1f : 0.5f` |
 
 - An enemy's score is its rules' scores, each to the power of its weight, multiplied, then to 1 over the sum of the
   weights: (s1^w1 × s2^w2)^(1 / (w1 + w2)). `Weight(2f)` counts a rule twice, and 0 leaves its score out but still

@@ -133,6 +133,10 @@ namespace Moonwell.AI.Combat
         [LocalSafe]
         public Func<Unit, bool>? Fights { get; set; } = unit => unit.Owner != Player.NeutralPassive;
 
+        /// <summary>The unit the fighter fights for: its brain's.</summary>
+        [LocalSafe]
+        public Unit Unit => brain.Unit;
+
         /// <summary>The rules the target is picked by, in the order added; with none, the nearest.</summary>
         public List<Target> Targets { get; } = new List<Target>();
 
@@ -292,8 +296,8 @@ namespace Moonwell.AI.Combat
             Choose(unit.X, unit.Y);
         }
 
-        /// <summary>The ally in meet range at the last check, its own unit counted, for whom the condition holds with the least share of its most life, the condition checked from the most hurt; without a condition, the most hurt whose life is below its most. Null for none.</summary>
-        internal Unit? MostHurtAlly(Func<Unit, bool>? condition)
+        /// <summary>The ally in meet range at the last check, its own unit counted, for whom the conditions hold with the least share of its most life, checked from the most hurt; without a condition, the most hurt whose life is below its most. Null for none.</summary>
+        internal Unit? MostHurtAlly(Func<Unit, bool>? condition, Func<Fighter, Unit, bool>? also)
         {
             hurt.Clear();
             shares.Clear();
@@ -314,7 +318,7 @@ namespace Moonwell.AI.Combat
             for (var i = 0; i < hurt.Count; i++)
             {
                 var ally = hurt[i];
-                if (ally.IsAlive && (condition != null ? condition(ally) : ally.Life < ally.MaxLife))
+                if (ally.IsAlive && (condition != null || also != null ? (condition == null || condition(ally)) && (also == null || also(this, ally)) : ally.Life < ally.MaxLife))
                 {
                     return ally;
                 }
@@ -657,7 +661,7 @@ namespace Moonwell.AI.Combat
                 case Combat.Target.AttackerRule:
                     return attackers.Contains(other) ? 1f : 0.5f;
                 default:
-                    return Math.Clamp(rule.by!(other), 0f, 1f);
+                    return Math.Clamp(rule.by != null ? rule.by(other) : rule.byFighter!(this, other), 0f, 1f);
             }
         }
 

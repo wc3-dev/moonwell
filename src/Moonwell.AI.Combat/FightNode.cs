@@ -104,7 +104,7 @@ namespace Moonwell.AI.Combat
                 Unit? aim = target;
                 if (spell.aim == Spell.NoTarget || spell.aim == Spell.OnItself)
                 {
-                    if (spell.whenFighter != null && !spell.whenFighter(fighter))
+                    if ((spell.whenFighter != null && !spell.whenFighter(fighter)) || (spell.also != null && !spell.also(fighter, unit)))
                     {
                         continue;
                     }
@@ -113,13 +113,13 @@ namespace Moonwell.AI.Combat
                 }
                 else if (spell.aim == Spell.OnAlly)
                 {
-                    aim = fighter.MostHurtAlly(spell.whenUnit);
+                    aim = fighter.MostHurtAlly(spell.whenUnit, spell.also);
                     if (aim == null)
                     {
                         continue;
                     }
                 }
-                else if (spell.whenUnit != null && !spell.whenUnit(target))
+                else if ((spell.whenUnit != null && !spell.whenUnit(target)) || (spell.also != null && !spell.also(fighter, target)))
                 {
                     continue;
                 }

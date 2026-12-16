@@ -128,7 +128,8 @@ namespace Moonwell.Testing
             fighter.Targets.Clear();
             fighter.Targets.Add(Target.By(u => u == near ? 0f : 1f).Weight(0f));
             Expect.Same(far, Check(world, fighter), "a rule of weight 0 still rules an enemy out");
-            Expect.Throws<ArgumentNullException>(() => Target.By(null!), "By(null)");
+            Expect.Throws<ArgumentNullException>(() => Target.By((Func<Unit, float>)null!), "By(null)");
+            Expect.Throws<ArgumentNullException>(() => Target.By((Func<Fighter, Unit, float>)null!), "By(null) with the fighter");
 
             var picky = Brain(world, 5000f, 0f, 1000f).Fighter;
             picky.Route = Through(0f, 0f, 10000f, 0f);
@@ -168,6 +169,72 @@ namespace Moonwell.Testing
             quick.Kill();
             slow.Kill();
             Expect.Same(harmless, Check(world, danger), "no attack counts as 1 a second: scored, never ruled out");
+        }
+
+        /// <summary>Fighter.Unit is the brain's unit; Target.By can read the fighter, and Spell.When adds a condition given the fighter and the aimed unit, for each aim, added ones together and the spell itself left as it was; a null condition throws.</summary>
+        public static void FighterConditions(FakeWorld world)
+        {
+            var brain = Brain(world, 0f, 0f, 1000f);
+            var fighter = brain.Fighter;
+            Expect.Same(brain.Unit, fighter.Unit, "the fighter's unit");
+
+            var first = At(world, 1, 300f, 0f);
+            var second = At(world, 1, 600f, 0f);
+            fighter.Targets.Add(Target.By((f, u) => u == second && f.Unit == brain.Unit ? 1f : 0.5f));
+            Expect.Same(second, Check(world, fighter), "a rule that reads the fighter");
+            second.Kill();
+            Expect.Same(first, Check(world, fighter), "the other once it falls");
+
+            var unit = brain.Unit;
+            unit.AddAbility(BoltId);
+            unit.AddAbility(ClapId);
+            unit.AddAbility(HealId);
+            var tree = new Tree(brain, CombatNodes.Fight(fighter));
+            Check(world, fighter);
+            var asked = new List<Unit>();
+            var plain = Spell.On(BoltId, "holybolt");
+            var gated = plain.When((f, t) => f.Unit == unit && t == first);
+            fighter.Spells.Add(gated);
+            world.Orders.Clear();
+            Check(world, fighter);
+            tree.Run();
+            Expect.Equal("target holybolt", Given(world), "a spell on the target, the condition given the fighter and the target");
+            Expect.True(plain.also == null, "the spell it was added to is as it was");
+
+            world.SetCurrentOrder(unit.Handle, 0);
+            fighter.Spells.Clear();
+            fighter.Spells.Add(plain.When((f, t) => t == second).When((f, t) => true));
+            world.Orders.Clear();
+            tree.Run();
+            Expect.Equal(1, world.Orders.Count, "two conditions: the first does not hold for the target, so none is cast");
+            fighter.Spells.Clear();
+            fighter.Spells.Add(Spell.On(BoltId, "holybolt", when: t => false).When((f, t) => true));
+            tree.Run();
+            Expect.Equal(1, world.Orders.Count, "the condition the spell was made with must hold as well");
+
+            fighter.Spells.Clear();
+            fighter.Spells.Add(Spell.Self(ClapId, "immolation").When((f, u) => u == unit && f.EnemiesNear >= 1));
+            world.Orders.Clear();
+            tree.Run();
+            Expect.Equal("immediate immolation", Given(world), "a spell with no target is given the fighter's unit");
+
+            world.SetCurrentOrder(unit.Handle, 0);
+            world.Orders.Clear();
+            world.OrderTargets.Clear();
+            fighter.Spells.Clear();
+            fighter.Spells.Add(Spell.Ally(HealId, "holybolt").When((f, a) =>
+            {
+                asked.Add(a);
+                return f.Unit == unit;
+            }));
+            var ally = At(world, 0, 100f, 0f);
+            ally.Life = 20f;
+            Check(world, fighter);
+            tree.Run();
+            Expect.Same(ally, asked[0], "an ally spell weighs the most hurt first");
+            Expect.Same(ally.Handle, world.OrderTargets[0], "and is cast on it, with no other condition");
+
+            Expect.Throws<ArgumentNullException>(() => plain.When(null!), "When(null)");
         }
 
         /// <summary>The fight attacks its target, casts the first spell whose aim has someone, whose condition holds and that is ready, watches the cast while the unit carries it, then goes back to the attack; a spell the unit lacks, on cooldown or short of mana is skipped; each aim, its own unit too; a spell with no target cast again once over; and the class overloads read the class's id.</summary>
