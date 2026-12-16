@@ -457,27 +457,34 @@ to 5400 for level 10. The build gives the map's own to the runtime, and `Hero.Ma
 (see [Fast simulation](simulation.md#fast-simulation)), so `SetLevel(14)` stops at 10 in a test until the map has
 been built and the tests compiled again after `MaxHeroLevel` changed, and a development build says so.
 
-A kill gives a hero less experience the higher its level. The game's `HeroFactorXP` is 80, 70, 60, 50 and 0 percent
-for a hero of level 1, 2, 3, 4 and 5 and up, and a kill's experience goes by it, for the kill of a unit and of a
-hero alike (seen on 3.0.1.24371): a Forest Troll, a unit worth 40, gave a hero of level 1 32 and one of level 4 20,
-and a hero of level 5 or more got nothing. The experience of a kill is split equally among the heroes within 1200 of
-the dead unit first, and each share is cut by its hero's percent after, so a hero of level 5 beside one of level 4
-takes a share and gets none of it. A share that takes a hero up a level is cut by the old level's percent up to that
-level and by the new level's for the rest. A higher `MaxHeroLevel` changes none of it: with 20 a hero of level 5
-still got nothing, so a map whose heroes go on to level 20 on what they kill sets `HeroFactorXP` too, in the same
-`war3mapMisc.txt` under `[Misc]`: `HeroFactorXP=100` gives every level its whole share (a list gives one percent for
-each level, and the last holds for the rest; the game's own melee constants use the single 100, not measured here).
-The build says so once when the file raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its
-experience with `AddExperience` can leave it. A kill of a summoned unit, or of one with a timed life, gives half
-(a footman's 40 gave 20, a water elemental's 85 gave 42), and a Forest Troll killed with `Kill()` gave none, as it has
-no killer, as a hero killed with `Kill()`, by a timed life or by a Neutral Hostile unit's damage gave none. A hero of
-an ally within the same range shares the base as the killer's own heroes do when the killer's player gives that ally
-Shared Experience (`Alliance.SharedXp`, which a `Team` gives): a level 1 hero and an ally's beside it got 16 each from
-the troll, where the hero alone got 32, and an ally's hero beside a footman got the 32. Only when the ally gives it,
-or neither does, the ally's hero gets none and takes no share, and nor does a dead hero. When none of the heroes is
-within the range, the base is split among all of them wherever they are (two heroes 1,500 and 2,500 away got 16 each).
-Not measured: a killed hero whose Stats - Level is not the standard one. A [simulation](simulation.md#fast-simulation)
-plays all of this.
+A kill of a creep gives a hero less experience the higher its level. The game's `HeroFactorXP` is 80, 70, 60, 50 and 0
+percent for a hero of level 1, 2, 3, 4 and 5 and up, and it cuts the experience of a kill of a unit of Neutral
+Aggressive, Neutral Victim or Neutral Extra, a unit or a hero alike (seen on 3.0.1.24371): a Forest Troll, a unit
+worth 40, gave a hero of level 1 32 and one of level 4 20, and a hero of level 5 or more got nothing. A kill of a unit
+of a player gives the whole share at any hero level below the top one: a Footman of Player Two gave a hero of level 1,
+3 and 5 the full 40, a level 3 hero of Player Two 160, and a unit of Neutral Passive gave none. The owner when the
+unit dies decides: a Footman given from Neutral Aggressive to Player Two before it died gave 40 to a hero of level 1,
+3 and 5, and one given the other way the cut 32, 24 and none. A hero at the top level (10 as standard) gets nothing
+more. The experience of a kill is split equally among the heroes within 1200 of the dead unit first, and for a creep
+each share is cut by its hero's percent after, so a hero of level 5 beside one of level 4 takes a share and gets none
+of it, where beside a player's Footman heroes of levels 5 and 1 got 20 each. A share that takes a hero up a level is
+cut by the old level's percent up to that level and by the new level's for the rest when the unit was a creep's (190
+and a troll's 40 made 219), and comes whole when it was a player's (190 and a Footman's 40 made 230). A higher
+`MaxHeroLevel` changes none of it: with 20 a hero of level 5 still got nothing from a troll, so a map whose heroes go
+on to level 20 on what they kill sets `HeroFactorXP` too, in the same `war3mapMisc.txt` under `[Misc]`:
+`HeroFactorXP=100` gives every level its whole share (a list gives one percent for each level, and the last holds for
+the rest; the game's own melee constants use the single 100, not measured here). The build says so once when the file
+raises `MaxHeroLevel` and leaves `HeroFactorXP`; a map that gives all its experience with `AddExperience` can leave
+it. A kill of a summoned unit, or of one with a timed life, gives half, a creep's or a player's (a footman's 40 gave
+20, a water elemental's 85 gave 42). A unit killed with `Kill()` or by its timed life gave no hero anything, and nor
+did a hero killed so, whoever it belonged to and wherever the heroes stood. A hero of an ally within the same range
+shares the base as the killer's own heroes do when the killer's player gives that ally Shared Experience
+(`Alliance.SharedXp`, which a `Team` gives): a level 1 hero and an ally's beside it got 16 each from the troll, where
+the hero alone got 32, and an ally's hero beside a footman got the 32. Only when the ally gives it, or neither does,
+the ally's hero gets none and takes no share, and nor does a dead hero. When none of those heroes is within the range,
+the base is split among all of them wherever they are (two heroes 1,500 and 2,500 away got 16 each, one alone 2,500
+away got 32). A killed level 1 hero of a player gave a level 1 hero 100. Not measured: a killed hero whose Stats -
+Level is not the standard one. A [simulation](simulation.md#fast-simulation) plays all of this.
 
 | Item | |
 |---|---|
