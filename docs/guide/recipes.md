@@ -5,8 +5,8 @@
 Each recipe is a whole file or a few, short enough to read at once, that you can copy into a map made with `moonwell
 new MyMap`. The line above a block says which file it goes in. The blocks of this page are compiled together, as one map,
 whenever the guide's tests run; the files of `data\` are the ones the build turns into `Data` before it compiles. The
-recipes use ids that the template's `Heroes\` folder uses too (`H001`, `A001`), so take the template's files out of
-the way when you copy these in, or give each class an id of its own.
+recipes use the ids `H001` and `A001`, as the template's `Heroes\` folder does: delete that folder and the template's
+`Start.cs` and `Map.cs`, and these take their places.
 
 Each recipe names the page that explains it in full. A recipe shows one way; the page tells what else is possible.
 
@@ -138,15 +138,15 @@ Item.Create<MyMap.Loot.Tonic>(Player.One.StartX, Player.One.StartY, Game.Instanc
 
 Two files in `data\` give the waves and the units. `moonwell build` turns them into `Data.Waves` and `Data.Units`
 ([Data files](multiplayer.md#data-files)). Each row of `units.csv` becomes a class of the map, made from `WaveUnit` with the row's
-numbers: the id in the `Id:WaveUnit` column is the new unit's, and its `Name` is the text a wave names it by. The
-class has to be written by hand.
+numbers: the id in the `Id:WaveUnit` column is the new unit's, and its `Name` is the text a wave names it by. A Veteran
+is a Footman with more life, and the Knight's model. The class has to be written by hand.
 
 Goes in `data\units.csv`:
 
 ```
-Name,Id:WaveUnit,Life
-Footman,h001,420
-Knight,h002,835
+Name,Id:WaveUnit,Life,Model
+Footman,h001,420,Units\Human\Footman\Footman.mdl
+Veteran,h002,835,Units\Human\Knight\Knight.mdl
 ```
 
 Goes in `data\waves.json`:
@@ -154,7 +154,7 @@ Goes in `data\waves.json`:
 ```
 [
   { "Wave": 1, "Unit": "Footman", "Count": 6, "Seconds": 30 },
-  { "Wave": 2, "Unit": "Knight", "Count": 4, "Seconds": 40 }
+  { "Wave": 2, "Unit": "Veteran", "Count": 4, "Seconds": 40 }
 ]
 ```
 
@@ -172,13 +172,19 @@ public abstract class WaveUnit : Human.Units.Footman
     {
         Default.Name = row.Name;
         Default.MaxLife = row.Life;
+        Default.Model = row.Model;
     }
 }
 ```
 
 Goes in `Raids\Raid.cs`. `Run` plays a method that returns `IEnumerable<Wait>`: each `yield return Wait.Seconds(...)` waits
-there ([Components and reactions](components.md#scopes-timers-and-waiting)). The enemies are Neutral Aggressive's, who
-fight everyone, and each is sent walking to the first player's start location:
+there ([Components and reactions](components.md#scopes-timers-and-waiting)). The enemies belong to the second player,
+a computer's slot with a team of its own (the map class below). Each is ordered to attack to the first player's start
+location, so that it fights what it meets on the way: a move order walks past a hero. The game's own unit AI, which
+a computer's slot has with no AI script, makes a unit hit an enemy that comes within its range and hit back, and, seen in
+the game, sends a unit that has finished an attack order back toward where it started. A wave that wins therefore walks
+home again. A neutral unit would not do: it walks home after a move of 1,500, and one made at night may sleep through the
+order.
 
 ```csharp compile
 using System.Collections.Generic;
@@ -204,8 +210,8 @@ public sealed class Raid : GameComponent
             Game.Print("Wave " + wave.Wave);
             for (var i = 0; i < wave.Count; i++)
             {
-                var enemy = Unit.Create(type, Player.NeutralAggressive, home.StartX + 2000f, home.StartY + i * 60f, Game.Instance);
-                enemy.OrderAt(Orders.Move, home.StartX, home.StartY);
+                var enemy = Unit.Create(type, Player.Two, home.StartX + 2000f, home.StartY + i * 60f, Game.Instance);
+                enemy.OrderAt(Orders.Attack, home.StartX, home.StartY);
             }
         }
     }
@@ -217,8 +223,9 @@ no end of its own; the loop ends when the rows do.
 
 ## Gold for a kill
 
-A game component hears every unit that dies, and the map pays what it likes. This is on top of the unit's own bounty,
-which a unit of a player's slot does not give unless `player.GivesBounty` is set ([Players](players.md#players)):
+A game component hears every unit that dies, and the map pays what it likes. The enemies of the waves are a player's units,
+and a unit of a player's slot gives no gold of its own unless `player.GivesBounty` is set ([Players](players.md#players)),
+so the 25 is all the hero's player gets:
 
 Goes in `Bounty.cs`:
 
@@ -231,7 +238,7 @@ public sealed class Bounty : GameComponent
 {
     public override void OnUnitDied(Unit dying, Unit? killer)
     {
-        if (killer != null && killer.Owner == Player.One && dying.Owner == Player.NeutralAggressive)
+        if (killer != null && killer.Owner == Player.One && dying.Owner == Player.Two)
         {
             killer.Owner.Gold += 25;
         }
@@ -264,7 +271,7 @@ public sealed class Hud : GameComponent
 
     public override void OnUnitDied(Unit dying, Unit? killer)
     {
-        if (label != null && dying.Owner == Player.NeutralAggressive)
+        if (label != null && dying.Owner == Player.Two)
         {
             kills++;
             label.Text = "Kills: " + kills;
@@ -276,7 +283,7 @@ public sealed class Hud : GameComponent
 ## A win and a loss
 
 `player.Win()` and `player.Lose(message)` take one player out of the game and show the player the victory or defeat box
-([Victory and defeat](players.md#victory-and-defeat)). Here the first player wins at the tenth kill and loses when the
+([Victory and defeat](players.md#victory-and-defeat)). Here the first player wins at the tenth kill, the last of the 6 and 4 of the waves, and loses when the
 hero dies:
 
 Goes in `Outcome.cs`:
@@ -296,7 +303,7 @@ public sealed class Outcome : GameComponent
         {
             Player.One.Lose("Your hero has fallen.");
         }
-        else if (dying.Owner == Player.NeutralAggressive && ++kills == 10)
+        else if (dying.Owner == Player.Two && ++kills == 10)
         {
             Player.One.Win();
         }
@@ -329,7 +336,7 @@ public sealed class Reminders : GameComponent
 
 ## The map class, with these components
 
-`Map.cs` lists the components the game starts with. This one is the template's, with the components of this page:
+`Map.cs` lists the components the game starts with, and the slots: the hero's player, and the raiders' as a computer's on a team of its own ([Map settings](settings.md#the-maps-settings)). This one is the template's, with the components of this page:
 
 ```csharp compile
 using Moonwell;
@@ -339,9 +346,15 @@ namespace MyMap;
 
 public sealed class Settings : Map
 {
+    public static readonly Team Defenders = new("Defenders");
+    public static readonly Team Raiders = new("Raiders");
+
     public Settings()
     {
         Name = "MyMap";
+        Slots.Add(
+            new Slot(0, Defenders, Controller.User),
+            new Slot(1, Raiders, Controller.Computer, Race.Orc) { Name = "The Raiders" });
         Components.Add(new Start());
         Components.Add(new Bounty());
         Components.Add(new Outcome());
