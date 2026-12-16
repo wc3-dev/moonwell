@@ -49,7 +49,13 @@ namespace Moonwell
         /// <summary>Installs the input world a map's code asks for, when the map or a library of its own references the input package (directly or through a package that does); nothing otherwise.</summary>
         private void InstallInputFor(Map map)
         {
-            var paths = MapAssemblyPaths(map.GetType().Assembly, out var needed);
+            var paths = MapAssemblyPaths(map.GetType().Assembly, out var needed, out var physics);
+            if (physics && Ground == null)
+            {
+                // A missile, a push or a knockback reads the ground through the terrain package, which only the ground installs.
+                InstallPathing();
+            }
+
             if (!needed)
             {
                 return;
@@ -60,7 +66,7 @@ namespace Moonwell
         }
 
         /// <summary>The files of the map's assembly and the libraries of its own it references (what the build reads the map's code from), and whether any of them, or a Moonwell package they use, references the input package.</summary>
-        private static List<string> MapAssemblyPaths(Assembly map, out bool needsInput)
+        private static List<string> MapAssemblyPaths(Assembly map, out bool needsInput, out bool needsPhysics)
         {
             var paths = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -68,6 +74,7 @@ namespace Moonwell
             waiting.Enqueue(map);
             seen.Add(map.GetName().Name ?? "");
             needsInput = false;
+            needsPhysics = false;
             while (waiting.Count > 0)
             {
                 var assembly = waiting.Dequeue();
@@ -85,6 +92,11 @@ namespace Moonwell
                     if (referenced == "Moonwell.Input")
                     {
                         needsInput = true;
+                    }
+
+                    if (referenced == "Moonwell.Physics")
+                    {
+                        needsPhysics = true;
                     }
 
                     var other = referenced == "Moonwell" || referenced.StartsWith("Moonwell.", StringComparison.Ordinal);
