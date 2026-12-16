@@ -448,6 +448,34 @@ namespace Moonwell.Build.Tests
             return error.Message.Split(Environment.NewLine);
         }
 
+        [Fact]
+        public void a_file_with_the_same_text_is_not_written_again_but_is_touched_when_a_data_file_is_newer()
+        {
+            var project = MapProject.Find(folders.TemporaryCopyOfSample());
+            Directory.CreateDirectory(project.DataFolder);
+            var data = Path.Combine(project.DataFolder, "tuning.csv");
+            var generated = Path.Combine(project.GeneratedFolder, DataWriter.FileName);
+            File.WriteAllText(data, "Name,Value\nSpeed,5\n");
+            DataWriter.Write(project);
+            var earlier = DateTime.UtcNow.AddHours(-2);
+            File.SetLastWriteTimeUtc(data, earlier.AddHours(-1));
+            File.SetLastWriteTimeUtc(generated, earlier);
+
+            DataWriter.Write(project);
+            Assert.Equal(earlier, File.GetLastWriteTimeUtc(generated));
+
+            // A data file that is touched and makes the same classes must not leave the compile stopped by MoonwellCheckData.
+            File.SetLastWriteTimeUtc(data, DateTime.UtcNow.AddHours(-1));
+            DataWriter.Write(project);
+            Assert.True(File.GetLastWriteTimeUtc(generated) >= File.GetLastWriteTimeUtc(data));
+
+            File.WriteAllText(data, "Name,Value\nSpeed,6\n");
+            File.SetLastWriteTimeUtc(generated, earlier);
+            DataWriter.Write(project);
+            Assert.Contains("6", File.ReadAllText(generated));
+            Assert.True(File.GetLastWriteTimeUtc(generated) > earlier);
+        }
+
         private const string RowBase = """
             namespace Sample
             {

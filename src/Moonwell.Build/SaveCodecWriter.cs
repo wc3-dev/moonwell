@@ -48,7 +48,7 @@ namespace Moonwell.Build
             }
 
             Directory.CreateDirectory(project.GeneratedFolder);
-            File.WriteAllText(Path.Combine(project.GeneratedFolder, FileName), Code(classes));
+            GeneratedFile.Write(Path.Combine(project.GeneratedFolder, FileName), Code(classes));
             return new[] { Install };
         }
 

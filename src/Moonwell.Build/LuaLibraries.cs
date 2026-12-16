@@ -119,7 +119,7 @@ namespace Moonwell.Build
 
             text.Append("}\n");
             Directory.CreateDirectory(project.GeneratedFolder);
-            File.WriteAllText(path, text.ToString());
+            GeneratedFile.Write(path, text.ToString());
             return path;
         }
 

@@ -81,7 +81,7 @@ namespace Moonwell.Build
 
             Directory.CreateDirectory(project.GeneratedFolder);
             var path = Path.Combine(project.GeneratedFolder, "ObjectRegistry.g.cs");
-            File.WriteAllText(path, Text(idLines.Concat(makerLines).Concat(watch ?? Array.Empty<string>()).ToList()));
+            GeneratedFile.Write(path, Text(idLines.Concat(makerLines).Concat(watch ?? Array.Empty<string>()).ToList()));
             return path;
         }
 
