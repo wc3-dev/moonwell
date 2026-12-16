@@ -47,6 +47,23 @@ namespace Moonwell.Tool
                 args = picked;
             }
 
+            if (AsksForHelp(args, out var helpFor))
+            {
+                var help = new Say(output);
+                if (helpFor.Length == 0)
+                {
+                    Help.All(help, Version());
+                    return 0;
+                }
+
+                if (Help.One(help, helpFor))
+                {
+                    return 0;
+                }
+
+                return Usage(error, $"unknown command '{helpFor}'");
+            }
+
             if (args.Length == 1 && args[0] == "--version")
             {
                 new Say(output).Line(Version());
@@ -112,6 +129,12 @@ namespace Moonwell.Tool
                     case "new":
                         var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace, options.Width > 0 ? (options.Width, options.Height) : null, options.Packages, options.Melee);
                         say.Result($"Made {folder}");
+                        say.Line();
+                        say.Line("Next:");
+                        say.Line($"  cd {(options.Name.Contains(' ', StringComparison.Ordinal) ? $"\"{options.Name}\"" : options.Name)}".EscapeMarkup());
+                        say.Line("  moonwell run      build the map and start the game with it");
+                        say.Line("  moonwell watch    build again after each change");
+                        say.Line("  moonwell --help   every command");
                         break;
                     case "resize":
                         Resize(options, say);
@@ -230,6 +253,31 @@ namespace Moonwell.Tool
 
             say.Message("note", $"the map's Moonwell packages are {target.Version}, so {target.Version} runs this command");
             return PinnedVersion.Run(target, args, Directory.GetCurrentDirectory());
+        }
+
+        // moonwell alone with no one to ask, help, --help and -h, and a command followed by --help or -h: the command to describe, or none for all.
+        private static bool AsksForHelp(string[] args, out string command)
+        {
+            command = string.Empty;
+            if (args.Length == 0 || args[0] == "help")
+            {
+                command = Help.Name(args.Skip(1));
+                return true;
+            }
+
+            if (Help.Asks(args[0]))
+            {
+                command = Help.Name(args.Skip(1));
+                return true;
+            }
+
+            if (args.Skip(1).Any(Help.Asks))
+            {
+                command = Help.Name(args.TakeWhile(argument => !Help.Asks(argument)));
+                return command.Length > 0;
+            }
+
+            return false;
         }
 
         // What is wrong with the arguments, when anything is, then the commands and what each takes.

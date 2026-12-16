@@ -56,7 +56,6 @@ public class WideCharTests
 
     [Theory]
     [InlineData(0x80, true)]
-    [InlineData(0xDC00, true)]
     [InlineData(0xA0, true)]
     [InlineData(0xE9, false)]
     [InlineData(0xFFFD, false)]

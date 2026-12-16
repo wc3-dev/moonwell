@@ -774,7 +774,7 @@ namespace Moonwell.Objects.Tests
         }
     }
 
-    /// <summary>The tests that set <see cref="StandardValues.Read"/> or <see cref="StandardValues.HeroBonus"/>, statics, or read a hero's totals, run one after another.</summary>
+    /// <summary>The tests that set <see cref="StandardValues.Read"/> or <see cref="StandardValues.HeroBonus"/>, statics, or read a hero's totals or the defaults of types (ObjectTypes keeps them in tables that two threads must not change at once), run one after another.</summary>
     [CollectionDefinition(Name)]
     public class StandardValuesCollection
     {

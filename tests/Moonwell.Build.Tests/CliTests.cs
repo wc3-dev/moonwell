@@ -159,6 +159,8 @@ namespace Moonwell.Build.Tests
                 Assert.Equal(0, exitCode);
                 Assert.Equal(string.Empty, error);
                 Assert.Contains("Made ", output);
+                Assert.Contains("\n  cd Cmd\n", output.ReplaceLineEndings("\n"));
+                Assert.Contains("  moonwell run ", output);
                 Assert.Contains("Slots.Open(4)", File.ReadAllText(Path.Combine(parent, "Cmd", "Map.cs")));
                 var project = File.ReadAllText(Path.Combine(parent, "Cmd", "Cmd.csproj"));
                 Assert.Contains("Include=\"Moonwell.Melee\"", project);
@@ -278,14 +280,53 @@ namespace Moonwell.Build.Tests
         [InlineData]
         [InlineData("--help")]
         [InlineData("-h")]
-        public void no_arguments_or_help_print_the_usage_with_no_error(params string[] args)
+        [InlineData("help")]
+        public void no_arguments_or_help_print_the_title_the_version_and_a_line_for_each_command_and_exit_0(params string[] args)
         {
             var (exitCode, output, error, started) = Run(args);
 
+            Assert.Equal(0, exitCode);
+            Assert.Equal(string.Empty, error);
+            var lines = output.TrimEnd().ReplaceLineEndings("\n").Split('\n');
+            Assert.Matches(@"^moonwell \d+\.\d+\.\d+", lines[0]);
+            foreach (var command in new[] { "build", "run", "watch", "new", "resize", "import", "migrate", "clean", "objects", "mdx", "game find", "game extract", "game scripts" })
+            {
+                Assert.Contains(lines, line => line.StartsWith("  " + command + " ", StringComparison.Ordinal));
+            }
+
+            Assert.Empty(started);
+        }
+
+        [Theory]
+        [InlineData("build", "--release", "moonwell build --release")]
+        [InlineData("new", "--melee", "moonwell new MyMap")]
+        [InlineData("game find", "--strict", "moonwell game find")]
+        [InlineData("objects", "--to-map", "moonwell objects")]
+        public void a_command_with_help_says_what_it_does_its_options_and_an_example(string command, string option, string example)
+        {
+            foreach (var args in new[] { command.Split(' ').Append("--help").ToArray(), command.Split(' ').Append("-h").ToArray(), new[] { "help" }.Concat(command.Split(' ')).ToArray() })
+            {
+                var (exitCode, output, error, started) = Run(args);
+
+                Assert.Equal(0, exitCode);
+                Assert.Equal(string.Empty, error);
+                Assert.StartsWith("moonwell " + command, output);
+                Assert.Contains("Options:", output);
+                Assert.Contains("  " + option, output);
+                Assert.Contains("Example:", output);
+                Assert.Contains("  " + example, output);
+                Assert.Empty(started);
+            }
+        }
+
+        [Fact]
+        public void help_of_a_command_that_does_not_exist_is_an_error_with_the_usage()
+        {
+            var (exitCode, output, error, _) = Run("help", "launch");
+
             Assert.Equal(2, exitCode);
             Assert.Equal(string.Empty, output);
-            Assert.Equal(Usage, error.Trim().ReplaceLineEndings("\n"));
-            Assert.Empty(started);
+            Assert.Equal($"error    unknown command 'launch'\n\n{Usage}", error.Trim().ReplaceLineEndings("\n"));
         }
 
         [Fact]
@@ -518,7 +559,7 @@ namespace Moonwell.Build.Tests
         {
             var error = Assert.Throws<BuildException>(() => NewMap.Write(name, folders.TemporaryFolderOutsideRepository(), "1.2.3"));
 
-            Assert.Equal($"\"{name}\" cannot be a map's name: use letters, digits, _, - and . only (the code's namespace is made from it)", error.Message);
+            Assert.Equal($"\"{name}\" cannot be a map's name: use the letters A to Z (no accents), digits, _, -, . and spaces only (the code's namespace is made from it)", error.Message);
         }
 
         [Theory]
@@ -635,6 +676,24 @@ namespace Moonwell.Build.Tests
             Assert.Equal(0, exitCode);
             Assert.Equal(string.Empty, error);
             Assert.Equal("H001  hero  Sample.Arthas  Hpal", output.Trim());
+        }
+
+        [Fact]
+        public void objects_of_a_map_whose_generated_files_are_not_there_says_what_the_compiler_found()
+        {
+            // As after moonwell clean: the code names Data, which only a build writes.
+            var folder = folders.TemporaryCopyOfSample();
+            Directory.CreateDirectory(Path.Combine(folder, "data"));
+            File.WriteAllText(Path.Combine(folder, "data", "waves.json"), "[ { \"Wave\": 1 } ]");
+            File.WriteAllText(Path.Combine(folder, "Reader.cs"), "public static class Reader { public static int One() => Moonwell.Data.Waves.All.Length; }\n");
+
+            var (exitCode, output, error, _) = Run("objects", folder);
+
+            Assert.Equal(1, exitCode);
+            Assert.Equal(string.Empty, output);
+            Assert.StartsWith("error    dotnet build failed:", error.Trim());
+            Assert.Contains("Reader.cs", error);
+            Assert.Contains("error CS", error);
         }
 
         [Fact]

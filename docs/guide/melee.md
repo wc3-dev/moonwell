@@ -10,7 +10,7 @@ rules from the `Moonwell.Melee` package (since 0.63.0), two game components and 
 map's own where it has one. The template's `.csproj` has the line, commented:
 
 ```xml
-<PackageReference Include="Moonwell.Melee" Version="0.65.0" />
+<PackageReference Include="Moonwell.Melee" Version="0.66.0" />
 ```
 
 Its types are in the `Moonwell` namespace, and a map that does not reference it carries none of its code.
@@ -18,7 +18,7 @@ Its types are in the `Moonwell` namespace, and a map that does not reference it 
 ### The shortest map
 
 An open lobby for four, in which the players pick race, team and computers, with a gold mine by each start place that
-the map's editor placed (`Slots.Open` and `Melee` are in [An open lobby](start.md#an-open-lobby)):
+the map's editor placed (`Slots.Open` and `Melee` are in [An open lobby](settings.md#an-open-lobby)):
 
 ```csharp compile
 public sealed class Skirmish : Map

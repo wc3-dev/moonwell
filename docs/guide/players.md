@@ -137,30 +137,6 @@ enemy of the old team's, both ways. A team no slot names is refused. `player.Set
 that was a person's or an empty one is not checked in the game. A neutral end of the game for one player is `player.Draw()`,
 and for everyone `Game.Draw()`.
 
-**Victory and defeat.** `player.Win()` and `player.Lose("Your hero has fallen.")` take one player out, as World Editor's
-Victory and Defeat do, and the others play on. A person sees the victory or defeat box, which pauses a single-player
-game. The victory box's Continue ends their game with the score screen: `Win(scores: false)` leaves the scores out, and
-`Win(dialog: false)` ends it at once. The defeat box shows the message, or the game's own words without one, and offers
-Restart in single player. A loser's slot turns `Left` and a winner's stays `Playing`; the units of both stay, and
-neither runs `OnLeave`, which is for a player who quits. `Game.Over(Arena.West)` ends the game: the team's players in
-the game win and everyone else in it loses, the losers first; `Game.Over(player)` has one winner. A player who has won
-or lost already is left as they are, and a second `Win` or `Lose`, or one for a player not in the game, is refused.
-A slot the map seats a computer in without a player is played by the map and takes a result as any player does (its
-victory or defeat event fires, and the person sees "was victorious" or "was defeated", seen 12-04); a slot nobody plays
-is refused. `player.Draw()` ends one player's game as neither winner nor loser (as `RemovePlayerPreserveUnitsBJ` with a
-neutral result does): the slot turns `Left`, the units stay, and `OnLeave` does not run. The person who drew sees a
-"Game over." box with OK and the line that they left, and the game runs on behind it (seen 12-04). It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
-the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
-pause the game, as the game's own do. `Game.PauseOnResult = false` has the game's functions act as in a game of several
-people, so the "was victorious" or "was defeated" line shows too, but it does not stop that pause: a shown dialog pauses a
-single-player game (seen 11-07), and the result boxes are dialogs, so the person's own box still stops it (seen 12-04). The person's
-own `Lose` box is unseen with `PauseOnResult = false`, and is expected to stop the game the same way. To keep the game
-running, let the map show its own result with frames and call `Win` later; `Win(dialog: false)` shows no box but ends
-the person's game at once. `player.Draw()` keeps the game running behind its box.
-`player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
-so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
-refused.
-
 `Command("zoom", (player, rest) => ...)` on a scope hears a chat command: a line a person types that starts with `-zoom`,
 in any case. `rest` is what follows, trimmed, so `-zoom 2000` gives `"2000"`. It runs on every machine, as chat reaches
 them all, and ends with its scope, or when the `ChatCommand` it gives back ends. A chat line holds 127 characters. A
@@ -254,6 +230,32 @@ public sealed class Tavern : UnitComponent
 `LevelOf<T>()`, `SetLevel<T>(2)` and `AddLevel<T>()` take an upgrade class;
 `SetMaxAllowed<T>(1)` a unit or upgrade class, where 0 forbids it and `Player.NoLimit` lifts a unit's limit; and
 `SetAvailable<T>(false)` an ability class. For an object id known only from data (an imported unit), `MaxAllowed(id)` and `SetMaxAllowed(id, max)` take the raw id and work the same way; a negative maximum reads back as `Player.NoLimit`.
+
+### Victory and defeat
+
+`player.Win()` and `player.Lose("Your hero has fallen.")` take one player out, as World Editor's
+Victory and Defeat do, and the others play on. A person sees the victory or defeat box, which pauses a single-player
+game. The victory box's Continue ends their game with the score screen: `Win(scores: false)` leaves the scores out, and
+`Win(dialog: false)` ends it at once. The defeat box shows the message, or the game's own words without one, and offers
+Restart in single player. A loser's slot turns `Left` and a winner's stays `Playing`; the units of both stay, and
+neither runs `OnLeave`, which is for a player who quits. `Game.Over(Arena.West)` ends the game: the team's players in
+the game win and everyone else in it loses, the losers first; `Game.Over(player)` has one winner. A player who has won
+or lost already is left as they are, and a second `Win` or `Lose`, or one for a player not in the game, is refused.
+A slot the map seats a computer in without a player is played by the map and takes a result as any player does (its
+victory or defeat event fires, and the person sees "was victorious" or "was defeated", seen 12-04); a slot nobody plays
+is refused. `player.Draw()` ends one player's game as neither winner nor loser (as `RemovePlayerPreserveUnitsBJ` with a
+neutral result does): the slot turns `Left`, the units stay, and `OnLeave` does not run. The person who drew sees a
+"Game over." box with OK and the line that they left, and the game runs on behind it (seen 12-04). It is also the call to end one person's game and keep their units. `Game.Draw()` does it for everyone in
+the game who has no result yet, and `player.HasDrawn` reads it. In a game with one person the victory and defeat boxes
+pause the game, as the game's own do. `Game.PauseOnResult = false` has the game's functions act as in a game of several
+people, so the "was victorious" or "was defeated" line shows too, but it does not stop that pause: a shown dialog pauses a
+single-player game (seen 11-07), and the result boxes are dialogs, so the person's own box still stops it (seen 12-04). The person's
+own `Lose` box is unseen with `PauseOnResult = false`, and is expected to stop the game the same way. To keep the game
+running, let the map show its own result with frames and call `Win` later; `Win(dialog: false)` shows no box but ends
+the person's game at once. `player.Draw()` keeps the game running behind its box.
+`player.HasWon` and `player.HasLost` read the result a player took through Moonwell; the game has no read of a result,
+so a victory it gives by itself is not seen. The game and the players are not scopes to end: `Game.Instance.End()` is
+refused.
 
 ### Research
 

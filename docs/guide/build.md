@@ -166,9 +166,12 @@ Every other line the tool prints has the checklist's look. What a command did fo
 build\`). A `note`, a `warning` or an `error` opens with that word in its colour. A list, such as the one
 `moonwell objects` prints, is columns. Outside a terminal the words are the same, without the colours.
 
-`moonwell` alone, in a terminal, lists the commands to pick from. Arguments the tool does not understand (an unknown command or
-option, a missing name) get an `error` line saying what is wrong, then the commands and what each takes, and the tool
-ends with 2.
+`moonwell` alone, in a terminal, lists the commands to pick from. Where there is no terminal to ask in, and for `moonwell
+--help`, `-h` and `moonwell help`, it prints its title, its version and a line for each command, and ends with 0.
+`moonwell <command> --help` (or `moonwell help <command>`) tells what the command does, what each of its options does, and
+shows an example. Arguments the tool does not understand (an unknown command or option, a missing name) get an `error`
+line saying what is wrong, then the commands and what each takes, and the tool ends with 2. `moonwell new` ends with the
+commands to type next.
 
 | Command | What it does |
 |---|---|
@@ -407,7 +410,7 @@ A development build watches for two kinds of leak and reports each as `Moonwell.
 and in the log; a release build has neither.
 
 - A scope that holds 500 things it has not ended is reported, and again at each doubling. The 500 is the map's
-  `ScopeLeakBudget` ([the map's settings](start.md#the-maps-settings)): a map that makes more on purpose raises it, and the report is
+  `ScopeLeakBudget` ([the map's settings](settings.md#the-maps-settings)): a map that makes more on purpose raises it, and the report is
   then at the new number and at each doubling of it. The report names what it
   holds by class. Timers Moonwell makes for its own work (a buff's tick, an area's first sweep)
   are not counted: they come and go on their own. When the scope's timers were made by the map's own `After` and

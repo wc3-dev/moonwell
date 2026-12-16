@@ -9,6 +9,37 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.66.0
+
+- **`System.IO` in the map's game code is error MW0030.** `File`, `Directory`, `Path`, streams and readers are not in the
+  game's Lua, so code that used one failed when it ran, and now fails the build, naming `PlayerFile` for a player's own
+  file and a file in `data\` for what the map ships with. Build code (`buildtime\`), test projects and tools of your own
+  are not checked ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
+- **A played unit's cast of a map's ability with `sim.World.PlaySpellEvents` off is kept in `sim.Errors`.** A test that
+  casts so on purpose, to count mana and cooldown, and ends with `sim.Errors.ExpectNone()` or starts with
+  `FailOnError = true`, now fails: turn the switch on, or call `sim.Errors.Clear()` before the end and leave
+  `FailOnError` off ([Fast simulation](guide/simulation.md#fast-simulation)).
+- **`double d = 1.5;` is one MW0005, not two.** A build that listed both by line number sees one.
+- **Half a surrogate pair no longer builds: MW0030 rejects it at its line.** The game's Lua holds text as UTF-8 bytes,
+  so a text with a lone `"\uD83D"` (also `$"{x}\uDE00"`) or the char `'\uD83D'` (also `(char)0xDC00`) was three wrong
+  bytes, and `char.ConvertToUtf32`, `char.IsSurrogatePair` and `StringInfo` stopped when they ran. Write the whole pair
+  in a string (`"😀"`). The char forms of `IsSurrogate`, `IsHighSurrogate` and `IsLowSurrogate` still build; their forms
+  that take a text and an index are rejected too, as they were false for every letter. Code that ran only on .NET, in a
+  test project or in build-time code, is not checked
+  ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
+- **An expression tree and `IQueryable` no longer build: MW0030 rejects the types of `System.Linq.Expressions`,
+  `IQueryable`, `Queryable` and `AsQueryable()` at their line.** A lambda given to `Expression<Func<...>>` is a plain
+  function in the game's Lua, so `Compile()`, `Body` and `Parameters` stopped when they ran, and `Queryable` is missing.
+  Write a `Func<...>` and an `IEnumerable`; LINQ on lists and arrays works
+  ([C# the game's Lua cannot run](guide/old-maps.md#c-the-games-lua-cannot-run)).
+- **Some values show other text in the game, as they do on .NET.** A record lists its public fields and properties, its
+  base record's first, and shows an enum by its name and a `char` as its letter, where it listed others and showed
+  numbers; an anonymous object reads `{ X = 1 }`; an enum cast to `object`, `Enum` or `IComparable` gives its name; a
+  number with an exponent reads `1E+20`, not `1e+20`. Code that reads such a text back, or a save that holds one, has to
+  know both.
+- **`CompareTo` of a `char`, `byte`, `sbyte`, `short` or `ushort` gives the difference, as .NET does, not -1, 0 or 1.**
+  Compare the result with 0, not with 1 or -1.
+
 ## 0.64.0
 
 - **With `StockAssets = Moonwell.StockAssets.Classic`, a stock unit, item, destructable or doodad is drawn with its
@@ -43,10 +74,10 @@ the notes of each release and from the guide's "since" remarks.
   Melee tables.** The game reads it so (Default reads as Melee when the flag is set), but the build took the Default
   tables' values, so a standard object's field a map changed or read from them could differ by a few values. A map
   that depends on the old numbers sets `Melee = false`, which clears the flag, so the game reads Default as Default
-  again ([An open lobby](guide/start.md#an-open-lobby)).
+  again ([An open lobby](guide/settings.md#an-open-lobby)).
 - **`Map` has a new member, `Melee`, so a class of the map that derives from `Map` and declares the same name hides
   it.** The compiler gives CS0108 (an error where the project turns warnings into errors): add `new` to it, or
-  rename it ([An open lobby](guide/start.md#an-open-lobby)).
+  rename it ([An open lobby](guide/settings.md#an-open-lobby)).
 
 ## 0.62.0
 

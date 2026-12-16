@@ -28,7 +28,7 @@ MyMap.Tests\GuardTests.cs
 
   <ItemGroup>
     <ProjectReference Include="..\MyMap\MyMap.csproj" />
-    <PackageReference Include="Moonwell.Simulation" Version="0.65.0" />
+    <PackageReference Include="Moonwell.Simulation" Version="0.66.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -77,6 +77,9 @@ public class GuardTests
     }
 }
 ```
+
+A test of an ability's cast, with what makes it pass for the right reason, is in the
+[recipes](recipes.md#a-test-of-the-ability-that-cannot-pass-for-the-wrong-reason).
 
 - `Simulation.Start<Settings>()` starts the map as the game would: it makes the map on the fresh game, with no object
   class registered, as the game does (so an `ObjectTypes.IdOf<T>()` in a static field the map's constructor reaches
@@ -371,6 +374,10 @@ public class GuardTests
   ```
 - `sim.World.Chat(player, "-go now")` types a line as a person; it throws `ExpectationFailed` for a slot no person plays
   (not `Playing`, or not `Controller.User`), as the game sends no chat from one. Seat the slot first with `SetSlot`.
+- What the map printed is in two lists of `sim.World`. `Game.Print(text)` is a line for everyone, in `Printed`.
+  `player.Print(text)` is a line for one player, in `PrintedTexts`, with the slot it went to in `PrintedSlots` and its
+  seconds on the screen in `PrintedSeconds`; `player.Error(text)` is there too, as "error: " and the text. A test that
+  looks for a line in `Printed` finds none of a player's.
 - `sim.World.StartCasting(unit, abilityId, target, x, y)` and `TakeEffect(unit, abilityId)` run a cast's events: the
   effect event has the target and place `StartCasting` was given, unless `TakeEffect` is given its own. An order to a
   played unit does not reach them unless `sim.World.PlaySpellEvents` is set (see the cast's bullet below); a played
@@ -1080,9 +1087,18 @@ public sealed class Shell : Missile // a mortar shell that arcs to a point and b
 target.Knockback(caster.AngleToPoint(target), 300f, 0.5f); // 300 away over half a second, slowing to a stop
 ```
 
+- A simulation does not play what a stock ability does itself. A class built on Storm Bolt has its damage and stun
+  from the game's own ability, so a simulated cast of it spends the mana, starts the cooldown and, with
+  `PlaySpellEvents` on, runs the class's `OnCasting`, `OnCast` and `OnFinished`; the target's life is not lowered by
+  the bolt (a test that saw it fall saw the caster's own attack). Test the numbers in the class (`ability.Default.Damage[level]`),
+  and what the map's own code does in the events; give the spell an effect of the test's with `sim.World.Dummies.Spell(...)` to
+  play it. What the stock ability does is checked in the game.
 - A played unit's cast of an ability class of the map spends the mana and starts the cooldown and runs none of
   `OnCasting`, `OnCast` and `OnFinished` while `sim.World.PlaySpellEvents` is off, which it is unless the test turns
-  it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability. With it on, a
+  it on. Since 0.57.0 a line on the screen and in the log names the switch, once for each ability, and `sim.Errors`
+  keeps it too, so a test that ends with `sim.Errors.ExpectNone()`, or starts with `FailOnError = true`, fails on a
+  cast that ran nothing. A test that casts with the switch off on purpose, to count mana and cooldown, calls
+  `sim.Errors.Clear()` before it ends, or leaves `ExpectNone` out; with `FailOnError` it turns the switch on. With it on, a
   `cast.Refuse` in `OnCasting` stops the cast and spends nothing, as in the game, for a class on Channel with a
   Follow Through Time and `DisableOtherAbilities` on as well (which a stop order does not end). A spell whose effect
   a test gave through `sim.World.Dummies.Spell` runs its events as that call sets them; `cast.Refuse` with it is not

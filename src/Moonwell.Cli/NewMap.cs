@@ -184,7 +184,7 @@ namespace Moonwell.Tool
             var derived = string.Concat(parts.Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
             if (derived.Length == 0 || !derived.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
             {
-                throw new BuildException($"\"{name}\" cannot be a map's name: use letters, digits, _, - and . only (the code's namespace is made from it)");
+                throw new BuildException($"\"{name}\" cannot be a map's name: use the letters A to Z (no accents), digits, _, -, . and spaces only (the code's namespace is made from it)");
             }
 
             return char.IsAsciiDigit(derived[0]) ? "_" + derived : derived;

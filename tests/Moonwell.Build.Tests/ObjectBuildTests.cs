@@ -1018,6 +1018,19 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void the_build_error_lines_name_a_targets_error_that_has_no_code()
+        {
+            // moonwell objects after moonwell clean: the targets file stops the build at the data classes that are not there.
+            var errors = DotnetBuild.ErrorLines(new[]
+            {
+                @"C:\Map\Moonwell.targets(41,5): error : build/generated/Data.g.cs, the classes of the files in data/, is not there: run moonwell build once, which writes it [C:\Map\Map.csproj]",
+                "Build FAILED.",
+            });
+
+            Assert.Equal(new[] { @"C:\Map\Moonwell.targets(41,5): error : build/generated/Data.g.cs, the classes of the files in data/, is not there: run moonwell build once, which writes it" }, errors);
+        }
+
+        [Fact]
         public void the_build_error_lines_stop_at_ten_and_count_the_rest()
         {
             var errors = DotnetBuild.ErrorLines(Enumerable.Range(1, 13).Select(at => $@"C:\Map\Code.cs({at},1): error CS0103: The name 'x' does not exist [C:\Map\Map.csproj]"));

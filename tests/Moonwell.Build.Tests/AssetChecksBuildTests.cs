@@ -21,6 +21,27 @@ namespace Moonwell.Build.Tests
             folders.Dispose();
         }
 
+        [Fact]
+        public void a_game_folder_named_by_the_variable_that_holds_no_install_is_a_warning_that_names_the_cached_scripts()
+        {
+            Assert.Equal(
+                @"warning: the game's files cannot be read (No Warcraft III install in C:\Nope), so the paths the map names are not checked; the build compiled with the common.j and Blizzard.j kept in C:\Cache, not read from the game",
+                AssetChecks.CannotRead(@"No Warcraft III install in C:\Nope", true, @"C:\Cache"));
+            var empty = folders.TemporaryFolderOutsideRepository();
+            Assert.True(AssetChecks.NamesNoInstall(empty));
+        }
+
+        [Fact]
+        public void no_game_at_all_is_a_note_and_not_a_warning()
+        {
+            Assert.Equal(
+                "note: the game's files cannot be read (No Warcraft III install in C:\\Program Files (x86)\\Warcraft III), so the paths the map names are not checked",
+                AssetChecks.CannotRead(@"No Warcraft III install in C:\Program Files (x86)\Warcraft III", false, @"C:\Cache"));
+            Assert.False(AssetChecks.NamesNoInstall(null));
+            Assert.False(AssetChecks.NamesNoInstall("  "));
+            Assert.False(AssetChecks.NamesNoInstall(GameInstall.Find()));
+        }
+
         [InstallFact]
         public void a_path_neither_the_game_nor_the_map_has_is_warned_of_naming_its_user()
         {
@@ -28,7 +49,7 @@ namespace Moonwell.Build.Tests
             var objects = Path.Combine(project, "Objects.cs");
             File.WriteAllText(objects, File.ReadAllText(objects).Replace(
                 "Name = \"Arthas\";",
-                "Name = \"Arthas\";\n            Icon = @\"war3mapImported\\BTNArthas.blp\";\n            Model = @\"Units\\Human\\Footman\\Footman.mdl\";"));
+                "Name = \"Arthas\";\n            Default.Icon = @\"war3mapImported\\BTNArthas.blp\";\n            Default.Model = @\"Units\\Human\\Footman\\Footman.mdl\";"));
             File.WriteAllText(Path.Combine(project, "Looks.cs"), """
                 using Moonwell;
 

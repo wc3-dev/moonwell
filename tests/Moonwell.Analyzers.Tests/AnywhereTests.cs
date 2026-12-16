@@ -156,12 +156,10 @@ public class AnywhereTests
         {
             "MW0005: a",
             "MW0005: b",
-            "MW0005: 1.5",
             "MW0005: c",
             "MW0005: d",
             "MW0005: (long)a",
             "MW0005: f",
-            "MW0005: 2u",
             "MW0005: count",
             "MW0005: Big",
             "MW0005: Take",

@@ -263,6 +263,18 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_map_file_another_program_holds_open_is_said_to_be_World_Editors()
+        {
+            var folder = folders.TemporaryCopyOfSample();
+            using var held = new FileStream(Path.Combine(folder, "map", "war3map.w3i"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+            var error = Assert.Throws<BuildException>(() => MapBuild.Run(folder, new BuildOptions(), TextWriter.Null));
+
+            Assert.StartsWith(@"cannot read the World Editor map in map\: ", error.Message);
+            Assert.EndsWith("Another program holds that file open, most likely World Editor with the map open: save and close the map there, then build again", error.Message);
+        }
+
+        [Fact]
         public void csharplua_error_is_a_build_error()
         {
             var folder = folders.TemporaryCopyOfSample();

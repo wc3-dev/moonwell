@@ -27,6 +27,20 @@ namespace Moonwell.Build
 
         private static readonly Regex PathText = new Regex(@"[\w\-. ()\\/]+\.(?:blp|dds|tga|png|mdx|mdl|wav|flac|ogg|mp3)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        /// <summary>The line for a game whose files cannot be read: the paths are not checked. It is a warning when MOONWELL_WAR3 names a folder that holds no install, as that is a mistake and the scripts the build compiled with came from the cache; with simply no game, as on a build server, it is a note.</summary>
+        /// <param name="reason">Why the files cannot be read.</param>
+        /// <param name="wrongFolder">Whether MOONWELL_WAR3 names a folder with no install.</param>
+        /// <param name="cacheRoot">The folder the build keeps the game's scripts in.</param>
+        internal static string CannotRead(string reason, bool wrongFolder, string cacheRoot) =>
+            wrongFolder
+                ? $"warning: the game's files cannot be read ({reason}), so the paths the map names are not checked; the build compiled with the common.j and Blizzard.j kept in {cacheRoot}, not read from the game"
+                : $"note: the game's files cannot be read ({reason}), so the paths the map names are not checked";
+
+        /// <summary>Whether MOONWELL_WAR3 is set to a folder that holds no install.</summary>
+        /// <param name="variable">The value of MOONWELL_WAR3; null or blank when it is not set.</param>
+        internal static bool NamesNoInstall(string? variable) =>
+            !string.IsNullOrWhiteSpace(variable) && !GameInstall.IsInstall(variable);
+
         /// <summary>Runs both checks on the staged map.</summary>
         /// <param name="project">The map project, staged.</param>
         /// <param name="targetPath">The map's built assembly.</param>
@@ -44,7 +58,7 @@ namespace Moonwell.Build
             }
             catch (Exception failure) when (failure is IOException or InvalidDataException)
             {
-                log.WriteLine($"note: the game's files cannot be read ({failure.Message}), so the paths the map names are not checked");
+                log.WriteLine(CannotRead(failure.Message, NamesNoInstall(Environment.GetEnvironmentVariable(GameInstall.Variable)), GameScripts.CacheRoot));
                 return;
             }
 

@@ -71,6 +71,9 @@ namespace Moonwell
         /// <summary>The units made while the play ran whose type the simulation knows nothing of: no numbers were given, no class of the map declares the id and Moonwell.Objects has no standard object for it.</summary>
         private readonly HashSet<unit> dataless = new HashSet<unit>();
 
+        /// <summary>The abilities a played cast of which was told to <c>sim.Errors</c> as cast with <see cref="PlaySpellEvents"/> off.</summary>
+        private readonly HashSet<int> spellEventsTold = new HashSet<int>();
+
         /// <summary>The units made while the play ran whose type the simulation has numbers for, so that their abilities are known.</summary>
         private readonly HashSet<unit> abilitiesKnown = new HashSet<unit>();
 #endif
@@ -595,7 +598,14 @@ namespace Moonwell
 #if !MOONWELL_LUA
                 if (!Dummies.Defines(caster, ability) && ObjectTypes.AbilityMaker(ability) != null)
                 {
-                    Errors.Note("a played unit cast the ability " + Names.IdText(ability) + " of a class of the map with sim.World.PlaySpellEvents off: its mana and cooldown are spent, and its OnCasting, OnCast and OnFinished do not run; set sim.World.PlaySpellEvents = true for them");
+                    var message = "a played unit cast the ability " + Names.IdText(ability) + " of a class of the map with sim.World.PlaySpellEvents off: its mana and cooldown are spent, and its OnCasting, OnCast and OnFinished do not run; set sim.World.PlaySpellEvents = true for them";
+                    Errors.Note(message);
+
+                    // sim.Errors keeps it too, once for each ability, so a test that ends with sim.Errors.ExpectNone() or runs with FailOnError fails on it.
+                    if (spellEventsTold.Add(ability))
+                    {
+                        Errors.Reported?.Invoke("Simulation.PlaySpellEvents", new MoonwellException(message), true);
+                    }
                 }
 #endif
                 SpendCast(caster, ability, level);
