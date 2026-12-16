@@ -14,7 +14,7 @@ namespace Moonwell.Build.Tests
             "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
             "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
             "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
-            "moonwell new           <name> [--namespace <Name>] [--size <width> <height>]\n" +
+            "moonwell new           <name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>]\n" +
             "moonwell resize        [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]\n" +
             "moonwell import        <map> <name>\n" +
             "moonwell import        <map> --terrain [folder] [--doodads [--stock]] [--write]\n" +
@@ -185,6 +185,7 @@ namespace Moonwell.Build.Tests
         [InlineData("--graphics takes classic, reforged, 0 or 2", "run", "--graphics", "--release")]
         [InlineData("--namespace needs a name", "new", "One", "--namespace", "--size", "128", "128")]
         [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "--namespace", "X")]
+        [InlineData("--packages needs the packages' names, such as --packages AI,Kit, or all", "new", "One", "--packages", "--size", "128", "128")]
         [InlineData("--game needs the game's folder", "game", "find", "x", "--game", "--strict")]
         [InlineData("--out needs a path", "game", "extract", "x", "--out", "--strict")]
         [InlineData("--out needs a path", "game", "scripts", "--out", "--game", "x")]
@@ -413,6 +414,42 @@ namespace Moonwell.Build.Tests
                 File.ReadAllBytes(Path.Combine(folder, "map.w3x", "war3map.wts")));
             Assert.False(Directory.Exists(Path.Combine(folder, ".template.config")));
             Assert.Equal(Directory.GetFiles(Path.Combine(template, "map.w3x")).Length, Directory.GetFiles(Path.Combine(folder, "map.w3x")).Length);
+        }
+
+        [Fact]
+        public void new_turns_on_the_packages_it_is_asked_for_and_leaves_the_rest_commented()
+        {
+            var folder = NewMap.Write("MyMap", folders.TemporaryFolderOutsideRepository(), "1.2.3", null, null, new[] { "AI", "moonwell.kit", "AI.Combat", "Objects" });
+
+            var project = File.ReadAllText(Path.Combine(folder, "MyMap.csproj"));
+            Assert.Contains("\n    <PackageReference Include=\"Moonwell.AI\" Version=\"1.2.3\" />\n", project);
+            Assert.Contains("\n    <PackageReference Include=\"Moonwell.AI.Combat\" Version=\"1.2.3\" />\n", project);
+            Assert.Contains("\n    <PackageReference Include=\"Moonwell.Kit\" Version=\"1.2.3\" />\n", project);
+            Assert.Contains("<!-- <PackageReference Include=\"Moonwell.Damage\" Version=\"1.2.3\" /> -->", project);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(project, "Include=\"Moonwell.Objects\""));
+        }
+
+        [Fact]
+        public void new_with_all_packages_turns_on_every_one_of_the_templates()
+        {
+            var plain = File.ReadAllText(Path.Combine(NewMap.Write("Plain", folders.TemporaryFolderOutsideRepository(), "1.2.3"), "Plain.csproj"));
+            var folder = NewMap.Write("Everything", folders.TemporaryFolderOutsideRepository(), "1.2.3", null, null, new[] { "ALL" });
+
+            var project = File.ReadAllText(Path.Combine(folder, "Everything.csproj"));
+            Assert.Equal(System.Text.RegularExpressions.Regex.Matches(plain, "<!-- <PackageReference").Count, System.Text.RegularExpressions.Regex.Matches(project, "\n    <PackageReference Include=\"Moonwell\\.[\\w.]+\" Version=\"1.2.3\" />").Count - 1);
+            Assert.DoesNotContain("<!-- <PackageReference", project);
+        }
+
+        [Fact]
+        public void new_refuses_a_package_the_template_has_none_of_and_writes_nothing()
+        {
+            var parent = folders.TemporaryFolderOutsideRepository();
+
+            var error = Assert.Throws<BuildException>(() => NewMap.Write("MyMap", parent, "1.2.3", null, null, new[] { "AI", "Rockets" }));
+
+            Assert.StartsWith("\"Rockets\" is no package of the template: use ", error.Message);
+            Assert.Contains("AI.Combat", error.Message);
+            Assert.False(Directory.Exists(Path.Combine(parent, "MyMap")));
         }
 
         [Theory]

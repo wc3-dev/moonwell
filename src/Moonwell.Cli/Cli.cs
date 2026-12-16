@@ -15,7 +15,7 @@ namespace Moonwell.Tool
             ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
             ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
             ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
-            ("new", "<name> [--namespace <Name>] [--size <width> <height>]"),
+            ("new", "<name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>]"),
             ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]"),
             ("import", "<map> <name>"),
             ("import", "<map> --terrain [folder] [--doodads [--stock]] [--write]"),
@@ -110,7 +110,7 @@ namespace Moonwell.Tool
                 switch (options.Command)
                 {
                     case "new":
-                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace, options.Width > 0 ? (options.Width, options.Height) : null);
+                        var folder = NewMap.Write(options.Name, ".", Version(), options.Namespace, options.Width > 0 ? (options.Width, options.Height) : null, options.Packages);
                         say.Result($"Made {folder}");
                         break;
                     case "resize":
@@ -802,6 +802,10 @@ namespace Moonwell.Tool
                 {
                     options.Namespace = args[++i];
                 }
+                else if (argument == "--packages" && options.Command == "new" && HasValue(args, i))
+                {
+                    options.Packages = args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                }
                 else if (argument == "--drop-outside" && options.Command == "resize")
                 {
                     options.DropOutside = true;
@@ -840,6 +844,7 @@ namespace Moonwell.Tool
                 else if (argument.StartsWith("--", StringComparison.Ordinal) || positionals.Count == (options.Command is "import" or "migrate" ? 2 : options.Command == "resize" ? 3 : 1))
                 {
                     problem = argument == "--namespace" && options.Command == "new" ? "--namespace needs a name"
+                        : argument == "--packages" && options.Command == "new" ? "--packages needs the packages' names, such as --packages AI,Kit, or all"
                         : argument == "--anchor" && options.Command == "resize" ? $"--anchor takes {string.Join(", ", MapResize.Anchors)}"
                         : argument == "--offset" && options.Command == "resize" ? "--offset needs a number of tiles across and up, such as --offset 160,0 or --offset -32,64"
                         : argument == "--size" && options.Command == "new" ? "--size needs a width and a height in tiles, such as --size 128 128"
@@ -955,6 +960,9 @@ namespace Moonwell.Tool
 
             // new --namespace: the code's namespace, when it is not the one the name gives.
             public string? Namespace { get; set; }
+
+            // new --packages: the packages to reference besides Moonwell.Objects.
+            public string[]? Packages { get; set; }
 
             // import: the map the project is made from, or whose ground it takes.
             public string Source { get; set; } = string.Empty;
