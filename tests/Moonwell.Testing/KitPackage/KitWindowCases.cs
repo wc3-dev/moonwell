@@ -360,6 +360,115 @@ namespace Moonwell.Testing
             Expect.Equal("Points: 3", tree.pointsLabel.Text, "the unspent points shown");
         }
 
+        /// <summary>A talent made from a row of data: one class, told apart by its key.</summary>
+        private sealed class RowTalent : Talent
+        {
+            internal static readonly List<string> Heard = new List<string>();
+
+            public RowTalent(string key, int row, string needs = "", int needsRank = 1)
+            {
+                Key = key;
+                Name = "Talent " + key;
+                Row = row;
+                MaxRank = 2;
+                if (needs.Length > 0)
+                {
+                    Needs(needs, needsRank);
+                }
+            }
+
+            protected override void OnRankChanged()
+            {
+                Heard.Add(Key + " " + Rank + " " + Player.Slot);
+            }
+        }
+
+        /// <summary>Learn&lt;T&gt; learns a rank as its owner's click does, with the checks, and runs Learned; it learns nothing and says so with no point, past the most rank, in a shut row, with what it needs short, or for a talent the window has not.</summary>
+        public static void TalentsLearnFromCode(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var handle = world.NewUnit(ObjectTypes.FourCC("Hpal"), hero: true);
+            var hero = (Hero)Unit.Of(handle)!;
+            world.SetArmor(handle, 4.0f);
+            var tree = Screen.Add(new TalentWindow(hero), Game.Instance, shownTo: Player.One);
+            tree.PointsPerRow = 2;
+            tree.Add(() => new Toughness());
+            tree.Add(() => new Cleave());
+            var heard = new List<string>();
+            tree.Learned += (who, talent) => heard.Add(who.Slot + " " + talent.Name + " " + talent.Rank);
+            Expect.True(!tree.Learn<Toughness>(), "no point, nothing learned");
+            tree.Points = 3;
+            Expect.True(!tree.Learn<Cleave>(), "its row is shut");
+            Expect.True(!tree.Learn<Strike>(), "a talent the window has not");
+            Expect.True(tree.Learn<Toughness>(), "a rank");
+            Expect.Near(6.0f, world.ArmorOf(handle), "its modifier is on");
+            Expect.True(tree.Learn<Toughness>(), "the second rank");
+            Expect.True(!tree.Learn<Toughness>(), "not past its most rank");
+            Expect.Equal(1, tree.Points, "a point for each rank");
+            Expect.True(tree.Learn<Cleave>(), "Cleave once the row is open and Toughness at 2");
+            Expect.Equal("0 Toughness 1, 0 Toughness 2, 0 Cleave 1", string.Join(", ", heard), "Learned ran for the owner");
+            Expect.Equal("2 1", string.Join(" ", tree.Ranks()), "as a click would have left them");
+        }
+
+        /// <summary>A talent that gives a Key is named by it to Needs(key) and Learn(key), and the window gives the talent needed.</summary>
+        public static void TalentsByKey(FakeWorld world)
+        {
+            FrameCases.Installed();
+            var hero = (Hero)Unit.Of(world.NewUnit(ObjectTypes.FourCC("Hpal"), hero: true))!;
+            var tree = Screen.Add(new TalentWindow(hero), Game.Instance, shownTo: Player.One);
+            tree.PointsPerRow = 1;
+            tree.Add(() => new RowTalent("fire", 0));
+            tree.Add(() => new RowTalent("ball", 1, "fire", 2));
+            tree.Add(() => new RowTalent("", 0));
+            Expect.Equal("fire", tree.Needed(tree.kinds[1])!.Key, "the talent needed is read from the window");
+            Expect.Equal(2, tree.kinds[1].NeedsRank, "and its rank");
+            Expect.True(tree.Needed(tree.kinds[0]) == null, "a talent that needs none");
+            Expect.Equal(1, tree.buttons[1].needs.Count, "a line runs from it");
+            Expect.True(!tree.Learn(""), "an empty key matches none");
+            Expect.True(!tree.Learn("none"), "nor a key no talent has");
+            tree.Points = 5;
+            Expect.True(!tree.Learn("ball"), "Fire is not at its rank");
+            Expect.True(((RichTooltip)tree.buttons[1].Tooltip!).Text.Contains("Needs Talent fire 2"), "the tooltip names it");
+            Expect.True(tree.Learn("fire"), "Fire by its key");
+            Expect.True(!tree.Learn("ball"), "Fire at rank 1 is short");
+            Expect.True(tree.Learn("fire"), "Fire at rank 2");
+            Expect.True(tree.Learn("ball"), "Ball now");
+            Expect.Equal("2 1 0", string.Join(" ", tree.Ranks()), "the ranks in the order added, as a save keeps them");
+        }
+
+        /// <summary>A tree of a player has no hero: the owner's click or Learn spends its points, a talent runs OnRankChanged with its Player and holds only its RankScope, and Reset and Restore put the ranks back as for a hero.</summary>
+        public static void TalentsOfAPlayer(FakeWorld world)
+        {
+            var frames = FrameCases.Installed();
+            RowTalent.Heard.Clear();
+            var tree = Screen.Add(new TalentWindow(Player.Two), Game.Instance, shownTo: Player.Two);
+            tree.PointsPerRow = 1;
+            tree.Add(() => new RowTalent("fire", 0));
+            tree.Add(() => new RowTalent("ball", 1, "fire"));
+            Expect.True(tree.Hero == null, "no hero");
+            Expect.True(tree.Owner == Player.Two, "the player owns it");
+            tree.Points = 4;
+            ClickOn(frames, tree.buttons[0], 0);
+            Expect.Equal(0, tree.Spent, "another player's click learns nothing");
+            ClickOn(frames, tree.buttons[0], 1);
+            Expect.Equal(1, tree.Spent, "the owner's click does");
+            Expect.True(tree.Learn("ball"), "Ball by code");
+            Expect.Equal("fire 1 1, ball 1 1", string.Join(", ", RowTalent.Heard), "each rank ran OnRankChanged with the player");
+            Expect.Equal("1 1", string.Join(" ", tree.Ranks()), "the ranks as a hero's tree keeps them");
+            var scope = tree.learned[0]!.RankScope;
+            Expect.True(tree.Learn("fire"), "a second rank");
+            Expect.True(scope.HasEnded, "the rank before ended with its scope");
+            tree.Reset();
+            Expect.Equal(4, tree.Points, "the points back");
+            Expect.True(tree.learned[0] == null, "the talents ended");
+            RowTalent.Heard.Clear();
+            tree.Restore(new List<int> { 2, 1 });
+            Expect.Equal("fire 2 1, ball 1 1", string.Join(", ", RowTalent.Heard), "Restore ran each once at its rank");
+            Expect.Equal(4, tree.Points, "the points as they were");
+            tree.End();
+            Expect.True(tree.learned[1]!.HasEnded, "the window's end ends its talents");
+        }
+
         /// <summary>Talents that name a tree go on its tab, sharing the points, and a row opens by the points spent in its own tree; a talent naming no tree among ones that do is refused.</summary>
         public static void TalentTabs(FakeWorld world)
         {

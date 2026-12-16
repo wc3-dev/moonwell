@@ -2615,6 +2615,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "kit.scoreboard", Run = KitWindowCases.Scoreboard });
             list.Add(new Case { Name = "kit.talents", Run = KitWindowCases.Talents });
             list.Add(new Case { Name = "kit.talent-tabs", Run = KitWindowCases.TalentTabs });
+            list.Add(new Case { Name = "kit.talents-learn-from-code", Run = KitWindowCases.TalentsLearnFromCode });
+            list.Add(new Case { Name = "kit.talents-by-key", Run = KitWindowCases.TalentsByKey });
+            list.Add(new Case { Name = "kit.talents-of-a-player", Run = KitWindowCases.TalentsOfAPlayer });
             list.Add(new Case { Name = "kit.status-bar-follows", Run = KitHudCases.StatusBarFollows });
             list.Add(new Case { Name = "kit.status-bar-only-on-change", Run = KitHudCases.StatusBarOnlyOnChange });
             list.Add(new Case { Name = "kit.unit-frame-shows", Run = KitHudCases.UnitFrameShows });
