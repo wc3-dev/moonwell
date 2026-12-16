@@ -60,6 +60,11 @@ each unit of the class.
   `Default.Name = "Sharpened Blades"`. Raising an ability's `LevelCount` past the game's writes every level you give; a field
   you leave keeps the game's own data there (a Storm Bolt of 6 levels deals 325 at levels 4 to 6, its table's 4th
   level), and reads so.
+- A worker's `Race` (`Default.Race = UnitRace.Undead`) sets how it builds, whatever unit it is based on. A Peasant
+  ordered to build a Farm, each second for 20 s: with `Human` it kept the order `repair` in view; with `Orc` or
+  `NightElf` it was hidden, its order the building's id throughout; with `Undead` it stayed in view with no order from
+  the second second on, the building rising by itself. The building's life rose alike in all four, 12.9 a second from
+  50 (seen, Reforged; other buildings and the workers of other bases were not tried).
 - A field World Editor offers a list of values for holds an enum of them, named as the game's data spells them, or
   from World Editor's label where the data has a code, which stays in the hover (`WeaponType.MissileSplash`,
   `UpgradeEffect.HitPointBonus`): `Default.AttackType = AttackType.Magic`. One that takes several, such as the targets, holds flags:
