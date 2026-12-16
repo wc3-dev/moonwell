@@ -10,6 +10,7 @@ a member its package does not have (CS0103, CS1061).
   - <a id="start-a-map"></a>[Start a map](guide/start.md#start-a-map)
   - <a id="the-project"></a>[The project](guide/start.md#the-project)
   - <a id="the-maps-settings"></a>[The map's settings](guide/start.md#the-maps-settings)
+    - <a id="an-open-lobby"></a>[An open lobby](guide/start.md#an-open-lobby)
     - <a id="the-playable-area-lighting-and-sounds"></a>[The playable area, lighting and sounds](guide/start.md#the-playable-area-lighting-and-sounds)
     - <a id="the-minimaps-picture"></a>[The minimap's picture](guide/start.md#the-minimaps-picture)
     - <a id="the-loading-screen"></a>[The loading screen](guide/start.md#the-loading-screen)

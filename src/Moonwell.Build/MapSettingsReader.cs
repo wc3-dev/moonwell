@@ -85,6 +85,7 @@ namespace Moonwell.Build
 
             var (slots, teams) = ReadSlots(map, name);
             var (infoSet, infoVersion) = InfoData(project);
+            var meleeSetting = SettingOf(map, "MeleeSetting", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(map) as bool?;
             return new MapSettings(
                 name,
                 ReadSetting(map, "Name"),
@@ -115,7 +116,9 @@ namespace Moonwell.Build
                 ReadCliffs(map, name),
                 SettingOf(map, "KeepPathing").GetValue(map) is true,
                 ReadNumber(map, "StockAssets"),
-                SettingOf(map, "OrderedDictionaries").GetValue(map) is true);
+                SettingOf(map, "OrderedDictionaries").GetValue(map) is true,
+                meleeSetting ?? InfoMelee(project),
+                meleeSetting.HasValue);
         }
 
         // The map's Cliffs, a protected list, each read across the load context by its properties.
@@ -262,6 +265,14 @@ namespace Moonwell.Build
                     throw new BuildException($"{name}.Slots: slot {number} is set up twice");
                 }
 
+                var open = slot.GetType().GetProperty("IsOpen", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(slot) is true;
+                if (open)
+                {
+                    var openStart = Value(slot, "Start");
+                    slots.Add(new SlotSetting(number, -1, 0, -1, string.Empty, openStart == null ? (System.Numerics.Vector2?)null : new System.Numerics.Vector2((float)Field(openStart, "X"), (float)Field(openStart, "Y")), true));
+                    continue;
+                }
+
                 var team = Value(slot, "Team") ?? throw new BuildException($"{name}.Slots: slot {number} has no team");
                 var controller = Value(slot, "Controller")!;
                 var controllerNumber = Convert.ToInt32(controller, CultureInfo.InvariantCulture);
@@ -288,6 +299,12 @@ namespace Moonwell.Build
                 var start = Value(slot, "Start");
                 var position = start == null ? (System.Numerics.Vector2?)null : new System.Numerics.Vector2((float)Field(start, "X"), (float)Field(start, "Y"));
                 slots.Add(new SlotSetting(number, index, controllerNumber, raceNumber, (string?)Value(slot, "Name") ?? string.Empty, position));
+            }
+
+            if (slots.Any(slot => slot.Open) && slots.Any(slot => !slot.Open))
+            {
+                var fixedOnes = slots.Where(slot => !slot.Open).Select(slot => slot.Number.ToString(CultureInfo.InvariantCulture));
+                throw new BuildException($"{name}.Slots: Slots.Open and slots of new Slot(...) are together, which a lobby cannot have: its race, team and computers are picked in the lobby, or fixed by the map, never both (slot {string.Join(", ", fixedOnes)} is fixed); for a lobby write Slots.Open(count) alone, and for fixed slots drop the Slots.Open");
             }
 
             return (slots, teams);
@@ -364,6 +381,19 @@ namespace Moonwell.Build
                 _ => 2,
             };
             return (set, version);
+        }
+
+        // Whether the map's info file has World Editor's melee flag; false when the map has no info file.
+        internal static bool InfoMelee(MapProject project)
+        {
+            try
+            {
+                return War3Net.Build.Map.Open(project.MapFolder, War3Net.Build.MapFiles.Info).Info?.MapFlags.HasFlag(War3Net.Build.Info.MapFlags.MeleeMap) == true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         // The enum crosses the load context as its number.

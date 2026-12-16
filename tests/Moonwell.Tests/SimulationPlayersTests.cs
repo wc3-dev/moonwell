@@ -71,6 +71,14 @@ namespace Moonwell.Tests
             }
         }
 
+        private sealed class OpenMap : Map
+        {
+            public OpenMap(int count, params StartLocation[] starts)
+            {
+                Slots.Open(count, starts);
+            }
+        }
+
         private static string Persons(Simulation sim)
         {
             return string.Join(",", Player.Users.Select(person => person.Slot));
@@ -105,6 +113,68 @@ namespace Moonwell.Tests
             var sim = Simulation.Start(new CoopMap(), options: new StartOptions { Slots = new List<Slot> { new Slot(5, team, Controller.User), new Slot(6, team, Controller.User) } });
             Assert.Equal("5,6", Persons(sim));
             Assert.True(Player.Get(5).IsAlly(Player.Get(6)));
+        }
+
+        /// <summary>An open lobby starts a person in each of its slots, each alone on a team of their own, so each is an enemy of the others, with the start places the map gave.</summary>
+        [Fact]
+        public void Open_slots_start_people_who_are_each_on_a_team_of_their_own()
+        {
+            var sim = Simulation.Start(new OpenMap(4, new StartLocation(-2000, 2000), new StartLocation(2000, 2000)));
+
+            Assert.Equal("0,1,2,3", Persons(sim));
+            Assert.Equal(SlotState.Empty, Player.Get(4).SlotState);
+            Assert.All(new[] { 0, 1, 2, 3 }, slot => Assert.Equal(Controller.User, Player.Get(slot).Controller));
+            Assert.True(Player.One.IsEnemy(Player.Two));
+            Assert.True(Player.Three.IsEnemy(Player.Four));
+            Assert.NotEqual(Player.One.Team, Player.Two.Team);
+            Assert.Equal(-2000f, Player.One.StartX);
+            Assert.Equal(2000f, Player.Two.StartX);
+        }
+
+        /// <summary>People cuts an open lobby as it cuts the map's persons, and a map with no race given plays Human until a test says other.</summary>
+        [Fact]
+        public void People_cut_an_open_lobby_and_a_race_is_human_until_the_test_gives_one()
+        {
+            var sim = Simulation.Start(new OpenMap(4), options: new StartOptions { People = 2 });
+
+            Assert.Equal("0,1", Persons(sim));
+            Assert.Equal(SlotState.Empty, Player.Three.SlotState);
+            Assert.Equal(Race.Human, Player.One.Race);
+        }
+
+        /// <summary>A test says who picked what in the lobby with Slots of its own: a race, a team and a computer for each, in place of the open ones.</summary>
+        [Fact]
+        public void A_test_gives_the_open_lobbys_races_teams_and_computers_with_slots_of_its_own()
+        {
+            var allies = new Team("Allies");
+            var picked = new List<Slot>
+            {
+                new Slot(0, allies, Controller.User, Race.Orc),
+                new Slot(1, allies, Controller.User, Race.NightElf),
+                new Slot(2, new Team("Foes"), Controller.Computer, Race.Undead),
+            };
+
+            var sim = Simulation.Start(new OpenMap(4), options: new StartOptions { Slots = picked });
+
+            Assert.Equal("0,1", Persons(sim));
+            Assert.Equal(Race.Orc, Player.One.Race);
+            Assert.Equal(Race.NightElf, Player.Two.Race);
+            Assert.Equal(Race.Undead, Player.Three.Race);
+            Assert.Equal(Controller.Computer, Player.Three.Controller);
+            Assert.True(Player.One.IsAlly(Player.Two));
+            Assert.True(Player.One.IsEnemy(Player.Three));
+            Assert.Equal(SlotState.Empty, Player.Four.SlotState);
+        }
+
+        /// <summary>The map's other teams are numbered from what its slots name, which an open slot's team, the lobby's, is not part of.</summary>
+        [Fact]
+        public void Open_slots_name_no_team_of_the_maps()
+        {
+            var map = new OpenMap(2);
+            var team = new Team("Named");
+            var sim = Simulation.Start(map, options: new StartOptions { Slots = new List<Slot> { new Slot(0, team, Controller.User) } });
+
+            Assert.Equal(0, team.Number);
         }
 
         /// <summary>A component made after the map owns the static Current; one given as components: was made before the map's own and loses it.</summary>
