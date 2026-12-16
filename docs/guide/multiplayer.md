@@ -399,7 +399,10 @@ and a file a player edited can be either: catch it where you read one.
 
 CSV and JSON files in the project's `data` folder become typed C# the build writes before it compiles, so object
 constructors and game code read them by name, and a wrong name is a compile error. The class is `Data`, with a class
-for each file (`data\abilities.csv` is `Data.Abilities`). Run a build once after adding a file, so the editor sees it.
+for each file (`data\abilities.csv` is `Data.Abilities`), in the `Moonwell` namespace. Run `moonwell build` once after
+adding or changing a file, so that the editor and `dotnet build` see it. A plain `dotnet build` or `dotnet test` of a
+project whose `data` holds files stops with one line, in place of a hundred errors of a missing type, when
+`build\generated\Data.g.cs` is not there (a fresh checkout) or is older than one of the files (since 0.61.0).
 
 ```
 data\abilities.csv            data\waves.csv
@@ -416,9 +419,15 @@ foreach (var wave in Data.Waves.All) { ... }            // in game code: wave.Un
 - A CSV file's first line names its columns, and each line after it is a `Row`, in `All` in the file's order. When the
   first column holds names, not numbers, each row is also a member named by it, its words run together
   (`Big Bash` is `BigBash`). Values are separated by commas, decimals by points, and a value with a comma is quoted.
+  A name keeps its letters, digits and `_` and drops the rest, with a capital after each dropped one and at the start:
+  `show_music.csv` is `Data.Show_music`, and `rivalcurves.csv` is `Data.Rivalcurves`.
+- A file whose first column repeats (a scene or an event on several lines) is a list of rows with no names: write
+  `Scene:unnamed` for the first column's header (since 0.61.0), and the rows are in `All` only. A column cannot be
+  named `Row`, which is the rows' class: the build says so, and the column needs another name, `Tier` or `Number`.
 - A column is `int` when every value is a whole number, else `float` when every value is a number, else text. A value
   with a `;` makes the column a list: `75;150;225`. `Damage:float`, `:int` or `:text` in the header gives the type,
-  as `Levels(...)` for a `float` field takes only `float`s. An empty value is 0, or the empty text or list.
+  as `Levels(...)` for a `float` field takes only `float`s. An empty value is 0, or the empty text or list. A column
+  that is empty in every row is an `int` of 0s: write `Note:text` for one that is text.
 - A JSON file is typed from its shape: an object is a class of its keys (`Data.Quests.Intro.Title`), the objects in a
   list share a class with every key they have (`StepsItem` for `Steps`), and a whole number is an `int`. A list at
   the top of the file is `All`.

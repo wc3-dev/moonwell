@@ -18,7 +18,7 @@ namespace Moonwell.Build
     /// file's order. When the first column holds names, not numbers, each row is also a member named by it. A column is
     /// <c>int</c> when every value is a whole number (Moonwell.Json's rule, decision 178), else <c>float</c> when every value is a
     /// number, else <c>string</c>; a column with a <c>;</c> in a value is a list of them. <c>Damage:float</c>, <c>:int</c> or
-    /// <c>:text</c> in the header gives the type. An empty value is 0, or the empty text or list.
+    /// <c>:text</c> in the header gives the type, and <c>Scene:unnamed</c> on the first column has no row named by it. An empty value is 0, or the empty text or list.
     /// </para>
     /// <para>
     /// A JSON file is typed from its shape: an object is a static class of its keys, a list of objects a list of an <c>Item</c>
@@ -156,6 +156,7 @@ namespace Moonwell.Build
 
             var header = table[0];
             var columns = new List<Column>();
+            var unnamed = false;
             var names = new HashSet<string>(StringComparer.Ordinal) { "Row" };
             for (var cellAt = 0; cellAt < header.Cells.Count; cellAt++)
             {
@@ -164,7 +165,21 @@ namespace Moonwell.Build
                 var colon = cell.LastIndexOf(':');
                 var title = colon < 0 ? cell : cell.Substring(0, colon);
                 var forced = colon < 0 ? null : cell.Substring(colon + 1).Trim();
-                if (forced is not (null or "int" or "float" or "text"))
+                if (forced == "unnamed")
+                {
+                    // The first column's way to say the file is a list of rows with no names: its values may repeat.
+                    if (cellAt == 0)
+                    {
+                        unnamed = true;
+                    }
+                    else
+                    {
+                        mistakes.Add(header.Line, $"{headerAt}: the column {cell} is unnamed, which only the first column can be: its values are what name the rows");
+                    }
+
+                    forced = null;
+                }
+                else if (forced is not (null or "int" or "float" or "text"))
                 {
                     // Reported once here: its values are then typed as an unmarked column's.
                     mistakes.Add(header.Line, $"{headerAt}: the column {cell} asks for the type {forced}; use int, float or text");
@@ -175,7 +190,9 @@ namespace Moonwell.Build
                 var field = mistakes.Check<string?>(header.Line, () => Name(title, headerAt, "the column " + cell), null);
                 if (field != null && !names.Add(field))
                 {
-                    mistakes.Add(header.Line, $"{headerAt}: two columns make the name {field}" + (field == "Row" ? ", which the rows' class has" : string.Empty));
+                    mistakes.Add(header.Line, field == "Row"
+                        ? $"{headerAt}: the column {cell} makes the name Row, which the rows' class has; name the column otherwise, such as Tier or Number"
+                        : $"{headerAt}: two columns make the name {field}");
                 }
 
                 columns.Add(new Column(field ?? title.Trim(), forced));
@@ -188,7 +205,7 @@ namespace Moonwell.Build
             }
 
             var shapes = columns.Select((column, at) => ColumnShape(column, rows.Select(row => (row.Line, at < row.Cells.Count ? row.Cells[at] : string.Empty, at < row.Cells.Count ? row.Columns[at] : 0)), shown, mistakes)).ToList();
-            var rowNames = shapes.Count > 0 && shapes[0] is Scalar { Kind: ScalarKind.Text } ? RowNames(rows, name, shown, mistakes) : null;
+            var rowNames = shapes.Count > 0 && !unnamed && shapes[0] is Scalar { Kind: ScalarKind.Text } ? RowNames(rows, name, shown, mistakes) : null;
             if (mistakes.Count > 0)
             {
                 return;

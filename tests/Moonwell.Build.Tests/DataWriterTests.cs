@@ -40,6 +40,25 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_csv_whose_first_column_is_marked_unnamed_is_a_list_of_rows_that_may_repeat_it()
+        {
+            var written = Write(("barks.csv", "Event:unnamed,Line\nHit,Ow\nHit,Argh\nDeath,Aah\n"));
+
+            Assert.Contains("public readonly string Event;\n", written);
+            Assert.Contains("public static readonly Row[] All = new Row[] { new Row(\"Hit\", \"Ow\"), new Row(\"Hit\", \"Argh\"), new Row(\"Death\", \"Aah\") };", written);
+            Assert.DoesNotContain("public static readonly Row Hit", written);
+        }
+
+        [Fact]
+        public void a_column_empty_in_every_row_is_an_int_unless_the_header_says_text()
+        {
+            var written = Write(("notes.csv", "Id,Note,Said:text\nA,,\nB,,\n"));
+
+            Assert.Contains("public readonly int Note;\n", written);
+            Assert.Contains("public readonly string Said;\n", written);
+        }
+
+        [Fact]
         public void a_csv_whose_first_column_is_numbers_has_its_rows_in_all_only()
         {
             var written = Write(("waves.csv", "Wave,Unit,Count\r\n1,Footman,10\r\n2,Knight,4\r\n"));
@@ -121,6 +140,8 @@ namespace Moonwell.Build.Tests
         [InlineData("bad.csv", "Id,A\n\"x,1\n", @"data\bad.csv:2: a quoted value has no closing quote")]
         [InlineData("bad.csv", "", @"data\bad.csv has no header line")]
         [InlineData("bad.csv", "Id,A\nx,1\nx,2\n", @"data\bad.csv:3:1: the row's name X is taken by an earlier row")]
+        [InlineData("bad.csv", "Id,Row\nx,1\n", @"data\bad.csv:1:4: the column Row makes the name Row, which the rows' class has; name the column otherwise, such as Tier or Number")]
+        [InlineData("bad.csv", "Id,A:unnamed\nx,1\n", @"data\bad.csv:1:4: the column A:unnamed is unnamed, which only the first column can be: its values are what name the rows")]
         [InlineData("bad.csv", "Id,A:number\nx,1\n", @"data\bad.csv:1:4: the column A:number asks for the type number; use int, float or text")]
         [InlineData("bad.csv", "Id,A\nÅsa,1\n", @"data\bad.csv:2:1: the row's name ('Åsa') has the letter Å, and the map's Lua takes names of the letters a to z, digits and _ only")]
         [InlineData("bad.json", "[1, \"a\"]", @"data\bad.json:1:5: All holds a number in one place and text in another; a list's items share one shape")]
