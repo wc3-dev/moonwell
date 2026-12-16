@@ -63,6 +63,7 @@ namespace Moonwell.BuildTime
             Given = new Dictionary<string, object>(run.Values, StringComparer.Ordinal);
             GivenJson = new Dictionary<string, string>(run.Gives, StringComparer.Ordinal);
             Warnings = run.Warnings.ToList();
+            Reads = run.Reads.ToList();
             Failure = failure;
             reports = new Dictionary<string, byte[]>(run.Reports, StringComparer.OrdinalIgnoreCase);
         }
@@ -75,6 +76,9 @@ namespace Moonwell.BuildTime
 
         /// <summary>The step's warnings, in the order it warned.</summary>
         public IReadOnlyList<string> Warnings { get; }
+
+        /// <summary>The patterns the step passed to <c>Reads</c>, in order (since 0.61.0).</summary>
+        public IReadOnlyList<string> Reads { get; }
 
         /// <summary>The line the build would have stopped with, from <c>Fail</c> or another <see cref="BuildFailure"/>; null when the step ran to its end.</summary>
         public string? Failure { get; }

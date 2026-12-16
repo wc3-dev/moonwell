@@ -193,6 +193,100 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_step_runs_again_when_a_file_it_named_with_reads_has_changed()
+        {
+            var folder = folders.TemporaryCopyOf("BuildTime");
+            Directory.CreateDirectory(Path.Combine(folder, "Chapters", "One"));
+            File.WriteAllText(Path.Combine(folder, "Chapters", "One", "Intro.cs"), "// intro\n");
+            File.WriteAllText(Path.Combine(folder, "Chapters", "Notes.txt"), "not code\n");
+            var runs = Path.Combine(Path.GetTempPath(), "moonwell-reads-" + Path.GetFileName(folder));
+            File.WriteAllText(Path.Combine(folder, "buildtime", "Counter.cs"), """
+                using System.IO;
+                using Moonwell.BuildTime;
+
+                public sealed class Counter : BuildStep
+                {
+                    public override void Run()
+                    {
+                        File.AppendAllText(@"RUNS", "run\n");
+                        Reads("Chapters/**/*.cs");
+                        Reads("Missing/*.cs");
+                    }
+                }
+                """.Replace("RUNS", runs));
+            try
+            {
+                int Count() => File.ReadAllLines(runs).Length;
+
+                var (_, first) = Run(folder);
+                Assert.Equal(1, Count());
+                Assert.Contains(@"warning: Reads(""Missing/*.cs"") names no file", first);
+
+                Run(folder);
+                Assert.Equal(1, Count());
+
+                // A file the pattern names runs it again, and so does one made under it; one the pattern does not name does not.
+                File.WriteAllText(Path.Combine(folder, "Chapters", "Notes.txt"), "still not code, and longer\n");
+                Run(folder);
+                Assert.Equal(1, Count());
+
+                File.WriteAllText(Path.Combine(folder, "Chapters", "One", "Intro.cs"), "// intro, changed\n");
+                Run(folder);
+                Assert.Equal(2, Count());
+                Run(folder);
+                Assert.Equal(2, Count());
+
+                File.WriteAllText(Path.Combine(folder, "Chapters", "Two.cs"), "// two\n");
+                Run(folder);
+                Assert.Equal(3, Count());
+
+                File.Delete(Path.Combine(folder, "Chapters", "Two.cs"));
+                Run(folder);
+                Assert.Equal(4, Count());
+            }
+            finally
+            {
+                File.Delete(runs);
+            }
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("../Other/*.cs")]
+        [InlineData("Chapters/../../x.cs")]
+        public void reads_refuses_a_pattern_outside_the_project(string pattern)
+        {
+            var result = BuildSteps.Run(new Reading(pattern), new MapReader(Path.GetTempPath()));
+
+            Assert.True(result.Failed);
+            Assert.Contains("name files inside the project", result.Failure);
+        }
+
+        [Fact]
+        public void a_step_run_from_a_test_keeps_the_patterns_it_read()
+        {
+            var result = BuildSteps.Run(new Reading("Chapters/**/*.cs"), new MapReader(Path.GetTempPath()));
+
+            Assert.False(result.Failed);
+            Assert.Equal(new[] { "Chapters/**/*.cs" }, result.Reads);
+        }
+
+        private sealed class Reading : BuildStep
+        {
+            private readonly string pattern;
+
+            public Reading(string pattern)
+            {
+                this.pattern = pattern;
+            }
+
+            public override void Run()
+            {
+                Reads(pattern);
+            }
+        }
+
+        [Fact]
         public void a_failed_run_is_never_kept()
         {
             var folder = folders.TemporaryCopyOf("BuildTime");

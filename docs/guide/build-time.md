@@ -54,6 +54,7 @@ var wood = Data.Trees.Goal.Count;      // in game code, or in an object's constr
 | `Give("Trees", value)` | Hands a value to the game: the build writes it into `Data`, as it does a file in `data` ([Data files](multiplayer.md#data-files)), so it is `Data.Trees` |
 | `Warn(text)` | Prints a warning; the build goes on |
 | `Fail(text)` | Stops the build with that line. Write it about the map: "region Harbor has no buildable ground" |
+| `Reads("Chapters/**/*.cs")` | Says the step also reads these files, from the project's folder, so the build runs it again when one changes (since 0.61.0; `*`, `?` and `**` for any folders) |
 | `Report("trees.txt", text)` | Writes a file for you to read into `build\reports\`, a text or a `Picture`. Nothing of it reaches the map |
 
 Build code changes nothing in `map.w3x/` or in the built map. To set an object's field from what it works out, give the
@@ -123,9 +124,11 @@ about the game and its Lua do not apply in `buildtime`: a `Random`, the clock an
 project in the editor after making the folder, so that it knows `BuildStep`.
 
 **When it runs.** The build runs the steps when a file under `buildtime`, `map`, `assets` or `data` has changed since
-the last run, and otherwise keeps the last run's results and prints its warnings again. `moonwell watch` builds again
-on a change to build code as on any other. Write steps so that the same files give the same result: one that reads
-the clock or the network gives a map that differs from build to build.
+the last run, and otherwise keeps the last run's results and prints its warnings again. A step that reads other files,
+such as the game's own source, calls `Reads("Chapters/**/*.cs")` in `Run` for each place (since 0.61.0), and the steps
+run again when one of those files changes too; a pattern that names no file gets a warning. `moonwell watch` builds
+again on a change anywhere in the project, so a `Reads` is all it needs. Write steps so that the same files give the
+same result: one that reads the clock or the network gives a map that differs from build to build.
 
 **Testing build code.** A test project compiles the `buildtime` files into itself and references the
 `Moonwell.BuildTime` package, not `Moonwell`, so the game's rules stay out of it. Put it in the map project's `tests`

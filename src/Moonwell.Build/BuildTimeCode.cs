@@ -21,7 +21,8 @@ namespace Moonwell.Build
     /// </summary>
     /// <remarks>
     /// A run's gives, warnings and reports are kept with a fingerprint of everything under <c>buildtime</c>, <c>map</c>,
-    /// <c>assets</c> and <c>data</c>; while those are unchanged, the next build uses what was kept and runs nothing.
+    /// <c>assets</c> and <c>data</c>, and of the files the steps named with <c>Reads</c> last time; while those are unchanged, the next
+    /// build uses what was kept and runs nothing.
     /// </remarks>
     public static class BuildTimeCode
     {
@@ -64,8 +65,8 @@ namespace Moonwell.Build
             }
 
             options.Step?.Invoke(StepName);
-            var fingerprint = Fingerprint(project, options.Release);
             var kept = ReadState(statePath);
+            var fingerprint = Fingerprint(project, options.Release, kept?.Reads);
             if (kept != null && kept.Fingerprint == fingerprint && kept.Reports.All(name => File.Exists(Path.Combine(reports, name))))
             {
                 foreach (var line in kept.Lines)
@@ -92,6 +93,7 @@ namespace Moonwell.Build
             }
 
             lines.AddRange(run.Warnings.Select(warning => "warning: " + warning));
+            lines.AddRange(run.Reads.Where(pattern => ReadGlob.Files(project.Folder, pattern).Count == 0).Select(pattern => $"warning: Reads(\"{pattern}\") names no file"));
             Directory.CreateDirectory(gives);
             foreach (var give in run.Gives)
             {
@@ -110,7 +112,8 @@ namespace Moonwell.Build
                 lines.Add($@"note: the build code's {(run.Reports.Count == 1 ? "report is" : run.Reports.Count + " reports are")} in build\reports\");
             }
 
-            File.WriteAllText(statePath, JsonSerializer.Serialize(new State(fingerprint, lines, run.Reports.Keys.ToList())));
+            // What the next build compares with covers the files the steps named, which only this run knows.
+            File.WriteAllText(statePath, JsonSerializer.Serialize(new State(Fingerprint(project, options.Release, run.Reads), lines, run.Reports.Keys.ToList(), run.Reads)));
             foreach (var line in lines)
             {
                 log.WriteLine(line);
@@ -151,23 +154,33 @@ namespace Moonwell.Build
             }
         }
 
-        // The tool's version, the kind of build, and the name, size and time of every file build code is likely to read.
-        private static string Fingerprint(MapProject project, bool release)
+        // The tool's version, the kind of build, and the name, size and time of every file build code is likely to read: those in
+        // the four folders and those the steps named with Reads.
+        private static string Fingerprint(MapProject project, bool release, IEnumerable<string>? reads)
         {
             var text = new StringBuilder();
             text.Append(PackageSources.ToolVersion).Append('\n').Append(release ? "release" : "development").Append('\n');
-            foreach (var folder in new[] { Path.Combine(project.Folder, FolderName), project.MapFolder, project.AssetsFolder, project.DataFolder })
+            var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void List(IEnumerable<string> files)
             {
-                if (!Directory.Exists(folder))
-                {
-                    continue;
-                }
-
-                foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal))
+                foreach (var file in files.Where(listed.Add))
                 {
                     var info = new FileInfo(file);
                     text.Append(Path.GetRelativePath(project.Folder, file)).Append('|').Append(info.Length).Append('|').Append(info.LastWriteTimeUtc.Ticks).Append('\n');
                 }
+            }
+
+            foreach (var folder in new[] { Path.Combine(project.Folder, FolderName), project.MapFolder, project.AssetsFolder, project.DataFolder })
+            {
+                if (Directory.Exists(folder))
+                {
+                    List(Directory.GetFiles(folder, "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal));
+                }
+            }
+
+            foreach (var pattern in reads ?? Enumerable.Empty<string>())
+            {
+                List(ReadGlob.Files(project.Folder, pattern));
             }
 
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
@@ -287,6 +300,6 @@ namespace Moonwell.Build
             return new BuildException($"{(place == null ? string.Empty : place + ": ")}{name} threw: {failure.Message}");
         }
 
-        private sealed record State(string Fingerprint, List<string> Lines, List<string> Reports);
+        private sealed record State(string Fingerprint, List<string> Lines, List<string> Reports, List<string>? Reads = null);
     }
 }
