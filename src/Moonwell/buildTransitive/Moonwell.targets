@@ -26,7 +26,8 @@
     The data classes are written by moonwell build, which this build cannot run: it does not find the tool, and the build code's gives are part of
     what Data holds. So where data/ holds files and Data.g.cs is not there or is older than one of them, the compile would read no Data or an old one
     (a hundred CS0246, or values and types of the last build); this stops with one line that says so. Nothing is written, so nothing can loop, and the
-    moonwell tool's own compile (MoonwellGameOnly) comes after it wrote the file and is left alone.
+    moonwell tool's own compile (MoonwellGameOnly) comes after it wrote the file and is left alone, and so is an editor's design-time build
+    (DesignTimeBuild, or Visual Studio's build with BuildingProject false), where an error would take the project's references away.
   -->
   <ItemGroup>
     <MoonwellDataFile Include="data/*.csv;data/*.json" />
@@ -34,7 +35,7 @@
 
   <Target Name="MoonwellCheckData"
           BeforeTargets="CoreCompile"
-          Condition="'$(MoonwellGameOnly)' != 'true' And '@(MoonwellDataFile)' != ''"
+          Condition="'$(MoonwellGameOnly)' != 'true' And '$(DesignTimeBuild)' != 'true' And !('$(BuildingInsideVisualStudio)' == 'true' And '$(BuildingProject)' == 'false') And '@(MoonwellDataFile)' != ''"
           Inputs="@(MoonwellDataFile)"
           Outputs="$(MSBuildProjectDirectory)/build/generated/Data.g.cs">
     <Error Condition="!Exists('$(MSBuildProjectDirectory)/build/generated/Data.g.cs')"

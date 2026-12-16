@@ -64,6 +64,20 @@ namespace Moonwell.Build.Tests
             Build(folder);
         }
 
+        [Fact]
+        public void an_editors_design_time_build_is_not_stopped_by_missing_data_classes()
+        {
+            var folder = Project(withData: true);
+            var design = new[] { "-p:DesignTimeBuild=true", "-p:SkipCompilerExecution=true", "-p:ProvideCommandLineArgs=true", "-t:CoreCompile" };
+
+            Build(folder, design);
+            Build(folder, "-p:BuildingInsideVisualStudio=true", "-p:BuildingProject=false", "-t:CoreCompile", "-p:SkipCompilerExecution=true");
+
+            // The same build without them is stopped.
+            var failure = Assert.Throws<InvalidOperationException>(() => Build(folder, "-t:CoreCompile"));
+            Assert.Contains("Data.g.cs, the classes of the files in data/, is not there", failure.Message);
+        }
+
         // A project that takes the package's targets as a map's does, with nothing else of Moonwell's.
         private string Project(bool withData)
         {
