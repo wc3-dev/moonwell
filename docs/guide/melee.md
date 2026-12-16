@@ -36,6 +36,7 @@ public sealed class Skirmish : Map
 `moonwell new Skirmish --melee` makes this map, with four starts and a mine and trees by each. Each player has the
 race the lobby gives it. Add the two components in the map's constructor, as above, so that they hear `OnGameStart`
 with the others.
+
 ### The start
 
 `MeleeStart` makes the game's melee start, in the order the game's own makes it, once, when the game starts, on every
@@ -46,7 +47,7 @@ machine alike. Each step has a property that changes it, and turns it off when i
 | The time of day | `TimeOfDay` | 8 |
 | How many heroes a player may have | `HeroLimit` | 3 |
 | How many of each type of hero | `HeroTypeLimit` | 1, for the 16 heroes of the four races and the nine of a tavern |
-| Scrolls of Town Portal for the first heroes trained | `TownPortals` | 1 |
+| Scrolls of Town Portal for the first heroes trained or hired at a tavern | `TownPortals` | 1 |
 | Gold and lumber | `Gold`, `Lumber` | 500 and 150 |
 | Creeps and critters cleared round each start place | `ClearRadius` | 1500 |
 | Each player's hall, workers and hero token, and the camera | `Units` | true |
@@ -86,8 +87,10 @@ guard post the game gives a new unit, so the script can use it.
   when the time is up its enemies see it, until it has a hall again. Starting a hall, or any building that is one,
   ends it.
 - A check runs when a building dies, is cancelled, starts, changes hands or changes type, when an alliance changes,
-  when a player leaves, and once two seconds into the game. It never runs on a timer of its own. A map with one player
-  in its slots wins when the first check runs.
+  when a player leaves, and once two seconds into the game. It never runs on a timer of its own. A game of one player
+  wins when the first check runs, as the game's own does; a development build, which is how a map is started alone,
+  holds the check off and says so in its log, and a release build gives the victory.
+- An observer gets no start, no defeat and no say in who is left.
 
 Results are read as the game's own are, in `Player.HasWon` and `Player.HasLost`.
 
@@ -98,10 +101,12 @@ is a living building that is a town hall). A map whose win is something else lea
 
 ### Halls and their class
 
-A hall that upgrades (a Town Hall to a Keep) stays the same C# object of the class it was made as, so `unit is Keep`
-is false afterwards and `unit.TypeId` is what tells. Ask `unit.IsTownHall` for a hall, which reads the unit type's
-classification, or compare `TypeId` with the id of the type you mean. `MeleeVictory` and `MeleeRace` read the
-classification and the type, never the class, and a map's own check of its halls should do the same.
+A hall that upgrades (a Town Hall to a Keep) stays the same C# object of the class it was made as (the unit keeps its
+object and its class when its type changes; [A unit's type changing](players.md#a-units-type-changing)), so
+`unit is Keep` is false afterwards and `unit.TypeId` is what tells. Ask `unit.IsTownHall` for a hall, which reads
+the unit type's classification, or compare `TypeId` with the id of the type you mean. `MeleeVictory` and
+`MeleeRace` read the classification and the type, never the class, and a map's own check of its halls should
+do the same.
 
 ### A race of the map's own
 
@@ -114,7 +119,7 @@ public sealed class SpiderStart : MeleeStart
 {
     protected override MeleeRace? RaceOf(Player player)
     {
-        if (player.Race == Race.Other)
+        if (player.Race == Race.Undead)
         {
             return new Spiders();
         }
@@ -142,7 +147,9 @@ public sealed class Spiders : MeleeRace
 }
 ```
 
-and has the map use it: `Components.Add(new SpiderStart(), new MeleeVictory());`. `OnStart` runs once the player's
+The lobby has no fifth race to pick, so the sample gives its race to the place of a stock one: an Undead player starts
+as Spiders. A map with fixed slots can name any race in a `Slot` and read it the same way. The map uses it with
+`Components.Add(new SpiderStart(), new MeleeVictory());`. `OnStart` runs once the player's
 hall stands and before its workers do, with the nearest gold mine or `null`, and may change or replace the
 mine. A race's workers stand where `MineSpots` says by a mine (pairs of x and y in units of 64, from the point
 320 from the mine) or in a row, its hall by the mine when `HallDistance` is set, as the Night Elves' is. Put
@@ -151,7 +158,6 @@ the types of its heroes in `Heroes` so that `HeroTypeLimit` limits them.
 ### What the package does not do
 
 - Random heroes (the map flag) and the tournament's early finish; the game's own start has both.
-- A Scroll of Town Portal for a hero hired at a tavern; only a trained hero gets one.
 - The camera's quick-position hotkey, the start's preload files, and a start for a race of the game that no stock
   race stands for (the game's own gives such a player a flock of sheep).
 - A result for an observer when the game ends.

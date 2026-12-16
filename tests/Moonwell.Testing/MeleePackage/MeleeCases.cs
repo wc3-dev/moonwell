@@ -30,6 +30,19 @@ namespace Moonwell.Testing
         }
     }
 
+    /// <summary>A map component that counts the units sold.</summary>
+    public sealed class SaleWatcher : GameComponent
+    {
+        /// <summary>How many sales it heard.</summary>
+        public int Heard { get; set; }
+
+        /// <summary>Counts the sale.</summary>
+        public override void OnUnitSold(Unit soldUnit, Unit sellingShop, Unit buyingUnit)
+        {
+            Heard++;
+        }
+    }
+
     /// <summary>A race of the map's own, with a start that is not the game's.</summary>
     public sealed class OwnRaceStart : MeleeStart
     {
@@ -391,6 +404,49 @@ namespace Moonwell.Testing
             Expect.True(Player.Three.HasWon && Player.Four.HasWon, "the other team wins together");
         }
 
+        /// <summary>A hero hired at a tavern gets the scroll as a trained one does, and the count of heroes that get one is shared by both.</summary>
+        public static void HiredHeroGetsTheScroll(FakeWorld world)
+        {
+            var sim = Start(new MeleeMap());
+            var start = Begin(sim);
+            var tavern = Unit.Create(Id("hbar"), Player.One, 0.0f, 0.0f, Game.Instance);
+            var hired = Unit.Create(Id("Hamg"), Player.One, 10.0f, 0.0f, Game.Instance);
+            var trained = Unit.Create(Id("Hpal"), Player.One, 20.0f, 0.0f, Game.Instance);
+            start.OnUnitSold(hired, tavern, hired);
+            start.OnTrained(tavern, trained);
+            Expect.True(hired.ItemIn(0) != null, "the hired hero has one");
+            Expect.True(trained.ItemIn(0) == null, "the one count is used");
+        }
+
+        /// <summary>A map's component hears a unit sold at any shop, as it hears an item sold.</summary>
+        public static void SoldUnitIsHeard(FakeWorld world)
+        {
+            var sim = Start(new MeleeMap());
+            var watcher = new SaleWatcher();
+            Game.Instance.Add(watcher);
+            var shop = Unit.Create(Id("hhou"), Player.One, 0.0f, 0.0f, Game.Instance);
+            Unit.Create(Id("Hamg"), Player.One, 50.0f, 0.0f, Game.Instance);
+            var mercenary = Id("hfoo");
+            sim.World.SetSold(shop.Handle, mercenary, 1, isUnit: true);
+            sim.World.SetCost(mercenary, 10);
+            Player.One.Gold = 100;
+            Expect.True(shop.Sell(mercenary, Player.One), "sold");
+            Expect.Equal(1, watcher.Heard, "the map heard it");
+        }
+
+        /// <summary>An observer gets no start, no defeat and no say in who is left.</summary>
+        public static void ObserverIsLeftOut(FakeWorld world)
+        {
+            var sim = Start(new MeleeTeamsMap());
+            sim.World.SetObserver(3, true);
+            Begin(sim);
+            Judge();
+            Expect.Equal(0, Player.Four.Units.Count, "no start for the observer");
+            Find(Player.Three, "unpl")!.Kill();
+            Expect.True(Player.Three.HasLost, "the last player of the other team is out");
+            Expect.True(Player.One.HasWon && Player.Two.HasWon, "the team wins with no observer in the way");
+            Expect.True(!Player.Four.HasLost && !Player.Four.HasWon, "the observer has no result");
+        }
         /// <summary>A person who leaves is out as a loser, and what is left of the game is checked.</summary>
         public static void LeaverIsOut(FakeWorld world)
         {
