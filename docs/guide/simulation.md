@@ -125,11 +125,11 @@ public class GuardTests
   `HeroFactorXP` after a build and a compile. A unit with a timed life or a summon gives half, the half cut to a whole
   number (85 gave 42, 40 gave 20), a hero of an ally within the same range shares the base when the killer's player
   gives that ally Shared Experience (a `Team` does) and gets none otherwise, and a unit killed with `Kill()` or by its
-  timed life gives none, nor does a hero killed so, all seen. Not measured: a killed hero whose Stats - Level is not
-  the standard one, units of level 8, the kill of a unit that is the killer's own, and a hero whose experience is
-  suspended (`SuspendHeroXP` is not played). Setting `sim.World.KillsGiveExperience = false` turns it off for a map
-  whose tests give the experience of a kill by hand; the map's own code that does so now sees the game's experience on
-  top of its own.
+  timed life gives none, nor does a hero killed so, all seen (a killed hero's Stats - Level
+  changes nothing). Not measured: units of level 8, the kill of a unit that is the killer's own, and a hero whose
+  experience is suspended (`SuspendHeroXP` is not played). Setting `sim.World.KillsGiveExperience = false` turns it
+  off for a map whose tests give the experience of a kill by hand; the map's own code that does so now sees the game's
+  experience on top of its own.
 - A start registers the map's save classes itself (since 0.49.0), as the build's `SaveData.g.cs` is compiled only for
   the game: every class deriving from `SaveGame` in the map's assembly and the libraries of its own, by the same rules
   as the build's, so `SaveGame.Save`, `FromCode`, `Typed` and `scope.Load` work in a test and make the code the game
