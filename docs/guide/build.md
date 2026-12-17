@@ -150,7 +150,7 @@ names in it is warned of as missing, as for a file the map does not have.
 `moonwell build` builds the map in the current folder into `build\MyMap.w3x`; `moonwell run` builds it and starts the
 game with it. Both make a development build: it checks the values Moonwell receives and keeps the Lua readable.
 `--release` makes the release build. `moonwell run --game <folder>` names the game's install folder when it is not in its
-usual place, and `--exe <path>` its exe when that is not the one in the folder (`--exe` wins when both are given); `--game`
+usual place (the build of that command reads the game's data from it too, and it wins over `MOONWELL_WAR3` when that is set; a folder with no `.build.info` stops the command before the build), and `--exe <path>` its exe when that is not the one in the folder (`--exe` wins when both are given); `--game`
 given an exe stops with an error that names `--exe` (before 0.67.0, `--game` was the exe on these two commands).
 `--graphics <classic|reforged>` (on `run`, and on `watch --run`) starts the game in that graphics mode, as the game's own
 `-hd 0` or `-hd 2`; `reforged` reads the Definitive Edition art. The game saves the mode to its settings, so it

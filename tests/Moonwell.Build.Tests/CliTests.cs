@@ -405,22 +405,36 @@ namespace Moonwell.Build.Tests
             Assert.Equal(expected, mode);
         }
 
-        [Fact]
-        public void run_takes_the_exe_of_the_install_folder_it_is_given()
+        [InstallFact]
+        public void run_takes_the_exe_of_the_install_folder_it_is_given_and_reads_the_game_there_over_the_environment_variable()
         {
-            var install = folders.TemporaryFolderOutsideRepository();
+            var install = GameInstall.Find()!;
             var exe = Path.Combine(install, "_retail_", "x86_64", "Warcraft III.exe");
-            Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
-            File.WriteAllText(exe, string.Empty);
             var sample = folders.TemporaryCopyOfSampleForTheGame();
+            var before = Environment.GetEnvironmentVariable(GameInstall.Variable);
+            var seen = new List<string?>();
+            var started = new List<string>();
+            try
+            {
+                Environment.SetEnvironmentVariable(GameInstall.Variable, @"C:\nowhere");
+                var exitCode = Cli.Run(new[] { "run", sample, "--game", install }, new StringWriter(), new StringWriter(), (program, _) =>
+                {
+                    started.Add(program);
+                    seen.Add(Environment.GetEnvironmentVariable(GameInstall.Variable));
+                });
 
-            var (exitCode, _, _, started) = Run("run", sample, "--game", install);
-
-            Assert.Equal(0, exitCode);
-            Assert.Equal(exe, Assert.Single(started).Exe);
+                Assert.Equal(0, exitCode);
+                Assert.Equal(new[] { exe }, started);
+                Assert.Equal(new[] { install }, seen);
+                Assert.Equal(@"C:\nowhere", Environment.GetEnvironmentVariable(GameInstall.Variable));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(GameInstall.Variable, before);
+            }
         }
 
-        [Fact]
+        [InstallFact]
         public void an_exe_wins_over_the_folder_of_the_game()
         {
             var game = Path.Combine(Path.GetTempPath(), "moonwell-game-" + Guid.NewGuid().ToString("N") + ".exe");
@@ -428,10 +442,26 @@ namespace Moonwell.Build.Tests
             temporaryFiles.Add(game);
             var sample = folders.TemporaryCopyOfSampleForTheGame();
 
-            var (exitCode, _, _, started) = Run("run", sample, "--game", Path.GetTempPath(), "--exe", game);
+            var (exitCode, _, _, started) = Run("run", sample, "--game", GameInstall.Find()!, "--exe", game);
 
             Assert.Equal(0, exitCode);
             Assert.Equal(game, Assert.Single(started).Exe);
+        }
+
+        [Theory]
+        [InlineData("run")]
+        [InlineData("watch", "--run")]
+        public void a_game_folder_with_no_install_stops_before_the_build(params string[] command)
+        {
+            var empty = folders.TemporaryFolderOutsideRepository();
+            var sample = TestFolders.Fixture("Sample");
+
+            var (exitCode, output, error, started) = Run(command.Take(1).Append(sample).Concat(command.Skip(1)).Concat(new[] { "--game", empty }).ToArray());
+
+            Assert.Equal(1, exitCode);
+            Assert.Equal($"error    {empty} holds no Warcraft III install: it has no .build.info", error.Trim());
+            Assert.Empty(started);
+            Assert.Equal(string.Empty, output);
         }
 
         [Fact]
