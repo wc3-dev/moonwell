@@ -6,7 +6,7 @@ namespace Moonwell.Build
 {
     /// <summary>
     /// Loads the compiled script in Lua without running it, as the game does first, so a script the game could not load fails the
-    /// build. KeraLua's Lua is 5.4 and the game's 5.3; both allow 200 locals in a function (the workspace's game facts, 11-04).
+    /// build. KeraLua's Lua is 5.4 and the game's 5.3; both allow 200 locals in a function (seen in the game, 11-04).
     /// </summary>
     public static class LuaLoad
     {
