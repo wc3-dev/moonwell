@@ -47,6 +47,9 @@ tree.
   `Positive` nor `Negative` takes both polarities for a removal too (`RemoveGameBuffs(positive: false, negative: false)` took
   nothing), and naming `Magic` and `Physical` together takes either kind (it matched nothing). Code that relied on a removal
   that took nothing or a filter that matched nothing now takes buffs.
+- **Rule MW0004 no longer reports a loop over a `Dictionary` while `OrderedDictionaries` is on**, which it is by default. It
+  still reports a `HashSet`, and a `Dictionary` when the map class sets `OrderedDictionaries` to anything but the constant
+  `true`.
 
 ## 0.66.0
 

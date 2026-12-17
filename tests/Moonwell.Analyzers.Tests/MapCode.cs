@@ -96,7 +96,7 @@ internal static class MapCode
     private static List<Diagnostic> AnalyzeFiles((string Path, string Source)[] files, IReadOnlyList<MetadataReference> references)
     {
         var trees = files.Select(file => CSharpSyntaxTree.ParseText(file.Source, new CSharpParseOptions(LanguageVersion.Latest), file.Path)).ToList();
-        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), trees, references,
+        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), WithSettings(trees, references), references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Assert.True(errors.Count == 0, string.Join("\n", errors));
@@ -199,11 +199,23 @@ internal static class MapCode
         return stream.ToArray();
     }
 
+    // A map class that turns OrderedDictionaries off, which the compilations of these tests hold unless a test names its own map class: the rule for a Dictionary is the one of an unordered one, as it was before 0.67.0.
+    private const string UnorderedMap = "namespace MapCodeSettings { public sealed class Unordered : global::Moonwell.Map { public Unordered() { OrderedDictionaries = false; } } }";
+
+    private static SyntaxTree[] WithSettings(SyntaxTree tree, IReadOnlyList<MetadataReference> references) => WithSettings(new[] { tree }, references);
+
+    private static SyntaxTree[] WithSettings(IReadOnlyList<SyntaxTree> trees, IReadOnlyList<MetadataReference> references)
+    {
+        return references.Any(r => r.Display != null && r.Display.EndsWith("Moonwell.dll", StringComparison.Ordinal)) && !trees.Any(t => t.ToString().Contains("OrderedDictionaries") || t.ToString().Contains("namespace Moonwell.Map"))
+            ? trees.Append(CSharpSyntaxTree.ParseText(UnorderedMap, new CSharpParseOptions(LanguageVersion.Latest))).ToArray()
+            : trees.ToArray();
+    }
+
     private static (SyntaxTree Tree, CSharpCompilation Compilation) Compile(string source, bool broken = false, string path = "", string library = "")
     {
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path);
         var references = library.Length == 0 ? References : References.Append(MetadataReference.CreateFromImage(Built(library))).ToList();
-        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), new[] { tree }, references,
+        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), WithSettings(tree, references), references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Assert.True(broken ? errors.Count > 0 : errors.Count == 0, string.Join("\n", errors));
@@ -217,7 +229,7 @@ internal static class MapCode
     public static (List<string> Ids, List<string> Errors) Diagnose(string source)
     {
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), "Map.cs");
-        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), new[] { tree }, References,
+        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), WithSettings(tree, References), References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToList();
         var every = typeof(Rules).Assembly.GetTypes()

@@ -139,17 +139,21 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             desyncs = compilation.GetTypeByMetadataName("Moonwell.DesyncsAttribute");
             localSafe = compilation.GetTypeByMetadataName("Moonwell.LocalSafeAttribute");
             syncUnchecked = compilation.GetTypeByMetadataName("Moonwell.SyncUncheckedAttribute");
-            hashTypes = new[]
-            {
-                compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2"),
-                compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2+KeyCollection"),
-                compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2+ValueCollection"),
-                compilation.GetTypeByMetadataName("System.Collections.Generic.HashSet`1"),
-            };
+            // With OrderedDictionaries on (the default), a Dictionary lists its entries in the order they were added on every machine, so only a HashSet has no fixed order.
+            var ordered = !ownCode && DictionariesOrdered(compilation);
+            hashTypes = ordered
+                ? new[] { compilation.GetTypeByMetadataName("System.Collections.Generic.HashSet`1") }
+                : new[]
+                {
+                    compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2"),
+                    compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2+KeyCollection"),
+                    compilation.GetTypeByMetadataName("System.Collections.Generic.Dictionary`2+ValueCollection"),
+                    compilation.GetTypeByMetadataName("System.Collections.Generic.HashSet`1"),
+                };
             hashInterfaces = new[]
             {
-                compilation.GetTypeByMetadataName("System.Collections.Generic.IDictionary`2"),
-                compilation.GetTypeByMetadataName("System.Collections.Generic.IReadOnlyDictionary`2"),
+                ordered ? null : compilation.GetTypeByMetadataName("System.Collections.Generic.IDictionary`2"),
+                ordered ? null : compilation.GetTypeByMetadataName("System.Collections.Generic.IReadOnlyDictionary`2"),
                 compilation.GetTypeByMetadataName("System.Collections.Generic.ISet`1"),
                 compilation.GetTypeByMetadataName("System.Collections.Generic.IReadOnlySet`1"),
             };
@@ -828,6 +832,41 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             }
 
             return withProperty && symbol is IMethodSymbol { AssociatedSymbol: { } associated } && Has(associated, attribute, false);
+        }
+
+        /// <summary>
+        /// Whether the map's Dictionaries list their entries in the order they were added (Map.OrderedDictionaries, on unless the
+        /// project sets it): false when any assignment to it in the compilation gives something but the constant true, since
+        /// the build reads the value the map class holds. False too where Moonwell's Map is not referenced.
+        /// </summary>
+        private static bool DictionariesOrdered(Compilation compilation)
+        {
+            var property = compilation.GetTypeByMetadataName("Moonwell.Map")?.GetMembers("OrderedDictionaries").OfType<IPropertySymbol>().FirstOrDefault();
+            if (property == null)
+            {
+                return false;
+            }
+
+            foreach (var tree in compilation.SyntaxTrees)
+            {
+                if (!tree.GetText().ToString().Contains("OrderedDictionaries"))
+                {
+                    continue;
+                }
+
+                var model = compilation.GetSemanticModel(tree);
+                foreach (var assignment in tree.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    if (model.GetSymbolInfo(assignment.Left).Symbol is IPropertySymbol assigned
+                        && SymbolEqualityComparer.Default.Equals(assigned.OriginalDefinition, property)
+                        && !(model.GetConstantValue(assignment.Right) is { HasValue: true, Value: true }))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private bool IsHash(ITypeSymbol type)
