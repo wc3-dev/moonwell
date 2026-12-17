@@ -4,75 +4,75 @@ namespace Moonwell
     public enum PlayerColor
     {
         /// <summary>The lobby's red.</summary>
-        Red,
+        Red = 0,
 
         /// <summary>The lobby's blue.</summary>
-        Blue,
+        Blue = 1,
 
         /// <summary>The lobby's teal.</summary>
-        Cyan,
+        Cyan = 2,
 
         /// <summary>The lobby's purple.</summary>
-        Purple,
+        Purple = 3,
 
         /// <summary>The lobby's yellow.</summary>
-        Yellow,
+        Yellow = 4,
 
         /// <summary>The lobby's orange.</summary>
-        Orange,
+        Orange = 5,
 
         /// <summary>The lobby's green.</summary>
-        Green,
+        Green = 6,
 
         /// <summary>The lobby's pink.</summary>
-        Pink,
+        Pink = 7,
 
         /// <summary>The lobby's gray.</summary>
-        LightGray,
+        LightGray = 8,
 
         /// <summary>The lobby's light blue.</summary>
-        LightBlue,
+        LightBlue = 9,
 
         /// <summary>The lobby's dark green.</summary>
-        Aqua,
+        Aqua = 10,
 
         /// <summary>The lobby's brown.</summary>
-        Brown,
+        Brown = 11,
 
         /// <summary>The lobby's maroon.</summary>
-        Maroon,
+        Maroon = 12,
 
         /// <summary>The lobby's navy.</summary>
-        Navy,
+        Navy = 13,
 
         /// <summary>The lobby's turquoise.</summary>
-        Turquoise,
+        Turquoise = 14,
 
         /// <summary>The lobby's violet.</summary>
-        Violet,
+        Violet = 15,
 
         /// <summary>The lobby's wheat.</summary>
-        Wheat,
+        Wheat = 16,
 
         /// <summary>The lobby's peach.</summary>
-        Peach,
+        Peach = 17,
 
         /// <summary>The lobby's mint.</summary>
-        Mint,
+        Mint = 18,
 
         /// <summary>The lobby's lavender.</summary>
-        Lavender,
+        Lavender = 19,
 
         /// <summary>The lobby's coal.</summary>
-        Coal,
+        Coal = 20,
 
         /// <summary>The lobby's snow.</summary>
-        Snow,
+        Snow = 21,
 
         /// <summary>The lobby's emerald.</summary>
-        Emerald,
+        Emerald = 22,
 
         /// <summary>The lobby's peanut.</summary>
-        Peanut,
+        Peanut = 23,
     }
 }

@@ -4,12 +4,12 @@ namespace Moonwell
     public enum AIDifficulty
     {
         /// <summary>Easy: the game's AI_DIFFICULTY_NEWBIE.</summary>
-        Easy,
+        Easy = 0,
 
         /// <summary>Normal.</summary>
-        Normal,
+        Normal = 1,
 
         /// <summary>Insane.</summary>
-        Insane,
+        Insane = 2,
     }
 }

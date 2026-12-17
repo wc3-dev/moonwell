@@ -4,12 +4,12 @@ namespace Moonwell
     public enum DataSet
     {
         /// <summary>The default data set.</summary>
-        Default,
+        Default = 0,
 
         /// <summary>The custom data set.</summary>
-        Custom,
+        Custom = 1,
 
         /// <summary>The melee data set.</summary>
-        Melee,
+        Melee = 2,
     }
 }
