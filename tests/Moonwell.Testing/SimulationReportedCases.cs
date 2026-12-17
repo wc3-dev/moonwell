@@ -84,7 +84,7 @@ namespace Moonwell.Testing
             var gone = Destructable.Create(tree, 400.0f, 100.0f, Game.Instance);
             var last = Destructable.Create(tree, 500.0f, 100.0f, Game.Instance);
             dead.Kill();
-            hidden.Hide();
+            hidden.IsHidden = true;
             gone.Remove();
             sim.World.PlacedDestructables.Add(first.Handle);
             var found = sim.World.DestructablesInWorld();

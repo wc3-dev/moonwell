@@ -135,8 +135,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether it is turned on; setting it shows or hides the image for its viewers.</summary>
-        public bool Shown
+        /// <summary>Whether it is turned on; setting it shows or hides the image for its viewers (since 0.67.0; <c>Shown</c> before).</summary>
+        public bool Visible
         {
             get
             {
@@ -148,7 +148,7 @@ namespace Moonwell
                 shown = value;
                 if (handle != null && !HasEnded)
                 {
-                    Runtime.World.ImageShown(handle, Visible());
+                    Runtime.World.ImageShown(handle, DrawnHere());
                 }
             }
         }
@@ -238,7 +238,7 @@ namespace Moonwell
         }
 
         /// <summary>Whether this machine's game is asked to show it: it is on, and for everyone or for this machine's player.</summary>
-        private bool Visible()
+        private bool DrawnHere()
         {
             return shown && (shownTo == null || Runtime.World.IsLocal(shownTo.Handle));
         }
@@ -258,7 +258,7 @@ namespace Moonwell
                 Runtime.World.ColorImage(handle, colour.R, colour.G, colour.B, colour.A);
             }
 
-            Runtime.World.ImageShown(handle, Visible());
+            Runtime.World.ImageShown(handle, DrawnHere());
         }
 
         /// <summary>Removes the game's image.</summary>

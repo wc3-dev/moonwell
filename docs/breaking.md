@@ -24,6 +24,10 @@ definition for 'MoveTo'`) or CS0117, naming the old member, so a build lists wha
 | `Lightning.MoveTo(x1, y1, x2, y2)` | `Lightning.PlaceAt(x1, y1, x2, y2)` |
 | `Lightning.Colour`, `WorldImage.Colour` | `Lightning.Color`, `WorldImage.Color` (`Tint` of an effect and of a unit stays) |
 | `FakeWorld.ColourBolt`, `FakeWorld.ColourImage` (a test that reads the simulation's calls) | `FakeWorld.ColorBolt`, `FakeWorld.ColorImage` |
+| `Weather.Shown`, `WorldImage.Shown` | `Weather.Visible`, `WorldImage.Visible` (the `shown` parameter of `Weather.Create` is as it was) |
+| `destructable.IsShown` | `!destructable.IsHidden` |
+| `destructable.Show()` | `destructable.IsHidden = false;` |
+| `destructable.Hide()` | `destructable.IsHidden = true;` (`IsHidden` reads false once the destructable is gone, as `Unit.IsHidden` does; `IsShown` kept its last value) |
 
 `Unit.PlaceAt` is as it was, and so are the `MoveTo` of a frame (a tween over time) and the `MoveTo` node of a behaviour
 tree.

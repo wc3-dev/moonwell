@@ -562,7 +562,7 @@ comment.
 | `Restore()` | brings a dead destructable back at its most life, with `OnRestored` run; `Restore(showBirth: true)` plays its birth animation; does nothing to a living one |
 | `X`, `Y` | read; where the game put it, which is not always where it was asked: a tree asked at 1000 stands at 960 |
 | `Open()`, `Close()`, `IsOpen` | a gate, as World Editor's gate action: `Open` kills it with its "death alternate" animation, `Close` brings it back with its birth; neither runs `OnDeath` or `OnRestored` |
-| `Show()`, `Hide()`, `IsShown` | a hidden destructable keeps its life and is still found |
+| `IsHidden` | read and set, as on a unit (since 0.67.0; `Show()`, `Hide()` and `IsShown` before): a hidden destructable keeps its life and is still found |
 | `PlayAnimation(name)`, `QueueAnimation(name)`, `AnimationSpeed` | as on units, by name only |
 | `Tint(red, green, blue, alpha)` | tints its model; nothing to read back |
 | `Invulnerable`, `OccluderHeight` | read and set; `Kill()` and `Life` still kill an invulnerable one |

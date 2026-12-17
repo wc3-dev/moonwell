@@ -51,15 +51,15 @@ namespace Moonwell.Testing
             Expect.Equal("gate restored", TestLog.Lines[0], "Restore runs OnRestored");
         }
 
-        /// <summary>Show, Hide, animations, tint, invulnerability, occluder height and name reach the game, and do nothing once the destructable is gone.</summary>
+        /// <summary>IsHidden, animations, tint, invulnerability, occluder height and name reach the game, and do nothing once the destructable is gone.</summary>
         public static void Looks(FakeWorld world)
         {
             var tree = Destructable.Of(world.NewDestructable(ObjectTypes.FourCC("LTlt")))!;
-            Expect.True(tree.IsShown, "shown at first");
-            tree.Hide();
-            Expect.True(!tree.IsShown, "hidden after Hide");
-            tree.Show();
-            Expect.True(tree.IsShown, "shown after Show");
+            Expect.True(!tree.IsHidden, "shown at first");
+            tree.IsHidden = true;
+            Expect.True(tree.IsHidden, "hidden once set");
+            tree.IsHidden = false;
+            Expect.True(!tree.IsHidden, "shown once unset");
             tree.PlayAnimation("stand hit");
             tree.QueueAnimation("stand");
             Expect.Near(1f, tree.AnimationSpeed, "speed 1 until set");
@@ -82,7 +82,7 @@ namespace Moonwell.Testing
             }
 
             tree.Remove();
-            tree.Hide();
+            tree.IsHidden = true;
             tree.PlayAnimation("death");
             tree.Tint(0, 0, 0);
             tree.Invulnerable = false;

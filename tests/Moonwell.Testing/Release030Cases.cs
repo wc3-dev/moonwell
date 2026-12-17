@@ -230,18 +230,18 @@ namespace Moonwell.Testing
             Expect.True(frames.Frames.Exists(f => f.Parent == shown && f.Text == "For player one"), "local machine draws its own text");
         }
 
-        /// <summary>J465: Weather.Create supports shown: false and Weather.Shown toggles visibility.</summary>
+        /// <summary>J465: Weather.Create supports shown: false and Weather.Visible toggles visibility.</summary>
         public static void WeatherShownToggle(FakeWorld world)
         {
             var snow = Weather.Create(WeatherKind.NorthrendLightSnow, Game.Instance, shown: false);
-            Expect.Equal(false, snow.Shown, "created off");
+            Expect.Equal(false, snow.Visible, "created off");
             Expect.Equal(false, world.Weathers[0].Shown, "game weather starts off");
 
-            snow.Shown = true;
-            Expect.Equal(true, snow.Shown, "toggled on");
+            snow.Visible = true;
+            Expect.Equal(true, snow.Visible, "toggled on");
             Expect.Equal(true, world.Weathers[0].Shown, "game weather turned on");
 
-            snow.Shown = false;
+            snow.Visible = false;
             Expect.Equal(false, world.Weathers[0].Shown, "game weather turned off again");
         }
 
