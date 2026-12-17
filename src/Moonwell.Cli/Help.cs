@@ -25,8 +25,9 @@ namespace Moonwell.Tool
                     ("--release", "Make the release build."),
                     ("--verbose", "Show every line of the build."),
                     ("--out <path>", "Write the built map to this path."),
-                    ("--game <exe>", "The game's exe, when it is not in its usual place."),
-                    ("--graphics <classic|reforged|0|2>", "Start the game in this graphics mode. The game keeps it as its setting."),
+                    ("--game <folder>", "The game's folder, when it is not in its usual place."),
+                    ("--exe <path>", "The game's exe, when it is not the one in the game's folder."),
+                    ("--graphics <classic|reforged>", "Start the game in this graphics mode. The game keeps it as its setting."),
                 },
                 "moonwell run --graphics reforged",
                 "The game folder can also be set with the environment variable MOONWELL_WAR3."),
@@ -37,8 +38,9 @@ namespace Moonwell.Tool
                     ("--release", "Make the release build."),
                     ("--verbose", "Show every line of the build."),
                     ("--out <path>", "Write the built map to this path."),
-                    ("--game <exe>", "The game's exe, with --run."),
-                    ("--graphics <classic|reforged|0|2>", "The graphics mode, with --run."),
+                    ("--game <folder>", "The game's folder, with --run."),
+                    ("--exe <path>", "The game's exe, with --run."),
+                    ("--graphics <classic|reforged>", "The graphics mode, with --run."),
                 },
                 "moonwell watch --run",
                 string.Empty),
@@ -84,7 +86,7 @@ namespace Moonwell.Tool
             new("mdx", "Shows the files a model uses: textures, and the models and effects of its emitters.", "<model>",
                 new[]
                 {
-                    ("--mode sd|hd|de", "The graphics the files are looked up in; hd when not given."),
+                    ("--graphics classic|hd|reforged", "The graphics the files are looked up in; hd when not given."),
                     ("--game <folder>", "The game's folder, when it is not in its usual place."),
                 },
                 @"moonwell mdx Units\Human\Footman\Footman.mdx",
@@ -92,7 +94,7 @@ namespace Moonwell.Tool
             new("game find", "Says whether the game has a file, or lists the files in a folder or matching a path with *.", "<path>",
                 new[]
                 {
-                    ("--mode sd|hd|de", "The graphics the file is looked up in; sd when not given."),
+                    ("--graphics classic|hd|reforged", "The graphics the file is looked up in; classic when not given."),
                     ("--strict", "Do not fall back to another graphics mode's file."),
                     ("--game <folder>", "The game's folder, when it is not in its usual place."),
                 },
@@ -102,7 +104,7 @@ namespace Moonwell.Tool
                 new[]
                 {
                     ("--out <path>", "The file or folder to write to; the current folder when not given."),
-                    ("--mode sd|hd|de", "The graphics the file is looked up in; sd when not given."),
+                    ("--graphics classic|hd|reforged", "The graphics the file is looked up in; classic when not given."),
                     ("--strict", "Do not fall back to another graphics mode's file."),
                     ("--game <folder>", "The game's folder, when it is not in its usual place."),
                 },
