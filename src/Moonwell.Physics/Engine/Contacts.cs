@@ -119,7 +119,10 @@ namespace Moonwell.Engine
         /// <summary>The reactions each class writes, keyed by the class (never by an actor); made on first use.</summary>
         private static Dictionary<object, int>? masks;
 
-        /// <summary>Forgets the largest radii met and the classes' masks; an install starts afresh.</summary>
+        /// <summary>The classes of missile a development build has told of a removed source; made on first use.</summary>
+        private static HashSet<object>? toldRemoved;
+
+        /// <summary>Forgets the largest radii met, the classes' masks and the classes told of a removed source; an install starts afresh.</summary>
         internal static void Reset()
         {
             largestUnit = FirstUnit;
@@ -129,6 +132,7 @@ namespace Moonwell.Engine
             meeting = false;
             wallRound = 0;
             masks = null;
+            toldRemoved = null;
         }
 
         /// <summary>Starts a new missile's checks: one interaction for each kind whose setting is not None; walls need none.</summary>
@@ -1103,7 +1107,7 @@ namespace Moonwell.Engine
         /// <summary>
         /// Deals an impact's damage, above 0, from the missile's source to the unit or destructable met, as the missile's
         /// settings say, with the missile as the tag on a unit. A source that died while the missile flew still deals it; one
-        /// that has left the game deals none. With no source, none is dealt and a development build reports it. An item, a
+        /// that has left the game deals none, and a development build reports it once for each class of missile. With no source, none is dealt and a development build reports it. An item, a
         /// unit that has left the game, takes none.
         /// </summary>
         private static void Deal(Missile missile, Impact impact, Unit? unit, Actor other)
@@ -1124,6 +1128,7 @@ namespace Moonwell.Engine
 
             if (source.HasEnded || source.IsGone)
             {
+                Removed(missile);
                 return;
             }
 
@@ -1138,6 +1143,26 @@ namespace Moonwell.Engine
             }
 
             source.Damage(destructable!, amount, missile.damageKind, missile.attackType, missile.isAttack, missile.ranged);
+        }
+
+        /// <summary>Reports, in a development build, damage at a contact of a missile whose source has been removed, once for each class of missile; a release build leaves the check out. The damage stays undealt.</summary>
+        [System.Diagnostics.Conditional("DEBUG")]
+        private static void Removed(Missile missile)
+        {
+            toldRemoved ??= new HashSet<object>();
+            if (!toldRemoved.Add(Names.ClassOf(missile)))
+            {
+                return;
+            }
+
+            try
+            {
+                Dev.Check(false, Names.NameOf(missile) + ": its ImpactDamage was not dealt, as its Source has been removed from the game; give the lasting unit, the hero and not a dummy that goes, as the Source");
+            }
+            catch (Exception error)
+            {
+                Errors.Report(missile, ".ImpactDamage", error);
+            }
         }
 
         /// <summary>Reports, in a development build, damage at a contact of a missile that has no source; a release build leaves the check out.</summary>

@@ -178,6 +178,20 @@ namespace Moonwell.Testing
         }
 
         /// <summary>Whether a line printed on the screen holds a text.</summary>
+        private static int Printed(FakeWorld world, string text)
+        {
+            var count = 0;
+            for (var i = 0; i < world.Printed.Count; i++)
+            {
+                if (world.Printed[i].Contains(text))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         private static bool PrintedWith(FakeWorld world, string text)
         {
             for (var i = 0; i < world.Printed.Count; i++)
@@ -1055,7 +1069,7 @@ namespace Moonwell.Testing
             Expect.Same(target, toggled.Met[0], "at the unit");
         }
 
-        /// <summary>A source that died while its missile flew still deals the damage, as that unit (the design's assumption; Task 1's probe checks it in the game). One removed from the game deals none, and nothing is reported.</summary>
+        /// <summary>A source that died while its missile flew still deals the damage, as that unit (the design's assumption; Task 1's probe checks it in the game). One removed from the game deals none, and a development build reports it once for each class of missile (a release build says nothing).</summary>
         public static void DeadSource(FakeWorld world)
         {
             Fresh();
@@ -1084,7 +1098,37 @@ namespace Moonwell.Testing
             Expect.True(late.HasEnded, "it stopped");
             Expect.Equal(1, world.Dealt.Count, "a removed source deals nothing");
             Expect.Equal(0, other.Tags.Count, "the unit took nothing");
-            Expect.True(!PrintedWith(world, "ImpactDamage"), "and nothing is reported");
+#if DEBUG
+            Expect.Equal(1, Printed(world, "ImpactDamage"), "a development build reports it once");
+            Expect.True(Printed(world, "Source has been removed") == 1 && Printed(world, "give the lasting unit") == 1, "and tells what to do");
+
+            // A second missile of the class is not told of again, one of another class is.
+            var again = FootmanAt(world, 100.0f, 900.0f, 0);
+            StruckAt(world, 500.0f, 900.0f, 1, "third");
+            var second = new Shot();
+            second.Speed = 600.0f;
+            second.ImpactDamage = 20.0f;
+            again.Fire(second, 700.0f, 900.0f, Game.Instance);
+            Steps(world, 2);
+            again.Remove();
+            UntilEnded(world, second, 64);
+            Expect.Equal(1, Printed(world, "ImpactDamage"), "the same class is told once");
+
+            var third = FootmanAt(world, 100.0f, 1100.0f, 0);
+            StruckAt(world, 500.0f, 1100.0f, 1, "fourth");
+            var dart = new Dart();
+            dart.UnitContact = Contact.Stop;
+            dart.Speed = 600.0f;
+            dart.ImpactDamage = 20.0f;
+            third.Fire(dart, 700.0f, 1100.0f, Game.Instance);
+            Steps(world, 2);
+            third.Remove();
+            UntilEnded(world, dart, 64);
+            Expect.Equal(2, Printed(world, "ImpactDamage"), "another class is told too");
+            Expect.Equal(1, world.Dealt.Count, "none of them dealt");
+#else
+            Expect.True(!PrintedWith(world, "ImpactDamage"), "a release build reports nothing");
+#endif
         }
     }
 }
