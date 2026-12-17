@@ -25,6 +25,7 @@ definition for 'MoveTo'`) or CS0117, naming the old member, so a build lists wha
 | `Lightning.Colour`, `WorldImage.Colour` | `Lightning.Color`, `WorldImage.Color` (`Tint` of an effect and of a unit stays) |
 | `FakeWorld.ColourBolt`, `FakeWorld.ColourImage` (a test that reads the simulation's calls) | `FakeWorld.ColorBolt`, `FakeWorld.ColorImage` |
 | `Weather.Shown`, `WorldImage.Shown` | `Weather.Visible`, `WorldImage.Visible` (the `shown` parameter of `Weather.Create` is as it was) |
+| `unit.RemoveGameBuffs(negative: false, magic: true)` (also `CountGameBuffs`, `HasGameBuffs`) | `unit.RemoveGameBuffs(GameBuffs.Positive \| GameBuffs.Magic)`: one `[Flags] enum GameBuffs` of `Positive`, `Negative`, `Magic`, `Physical`, `TimedLife`, `Aura`, `AutoDispel`, in place of the seven bools; `unit.RemoveGameBuffs()` takes what it took |
 | `destructable.IsShown` | `!destructable.IsHidden` |
 | `destructable.Show()` | `destructable.IsHidden = false;` |
 | `destructable.Hide()` | `destructable.IsHidden = true;` (`IsHidden` reads false once the destructable is gone, as `Unit.IsHidden` does; `IsShown` kept its last value) |
@@ -42,6 +43,10 @@ tree.
   little more to add to and remove from and holds its entries in about twice the memory
   ([Dictionary order](guide/multiplayer.md#dictionary-order)). A map that wants the old table sets
   `OrderedDictionaries = false;` in its map class. A `HashSet` is not changed: its order in the game is still the table's.
+- **Game buff filters: the meaning of what is not named changed.** With the new `GameBuffs` flags (above), naming neither
+  `Positive` nor `Negative` takes both polarities for a removal too (`RemoveGameBuffs(positive: false, negative: false)` took
+  nothing), and naming `Magic` and `Physical` together takes either kind (it matched nothing). Code that relied on a removal
+  that took nothing or a filter that matched nothing now takes buffs.
 
 ## 0.66.0
 

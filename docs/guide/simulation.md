@@ -797,7 +797,7 @@ A test of an ability's cast, with what makes it pass for the right reason, is in
     stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
     a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
     which the game showed for a stop, a move, a pause and a storm bolt's stun. A stun is a game buff, since 0.47.0: a unit
-    holding `BPSE` or `BSTN` (given with `world.GameBuffs.Give`, or by a dummy spell's effect with `GameBuffs.Hit`) does
+    holding `BPSE` or `BSTN` (given with `world.GameBuffs.Give`, or by a dummy spell's effect with `world.GameBuffs.Hit`) does
     nothing while it holds it: no swing, no walking, no acquiring, and its swing under way is dropped, with no hit and the
     cooldown not spent. The next swing begins 5 steps, 0.1 s, after the buff is gone (the game's stun at 0.25 s and 0.45 s
     into a footman's swing, at 0.15 s and 0.81 s into an archer's did so, and its next swing began 0.1 s after the stun's

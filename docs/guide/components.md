@@ -165,19 +165,22 @@ public sealed class KillCounter : UnitComponent
 - `unit.HasGameBuff(id)` asks the game whether the unit has a buff of its own by the buff's id, with no class of the map
   for it: `unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))`. `unit.HasGameBuff<Frozen>()` (since 0.47.0) asks for the id of a
   buff class instead. It is false once the unit is gone.
-- `unit.HasGameBuffs(...)` asks whether `CountGameBuffs(...)` with the same filters is above 0: `unit.HasGameBuffs(positive: false)`
-  is whether any harmful buff is on, and `HasGameBuffs(negative: false, magic: true)` whether a positive magic buff is, the
-  ones `RemoveGameBuffs(negative: false, magic: true)` dispels.
-- `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
-  `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
-  `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
-  false nothing is removed, while a count takes both. `magic`, `physical` and `autoDispel` narrow to buffs of that kind,
-  so `magic` and `physical` together match nothing, and with neither every buff is taken, a stun or Frost Armor's slow,
-  which are neither, included. `aura` and `timedLife` add the auras' buffs and a summon's timed life (removing it kills
-  the summon); the timed life of `UnitApplyTimedLife` with `'BTLF'` is not reached. A dispel of a positive magic buff
-  only reads `unit.RemoveGameBuffs(negative: false, magic: true)`. They reach the game's buffs only, not one put on by
-  `Apply`. A test says a buff's kind with the flags of `GameBuffs.Give` (negative and magic unless given). A gone unit
-  counts 0 and takes no removal.
+- `unit.HasGameBuffs(...)` asks whether `CountGameBuffs(...)` with the same filters is above 0: `unit.HasGameBuffs(GameBuffs.Negative)`
+  is whether any harmful buff is on, and `HasGameBuffs(GameBuffs.Positive | GameBuffs.Magic)` whether a positive magic buff is, the
+  ones `RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic)` dispels.
+- `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take one `[Flags] enum GameBuffs` (since 0.67.0; seven `bool`s
+  named `positive`, `negative`, `magic`, `physical`, `timedLife`, `aura` and `autoDispel` before, the seven of `UnitRemoveBuffsEx`
+  and `UnitCountBuffsEx`): `Positive`, `Negative`, `Magic`, `Physical`, `TimedLife`, `Aura` and `AutoDispel`, joined with `|`.
+  The same meaning in all three. Naming neither `Positive` nor `Negative` takes both polarities (it took none for a removal
+  with both bools false before). Naming neither `Magic` nor `Physical` takes every kind, a stun or Frost Armor's slow, which are
+  neither, included; naming one narrows to it, and naming both takes either (the game's native matches nothing for both, so Moonwell
+  asks twice, and counts add up: the game has been seen to give no buff that is both). `AutoDispel` narrows to the buffs the game
+  can dispel by itself. `Aura` and `TimedLife` add the auras' buffs and a summon's timed life (removing it kills the summon);
+  the timed life of `UnitApplyTimedLife` with `'BTLF'` is not reached. Nothing named, `unit.RemoveGameBuffs()`, takes what it took
+  before. A dispel of a positive magic buff only reads `unit.RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic)`. They reach the
+  game's buffs only, not one put on by `Apply`. A test says a buff's kind with the flags of `Give` on `world.GameBuffs` (negative and magic
+  unless given). A gone unit counts 0 and takes no removal. `unit.RemoveBuffs(positive, negative)` is the game's smaller native
+  (`UnitRemoveBuffs`), which also reaches what the filters do not say; it stays.
 - A buff class a spell lists (`Default.Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
