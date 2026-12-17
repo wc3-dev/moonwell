@@ -26,6 +26,152 @@ namespace Moonwell.Testing
             Expect.Equal(0, ScopeCases.NeverRanReports(world), "the reports: " + string.Join(" | ", world.Logged));
         }
 
+        /// <summary>A pooled class that logs its OnCreated.</summary>
+        private sealed class Pooled : Unit
+        {
+            protected override void OnCreated() => TestLog.Lines.Add("created");
+        }
+
+        /// <summary>Logs the map's OnUnitCreated, and listens for orders and owner changes, as a map that makes the pool's units take part in them.</summary>
+        private sealed class PoolWatch : GameComponent
+        {
+            public override void OnUnitCreated(Unit createdUnit) => TestLog.Lines.Add("unitCreated");
+
+            public override void OnUnitOrdered(Order order) => TestLog.Lines.Add("ordered");
+
+            public override void OnUnitOwnerChanged(Unit unit, Player previous) => TestLog.Lines.Add("owner changed");
+        }
+
+        private static LogArea PoolSetup(FakeWorld world, string label = "")
+        {
+            TestLog.Lines.Clear();
+            SimulatedAreaWorld.Install(world);
+            var footman = ObjectTypes.FourCC("hfoo");
+            ObjectTypes.Unit(footman, () => new Pooled());
+            ObjectTypes.Pooled(footman);
+
+            // The fake makes a unit with no life, which the pool would give out dead and so with no place: note a footman's as the game makes it.
+            var model = world.NewUnit(footman, slot: 0);
+            world.SetMaxLife(model, 420.0f);
+            world.SetLife(model, 420.0f);
+            UnitPool.Made(footman, model);
+            world.MoveUnit(model, 5000.0f, 5000.0f);
+            Game.Instance.Add(new PoolWatch());
+            var area = new LogArea(Square());
+            area.WhenEntered = unit => TestLog.Lines.Add("entered" + label);
+            area.WhenLeft = unit => TestLog.Lines.Add("left" + label);
+            Game.Instance.Add(area);
+            world.Advance(0.1f);
+            return area;
+        }
+
+        /// <summary>A second area over the same square, whose lines end in B.</summary>
+        private static LogArea SecondArea(FakeWorld world)
+        {
+            var area = new LogArea(Square());
+            area.WhenEntered = unit => TestLog.Lines.Add("enteredB");
+            area.WhenLeft = unit => TestLog.Lines.Add("leftB");
+            Game.Instance.Add(area);
+            world.Advance(0.1f);
+            return area;
+        }
+
+        /// <summary>Makes a pooled unit inside the area and ends it, so it is kept inside; gives its handle.</summary>
+        private static unit KeptInside(FakeWorld world)
+        {
+            var footman = ObjectTypes.FourCC("hfoo");
+            var first = Unit.Create(footman, Player.Get(0), 100.0f, 100.0f, Game.Instance);
+            world.Advance(0.1f);
+            first.Remove();
+            world.Advance(0.1f);
+            TestLog.Lines.Clear();
+            return first.Handle;
+        }
+
+        private static string Heard()
+        {
+            var lines = string.Join(", ", TestLog.Lines.ToArray());
+            TestLog.Lines.Clear();
+            return lines;
+        }
+
+        /// <summary>Two areas over the unit's place: it enters both, in the order they were added, once each.</summary>
+        public static void PooledUnitGivenOutIntoTwoAreas(FakeWorld world)
+        {
+            PoolSetup(world, "A");
+            SecondArea(world);
+            KeptInside(world);
+            Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Get(1), 110.0f, 110.0f, Game.Instance);
+            Expect.Equal("created, unitCreated", Heard(), "nothing of the areas inside the call");
+            world.Advance(0.1f);
+            Expect.Equal("enteredA, enteredB", Heard(), "each area once, after the call");
+            world.Advance(1.0f);
+            Expect.Equal("", Heard(), "and no second");
+        }
+
+        /// <summary>A unit given out and ended again before the late check does not enter; one killed does not either.</summary>
+        public static void PooledUnitGivenOutAndEndedBeforeTheCheck(FakeWorld world)
+        {
+            PoolSetup(world);
+            KeptInside(world);
+            var footman = ObjectTypes.FourCC("hfoo");
+            var again = Unit.Create(footman, Player.Get(1), 110.0f, 110.0f, Game.Instance);
+            again.Remove();
+            world.Advance(0.1f);
+            Expect.Equal("created, unitCreated", Heard(), "ended at once: no enter, and no leave");
+            var third = Unit.Create(footman, Player.Get(1), 110.0f, 110.0f, Game.Instance);
+            Expect.Same(again.Handle, third.Handle, "kept again, given out again");
+            third.Kill();
+            world.Advance(0.1f);
+            Expect.Equal("created, unitCreated", Heard(), "killed at once: no enter");
+        }
+
+        /// <summary>An area whose Accepts refuses the unit does not hear of it.</summary>
+        public static void PooledUnitGivenOutRefusedByAccepts(FakeWorld world)
+        {
+            var area = PoolSetup(world);
+            KeptInside(world);
+            area.Accept = unit => false;
+            Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Get(1), 110.0f, 110.0f, Game.Instance);
+            world.Advance(1.0f);
+            Expect.Equal("created, unitCreated", Heard(), "refused");
+        }
+
+        /// <summary>A pooled unit made again inside an area, which was away when it was kept: the game tells its entry after the move, so OnCreated, OnUnitCreated and the area's OnUnitEntered run once each, in that order, and nothing of the stop and owner change that give it out.</summary>
+        public static void PooledUnitGivenOutIntoAnArea(FakeWorld world)
+        {
+            PoolSetup(world);
+            var footman = ObjectTypes.FourCC("hfoo");
+            var first = Unit.Create(footman, Player.Get(0), 1000.0f, 1000.0f, Game.Instance);
+            world.Advance(0.1f);
+            first.Remove();
+            world.Advance(0.1f);
+            TestLog.Lines.Clear();
+            var second = Unit.Create(footman, Player.Get(1), 100.0f, 100.0f, Game.Instance);
+            Expect.Same(first.Handle, second.Handle, "the kept unit given out");
+            world.Advance(0.1f);
+            Expect.Equal("created, unitCreated, entered", string.Join(", ", TestLog.Lines.ToArray()), "once each, in order");
+        }
+
+        /// <summary>A pooled unit kept inside an area and given out again inside it: it left when it ended and enters when it is made again.</summary>
+        public static void PooledUnitGivenOutIntoTheSameArea(FakeWorld world)
+        {
+            PoolSetup(world);
+            var footman = ObjectTypes.FourCC("hfoo");
+            var first = Unit.Create(footman, Player.Get(0), 100.0f, 100.0f, Game.Instance);
+            world.Advance(0.1f);
+            TestLog.Lines.Clear();
+            first.Remove();
+            world.Advance(0.1f);
+            var ended = string.Join(", ", TestLog.Lines.ToArray());
+            TestLog.Lines.Clear();
+            var second = Unit.Create(footman, Player.Get(1), 110.0f, 110.0f, Game.Instance);
+            Expect.Same(first.Handle, second.Handle, "the kept unit given out");
+            world.Advance(0.1f);
+            Expect.Equal("left", ended, "it left when it ended");
+            Expect.Equal("created, unitCreated, entered", string.Join(", ", TestLog.Lines.ToArray()), "and enters once when made again");
+        }
+
         /// <summary>A rect from (0, 0) to (256, 256).</summary>
         private static AreaShape Square()
         {
