@@ -38,7 +38,10 @@ public static partial class NativeTags
     /// frames, sounds, localised names and tooltips, heights and what a player may have changed locally. jassdoc's
     /// <c>@async</c> natives are all here. A frame's parent, children and child count are not: every machine builds
     /// the game's frames from the same <c>.fdf</c> files, Classic and Reforged alike, and makes the map's own, so the
-    /// tree is the same everywhere (J20).</summary>
+    /// tree is the same everywhere (J20). The icons and the string fields give the names, tooltips and art the game keeps
+    /// for each graphics mode and language (a unit type's icon, <c>ABILITY_SF_ICON_RESEARCH</c> and an item's icon path read
+    /// the machine's own, seen 12-13). <c>BlzGetUnitRealField</c> is not here: only its scale, run speed, walk speed and
+    /// selection scale differ (seen 12-13), so the multiplayer analyzer tells them by the field it is given.</summary>
     private static readonly HashSet<string> MachineLocal = new(StringComparer.Ordinal)
     {
         "GetLocalPlayer", "GetLocalizedString", "GetLocalizedHotkey", "BlzGetLocale", "SkinManagerGetLocalPath",
@@ -46,6 +49,9 @@ public static partial class NativeTags
         "BlzGetItemDescription", "BlzGetItemTooltip", "BlzGetItemExtendedTooltip", "BlzGetAbilityTooltip",
         "BlzGetAbilityActivatedTooltip", "BlzGetAbilityExtendedTooltip", "BlzGetAbilityActivatedExtendedTooltip",
         "BlzGetAbilityResearchTooltip", "BlzGetAbilityResearchExtendedTooltip",
+        "BlzGetAbilityIcon", "BlzGetAbilityActivatedIcon", "BlzGetItemIconPath",
+        "BlzGetUnitStringField", "BlzGetItemStringField", "BlzGetAbilityStringField", "BlzGetAbilityStringLevelField",
+        "BlzGetAbilityStringLevelArrayField", "BlzGetUnitWeaponStringField",
         "GetAllyColorFilterState", "GetCreepCampFilterState",
         "GetLocationZ", "BlzGetLocalUnitZ", "BlzGetUnitZ",
         "GetCameraBoundMinX", "GetCameraBoundMinY", "GetCameraBoundMaxX", "GetCameraBoundMaxY", "GetCameraField",

@@ -224,6 +224,10 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             {
                 ReportLocal(context, operation);
             }
+            else if (ReadsLocalField(operation))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.LocalOutside, location, Name(member), LocalFieldNote));
+            }
             else if (IsMachineLocal(member, write) && !IsPlainWrite(operation, member))
             {
                 // 0.2.2's Name read the declared name outside the constructor too; the message says where it is now.
@@ -812,6 +816,33 @@ public sealed partial class SyncAnalyzer : DiagnosticAnalyzer
             }
 
             return false;
+        }
+
+        /// <summary>What MW0002 adds to the name of a unit real field read that differs between machines.</summary>
+        internal const string LocalFieldNote = "; of a unit's real fields, scale, run speed, walk speed and selection scale differ by graphics mode, and a field given as anything but one of the game's UNIT_RF_ constants counts as one of them";
+
+        /// <summary>The unit real fields the game reads from data it keeps for each graphics mode (seen 12-13, 3.0.1.24371): a read of them differs between machines.</summary>
+        private static readonly HashSet<string> LocalUnitRealFields = new(StringComparer.Ordinal)
+        {
+            "UNIT_RF_SCALING_VALUE", "UNIT_RF_ANIMATION_RUN_SPEED", "UNIT_RF_ANIMATION_WALK_SPEED", "UNIT_RF_SELECTION_SCALE",
+        };
+
+        /// <summary>
+        /// Whether an operation reads a unit real field that may differ between machines: BlzGetUnitRealField of one of
+        /// <see cref="LocalUnitRealFields"/>, or of a field not named as one of the game's UNIT_RF_ constants (a variable, a
+        /// conversion of a number), which the analyzer cannot see. A read of any other named field is the same everywhere.
+        /// </summary>
+        private bool ReadsLocalField(IOperation operation)
+        {
+            if (operation is not IInvocationOperation { TargetMethod: { Name: "BlzGetUnitRealField" } target, Arguments.Length: 2 } call || !IsNative(target))
+            {
+                return false;
+            }
+
+            return Unwrap(call.Arguments[1].Value) is not IPropertyReferenceOperation { Property: { } field }
+                || !IsNative(field)
+                || !field.Name.StartsWith("UNIT_RF_", StringComparison.Ordinal)
+                || LocalUnitRealFields.Contains(field.Name);
         }
 
         /// <summary>Whether a member is local to one machine: marked [MachineLocal] itself, or a property whose getter is, for a read only.</summary>

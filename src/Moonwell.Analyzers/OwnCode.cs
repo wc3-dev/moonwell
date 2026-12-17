@@ -796,7 +796,7 @@ public sealed partial class SyncAnalyzer
         {
             var local = code switch
             {
-                IInvocationOperation call => LocalValue(call.TargetMethod, seen),
+                IInvocationOperation call => LocalValue(call.TargetMethod, seen) || ReadsLocalField(call),
                 IPropertyReferenceOperation property when !IsWritten(property) => LocalValue(property.Property, seen),
                 IFieldReferenceOperation field when !IsWritten(field) => LocalValue(field.Field, seen),
                 ILocalReferenceOperation variable when !IsWritten(variable) => LocalVariable(variable.Local, seen),

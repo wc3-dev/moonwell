@@ -9,6 +9,7 @@ namespace Moonwell.Engine
         }
 
         /// <summary>Gives a unit the scale the game reads for its type on this machine (BlzGetUnitRealField of UNIT_RF_SCALING_VALUE, which SetUnitScale does not move) with SetUnitScale; the number goes from the one native to the other.</summary>
+        [InStep("gives the unit the size this machine's graphics mode reads for its type, which only changes how big the model is drawn: Unit.Scale reads the data's number outside Local.For, and nothing the game runs reads the scale back")]
         public void ResetScale(unit unit)
         {
             var own = Natives.BlzGetUnitRealField(unit, Natives.UNIT_RF_SCALING_VALUE);
