@@ -40,7 +40,6 @@
     <ProjectReference Include="..\..\src\Moonwell.Procgen\Moonwell.Procgen.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Spells\Moonwell.Spells.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Melee\Moonwell.Melee.csproj" />
-    <!-- Named by the guide, whose names GuideNamesTests reads from every Moonwell assembly the project references. -->
     <ProjectReference Include="..\..\src\Moonwell.Stats\Moonwell.Stats.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Simulation\Moonwell.Simulation.csproj" />
     <ProjectReference Include="..\..\src\Moonwell.Terrain\Moonwell.Terrain.csproj" />

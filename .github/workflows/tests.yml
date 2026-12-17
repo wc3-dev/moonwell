@@ -1,6 +1,6 @@
 # Runs every test project, each in its own job, on every push to main or a release branch and on pull requests. The
 # Lua and Build tests compile with the game's common.j and Blizzard.j, which the repository cannot carry: they come from
-# the GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets (docs/contributing.md says how to set them). The tests that read the game's
+# the GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets. The tests that read the game's
 # own storage or start the game ([InstallFact], MOONWELL_LAUNCH) skip here and run only on a machine with the game.
 name: Tests
 
@@ -113,7 +113,7 @@ jobs:
           PART4: ${{ secrets.GAME_SCRIPTS_4 }}
         run: |
           $text = "$env:PART1$env:PART2$env:PART3$env:PART4"
-          if (-not $text) { throw "The GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets are not set (docs/contributing.md)" }
+          if (-not $text) { throw "The GAME_SCRIPTS_1 to GAME_SCRIPTS_4 secrets are not set" }
           $root = Join-Path $env:RUNNER_TEMP 'scripts'
           $folder = Join-Path $root 'game'
           New-Item -ItemType Directory -Force $folder | Out-Null
@@ -137,7 +137,7 @@ jobs:
         run: dotnet test ${{ matrix.project }} -c ${{ matrix.configuration }}
 
       # The beta's promise: a release that only fixes (0.70.0 to 0.70.1) removes and changes no public member, and one that
-      # raises the second number lists what it removed or changed, to check docs/breaking.md against. Release builds
+      # raises the second number lists what it removed or changed, to check the release notes against. Release builds
       # the packages as release.yml does. .github/scripts/Check-PublicApi.ps1 says what ApiCompat does not see.
       - name: Public API against the last release
         if: matrix.api

@@ -4,7 +4,7 @@
     Every package says its status at the end of its description on nuget.org: the project's MoonwellStatus (Finished,
     In development, or Part of Moonwell's tools). A project with none, such as a test project, keeps its description.
     This file is read after the project, so it sees the project's own Description.
-    tests/Moonwell.Analyzers.Tests/PackageStatusTests.cs keeps the README's and the guide's tables in step with it.
+    tests/Moonwell.Analyzers.Tests/PackageStatusTests.cs keeps the README's table in step with it.
   -->
   <PropertyGroup Condition="'$(MoonwellStatus)' != ''">
     <Description>$(Description) Status: $(MoonwellStatus).</Description>

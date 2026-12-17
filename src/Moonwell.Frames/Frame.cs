@@ -146,7 +146,7 @@ namespace Moonwell
         [LocalSafe]
         public string Template { get; set; } = "";
 
-        /// <summary>The game's frame type the frame is made by when it has no template: a FRAME, which draws nothing, unless the kind says otherwise. Not abstract: CSharp.lua reads an abstract property by its bare name, in its own class, as a field (C45 in docs/upstream.md).</summary>
+        /// <summary>The game's frame type the frame is made by when it has no template: a FRAME, which draws nothing, unless the kind says otherwise. Not abstract: CSharp.lua reads an abstract property by its bare name, in its own class, as a field.</summary>
         internal virtual string GameType => "FRAME";
 
     }

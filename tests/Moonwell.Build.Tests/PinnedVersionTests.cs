@@ -34,11 +34,11 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void a_tool_newer_than_the_packages_notes_it_and_links_the_pinned_versions_guide()
+        public void a_tool_newer_than_the_packages_notes_it_and_links_the_releases()
         {
             var note = PinnedVersion.NewerNote(Project("0.35.0"), "0.37.0");
 
-            Assert.Equal("this moonwell is 0.37.0 and the map's Moonwell packages are 0.35.0; the guide on GitHub's main branch may describe members the packages lack; the guide for 0.35.0 is at https://github.com/wc3-dev/moonwell/blob/v0.35.0/docs/guide.md", note);
+            Assert.Equal("this moonwell is 0.37.0 and the map's Moonwell packages are 0.35.0; what changed between them is at https://github.com/wc3-dev/moonwell/releases", note);
             Assert.Contains("0.38.0", PinnedVersion.NewerNote(Project("0.9.0"), "0.38.0-rc.1")!);
         }
 
@@ -94,7 +94,7 @@ namespace Moonwell.Build.Tests
         {
             var target = PinnedVersion.Find(Project("0.27.0"), "0.28.0", Path.Combine(folder, "home"))!;
 
-            Assert.EndsWith("\nWhat a map has to change between 0.27.0 and 0.28.0: https://github.com/wc3-dev/moonwell/blob/main/docs/breaking.md", target.Missing);
+            Assert.EndsWith("\nWhat a map has to change between 0.27.0 and 0.28.0: https://github.com/wc3-dev/moonwell/releases", target.Missing);
         }
 
         [Fact]

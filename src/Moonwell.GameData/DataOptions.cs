@@ -31,7 +31,7 @@ public enum DataVersionOption
 /// <param name="Objects">The tables that decide whether a standard object exists (<c>custom_v1</c>); <c>base</c> for the base tables.</param>
 public sealed record DataTables(string Values, string Objects);
 
-/// <summary>Which tables the game reads for a map's data set and data version (measured in the game; see docs/game-facts.md).</summary>
+/// <summary>Which tables the game reads for a map's data set and data version (measured in the game).</summary>
 public static class DataOptions
 {
     private const string Base = "base";

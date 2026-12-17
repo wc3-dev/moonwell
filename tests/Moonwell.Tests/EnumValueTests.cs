@@ -5,7 +5,7 @@ namespace Moonwell.Tests;
 
 /// <summary>
 /// The enums that are cast from the game's numbers, or held in a save, keep each member's value: a member inserted in the
-/// middle would shift every later one and every save. A change here is a break (docs/breaking.md), never an edit of this list.
+/// middle would shift every later one and every save. A change here is a break, never an edit of this list.
 /// </summary>
 public class EnumValueTests
 {
