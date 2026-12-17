@@ -49,8 +49,8 @@ namespace Moonwell
         /// <summary>The animation speed last set.</summary>
         internal float animationSpeed = 1.0f;
 
-        /// <summary>The components the class starts with, added in order when the destructable is taken in. Assigning a new list drops what a parent class listed.</summary>
-        protected List<DestructableComponent> Components { get; set; } = new List<DestructableComponent>();
+        /// <summary>The components the class starts with, added in order when the destructable is taken in. Only added to: the list has no setter (since 0.67.0), so what a parent class listed stays.</summary>
+        protected List<DestructableComponent> Components { get; } = new List<DestructableComponent>();
 
         /// <summary>The game's handle of the destructable.</summary>
         [LocalSafe]
