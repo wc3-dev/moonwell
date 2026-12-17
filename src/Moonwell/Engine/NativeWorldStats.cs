@@ -228,7 +228,7 @@ namespace Moonwell.Engine
         /// <summary>A unit's own regeneration a second: its UNIT_RF_HIT_POINTS_REGENERATION_RATE or UNIT_RF_MANA_REGENERATION, to which a hero's attributes add (seen 11-08).</summary>
         public float RegenOf(unit unit, bool mana)
         {
-            return Natives.BlzGetUnitRealField(unit, mana ? Natives.UNIT_RF_MANA_REGENERATION : Natives.UNIT_RF_HIT_POINTS_REGENERATION_RATE);
+            return mana ? Natives.BlzGetUnitRealField(unit, Natives.UNIT_RF_MANA_REGENERATION) : Natives.BlzGetUnitRealField(unit, Natives.UNIT_RF_HIT_POINTS_REGENERATION_RATE);
         }
 
         /// <summary>Sets a unit's own regeneration a second, which the game takes at once (seen 11-08).</summary>

@@ -9,6 +9,7 @@ namespace Moonwell
         internal string texture = "";
 
         /// <summary>The texture this machine draws in place of Texture, such as a unit's icon, which can differ by graphics mode; null for Texture. Setting Texture clears it.</summary>
+        [InStep("holds a texture this machine's graphics mode gave, such as an icon, which only PaintFrame draws; no code reads a frame's texture back from the game")]
         internal string? local;
 
         /// <summary>An empty text over the image that takes its mouse once it is listened to, as an image lets the mouse through; null until then.</summary>

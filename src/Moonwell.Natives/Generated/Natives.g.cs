@@ -12034,6 +12034,7 @@ namespace Moonwell
         public static extern void BlzSetAbilityIcon(int abilCode, string iconPath);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityIcon({0})"
+        [MachineLocal]
         public static extern string BlzGetAbilityIcon(int abilCode);
 
         /// @CSharpLua.Template = "_G.BlzSetAbilityActivatedIcon({0}, {1})"
@@ -12041,6 +12042,7 @@ namespace Moonwell
         public static extern void BlzSetAbilityActivatedIcon(int abilCode, string iconPath);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityActivatedIcon({0})"
+        [MachineLocal]
         public static extern string BlzGetAbilityActivatedIcon(int abilCode);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityPosX({0})"
@@ -12118,6 +12120,7 @@ namespace Moonwell
         public static extern void BlzSetItemIconPath(item whichItem, string iconPath);
 
         /// @CSharpLua.Template = "_G.BlzGetItemIconPath({0})"
+        [MachineLocal]
         public static extern string BlzGetItemIconPath(item whichItem);
 
         /// @CSharpLua.Template = "_G.BlzSetUnitName({0}, {1})"
@@ -12768,6 +12771,7 @@ namespace Moonwell
         public static extern float BlzGetAbilityRealField(ability whichAbility, abilityrealfield whichField);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityStringField({0}, {1})"
+        [MachineLocal]
         public static extern string BlzGetAbilityStringField(ability whichAbility, abilitystringfield whichField);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityBooleanLevelField({0}, {1}, {2})"
@@ -12780,6 +12784,7 @@ namespace Moonwell
         public static extern float BlzGetAbilityRealLevelField(ability whichAbility, abilityreallevelfield whichField, int level);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityStringLevelField({0}, {1}, {2})"
+        [MachineLocal]
         public static extern string BlzGetAbilityStringLevelField(ability whichAbility, abilitystringlevelfield whichField, int level);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityBooleanLevelArrayField({0}, {1}, {2}, {3})"
@@ -12792,6 +12797,7 @@ namespace Moonwell
         public static extern float BlzGetAbilityRealLevelArrayField(ability whichAbility, abilityreallevelarrayfield whichField, int level, int index);
 
         /// @CSharpLua.Template = "_G.BlzGetAbilityStringLevelArrayField({0}, {1}, {2}, {3})"
+        [MachineLocal]
         public static extern string BlzGetAbilityStringLevelArrayField(ability whichAbility, abilitystringlevelarrayfield whichField, int level, int index);
 
         /// @CSharpLua.Template = "_G.BlzSetAbilityBooleanField({0}, {1}, {2})"
@@ -12894,6 +12900,7 @@ namespace Moonwell
         public static extern float BlzGetItemRealField(item whichItem, itemrealfield whichField);
 
         /// @CSharpLua.Template = "_G.BlzGetItemStringField({0}, {1})"
+        [MachineLocal]
         public static extern string BlzGetItemStringField(item whichItem, itemstringfield whichField);
 
         /// @CSharpLua.Template = "_G.BlzSetItemBooleanField({0}, {1}, {2})"
@@ -12926,6 +12933,7 @@ namespace Moonwell
         public static extern float BlzGetUnitRealField(unit whichUnit, unitrealfield whichField);
 
         /// @CSharpLua.Template = "_G.BlzGetUnitStringField({0}, {1})"
+        [MachineLocal]
         public static extern string BlzGetUnitStringField(unit whichUnit, unitstringfield whichField);
 
         /// @CSharpLua.Template = "_G.BlzSetUnitBooleanField({0}, {1}, {2})"
@@ -12954,6 +12962,7 @@ namespace Moonwell
         public static extern float BlzGetUnitWeaponRealField(unit whichUnit, unitweaponrealfield whichField, int index);
 
         /// @CSharpLua.Template = "_G.BlzGetUnitWeaponStringField({0}, {1}, {2})"
+        [MachineLocal]
         public static extern string BlzGetUnitWeaponStringField(unit whichUnit, unitweaponstringfield whichField, int index);
 
         /// @CSharpLua.Template = "_G.BlzSetUnitWeaponBooleanField({0}, {1}, {2}, {3})"
@@ -13739,7 +13748,6 @@ namespace Moonwell
         public static extern float GetLightningColorBBJ(lightning whichBolt);
 
         /// @CSharpLua.Template = "_G.SetLightningColorBJ({0}, {1}, {2}, {3}, {4})"
-        [ChangesState]
         public static extern bool SetLightningColorBJ(lightning whichBolt, float r, float g, float b, float a);
 
         /// @CSharpLua.Template = "_G.GetLastCreatedLightningBJ()"

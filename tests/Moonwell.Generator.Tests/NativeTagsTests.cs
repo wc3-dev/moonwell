@@ -56,6 +56,16 @@ public class NativeTagsTests
         native BlzSetCameraAllowsHotkeyTargetLock takes boolean allows returns nothing
         native BlzSetThematicMusicAbsoluteVolume takes integer volume returns nothing
         native BlzGetItemTooltip takes item whichItem returns string
+        native BlzGetAbilityIcon takes integer abilCode returns string
+        native BlzGetAbilityActivatedIcon takes integer abilCode returns string
+        native BlzGetItemIconPath takes item whichItem returns string
+        native BlzGetUnitStringField takes unit whichUnit, unitstringfield whichField returns string
+        native BlzGetItemStringField takes item whichItem, itemstringfield whichField returns string
+        native BlzGetAbilityStringField takes ability whichAbility, abilitystringfield whichField returns string
+        native BlzGetAbilityStringLevelField takes ability whichAbility, abilitystringlevelfield whichField, integer level returns string
+        native BlzGetAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, integer index returns string
+        native BlzGetUnitWeaponStringField takes unit whichUnit, unitweaponstringfield whichField, integer index returns string
+        native BlzGetUnitRealField takes unit whichUnit, unitrealfield whichField returns real
         native BlzGetAbilityResearchTooltip takes integer abilCode, integer level returns string
         native GetAllyColorFilterState takes nothing returns integer
         native BlzFrameGetParent takes framehandle frame returns framehandle
@@ -168,6 +178,16 @@ public class NativeTagsTests
     [InlineData("ClearSelection", NativeTag.None)]
     [InlineData("SelectUnit", NativeTag.None)]
     [InlineData("BlzGetItemTooltip", NativeTag.MachineLocal)]
+    [InlineData("BlzGetAbilityIcon", NativeTag.MachineLocal)]
+    [InlineData("BlzGetAbilityActivatedIcon", NativeTag.MachineLocal)]
+    [InlineData("BlzGetItemIconPath", NativeTag.MachineLocal)]
+    [InlineData("BlzGetUnitStringField", NativeTag.MachineLocal)]
+    [InlineData("BlzGetItemStringField", NativeTag.MachineLocal)]
+    [InlineData("BlzGetAbilityStringField", NativeTag.MachineLocal)]
+    [InlineData("BlzGetAbilityStringLevelField", NativeTag.MachineLocal)]
+    [InlineData("BlzGetAbilityStringLevelArrayField", NativeTag.MachineLocal)]
+    [InlineData("BlzGetUnitWeaponStringField", NativeTag.MachineLocal)]
+    [InlineData("BlzGetUnitRealField", NativeTag.None)]
     [InlineData("BlzGetAbilityResearchTooltip", NativeTag.MachineLocal)]
     [InlineData("GetAllyColorFilterState", NativeTag.MachineLocal)]
     [InlineData("BlzFrameGetParent", NativeTag.CreatesHandle)]
