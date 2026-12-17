@@ -58,6 +58,7 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddLetterCases(list);
             AddFrames2(list);
             AddFrames3(list);
             AddFrames4(list);
@@ -3621,6 +3622,16 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cast.ends-with-unit", Run = AbilityCases.EndsWithUnit });
             list.Add(new Case { Name = "cast.other-ability-end-keeps", Run = AbilityCases.OtherAbilityEndKeeps });
             list.Add(new Case { Name = "cast.map-cast-listens", Run = AbilityCases.MapCastListens });
+        }
+
+        private static void AddLetterCases(List<Case> list)
+        {
+            list.Add(new Case { Name = "letters.command-in-other-case", Run = LetterCaseCases.CommandInOtherCase });
+            list.Add(new Case { Name = "letters.prefix-name-of-another-length", Run = LetterCaseCases.PrefixNameOfAnotherLength });
+            list.Add(new Case { Name = "letters.class-found-in-any-case", Run = LetterCaseCases.ClassFoundInAnyCase });
+            list.Add(new Case { Name = "letters.transmission-time", Run = LetterCaseCases.TransmissionTimeByLetters });
+            list.Add(new Case { Name = "letters.label-text-cut-at-letters", Run = LetterCaseCases.LabelTextCutAtLetters });
+            list.Add(new Case { Name = "letters.file-text-in-bytes", Run = LetterCaseCases.FileTextCountedInBytes });
         }
 
         private static void AddLast4(List<Case> list)
