@@ -22,7 +22,7 @@ namespace Moonwell
         /// <summary>The kept units of each pooled type, the last kept first out.</summary>
         private static Dictionary<int, List<unit>>? kept;
 
-        /// <summary>Every kept unit, which nothing takes in while it is kept.</summary>
+        /// <summary>Every kept unit, and the one Take is making ready, which nothing takes in meanwhile.</summary>
         private static HashSet<unit>? held;
 
         /// <summary>The kept units whose last life had <c>Unit.Scale</c> set, which Take gives the scale the game reads for the type on this machine (World.ResetScale: the number differs by graphics mode, so none is held). A unit whose scale was only read, or changed by a native, is not here.</summary>
@@ -200,42 +200,72 @@ namespace Moonwell
             types[typeId] = new float[0];
         }
 
-        /// <summary>A kept unit of the type, made ready as a new one: its owner, place and facing given, its maximum life and maximum mana, then its life and mana, as the game makes them, its scale as the game gives its type on this machine when code set it in the life that ended, shown, with pathing on. Null when the type is not pooled or none is kept.</summary>
+        /// <summary>A kept unit of the type, made ready as a new one: its owner, place and facing given, its maximum life and maximum mana, then its life and mana, as the game makes them, its scale as the game gives its type on this machine when code set it in the life that ended, shown, with pathing on. The unit stays held (<see cref="Holds"/>) until it is ready, so no event the game fires in these calls (the stop and the change of owner, the stop of a move) takes it in: Unit.Create takes it in alone, once it is ready, as it does a unit the game has only just made. A kept unit the game has lost (raw map code removed it, or changed its type) is passed over and leaves the pool. An exception part way leaves the unit kept, once. Null when the type is not pooled or none is kept.</summary>
         internal static unit? Take(int typeId, Player owner, float x, float y, float facing)
         {
-            if (kept == null || !kept.TryGetValue(typeId, out var units) || units.Count == 0)
+            if (kept == null || !kept.TryGetValue(typeId, out var units))
             {
                 return null;
             }
 
-            var handle = units[units.Count - 1];
-            units.RemoveAt(units.Count - 1);
-            held!.Remove(handle);
             var world = Runtime.World;
-            var made = types![typeId];
-            world.SetOwner(handle, owner.Handle);
-            world.MoveUnit(handle, x, y);
-            world.FaceUnitNow(handle, facing);
-            if (world.MaxLifeOf(handle) != made[2])
+            unit? handle = null;
+            while (units.Count > 0)
             {
-                world.SetMaxLife(handle, made[2]);
+                var last = units[units.Count - 1];
+                units.RemoveAt(units.Count - 1);
+                if (world.UnitTypeId(last) == typeId)
+                {
+                    handle = last;
+                    break;
+                }
+
+                // Raw map code removed it or morphed it: it is not the pool's any more.
+                held!.Remove(last);
+                rescale!.Remove(last);
             }
 
-            if (world.MaxManaOf(handle) != made[3])
+            if (handle == null)
             {
-                world.SetMaxMana(handle, made[3]);
+                return null;
             }
 
-            if (rescale!.Remove(handle))
+            try
             {
-                // Only a unit whose Scale code set. The game's scale of the type differs by graphics mode (1.0 in Classic, 0.8 for a Footman in Reforged), so the world reads and sets it in one call and no number is kept here.
-                world.ResetScale(handle);
+                var made = types![typeId];
+                world.SetOwner(handle, owner.Handle);
+                world.MoveUnit(handle, x, y);
+                world.FaceUnitNow(handle, facing);
+                if (world.MaxLifeOf(handle) != made[2])
+                {
+                    world.SetMaxLife(handle, made[2]);
+                }
+
+                if (world.MaxManaOf(handle) != made[3])
+                {
+                    world.SetMaxMana(handle, made[3]);
+                }
+
+                if (rescale!.Contains(handle))
+                {
+                    // Only a unit whose Scale code set. The game's scale of the type differs by graphics mode (1.0 in Classic, 0.8 for a Footman in Reforged), so the world reads and sets it in one call and no number is kept here.
+                    world.ResetScale(handle);
+                    rescale.Remove(handle);
+                }
+
+                world.SetLife(handle, made[0]);
+                world.SetMana(handle, made[1]);
+                world.SetUnitShown(handle, true);
+                world.SetPathing(handle, true);
+            }
+            catch
+            {
+                // Still in held, and kept once: the next Take starts it over.
+                units.Add(handle);
+                throw;
             }
 
-            world.SetLife(handle, made[0]);
-            world.SetMana(handle, made[1]);
-            world.SetUnitShown(handle, true);
-            world.SetPathing(handle, true);
+            held!.Remove(handle);
             return handle;
         }
 

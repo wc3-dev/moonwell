@@ -109,10 +109,10 @@ namespace Moonwell
                 UnitPool.Made(typeId, handle);
             }
 
-            Unit made;
+            Unit? taken;
             try
             {
-                made = KnownUnits.TakeIn(handle, scope, true)!;
+                taken = KnownUnits.TakeIn(handle, scope, true);
             }
             catch
             {
@@ -120,6 +120,15 @@ namespace Moonwell
                 Runtime.World.DeleteUnit(handle);
                 throw;
             }
+
+            if (taken == null)
+            {
+                // A type Moonwell never takes in (a dummy, a package's helper): the unit the game made is removed.
+                Runtime.World.DeleteUnit(handle);
+                throw new MoonwellException("Unit.Create: " + Names.IdText(typeId) + " is a type Moonwell never takes in (a dummy or a helper of a package), so no unit of it is made");
+            }
+
+            var made = taken;
             if (made.Parent == null)
             {
                 scope.Adopt(made);
