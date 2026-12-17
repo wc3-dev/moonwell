@@ -62,7 +62,7 @@ namespace Moonwell.Build.Tests
 
             Assert.Equal(
                 @"warning: the World Editor map in map.w3x has 4 triggers (Spawn Waves, Win, Lose and 1 more) that will not run: the game runs the script the build makes from the C#, which replaces the one World Editor saved; "
-                + "write them in C#, or make the project from the old map with moonwell import, which keeps its script as a library the map starts (the guide's page on old maps)",
+                + "write them in C#, or make the project from the old map with moonwell import, which keeps its script as a library the map starts",
                 message);
         }
 
