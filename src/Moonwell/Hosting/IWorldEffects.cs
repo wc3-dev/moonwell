@@ -90,7 +90,7 @@ namespace Moonwell.Hosting
         void EndText(texttag text);
 
         /// <summary>Sets a lightning's colour and alpha, each 0 to 1 (SetLightningColor), on this machine; whether the game took it.</summary>
-        bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha);
+        bool ColorBolt(lightning bolt, float red, float green, float blue, float alpha);
 
         /// <summary>Makes a ground image of a texture by its bottom-left corner and size, of an image type (CreateImage); the game makes it hidden; a size of 0 makes one (seen 12-11), and a texture it cannot read makes one with no handle id (-1) that draws nothing.</summary>
         image MakeImage(string file, float left, float bottom, float width, float height, int layer);
@@ -102,7 +102,7 @@ namespace Moonwell.Hosting
         void ImageShown(image image, bool shown);
 
         /// <summary>Colours an image, each part 0 to 255, alpha 255 solid (SetImageColor).</summary>
-        void ColourImage(image image, int red, int green, int blue, int alpha);
+        void ColorImage(image image, int red, int green, int blue, int alpha);
 
         /// <summary>Sets an image's type (SetImageType).</summary>
         void SetImageLayer(image image, int layer);

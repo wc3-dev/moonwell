@@ -463,7 +463,7 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   request that may do nothing:
   `bolt.SetColor(new Color(255, 0, 0, 128))` asks the game for a colour and alpha for everyone, and `bolt.SetColor(255, 0,
   0, 128, viewer: player)` for one player only (every machine keeps it, only that player's machine asks the game, so the
-  others see the bolt as it was). `bolt.Colour` reads the one set for everyone, white until set. The colours are set
+  others see the bolt as it was). `bolt.Color` (since 0.67.0; `Colour` before) reads the one set for everyone, white until set. The colours are set
   again, in the order they were, on a bolt Moonwell makes again after a load. **Not checked in the game:** whether a bolt
   made for a flat line (`FromHeight` and `ToHeight` 0) is drawn in the colour, or in the colour only for that viewer;
   a Drain Life bolt was not.

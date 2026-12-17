@@ -70,9 +70,9 @@ namespace Moonwell
         [LocalSafe]
         public float Height => height;
 
-        /// <summary>The colour and alpha it is drawn in, each 0 to 255; white and opaque until set.</summary>
+        /// <summary>The colour and alpha it is drawn in, each 0 to 255; white and opaque until set (since 0.67.0; <c>Colour</c> before).</summary>
         [LocalSafe]
-        public Color Colour => colour;
+        public Color Color => colour;
 
         /// <summary>Whether a player sees the image: the one it was shown to, or everyone. The same on every machine.</summary>
         [LocalSafe]
@@ -227,7 +227,7 @@ namespace Moonwell
             colour = color;
             if (handle != null)
             {
-                Runtime.World.ColourImage(handle, color.R, color.G, color.B, color.A);
+                Runtime.World.ColorImage(handle, color.R, color.G, color.B, color.A);
             }
         }
 
@@ -255,7 +255,7 @@ namespace Moonwell
 
             if (!colour.Equals(Color.White))
             {
-                Runtime.World.ColourImage(handle, colour.R, colour.G, colour.B, colour.A);
+                Runtime.World.ColorImage(handle, colour.R, colour.G, colour.B, colour.A);
             }
 
             Runtime.World.ImageShown(handle, Visible());
