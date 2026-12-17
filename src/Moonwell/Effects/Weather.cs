@@ -82,8 +82,8 @@ namespace Moonwell
             return weather;
         }
 
-        /// <summary>Whether the weather is turned on; setting it turns the game's weather effect on or off for its viewers.</summary>
-        public bool Shown
+        /// <summary>Whether the weather is turned on; setting it turns the game's weather effect on or off for its viewers (since 0.67.0; <c>Shown</c> before).</summary>
+        public bool Visible
         {
             get => shown;
             set

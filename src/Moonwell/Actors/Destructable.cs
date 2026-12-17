@@ -364,27 +364,22 @@ namespace Moonwell
             IsOpen = false;
         }
 
-        /// <summary>Whether the destructable is shown: true until Hide. A hidden destructable keeps its life and is still found (seen 11-08).</summary>
+        /// <summary>Whether the destructable is hidden (ShowDestructable); false until set, as <c>Unit.IsHidden</c> is. A hidden destructable is not drawn, keeps its life and is still found (seen 11-08). False once it is gone, and setting does nothing. Since 0.67.0: <c>IsShown</c>, <c>Show()</c> and <c>Hide()</c> were this, the other way round; <c>IsHidden = true</c> is <c>Hide()</c>.</summary>
         [LocalSafe]
-        public bool IsShown => !hidden;
-
-        /// <summary>Shows a destructable that Hide hid. Does nothing once it is gone.</summary>
-        public void Show()
+        public bool IsHidden
         {
-            if (!IsGone)
+            get
             {
-                Runtime.World.DisplayDestructable(Handle, true);
-                hidden = false;
+                return !IsGone && hidden;
             }
-        }
 
-        /// <summary>Hides the destructable from sight (ShowDestructable). It keeps its life and is still found (seen 11-08). Does nothing once it is gone.</summary>
-        public void Hide()
-        {
-            if (!IsGone)
+            set
             {
-                Runtime.World.DisplayDestructable(Handle, false);
-                hidden = true;
+                if (!IsGone)
+                {
+                    Runtime.World.DisplayDestructable(Handle, !value);
+                    hidden = value;
+                }
             }
         }
 

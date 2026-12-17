@@ -226,7 +226,7 @@ namespace Moonwell.Testing
             Expect.Equal(2, made.Layer, "retyped");
             ring.AboveWater = true;
             Expect.Equal(true, made.AboveWater, "above the water");
-            ring.Shown = false;
+            ring.Visible = false;
             Expect.Equal(false, made.Shown, "hidden");
             holder.End();
             Expect.Equal(true, ring.HasEnded, "ended with its scope");
@@ -277,13 +277,13 @@ namespace Moonwell.Testing
             Expect.Equal(false, world.Images[0].Shown, "left hidden here");
             Expect.Equal(true, other.IsShownTo(Player.Two), "the player sees it");
             Expect.Equal(false, other.IsShownTo(Player.One), "this player does not");
-            other.Shown = true;
+            other.Visible = true;
             Expect.Equal(false, world.Images[0].Shown, "still hidden here");
             var mine = WorldImage.Create("a.blp", 0f, 0f, 8f, 8f, Game.Instance, shownTo: Player.One);
             Expect.Equal(true, world.Images[1].Shown, "shown for this machine's player");
-            mine.Shown = false;
+            mine.Visible = false;
             Expect.Equal(false, world.Images[1].Shown, "hidden");
-            mine.Shown = true;
+            mine.Visible = true;
             Expect.Equal(true, world.Images[1].Shown, "shown again");
         }
 
