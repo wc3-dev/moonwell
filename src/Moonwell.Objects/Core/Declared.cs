@@ -19,7 +19,7 @@ namespace Moonwell.Objects
     /// </para>
     /// </remarks>
     /// @CSharpLua.Ignore
-    public sealed class Declared
+    internal sealed class Declared
     {
         private static readonly Lazy<Dictionary<string, Type>> StandardClasses = new Lazy<Dictionary<string, Type>>(FindStandardClasses);
 

@@ -186,7 +186,9 @@ internal static class MapCode
     /// <summary>Compiles a whole file and loads it, to run the map code on .NET as the build does.</summary>
     public static System.Reflection.Assembly Load(string source)
     {
-        return System.Reflection.Assembly.Load(Built(source));
+        // A context of its own, as a probe compiled under this assembly's name (AssemblyNameOf) may not load beside the tests' own.
+        using var stream = new MemoryStream(Built(source));
+        return new System.Runtime.Loader.AssemblyLoadContext(null, isCollectible: false).LoadFromStream(stream);
     }
 
     // A whole file as its built assembly; a library given so has its attributes read from metadata.
@@ -211,11 +213,15 @@ internal static class MapCode
             : trees.ToArray();
     }
 
+    // A source that names what Moonwell.Objects keeps internal (the probe kind bases of the field-rule tests, which a generated class's code stands for) is compiled as this assembly, which has InternalsVisibleTo; any other as a map of its own.
+    private static string AssemblyNameOf(string source) =>
+        source.Contains("new Declared(", StringComparison.Ordinal) ? "Moonwell.Analyzers.Tests" : "Map" + Guid.NewGuid().ToString("N");
+
     private static (SyntaxTree Tree, CSharpCompilation Compilation) Compile(string source, bool broken = false, string path = "", string library = "")
     {
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path);
         var references = library.Length == 0 ? References : References.Append(MetadataReference.CreateFromImage(Built(library))).ToList();
-        var compilation = CSharpCompilation.Create("Map" + Guid.NewGuid().ToString("N"), WithSettings(tree, references), references,
+        var compilation = CSharpCompilation.Create(AssemblyNameOf(source), WithSettings(tree, references), references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
         Assert.True(broken ? errors.Count > 0 : errors.Count == 0, string.Join("\n", errors));

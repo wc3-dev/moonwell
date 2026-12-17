@@ -10,7 +10,7 @@ namespace Moonwell.Objects
     /// </summary>
     /// @CSharpLua.Ignore
     [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
-    public sealed class MaxEntriesAttribute : Attribute
+    internal sealed class MaxEntriesAttribute : Attribute
     {
         /// <summary>The most entries allowed.</summary>
         public int Count { get; }
