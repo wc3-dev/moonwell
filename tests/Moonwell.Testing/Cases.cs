@@ -62,6 +62,7 @@ namespace Moonwell.Testing
             AddLetterCases(list);
             AddFrames2(list);
             AddFrames3(list);
+            AddFramesSeveralPeople(list);
             AddFrames4(list);
             AddHudChat(list);
             AddChatBox(list);
@@ -768,6 +769,16 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "teams.alliance-from-the-game", Run = TeamCases.AllianceFromTheGame });
             list.Add(new Case { Name = "teams.alliance-listened-when-reacted", Run = TeamCases.AllianceListenedWhenReacted });
             list.Add(new Case { Name = "teams.alliance-team-move", Run = TeamCases.AllianceTeamMove });
+        }
+
+        /// <summary>Adds the cases of the frames' children a game of several people does not ask for.</summary>
+        private static void AddFramesSeveralPeople(List<Case> list)
+        {
+            list.Add(new Case { Name = "kit.game-button-several-people-ask-no-children", Run = GameButtonCases.SeveralPeopleAskNoChildrenOfTheButtons });
+            list.Add(new Case { Name = "kit.game-button-a-computer-is-not-a-person", Run = GameButtonCases.AComputerIsNotAPerson });
+#if DEBUG
+            list.Add(new Case { Name = "debug.hud.frame-tree-several-people-leaves-buttons", Run = HudCases.FrameTreeLeavesTheButtonsOfSeveralPeople });
+#endif
         }
 
         /// <summary>Adds the cases of what the map hears while the pool gives a unit out.</summary>

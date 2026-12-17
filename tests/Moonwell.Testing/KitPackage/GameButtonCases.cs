@@ -437,6 +437,56 @@ namespace Moonwell.Testing
             Expect.Equal(true, Child(frames, 1, 0, 2).Shown, "and stays");
         }
 
+        /// <summary>
+        /// In a game of several people no machine asks for a child of a command or item button, whatever it holds there (the second
+        /// machine's button has two more children): the game's own letter, charges and sweep stay as the game shows them, and a
+        /// development build says so once. The twin run checks that the two machines make the same calls.
+        /// </summary>
+        public static void SeveralPeopleAskNoChildrenOfTheButtons(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            var frames = WithGameChildren();
+            if (FakeWorld.MachineShift == 1)
+            {
+                GameMakesTheSweep(frames, 0, true);
+                GameMakesTheSweep(frames, 1, false);
+            }
+
+            var unit = Footman(world);
+            var potion = Item.Create(ObjectTypes.FourCC("phea"), 0.0f, 0.0f, Game.Instance);
+            potion.Charges = 3;
+            Expect.True(unit.Give(potion), "given");
+            var command = Screen.Add(new GameButton { Hotkey = "Q", HideGameSweep = true }, Game.Instance);
+            var item = Screen.Add(new GameButton { Hotkey = "1" }, Game.Instance);
+            command.Follow(Player.One, 0);
+            item.FollowItem(Player.One, 0);
+            frames.ChildAsked.Clear();
+            world.PlayerSelects(unit.Handle, 0);
+            world.Advance(0.3f);
+            Expect.Equal(0, frames.ChildAsked.FindAll(name => name.StartsWith("origin 1 ") || name.StartsWith("origin 7 ")).Count, "no child of a command or item button asked for: " + string.Join(", ", frames.ChildAsked));
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "the game's letter stays beside Kit's");
+            Expect.Equal(true, Child(frames, 7, 0, 0).Shown, "and its charges");
+            Expect.Equal(true, Child(frames, 7, 0, 1).Shown, "and its item letter");
+#if DEBUG
+            Expect.Equal(1, world.Printed.FindAll(line => line.Contains("several people")).Count, "said once");
+#endif
+            command.End();
+            Expect.Equal(true, Child(frames, 1, 0, 0).Shown, "ending gives back what was never hidden");
+        }
+
+        /// <summary>A computer does not make a game one of several people: a person and a computer, and the game's letter is hidden under Kit's as for one.</summary>
+        public static void AComputerIsNotAPerson(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.Computer);
+            var frames = WithGameChildren();
+            var button = Screen.Add(new GameButton { Hotkey = "Q" }, Game.Instance);
+            button.Follow(Player.One, 0);
+            world.Advance(0.06f);
+            Expect.Equal(false, Child(frames, 1, 0, 0).Shown, "the game's hotkey letter is hidden, as for one person");
+        }
+
         /// <summary>The game's children are hidden on the following player's machine only.</summary>
         public static void OnlyThePlayersMachineHidesTheGameChildren(FakeWorld world)
         {

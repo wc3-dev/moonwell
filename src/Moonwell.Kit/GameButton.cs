@@ -96,6 +96,9 @@ namespace Moonwell
             height = 0.04f;
             sized = true;
             theme = Kit.Theme;
+
+            // Decided here, in code every machine runs, and not at the first read, which only the player's machine makes.
+            People.Several();
             sweep = Add(new Image { Texture = Image.Blank });
             sweep.Fill(this);
             hotkeyLabel = Add(new Label { Alignment = FramePoint.TopRight });
@@ -416,16 +419,28 @@ namespace Moonwell
         /// <remarks>
         /// The game makes a command button's children when it first needs them and in no fixed order (seen 12-14: one child, the hotkey
         /// letter, on a fresh button; three after a cooldown, the two without a size before or after the letter), so the children are
-        /// looked up again whenever the button has another number of them than at the last lookup. The count is read on every machine,
-        /// and the lookup follows it, as a lookup gives a handle id (as GameFrame's): what only the player's machine does is to read the
-        /// children's sizes and visibility and to set them (ChangeGameParts). Machines whose button has another number of children look
-        /// up another number of handles (not checked in a game with two players). A button that hides nothing, with KeepGameLabels and no
-        /// HideGameSweep, looks nothing up, which every machine knows alike as both are set on every machine.
+        /// looked up again whenever the button has another number of them than at the last lookup. A command button has none until the
+        /// local player's selection fills it, and an item button none until it first shows an item for the local player; asking for a
+        /// child uses up a handle id the first time it gives that frame (seen 12-17). So the number of children, and the number of
+        /// handle ids used, differs between machines: in a game of several people (People) no machine asks, and the game's own letter,
+        /// charges and sweep stay beside Kit's. With one person the count is read and the lookup follows it. What only the player's
+        /// machine does is to read the children's sizes and visibility and to set them (ChangeGameParts). A button that hides nothing,
+        /// with KeepGameLabels and no HideGameSweep, looks nothing up, which every machine knows alike as both are set on every machine.
         /// </remarks>
         private void HideGameParts()
         {
             if (followed == null)
             {
+                return;
+            }
+
+            if (People.Several())
+            {
+                if (hideGameSweep || (!keepGameLabels && (hotkeyLabel.Text.Length > 0 || countLabel.Text.Length > 0)))
+                {
+                    Dev.Note("a game with several people leaves the game's own hotkey letter, charges and sweep on its command and item buttons, beside Kit's: the game makes their children at a different time on each machine, and asking for one uses up a handle id, so no machine asks. Set KeepGameLabels and give a GameButton no Hotkey or Count of its own to show each once.");
+                }
+
                 return;
             }
 

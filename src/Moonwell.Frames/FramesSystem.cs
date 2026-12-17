@@ -131,7 +131,7 @@ namespace Moonwell
             Cinematic.LetterboxComing = LetterboxComing;
             autoPositionStopped = false;
 #if DEBUG
-            DebugMode.Command("frames", "writes the game's frame tree to CustomMapData\\Moonwell\\frames.txt: names, sizes, shown or not, children", (player, rest) => FrameTree.Write(host, player));
+            DebugMode.Command("frames", "writes the game's frame tree to CustomMapData\\Moonwell\\frames.txt: names, sizes, shown or not, children", (player, rest) => FrameTree.Write(host, player, People.Several() ? hud!.ButtonFrames() : null));
 #endif
         }
 

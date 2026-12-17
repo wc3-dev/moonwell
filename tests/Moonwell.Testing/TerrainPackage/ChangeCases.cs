@@ -348,7 +348,7 @@ namespace Moonwell.Testing
             Expect.Equal(0, Disagree(fake), "the game's ground is Height");
         }
 
-        /// <summary>That a game has several people is decided when the first raise is made: one who has left by the load leaves it so, and no look reads the ground.</summary>
+        /// <summary>That a game has several people is decided once, and a test that never begins the game decides at the first raise: one who has left by the load leaves it so, and no look reads the ground.</summary>
         public static void LoadAfterOneLeftIsStillSeveral(FakeWorld world)
         {
             SeatTwo(world);
