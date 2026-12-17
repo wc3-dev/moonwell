@@ -13748,6 +13748,7 @@ namespace Moonwell
         public static extern float GetLightningColorBBJ(lightning whichBolt);
 
         /// @CSharpLua.Template = "_G.SetLightningColorBJ({0}, {1}, {2}, {3}, {4})"
+        [ChangesState]
         public static extern bool SetLightningColorBJ(lightning whichBolt, float r, float g, float b, float a);
 
         /// @CSharpLua.Template = "_G.GetLastCreatedLightningBJ()"
