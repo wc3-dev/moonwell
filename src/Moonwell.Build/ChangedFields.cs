@@ -98,7 +98,7 @@ namespace Moonwell.Build
             }
 
             // A level past the standard object's level count is written whatever its value: the game's own value there is
-            // not what the standard data says for every ability (it keeps level 4's past the 4th, game-facts 10-19).
+            // not what the standard data says for every ability (it keeps level 4's past the 4th, seen 10-19).
             foreach (var entry in declared)
             {
                 var colon = entry.Key.LastIndexOf(':');

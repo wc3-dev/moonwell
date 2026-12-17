@@ -107,8 +107,8 @@ public sealed record StandardObject(
 /// </para>
 /// <para>
 /// An ability's table holds columns past its level count too, which the game reads when a map raises the count: on
-/// 3.0.1 a Storm Bolt of six levels deals 325 at levels 4 to 6, its fourth column, and costs 75 mana there (game-facts,
-/// seen 2026-10-19; the patch notes of 3.0.1: "Ability data beyond the 4th level now properly retain their default
+/// 3.0.1 a Storm Bolt of six levels deals 325 at levels 4 to 6, its fourth column, and costs 75 mana there
+/// (seen 2026-10-19; the patch notes of 3.0.1: "Ability data beyond the 4th level now properly retain their default
 /// values"). So a field held in a column of each level also has the values of the columns past the count, up to the
 /// table's last; a level past the 4th with no value of its own takes the level before's.
 /// </para>
@@ -469,7 +469,7 @@ public static class StandardObjects
     /// The keys of one object's merged rows, looked up as spelled and then without regard to case. The skin files key some
     /// values by graphics mode (<c>modelScale:sd</c>, <c>modelScale:de</c>, <c>modelScale:hd</c>; the modes of 3.0.0's patch
     /// notes: Classic, Definitive Edition and Reforged). The standard value is the Definitive Edition graphics' value, which
-    /// is what the game read in graphics mode 2 on 3.0.1 (game-facts, seen 2026-10-22): the key's <c>:de</c> value, else its
+    /// is what the game read in graphics mode 2 on 3.0.1 (seen 2026-10-22): the key's <c>:de</c> value, else its
     /// <c>:hd</c> value, else the key itself, and never its <c>:sd</c> value (a footman's scale 0.8 with <c>:hd</c> 0.95, a
     /// peasant's 0.85 beside its <c>modelScale=1</c>, an assassin's 1.2 with <c>:hd</c> 1.2 and <c>:sd</c> 1.3). In the
     /// other modes the game reads that mode's values: Classic the key's <c>:sd</c> value, else the key itself; Reforged

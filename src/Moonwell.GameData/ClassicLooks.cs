@@ -21,7 +21,7 @@ public static class ClassicLooks
         // bvar and the textures, which are written with the model as they are (StockAssets).
         ["destructable"] = new[] { "bmas", "bmis" },
 
-        // Scale and scale limits. Left out on purpose: the variation count (dvar). game-facts (12-15) saw LOth, NOal, NOfl, YPtp and
+        // Scale and scale limits. Left out on purpose: the variation count (dvar). a game run (12-15) saw LOth, NOal, NOfl, YPtp and
         // WD00 hold only the bare Classic file and draw at every variation with the count Reforged has; a count of 1 is seen nowhere.
         ["doodad"] = new[] { "ddes", "dmas", "dmis" },
     };
