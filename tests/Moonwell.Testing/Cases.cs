@@ -13,6 +13,7 @@ namespace Moonwell.Testing
             AddFirst(list);
             AddFirst2(list);
             AddAuditTimers(list);
+            AddPoolOrder(list);
             AddMiddle(list);
             AddMiddle2(list);
             AddMiddle3(list);
@@ -767,6 +768,18 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "teams.alliance-from-the-game", Run = TeamCases.AllianceFromTheGame });
             list.Add(new Case { Name = "teams.alliance-listened-when-reacted", Run = TeamCases.AllianceListenedWhenReacted });
             list.Add(new Case { Name = "teams.alliance-team-move", Run = TeamCases.AllianceTeamMove });
+        }
+
+        /// <summary>Adds the cases of what the map hears while the pool gives a unit out.</summary>
+        private static void AddPoolOrder(List<Case> list)
+        {
+            list.Add(new Case { Name = "pool.given-out-hearing-orders", Run = PoolCases.GivenOutHearingOrders });
+            list.Add(new Case { Name = "pool.given-out-hearing-owners", Run = PoolCases.GivenOutHearingOwners });
+            list.Add(new Case { Name = "pool.given-out-to-a-class-hearing-owners", Run = PoolCases.GivenOutToAClassHearingOwners });
+            list.Add(new Case { Name = "pool.given-out-hearing-everything", Run = PoolCases.GivenOutHearingEverything });
+            list.Add(new Case { Name = "pool.failure-leaves-the-unit-kept", Run = PoolCases.FailureLeavesTheUnitKept });
+            list.Add(new Case { Name = "pool.removed-kept-unit-passed-over", Run = PoolCases.RemovedKeptUnitPassedOver });
+            list.Add(new Case { Name = "pool.helper-type-refused", Run = PoolCases.HelperTypeRefused });
         }
 
         /// <summary>Adds the cases for dummy casters.</summary>

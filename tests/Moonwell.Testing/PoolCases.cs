@@ -495,6 +495,199 @@ namespace Moonwell.Testing
             Expect.Near(0.8f, second.Scale, "an unset Scale reads the data's, the same on every machine");
         }
 
+        /// <summary>A pooled class that logs its OnCreated with what the unit reads there.</summary>
+        private sealed class Quiet : Unit
+        {
+            protected override void OnCreated() => TestLog.Lines.Add("created " + Describe(this));
+        }
+
+        /// <summary>A pooled class that also listens for its own change of owner.</summary>
+        private sealed class Hearing : Unit
+        {
+            protected override void OnCreated() => TestLog.Lines.Add("created " + Describe(this));
+
+            public override void OnOwnerChanged(Player previous) => TestLog.Lines.Add("class owner " + previous.Slot + " to " + Owner.Slot);
+        }
+
+        /// <summary>Logs the map's OnUnitCreated.</summary>
+        private sealed class CreatedLog : GameComponent
+        {
+            public override void OnUnitCreated(Unit unit) => TestLog.Lines.Add("unitCreated " + Describe(unit));
+        }
+
+        /// <summary>Logs the map's OnUnitOrdered.</summary>
+        private sealed class OrderLog : GameComponent
+        {
+            public override void OnUnitOrdered(Order order) => TestLog.Lines.Add("ordered");
+        }
+
+        /// <summary>Logs the map's OnUnitOwnerChanged.</summary>
+        private sealed class OwnerLog : GameComponent
+        {
+            public override void OnUnitOwnerChanged(Unit unit, Player previous) => TestLog.Lines.Add("map owner " + previous.Slot + " to " + unit.Owner.Slot);
+        }
+
+        private static FakeWorld played = null!;
+
+        /// <summary>What a new unit reads: its place, facing, owner, life, mana, maximums, scale, and whether it is shown.</summary>
+        private static string Describe(Unit unit)
+        {
+            return "x=" + (int)unit.X + " y=" + (int)unit.Y + " face=" + (int)unit.Facing + " owner=" + unit.Owner.Slot + " life=" + (int)unit.Life + "/" + (int)unit.MaxLife + " mana=" + (int)unit.Mana + "/" + (int)unit.MaxMana + " scale=" + (int)(unit.Scale * 100.0f) + " shown=" + !played.IsHidden(unit.Handle);
+        }
+
+        private static string Heard()
+        {
+            var lines = string.Join(" | ", TestLog.Lines.ToArray());
+            TestLog.Lines.Clear();
+            return lines;
+        }
+
+        /// <summary>Makes one unit of the class, ends it, and makes another of another owner; returns what the map heard of the second, and checks that the first's end said nothing. The second is given out from the pool.</summary>
+        private static string Reuse(FakeWorld world, System.Func<Unit> maker, bool order, bool owner, bool created)
+        {
+            played = world;
+            TestLog.Lines.Clear();
+            ObjectTypes.Unit(Footman, maker);
+            ObjectTypes.Pooled(Footman);
+            if (order)
+            {
+                Game.Instance.Add(new OrderLog());
+            }
+
+            if (owner)
+            {
+                Game.Instance.Add(new OwnerLog());
+            }
+
+            if (created)
+            {
+                Game.Instance.Add(new CreatedLog());
+            }
+
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance, 45.0f);
+            var handle = first.Handle;
+            var asNew = Describe(first);
+            first.Scale = 1.6f;
+            first.Life = 1.0f;
+            TestLog.Lines.Clear();
+            first.Remove();
+            Expect.Equal("", Heard(), "the map hears nothing of a unit put away");
+            Expect.Equal(1, world.PutAwayUnits.Count, "kept");
+
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance, 90.0f);
+            Expect.Same(handle, second.Handle, "the kept unit given out");
+            Expect.Equal(asNew.Replace("x=10 y=20 face=45 owner=0", "x=30 y=40 face=90 owner=1"), Describe(second), "as a new unit reads");
+            return Heard();
+        }
+
+        /// <summary>A map that listens for orders hears nothing of a unit being given out, and OnCreated runs once, after the unit is ready, then OnUnitCreated.</summary>
+        public static void GivenOutHearingOrders(FakeWorld world)
+        {
+            var heard = Reuse(world, () => new Quiet(), true, false, true);
+            var lines = heard.Split(new[] { " | " }, System.StringSplitOptions.None);
+            Expect.Equal(2, lines.Length, "OnCreated and OnUnitCreated: " + heard);
+            Expect.Equal(true, lines[0].StartsWith("created x=30 y=40 face=90 owner=1 "), "OnCreated at the new place: " + heard);
+            Expect.Equal(true, lines[1].StartsWith("unitCreated x=30 y=40 face=90 owner=1 "), "then OnUnitCreated: " + heard);
+            Expect.Equal(lines[0].Substring("created ".Length), lines[1].Substring("unitCreated ".Length), "the same unit read twice: " + heard);
+        }
+
+        /// <summary>A map that listens for a change of owner hears nothing of a unit being given out.</summary>
+        public static void GivenOutHearingOwners(FakeWorld world)
+        {
+            var heard = Reuse(world, () => new Quiet(), false, true, true);
+            var lines = heard.Split(new[] { " | " }, System.StringSplitOptions.None);
+            Expect.Equal(2, lines.Length, "OnCreated and OnUnitCreated, no owner change: " + heard);
+            Expect.Equal(true, lines[0].StartsWith("created x=30 y=40 face=90 owner=1 "), "OnCreated at the new place: " + heard);
+            Expect.Equal(true, lines[1].StartsWith("unitCreated x=30 y=40 "), "then OnUnitCreated: " + heard);
+        }
+
+        /// <summary>A class that listens for its own change of owner hears nothing of its unit being given out or put away.</summary>
+        public static void GivenOutToAClassHearingOwners(FakeWorld world)
+        {
+            var heard = Reuse(world, () => new Hearing(), false, false, true);
+            var lines = heard.Split(new[] { " | " }, System.StringSplitOptions.None);
+            Expect.Equal(2, lines.Length, "OnCreated and OnUnitCreated, no owner change: " + heard);
+            Expect.Equal(true, lines[0].StartsWith("created x=30 y=40 face=90 owner=1 "), "OnCreated at the new place: " + heard);
+            Expect.Equal(true, lines[1].StartsWith("unitCreated x=30 y=40 "), "then OnUnitCreated: " + heard);
+        }
+
+        /// <summary>All the listeners together: the same. (The fake makes a unit with no data, so a unit given out reads dead and is not kept again; one reuse is all a case can check.)</summary>
+        public static void GivenOutHearingEverything(FakeWorld world)
+        {
+            var heard = Reuse(world, () => new Hearing(), true, true, true);
+            var lines = heard.Split(new[] { " | " }, System.StringSplitOptions.None);
+            Expect.Equal(2, lines.Length, "OnCreated and OnUnitCreated only: " + heard);
+            Expect.Equal(true, lines[0].StartsWith("created x=30 y=40 face=90 owner=1 "), "OnCreated at the new place: " + heard);
+        }
+
+        /// <summary>A unit that fails part way out of the pool is not lost and not held twice: the next Unit.Create gives it out, and the one after makes a new unit.</summary>
+        public static void FailureLeavesTheUnitKept(FakeWorld world)
+        {
+            played = world;
+            ObjectTypes.Pooled(Footman);
+            var first = Unit.Create(Footman, Player.Get(0), 10.0f, 20.0f, Game.Instance);
+            var handle = first.Handle;
+            first.Remove();
+
+            world.ThrowAtMove = true;
+            var threw = false;
+            try
+            {
+                Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            }
+            catch (System.InvalidOperationException)
+            {
+                threw = true;
+            }
+
+            world.ThrowAtMove = false;
+            Expect.Equal(true, threw, "the failure reaches the caller");
+            Expect.Same(null, Unit.Of(handle), "still kept, not taken in");
+            var second = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Same(handle, second.Handle, "the unit is given out by the next Create");
+            var third = Unit.Create(Footman, Player.Get(1), 30.0f, 40.0f, Game.Instance);
+            Expect.Equal(false, third.Handle == handle, "and only once");
+        }
+
+        /// <summary>A kept unit that raw map code has removed is passed over and leaves the pool: the next kept unit is given out, and then a new unit is made.</summary>
+        public static void RemovedKeptUnitPassedOver(FakeWorld world)
+        {
+            ObjectTypes.Pooled(Footman);
+            var a = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var b = Unit.Create(Footman, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            var aHandle = a.Handle;
+            var bHandle = b.Handle;
+            a.Remove();
+            b.Remove();
+            world.VanishUnit(bHandle);
+
+            var first = Unit.Create(Footman, Player.Get(1), 5.0f, 6.0f, Game.Instance);
+            Expect.Same(aHandle, first.Handle, "the removed one passed over, the other given out");
+            var second = Unit.Create(Footman, Player.Get(1), 5.0f, 6.0f, Game.Instance);
+            Expect.Equal(false, second.Handle == bHandle || second.Handle == aHandle, "a new unit; the removed one is not kept any more");
+            Expect.Equal(true, second.Handle != null && world.UnitTypeId(second.Handle) != 0, "a living unit");
+        }
+
+        /// <summary>Unit.Create of a type Moonwell never takes in throws a MoonwellException that says so and leaves no unit in the game.</summary>
+        public static void HelperTypeRefused(FakeWorld world)
+        {
+            var helper = ObjectTypes.FourCC("h0hp");
+            ObjectTypes.HelperType(helper);
+            var message = "";
+            try
+            {
+                Unit.Create(helper, Player.Get(0), 0.0f, 0.0f, Game.Instance);
+            }
+            catch (MoonwellException error)
+            {
+                message = error.Message;
+            }
+
+            Expect.Equal(true, message.Contains("h0hp") && message.Contains("takes in"), "says why: " + message);
+            Expect.Equal(1, world.RemovedUnits.Count, "the unit the game made is removed");
+            Expect.Equal(0, KnownUnits.Live.Count, "no unit taken in");
+        }
+
         private static int CountCalls(FakeWorld world, string start)
         {
             var count = 0;

@@ -227,10 +227,18 @@ namespace Moonwell
             }
         }
 
+        /// <summary>Makes MoveUnit throw, so a case can see the runtime meet a failure part way through a call.</summary>
+        public bool ThrowAtMove;
+
         /// <summary>Puts a unit at the place, and records a "move"; a unit with an order gets a stop event and is left idle, as SetUnitPosition does (seen 11-03).</summary>
         public void MoveUnit(unit unit, float x, float y)
         {
             NoteGone(unit);
+            if (ThrowAtMove)
+            {
+                throw new System.InvalidOperationException("the fake's MoveUnit was set to fail");
+            }
+
             UnitCalls.Add("move");
             unitXs[unit] = x;
             unitYs[unit] = y;
