@@ -130,11 +130,11 @@ namespace Moonwell
             }
             else if (voice == null)
             {
-                Start(2.0f + text.Length * 0.05f);
+                Start(2.0f + Utf8.Letters(text) * 0.05f);
             }
             else
             {
-                FileLengths.Get(voice, read => Start(read > 0.0f ? read : 2.0f + text.Length * 0.05f));
+                FileLengths.Get(voice, read => Start(read > 0.0f ? read : 2.0f + Utf8.Letters(text) * 0.05f));
             }
         }
 

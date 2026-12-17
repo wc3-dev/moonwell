@@ -52,6 +52,14 @@ tree.
   extract` and `mdx`, where it was `--mode sd|hd|de`, and `--mode` stops with an error that names `--graphics`; `sd`, `de`,
   `0` and `2` still work as short forms. A script or editor task that starts the game with `moonwell run --game <exe>` or
   that passes `--mode` has to change ([The build](guide/build.md#the-build)).
+- **`ToUpper`, `ToLower` and the comparisons that ignore case map letters from 0x80 up in the game, as .NET does.** In the
+  game's Lua `"ä".ToUpper()` stayed `"ä"` and `"ä"` and `"Ä"` were different to `OrdinalIgnoreCase`, `Equals(.., true)`,
+  `string.Compare(.., true)` and `StringComparer.OrdinalIgnoreCase`; they now give `"Ä"` and are equal, for Latin, Greek,
+  Cyrillic and the rest of the Basic Multilingual Plane. A map that relied on such a letter staying as it was changes. A
+  text's length in bytes can change with its case (`"ſ".ToUpper()` is `"S"`); `Length`, the index and `Substring` still
+  count bytes ([Old maps](guide/old-maps.md#old-maps)). Needs `Moonwell.CSharpLua` 2.0.4-moonwell.52.
+- **The size of a text for `PlayerFile` is said in bytes.** The reports of a text that is too long say "bytes", and
+  `WriteTexts` measures a text in the bytes the game keeps (259 at most), also on .NET.
 
 ### What the compiler does not say
 

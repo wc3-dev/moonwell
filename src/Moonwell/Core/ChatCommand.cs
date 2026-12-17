@@ -100,7 +100,8 @@ namespace Moonwell
             }
 
             var space = text.IndexOf(' ');
-            var word = (space < 0 ? text.Substring(1) : text.Substring(1, space - 1)).ToLower();
+            var typed = space < 0 ? text.Substring(1) : text.Substring(1, space - 1);
+            var word = typed.ToLower();
             var rest = space < 0 ? "" : text.Substring(space + 1).Trim();
 
             // A command may make or end commands: those made during the line wait for the next, and those ended leave after it.
@@ -118,7 +119,7 @@ namespace Moonwell
 
                     try
                     {
-                        command.heard(from, command.Rest(text, rest));
+                        command.heard(from, command.Rest(text, rest, typed));
                     }
                     catch (Exception error)
                     {
@@ -153,15 +154,16 @@ namespace Moonwell
         }
 
         /// <summary>What the command is given: an exact command gets everything after its name untrimmed ("-zoom  2000" gives "  2000"), the others what follows trimmed.</summary>
-        private string Rest(string text, string trimmed)
+        private string Rest(string text, string trimmed, string typed)
         {
+            // The name has as many letters as the start of the word typed, though a letter's case can take another number of bytes.
+            var cut = 1 + Utf8.CharsOf(typed, Utf8.Letters(Name));
             if (exact)
             {
-                // The name is as long as the word typed (ToLower, the culture-free form the runtime uses everywhere, keeps an ASCII name's length).
-                return text.Substring(1 + Name.Length);
+                return text.Substring(cut);
             }
 
-            return prefix ? text.Substring(1 + Name.Length).Trim() : trimmed;
+            return prefix ? text.Substring(cut).Trim() : trimmed;
         }
 
         /// <summary>Whether the word after the dash is this command's: its name, or for a prefix command one that starts with it. The word and the name are both in lower case, also for an exact command: the game's chat event minds no case either.</summary>

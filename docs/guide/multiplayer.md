@@ -126,7 +126,7 @@ Lua. A NaN key stops the script with either.
 `Documents\Warcraft III\CustomMapData\` and the map's save folder, replacing what it held; no other machine writes
 anything. The folder is the map's `SaveFolder` (`SaveFolder = "MyRpg";` in `Map.cs`), else its name, in letters and
 digits only; a `SaveFolder` keeps hyphens and underscores too, where a folder taken from the name keeps the spelling it has had, so players' saves stay found. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
-back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
+back. A file holds about 40,000 bytes of text (a letter from U+0080 up takes 2 to 4), fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
 
 A map that has files of its own already, with its own layout, can read and write them. `PlayerFile.WriteTexts(player,
@@ -134,7 +134,7 @@ A map that has files of its own already, with its own layout, can read and write
 "A0P1")` inside `Local.For` reads a file through the tooltips of the map's ability `A0P1`: the file's texts are
 `call BlzSetAbilityTooltip('A0P1', "piece", 0)` lines (the extended tooltips take the pieces after the first 100), and the
 pieces come back in order. The ability must keep a tooltip for each level, as a multi-level ability such as `AHbz` does: one that keeps only level 0 (`Ahea`) gave the same piece at every level (seen 12-11), so the read returns null there and a development build reports it. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
-259 characters. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
+259 bytes. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
 digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
 development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
 `Write` and `Read` with that path and ability: the same escaping and pieces, in a file and an ability of your own. The
@@ -150,7 +150,7 @@ The game reads a path once a game: a second read of a path gives the text the fi
 map wrote it. Moonwell hides that for what the map writes with `Write` and `WriteAs` (since 0.58.0): `Read`,
 `ReadFile` and `Load` of a path read before give the text last written to it in this game on that player's machine,
 plain or encrypted, and a path no read has met is read as it is on disk. A path read and then written is kept in
-memory from the write on, its text as it is on disk (about 40,000 characters at most, less when encrypted), until
+memory from the write on, its text as it is on disk (about 40,000 bytes at most, less when encrypted), until
 the game ends; a path read once and never written again, and one written before it is read, keep nothing. Texts
 written with `WriteTexts` are not kept, so `ReadPieces` of such a path after a read still gives the first
 texts, as the game does: read it once, or write it to another path. A file changed from outside the game after the
