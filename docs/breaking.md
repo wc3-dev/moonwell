@@ -9,6 +9,19 @@ The full notes of every release are on the [releases page](https://github.com/wc
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
+## 0.67.0
+
+### What the compiler does not say
+
+- **A `Dictionary` lists its entries in the order they were added, as .NET's does, because `Map.OrderedDictionaries` is `true` by
+  default.** Before, the game's Lua walked a `Dictionary` of string, number or object keys in the order of its hash, so a
+  `foreach`, `Keys`, `Values`, `ToList()` and `First()` over one gave an order that differed from the map's tests; code that
+  settled on what it saw in the game now sees another order, and code that matched the tests now matches the game. The
+  build links `moonwell.ordered.lua` into every map, which adds 11,002 bytes to its script, and a `Dictionary` costs a
+  little more to add to and remove from and holds its entries in about twice the memory
+  ([Dictionary order](guide/multiplayer.md#dictionary-order)). A map that wants the old table sets
+  `OrderedDictionaries = false;` in its map class. A `HashSet` is not changed: its order in the game is still the table's.
+
 ## 0.66.0
 
 - **`System.IO` in the map's game code is error MW0030.** `File`, `Directory`, `Path`, streams and readers are not in the

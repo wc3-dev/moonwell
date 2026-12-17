@@ -20,7 +20,7 @@ namespace Moonwell.Build
         /// <param name="orderedDictionaries">Whether the script is linked with the insertion-ordered <c>Dictionary</c> (the map class's <c>OrderedDictionaries</c>).</param>
         /// <returns>The script, also set on <paramref name="map"/>.</returns>
         /// <exception cref="BuildException">There is no game to read common.j and Blizzard.j from, the C# does not compile to Lua, or Lua does not load the script.</exception>
-        public static string Compile(MapProject project, War3Net.Build.Map map, string targetPath, bool release, TextWriter? log = null, bool orderedDictionaries = false)
+        public static string Compile(MapProject project, War3Net.Build.Map map, string targetPath, bool release, TextWriter? log = null, bool orderedDictionaries = true)
         {
             var script = Compile(project, map, targetPath, release, null, null, log, orderedDictionaries, out var files, out _);
             script = Timed(log, "check that Lua loads the script", () =>
@@ -62,7 +62,7 @@ namespace Moonwell.Build
             string? set,
             bool trees = false,
             TextWriter? log = null,
-            bool orderedDictionaries = false,
+            bool orderedDictionaries = true,
             StockAssets? stock = null)
         {
             ObjectStubs.Write(project, declarations.Used, declarations.Support);
