@@ -98,6 +98,7 @@ namespace Moonwell
         public static Unit Create(int typeId, Player owner, float x, float y, Scope scope, float facing = DefaultFacing)
         {
             var handle = UnitPool.Take(typeId, owner, x, y, facing);
+            var given = handle;
             if (handle == null)
             {
                 handle = Runtime.World.SpawnUnit(owner.Handle, typeId, x, y, facing);
@@ -112,6 +113,7 @@ namespace Moonwell
             Unit? taken;
             try
             {
+                UnitPool.GivingOut = given;
                 taken = KnownUnits.TakeIn(handle, scope, true);
             }
             catch
@@ -119,6 +121,10 @@ namespace Moonwell
                 // A class whose constructor throws leaves no unit in the game that nothing holds.
                 Runtime.World.DeleteUnit(handle);
                 throw;
+            }
+            finally
+            {
+                UnitPool.GivingOut = null;
             }
 
             if (taken == null)

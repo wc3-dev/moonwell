@@ -74,6 +74,7 @@ namespace Moonwell.Engine
                 var made = new AreaTracker(world, Game.Instance);
                 world.ListenDeaths(made.Died, made.Revived);
                 Hooks.AddEnding(made.Ending, Hooks.AreasEnding);
+                Hooks.AddTakenIn(made.GivenOut);
                 current = made;
 #if DEBUG
                 // The package's view in the debug mode, added once: Runtime.Reset clears the views, and with them the tracker.
@@ -323,6 +324,41 @@ namespace Moonwell.Engine
             for (var i = 0; i < inOrder.Count; i++)
             {
                 inOrder[i].Revive(unit);
+            }
+        }
+
+        /// <summary>
+        /// A unit the pool gave out is taken in: a moment after (a 0 second timer, as the game tells a new unit's entry after the
+        /// call) it enters each area whose region it stands in. The game tells no enter event when a unit kept in a region is given
+        /// out inside the same one, as the handle never left it (seen 12-17); an area it comes into from elsewhere is entered here
+        /// too, and the event that follows enters it no second time, as TryEnter keeps what is inside.
+        /// </summary>
+        private void GivenOut(Widget widget)
+        {
+            if (widget is not Unit unit || unit.Handle == null || unit.Handle != UnitPool.GivingOut)
+            {
+                return;
+            }
+
+            Game.Instance.After(0f, () => EnterWhereItStands(unit));
+        }
+
+        /// <summary>Enters a unit the pool gave out into each area whose region it stands in, if it is still alive and in the game, in the order the areas were added.</summary>
+        private void EnterWhereItStands(Unit unit)
+        {
+            if (unit.HasEnded || unit.ending || !unit.IsAlive)
+            {
+                return;
+            }
+
+            var inOrder = new List<Area>(areas);
+            for (var i = 0; i < inOrder.Count; i++)
+            {
+                var area = inOrder[i];
+                if (area.handle != null && World.IsInside(area.handle, unit.Handle))
+                {
+                    area.TryEnter(unit);
+                }
             }
         }
 

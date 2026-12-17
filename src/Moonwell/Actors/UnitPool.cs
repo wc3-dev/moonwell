@@ -28,6 +28,9 @@ namespace Moonwell
         /// <summary>The kept units whose last life had <c>Unit.Scale</c> set, which Take gives the scale the game reads for the type on this machine (World.ResetScale: the number differs by graphics mode, so none is held). A unit whose scale was only read, or changed by a native, is not here.</summary>
         private static HashSet<unit>? rescale;
 
+        /// <summary>The unit Unit.Create is taking in as one the pool gave out, while it does; null otherwise. A package reads it to enter such a unit where it already stands, as the game tells no enter event of a unit that did not change region.</summary>
+        internal static unit? GivingOut;
+
         /// <summary>The key of the first base damage in a unit's <c>poolWas</c>; the second weapon's is the next.</summary>
         internal const int BaseDamageKey = 1;
 
@@ -439,6 +442,7 @@ namespace Moonwell
         internal static void Reset()
         {
             types = null;
+            GivingOut = null;
             kept = null;
             held = null;
             rescale = null;

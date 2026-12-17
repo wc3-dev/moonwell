@@ -791,6 +791,11 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pool.failure-leaves-the-unit-kept", Run = PoolCases.FailureLeavesTheUnitKept });
             list.Add(new Case { Name = "pool.removed-kept-unit-passed-over", Run = PoolCases.RemovedKeptUnitPassedOver });
             list.Add(new Case { Name = "pool.helper-type-refused", Run = PoolCases.HelperTypeRefused });
+            list.Add(new Case { Name = "areas.pooled-unit-given-out-into-an-area", Run = AreaCases.PooledUnitGivenOutIntoAnArea });
+            list.Add(new Case { Name = "areas.pooled-unit-given-out-into-the-same-area", Run = AreaCases.PooledUnitGivenOutIntoTheSameArea });
+            list.Add(new Case { Name = "areas.pooled-unit-given-out-into-two-areas", Run = AreaCases.PooledUnitGivenOutIntoTwoAreas });
+            list.Add(new Case { Name = "areas.pooled-unit-given-out-and-ended-before-the-check", Run = AreaCases.PooledUnitGivenOutAndEndedBeforeTheCheck });
+            list.Add(new Case { Name = "areas.pooled-unit-given-out-refused-by-accepts", Run = AreaCases.PooledUnitGivenOutRefusedByAccepts });
         }
 
         /// <summary>Adds the cases for dummy casters.</summary>

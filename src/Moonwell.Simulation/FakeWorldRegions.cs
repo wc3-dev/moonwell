@@ -6,7 +6,7 @@ namespace Moonwell
     /// <summary>The fake world's hooks for regions, which the areas package's simulated world uses: where a unit's place changed, and when a unit died or was revived.</summary>
     public sealed partial class FakeWorld
     {
-        /// <summary>Told that a unit's place changed (code moved it, or a walk did), inside the call, and that a unit came into the game, at the next Advance: the game fires a region's enter event after CreateUnit returns (seen 10-17). Set by the areas package's simulated world.</summary>
+        /// <summary>Told that a unit's place changed (code moved a shown unit, or a walk did), inside the call, and that a hidden unit's place changed or a unit came into the game, at the next Advance: the game fires a region's enter event after CreateUnit returns (seen 10-17). Set by the areas package's simulated world.</summary>
         internal Action<unit>? PlaceChanged;
 
         /// <summary>Told that a unit's place changed with no region event, as a hero's revive does (seen 10-25).</summary>
@@ -24,6 +24,17 @@ namespace Moonwell
         /// <summary>Tells the hook that a unit's place changed.</summary>
         private void TellPlace(unit moved)
         {
+            if (HiddenUnits.Contains(moved))
+            {
+                // A hidden unit put into a region fires its enter event after the call, not inside it (seen 11-09).
+                if (PlaceChanged != null && !pendingPlaces.Contains(moved))
+                {
+                    pendingPlaces.Add(moved);
+                }
+
+                return;
+            }
+
             PlaceChanged?.Invoke(moved);
         }
 
