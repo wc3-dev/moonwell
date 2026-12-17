@@ -97,6 +97,7 @@ namespace Moonwell.Build
             // The build's checks read what the map class sets, so they run now that the class can be read.
             BuildTimeCode.RunChecks(project, options, settings, log);
             var map = SourceMap.Open(project, settings, log);
+            EditorTriggers.Warn(project, log);
 
             // A ready-made stat whose effect is the stats package's does nothing without it.
             StatsPackage.Check(targetPath);
