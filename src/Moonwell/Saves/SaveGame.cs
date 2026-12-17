@@ -22,9 +22,6 @@ namespace Moonwell
         // What a save's seal is made for, so that a sealed file of another kind is no save.
         private const string Kind = "save";
 
-        // The format byte of a save made before 0.23, which still loads.
-        private const int FormatBefore = 1;
-
         private static Dictionary<Type, Codec>? codecs;
 
         // No initializer: a public type with static setup breaks a map's script in Lua (StaticSetupTests).
@@ -145,7 +142,7 @@ namespace Moonwell
                 var save = (T?)Decode(codec, player, text);
                 if (save == null)
                 {
-                    Seal.Failed(label, "the file " + slot + ".pld of " + player.Name + " fails its check, so it gives null: it was changed, or made under another SaveKey, for another name or for another save class");
+                    Seal.Failed(label, "the file " + slot + ".pld of " + player.Name + " fails its check, so it gives null: it was changed, or made under another SaveKey, for another name, for another save class or before 0.23 (a save that old must be loaded and saved once with 0.67.0 first)");
                 }
 
                 arrived(save);
@@ -190,15 +187,8 @@ namespace Moonwell
                 return null;
             }
 
+            // A save made before 0.23, with its 32-bit check and its bytes mixed from the key, fails the seal: it is no save of the map.
             var body = Seal.Open(Kind, codec.Id, player.StartName, bytes);
-            var start = 0;
-            if (body == null)
-            {
-                // A save made before 0.23 (decision 183): its 32-bit check, then its bytes mixed with a stream from the key.
-                body = Before(codec, player, bytes);
-                start = 1;
-            }
-
             if (body == null)
             {
                 return null;
@@ -207,7 +197,7 @@ namespace Moonwell
             var save = codec.Make();
             try
             {
-                codec.Read(save, new SaveReader(new ByteReader(body, start, body.Count)));
+                codec.Read(save, new SaveReader(new ByteReader(body, 0, body.Count)));
             }
             catch (FormatException)
             {
@@ -215,34 +205,6 @@ namespace Moonwell
             }
 
             return save;
-        }
-
-        // The bytes of a save in the format before 0.23, from its format byte on; null when its check fails.
-        private static List<int>? Before(Codec codec, Player player, List<int> bytes)
-        {
-            if (bytes.Count < 5)
-            {
-                return null;
-            }
-
-            var check = new List<int> { bytes[0], bytes[1], bytes[2], bytes[3] };
-            SaveCheck.Mix(Key, check, bytes, 4);
-            var expected = SaveCheck.Of(Key, codec.Id, player.StartName, bytes, 4);
-            for (var i = 0; i < 4; i++)
-            {
-                if (check[i] != expected[i])
-                {
-                    return null;
-                }
-            }
-
-            if (bytes[4] != FormatBefore)
-            {
-                return null;
-            }
-
-            bytes.RemoveRange(0, 4);
-            return bytes;
         }
 
         private static Codec? CodecOf(Type type, string label)
