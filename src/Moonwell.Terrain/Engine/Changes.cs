@@ -41,6 +41,23 @@ namespace Moonwell.Engine
         private const int LoadLooks = 2;
 
 
+        /// <summary>Whether the game has several people (0 not decided, 1 one person, 2 several), decided once at the first raise or tile change from the slots every machine reads alike: computers do not count, and who leaves later changes nothing.</summary>
+        private static int people;
+
+        /// <summary>
+        /// Whether this is a game of several people, decided at its first call. A load then makes the same craters on every
+        /// machine, whatever each reads (<see cref="Replay"/>); with one person the look reads the machine's own ground.
+        /// </summary>
+        private static bool Several()
+        {
+            if (people == 0)
+            {
+                people = Player.Users.Count > 1 ? 2 : 1;
+            }
+
+            return people == 2;
+        }
+
         /// <summary>The game time a step of a look waits for the next.</summary>
         private const float StepWait = 0.01f;
 
@@ -138,7 +155,8 @@ namespace Moonwell.Engine
         /// crater waits and the last has had a second to show, a second apart, in case the game changes its ground a moment
         /// after the load, as it did with the old craters (game facts, 11-11). A look leaves the corners of a raise made or
         /// ended in the last second, whose craters may not show yet. Pathing, blight and the water's tint set by code last
-        /// through a load. The first raise or tile change asks for the load to be heard.
+        /// through a load. The first raise or tile change asks for the load to be heard. In a game of several people no machine
+        /// reads its own ground: see <see cref="StartReplay"/>.
         /// </summary>
         internal static void Loaded()
         {
@@ -151,8 +169,102 @@ namespace Moonwell.Engine
             }
 
             SetRightByLook.Clear();
+            if (Several())
+            {
+                StartReplay();
+                return;
+            }
+
             looksLeft = LoadLooks + 1;
             StartLook();
+        }
+
+        /// <summary>The corners a game of several people asks again after a load, by their number.</summary>
+        private static int[] replayCorners = new int[0];
+
+        /// <summary>What each of replayCorners is raised by, in quarters.</summary>
+        private static float[] replayBy = new float[0];
+
+        /// <summary>Where the replay under way is in replayCorners.</summary>
+        private static int replayNext;
+
+        /// <summary>
+        /// A load in a game of several people. The load dropped the ground of every crater asked before it, on every
+        /// machine alike (game facts, 12-01), so each asks again, at once and in the same order, what Height holds at the
+        /// load less what still waits its turn (asked after the load, so not dropped): the same craters whatever a machine
+        /// reads, and none of them decided by a read. A raise made after the load, and a take-back of one, ask their own
+        /// craters on top, so the ground ends as Height. It does not look again: nothing it did is decided by a read, so a
+        /// second look would only ask the craters twice. This has not been played by two people.
+        /// </summary>
+        private static void StartReplay()
+        {
+            var grid = Terrain.Grid;
+            var queued = new Dictionary<int, float>();
+            for (var q = waitingNext; q + 2 < waiting.Count; q += 3)
+            {
+                var corner = (int)Math.Floor((waiting[q + 1] - grid.Bottom) / TileSize + 0.5f) * grid.Columns + (int)Math.Floor((waiting[q] - grid.Left) / TileSize + 0.5f);
+                queued.TryGetValue(corner, out var already);
+                queued[corner] = already + waiting[q + 2];
+            }
+
+            var at = new List<int>();
+            var by = new List<float>();
+            var counted = new HashSet<int>();
+            for (var k = 0; k < held.Count; k++)
+            {
+                var corners = held[k].Kind == TerrainChange.Raise ? held[k].Corners : null;
+                for (var c = 0; corners != null && c < corners.Length; c++)
+                {
+                    if (!counted.Add(corners[c]) || !mapGround.TryGetValue(corners[c], out var map))
+                    {
+                        continue;
+                    }
+
+                    queued.TryGetValue(corners[c], out var waits);
+                    var amount = Quarter(grid.Z(corners[c] % grid.Columns, corners[c] / grid.Columns) - map) - waits;
+                    if (amount != 0f)
+                    {
+                        at.Add(corners[c]);
+                        by.Add(amount);
+                    }
+                }
+            }
+
+            replayCorners = at.ToArray();
+            replayBy = by.ToArray();
+            replayNext = 0;
+            walkSet = 0;
+            askedAtStep = asked;
+            lookNumber++;
+            Replay(lookNumber);
+        }
+
+        /// <summary>One step of a replay, every StepWait: asks as many of its craters as the game's pace leaves after the craters the limiter asked since the last step, directly, as the look does.</summary>
+        private static void Replay(int look)
+        {
+            if (look != lookNumber)
+            {
+                return;
+            }
+
+            var grid = Terrain.Grid;
+            var share = (int)(CratersPerSecond * StepWait) - (asked - askedAtStep);
+            askedAtStep = asked;
+            for (var done = 0; done < share && replayNext < replayCorners.Length; done++)
+            {
+                var corner = replayCorners[replayNext];
+                Terrain.World.RaiseCorner(grid.Left + corner % grid.Columns * TileSize, grid.Bottom + corner / grid.Columns * TileSize, replayBy[replayNext]);
+                replayNext++;
+                walkSet++;
+            }
+
+            if (replayNext < replayCorners.Length)
+            {
+                Game.Instance.After(StepWait, () => Replay(look));
+                return;
+            }
+
+            SetRightByLook.Add(walkSet);
         }
 
         /// <summary>Asks the game for a corner's crater now, or puts it in line when the game has had its share this second.</summary>
@@ -372,6 +484,10 @@ namespace Moonwell.Engine
             askedAtStep = 0;
             looksLeft = 0;
             lookNumber = 0;
+            people = 0;
+            replayCorners = new int[0];
+            replayBy = new float[0];
+            replayNext = 0;
             walking = new TerrainChange[0];
             walkRaise = 0;
             walkCorner = 0;
@@ -400,6 +516,7 @@ namespace Moonwell.Engine
             {
                 case TerrainChange.Raise:
                     held.Add(change);
+                    Several();
                     Events.Listen(GameEvent.Loaded);
                     Raise(change, 1f);
                     break;
@@ -409,6 +526,7 @@ namespace Moonwell.Engine
                     break;
                 case TerrainChange.Tiles:
                     held.Add(change);
+                    Several();
                     Events.Listen(GameEvent.Loaded);
                     EachCorner(change);
                     break;
@@ -594,8 +712,12 @@ namespace Moonwell.Engine
                 var y = grid.Bottom + j * TileSize;
                 if (sign > 0f && !mapGround.ContainsKey(corners[k]))
                 {
-                    // The game's own ground here and Height's, before Moonwell first raised it.
-                    ownGround[corners[k]] = Terrain.World.LocationZ(x, y);
+                    // The game's own ground here and Height's, before Moonwell first raised it; a game of several people reads no ground of its own.
+                    if (!Several())
+                    {
+                        ownGround[corners[k]] = Terrain.World.LocationZ(x, y);
+                    }
+
                     mapGround[corners[k]] = grid.Z(i, j);
                 }
 

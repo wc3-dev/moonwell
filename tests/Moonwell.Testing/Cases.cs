@@ -1935,6 +1935,10 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "terrain.change.load-drops-later", Run = ChangeCases.LoadDropsLater });
             list.Add(new Case { Name = "terrain.change.load-reads-differ-by-machine", Run = ChangeCases.LoadReadsDifferByMachine });
             list.Add(new Case { Name = "terrain.change.load-waits-for-craters", Run = ChangeCases.LoadWaitsForCraters });
+            list.Add(new Case { Name = "terrain.change.load-several-people-make-the-same-craters", Run = ChangeCases.LoadSeveralPeopleMakeTheSameCraters });
+            list.Add(new Case { Name = "terrain.change.load-several-people-while-craters-wait", Run = ChangeCases.LoadSeveralPeopleWhileCratersWait });
+            list.Add(new Case { Name = "terrain.change.load-with-a-computer-looks-at-the-ground", Run = ChangeCases.LoadWithAComputerLooksAtTheGround });
+            list.Add(new Case { Name = "terrain.change.load-after-one-left-is-still-several", Run = ChangeCases.LoadAfterOneLeftIsStillSeveral });
             list.Add(new Case { Name = "terrain.change.look-keeps-the-pace", Run = ChangeCases.LookKeepsThePace });
             list.Add(new Case { Name = "terrain.change.load-on-other-ground", Run = ChangeCases.LoadOnOtherGround });
             list.Add(new Case { Name = "terrain.change.load-after-map-change", Run = ChangeCases.LoadAfterMapChange });

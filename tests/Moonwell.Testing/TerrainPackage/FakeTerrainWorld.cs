@@ -97,6 +97,14 @@ namespace Moonwell.Testing
             raised.Clear();
         }
 
+        /// <summary>Moves a corner of the game's ground without a crater, as another deformation passing there would: this machine reads that corner differently.</summary>
+        public void Nudge(int i, int j, float by)
+        {
+            var key = i + "," + j;
+            raised.TryGetValue(key, out var was);
+            raised[key] = was + by;
+        }
+
         /// <summary>Whether units can walk at a point.</summary>
         public bool IsWalkable(float x, float y) => Allowed(x, y, NoWalk);
 
