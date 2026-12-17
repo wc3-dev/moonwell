@@ -6,10 +6,19 @@ and including B, and check each bullet against the map's code and tests. A versi
 The full notes of every release are on the [releases page](https://github.com/wc3-dev/moonwell/releases); the
 [guide](guide.md) marks what a version added with "since x.y.z".
 
+Members hidden from the editor (`[EditorBrowsable(EditorBrowsableState.Never)]`) are Moonwell's own and not covered by the
+promise on versions that holds from 0.70.0: a release, a fix release too, may change or remove one without an entry here.
+They are what the build's generated code and the packages' installs call, and a map may not call them (MW0045).
+
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
 
 ## 0.67.0
+
+The explicit values of the enums that are cast from the game's numbers or held in a save (`Controller`, `PlayerColor`, `Race`,
+`SlotState`, `UnitKind`, `Stacking`, `Keeping`, `DataSet`, `ItemPlace`, `ReplaceState`, `AIDifficulty`, `SoundEnvironment`,
+`PingStyle`, `OrderKind`) are written in their source, as the values they had: nothing changes for a map, and a test fails
+when a member's value moves.
 
 ### Renamed or removed
 
