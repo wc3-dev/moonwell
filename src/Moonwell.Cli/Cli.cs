@@ -327,7 +327,7 @@ namespace Moonwell.Tool
 
         /// <summary>
         /// The longest full path of a map the game loads with <c>-loadfile</c>: a longer one waits at "Opening map" and never
-        /// runs its <c>main</c> (<c>docs/game-facts.md</c>, 3.0.1.24371, 11-08).
+        /// runs its <c>main</c> (3.0.1.24371, 11-08).
         /// </summary>
         public const int LongestMapPath = 173;
 

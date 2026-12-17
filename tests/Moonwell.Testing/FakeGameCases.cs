@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Moonwell.Testing
 {
-    /// <summary>Cases that hold the fake world to what the game does (docs/game-facts.md), so a case on it cannot pass on a kindness the game does not have.</summary>
+    /// <summary>Cases that hold the fake world to what the game does, so a case on it cannot pass on a kindness the game does not have.</summary>
     public static class FakeGameCases
     {
         /// <summary>RemoveDestructable fires the death event of a watched destructable inside the call, for one that was alive too (seen 10-23).</summary>

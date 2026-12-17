@@ -4,8 +4,8 @@ namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
 /// Each package says its status: Finished, In development, or part of Moonwell's tools. The project's MoonwellStatus is the
-/// source (Directory.Build.targets ends the package's description with it), and the tables of the README and of
-/// docs/guide.md must say the same. A package with no status, or with one that is none of the three, fails.
+/// source (Directory.Build.targets ends the package's description with it), and the table of the
+/// README must say the same. A package with no status, or with one that is none of the three, fails.
 /// </summary>
 public class PackageStatusTests
 {
@@ -21,13 +21,6 @@ public class PackageStatusTests
 
         var without = packages.Where(p => !Statuses.Contains(p.Value)).Select(p => p.Key + " (" + (p.Value.Length == 0 ? "none" : p.Value) + ")").ToList();
         Assert.True(without.Count == 0, "add <MoonwellStatus> to the project, one of: " + string.Join("; ", Statuses) + ". Without or wrong: " + string.Join(", ", without));
-    }
-
-    [Fact]
-    public void the_guides_table_says_what_the_projects_say()
-    {
-        var root = Root();
-        Assert.Empty(Differences(Packages(root), Table(Path.Combine(root, "docs", "guide.md"))));
     }
 
     [Fact]
@@ -91,5 +84,5 @@ public class PackageStatusTests
         return packages;
     }
 
-    private static string Root() => Guide.RepositoryRoot();
+    private static string Root() => Markdown.RepositoryRoot();
 }

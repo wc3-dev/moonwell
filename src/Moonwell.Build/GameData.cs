@@ -5,7 +5,7 @@ namespace Moonwell.Build
 {
     /// <summary>
     /// The map's game data option, <c>Moonwell.DataSet</c> and <c>Moonwell.DataVersion</c> together: what the info file
-    /// says and which tables the game reads for the pair (measured in the game; see docs/game-facts.md).
+    /// says and which tables the game reads for the pair (measured in the game).
     /// </summary>
     public sealed class GameData
     {

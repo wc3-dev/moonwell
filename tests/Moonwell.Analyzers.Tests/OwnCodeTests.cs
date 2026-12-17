@@ -4,8 +4,7 @@ namespace Moonwell.Analyzers.Tests;
 
 /// <summary>
 /// The check of Moonwell's own code: what a map may call inside Local.For, and branches on a value of one machine. It
-/// compiles every package's source, so `--filter "Checks!=OwnCode"` leaves it out while working on another rule
-/// (docs/contributing.md).
+/// compiles every package's source, so `--filter "Checks!=OwnCode"` leaves it out while working on another rule.
 /// </summary>
 [Trait("Checks", "OwnCode")]
 public class OwnCodeTests(ITestOutputHelper output)

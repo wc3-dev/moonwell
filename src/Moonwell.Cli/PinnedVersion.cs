@@ -101,10 +101,10 @@ namespace Moonwell.Tool
                 return null;
             }
 
-            return $"What a map has to change between {pinned} and {toolVersion}: https://github.com/wc3-dev/moonwell/blob/main/docs/breaking.md";
+            return $"What a map has to change between {pinned} and {toolVersion}: https://github.com/wc3-dev/moonwell/releases";
         }
 
-        /// <summary>The note for a build run by a newer tool than the map's packages (J533): the guide it reads is the pinned version's, not this tool's.</summary>
+        /// <summary>The note for a build run by a newer tool than the map's packages (J533): the releases between the two say what changed.</summary>
         /// <param name="project">The map's <c>.csproj</c> file.</param>
         /// <param name="toolVersion">This tool's version.</param>
         /// <returns>Null when the map is pinned to none, or to this version or a newer one; else the note.</returns>
@@ -116,7 +116,7 @@ namespace Moonwell.Tool
                 return null;
             }
 
-            return $"this moonwell is {toolVersion} and the map's Moonwell packages are {pinned}; the guide on GitHub's main branch may describe members the packages lack; the guide for {pinned} is at https://github.com/wc3-dev/moonwell/blob/v{pinned}/docs/guide.md";
+            return $"this moonwell is {toolVersion} and the map's Moonwell packages are {pinned}; what changed between them is at https://github.com/wc3-dev/moonwell/releases";
         }
 
         // The version's numbers without a prerelease or build suffix.

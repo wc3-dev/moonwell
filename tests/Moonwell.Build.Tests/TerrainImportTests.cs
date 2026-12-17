@@ -78,7 +78,7 @@ namespace Moonwell.Build.Tests
 
             Assert.True(exitCode == 0, error);
             Assert.Contains("What a map has to change between 0.1.0 and ", output);
-            Assert.Contains("https://github.com/wc3-dev/moonwell/blob/main/docs/breaking.md", output);
+            Assert.Contains("https://github.com/wc3-dev/moonwell/releases", output);
         }
 
         [Fact]

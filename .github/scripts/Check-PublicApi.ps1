@@ -1,10 +1,10 @@
 # Compares the public API of each package in a folder with the last release of the same package on nuget.org, with
-# Microsoft.DotNet.ApiCompat.Tool (.config/dotnet-tools.json), and keeps the beta's promise (docs/contributing.md):
+# Microsoft.DotNet.ApiCompat.Tool (.config/dotnet-tools.json), and keeps the beta's promise:
 #   - only the third number went up (0.70.0 to 0.70.1): a removed or changed public member fails, named with its package;
 #   - the second number or the first went up: nothing fails, the list of what was removed or changed is written, so the
-#     notes of docs/breaking.md can be checked against it;
+#     release notes can be checked against it;
 #   - a package with no release yet has nothing to compare with and passes.
-# What the tool does not see (a changed default value, a changed constant or enum value) is in docs/contributing.md.
+# The tool does not see a changed default value, or a changed constant or enum value.
 # Usage: pwsh .github/scripts/Check-PublicApi.ps1 -Feed feed [-Baseline 0.63.1]
 param(
   [Parameter(Mandatory)] [string] $Feed,
@@ -76,5 +76,5 @@ foreach ($nupkg in Get-ChildItem $Feed -Filter *.nupkg | Where-Object { $_.Name 
 Remove-Item $work -Recurse -Force
 if ($env:GITHUB_STEP_SUMMARY -and $summary) { Add-Content $env:GITHUB_STEP_SUMMARY ("### Public API removed or changed since the last release`n`n" + ($summary -join "`n")) }
 if ($failed) {
-  throw "A release that only fixes removed or changed public members of: $($failed -join ', '). The list is above; a change that breaks maps waits for the next minor version (docs/breaking.md)."
+  throw "A release that only fixes removed or changed public members of: $($failed -join ', '). The list is above; a change that breaks maps waits for the next minor version."
 }
