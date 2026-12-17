@@ -41,21 +41,14 @@ namespace Moonwell.Engine
         private const int LoadLooks = 2;
 
 
-        /// <summary>Whether the game has several people (0 not decided, 1 one person, 2 several), decided once at the first raise or tile change from the slots every machine reads alike: computers do not count, and who leaves later changes nothing.</summary>
-        private static int people;
-
         /// <summary>
-        /// Whether this is a game of several people, decided at its first call. A load then makes the same craters on every
-        /// machine, whatever each reads (<see cref="Replay"/>); with one person the look reads the machine's own ground.
+        /// Whether this is a game of several people (<see cref="People"/>), decided at the first raise or tile change. A load then
+        /// makes the same craters on every machine, whatever each reads (<see cref="StartReplay"/>); with one person the look
+        /// reads the machine's own ground.
         /// </summary>
         private static bool Several()
         {
-            if (people == 0)
-            {
-                people = Player.Users.Count > 1 ? 2 : 1;
-            }
-
-            return people == 2;
+            return People.Several();
         }
 
         /// <summary>The game time a step of a look waits for the next.</summary>
@@ -484,7 +477,6 @@ namespace Moonwell.Engine
             askedAtStep = 0;
             looksLeft = 0;
             lookNumber = 0;
-            people = 0;
             replayCorners = new int[0];
             replayBy = new float[0];
             replayNext = 0;

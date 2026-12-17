@@ -39,6 +39,17 @@ namespace Moonwell.Engine
         /// <summary>The SIMPLEBUTTONs the item buttons sit in, InventoryButton_0 to _5; with the HUD hidden the item buttons show only once the first is shown (seen 11-12).</summary>
         internal readonly framehandle[] ItemHolders;
 
+        /// <summary>The command and item buttons and the frames that hold them, whose children come at a different time on each machine and use up a handle id each when asked for (seen 12-17).</summary>
+        internal HashSet<framehandle> ButtonFrames()
+        {
+            var frames = new HashSet<framehandle>();
+            frames.UnionWith(CommandButtons);
+            frames.UnionWith(ItemButtons);
+            frames.UnionWith(CommandHolders);
+            frames.UnionWith(ItemHolders);
+            return frames;
+        }
+
         /// <summary>ConsoleUI's child 5, which takes clicks at the command card's place with the HUD hidden (seen 11-13).</summary>
         internal readonly framehandle CardBlocker;
 

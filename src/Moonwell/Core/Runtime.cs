@@ -70,6 +70,7 @@ namespace Moonwell
             PlayerFile.Folder = "Map";
             KnownUnits.Reset();
             UnitPool.Reset();
+            People.Reset();
             KnownItems.Reset();
             KnownDestructables.Reset();
             PlacedDestructables.Reset();
@@ -336,6 +337,8 @@ namespace Moonwell
         /// <summary>Runs the setup, then takes in what is already in the world and starts the game's components; internal for the cases.</summary>
         internal static void Begin(Action setup)
         {
+            // Before the map's setup runs, in the game's first instant on every machine, while the slots are as the game began.
+            People.Several();
             ListenForCarriers();
             PlacedDestructables.Match();
             try

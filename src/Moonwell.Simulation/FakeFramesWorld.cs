@@ -367,6 +367,7 @@ namespace Moonwell
         public int ChildCount(framehandle frame)
         {
             var fake = Live(frame);
+            ChildAsked.Add(fake.Under);
             if (GameChildCounts.TryGetValue(fake.Under, out var count))
             {
                 GameChildren(fake, count);
@@ -374,6 +375,9 @@ namespace Moonwell
 
             return fake.Children.Count;
         }
+
+        /// <summary>The name of each frame whose children were asked for, a count or a child, in order: what a case reads to see which game frames Moonwell asked about.</summary>
+        public List<string> ChildAsked = new List<string>();
 
         /// <summary>How many children the game's frames have, by name, for those that have any; their children are made at the first ask, named "name child i".</summary>
         public Dictionary<string, int> GameChildCounts = new Dictionary<string, int> { ["ConsoleUI"] = 6, ["SimpleInfoPanelUnitDetail"] = 14, ["origin 0 0"] = 15, ["origin 0 0 child 12"] = 2, ["origin 0 0 child 12 child 1"] = 4 };
@@ -412,6 +416,7 @@ namespace Moonwell
         public framehandle ChildAt(framehandle frame, int index)
         {
             var fake = frames[frame];
+            ChildAsked.Add(fake.Under);
             if (GameFrames.ContainsValue(fake))
             {
                 GameChildren(fake, index + 1);

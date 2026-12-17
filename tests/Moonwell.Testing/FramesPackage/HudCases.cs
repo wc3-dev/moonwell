@@ -1071,6 +1071,29 @@ namespace Moonwell.Testing
             Expect.True(file.Contains("    1 SimpleChild 0 by 0"), "its child written: " + string.Join(" | ", file));
             Expect.Equal(1, file.FindAll(line => line.Contains(" ConsoleUI ")).Count, "ConsoleUI reached twice, written once: " + string.Join(" | ", file));
         }
+        /// <summary>In a game of several people the -frames command writes a command or item button without asking for its children, which come at another time on each machine and use up a handle id each; with one person it walks them.</summary>
+        public static void FrameTreeLeavesTheButtonsOfSeveralPeople(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+            var debug = FakeDebugWorld.Install(world);
+            var frames = FrameCases.Installed();
+            frames.GameChildCounts["origin 0 0"] = 1;
+            frames.GameChildCounts["origin 1 0"] = 2;
+            frames.GameChildCounts["origin 7 0"] = 2;
+            var root = frames.OriginFrame(0, 0)!;
+            frames.ChildAt(root, 0);
+            var top = frames.FrameOf(root);
+            top.Children.Clear();
+            top.Children.Add(frames.FrameOf(frames.OriginFrame(1, 0)!));
+            top.Children.Add(frames.FrameOf(frames.OriginFrame(7, 0)!));
+            frames.ChildAsked.Clear();
+            world.Chat(Player.Get(0), "-frames");
+            Expect.Equal(0, frames.ChildAsked.FindAll(name => name == "origin 1 0" || name == "origin 7 0").Count, "no child of a button asked for: " + string.Join(", ", frames.ChildAsked));
+            var file = debug.Files["Moonwell\\frames.txt"];
+            Expect.True(file.Exists(line => line.Contains("0 ") && line.Contains("by")), "the buttons are written: " + string.Join(" | ", file));
+        }
+
         /// <summary>The -frames command writes the game's frame tree to its own file, as the log keeps too few lines: each frame's index, name, size, whether it shows and its children; the typer is told where.</summary>
         public static void FrameTreeCommand(FakeWorld world)
         {
