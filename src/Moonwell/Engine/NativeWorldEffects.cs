@@ -195,7 +195,7 @@ namespace Moonwell.Engine
         public void EndText(texttag text) => Natives.DestroyTextTag(text);
 
         /// <summary>SetLightningColor.</summary>
-        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha) => Natives.SetLightningColor(bolt, red, green, blue, alpha);
+        public bool ColorBolt(lightning bolt, float red, float green, float blue, float alpha) => Natives.SetLightningColor(bolt, red, green, blue, alpha);
 
         /// <summary>CreateImage, with no height or origin.</summary>
         public image MakeImage(string file, float left, float bottom, float width, float height, int layer) => Natives.CreateImage(file, width, height, 0.0f, left, bottom, 0.0f, 0.0f, 0.0f, 0.0f, layer);
@@ -207,7 +207,7 @@ namespace Moonwell.Engine
         public void ImageShown(image image, bool shown) => Natives.ShowImage(image, shown);
 
         /// <summary>SetImageColor.</summary>
-        public void ColourImage(image image, int red, int green, int blue, int alpha) => Natives.SetImageColor(image, red, green, blue, alpha);
+        public void ColorImage(image image, int red, int green, int blue, int alpha) => Natives.SetImageColor(image, red, green, blue, alpha);
 
         /// <summary>SetImageType.</summary>
         public void SetImageLayer(image image, int layer) => Natives.SetImageType(image, layer);

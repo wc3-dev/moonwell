@@ -147,7 +147,7 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The colour the effect's model is tinted with, its alpha the model's opacity; white and opaque unless set.</summary>
+        /// <summary>The colour the effect's model is tinted with, its alpha the model's opacity; white and opaque unless set. Tint is the word for a model's colour: the colour is mixed into the colours the model has (as <c>Unit.Tint</c> does for a unit), where <c>Color</c> on a lightning, an image, a floating text or a minimap icon is the one colour that thing is drawn in.</summary>
         [LocalSafe]
         public Color Tint
         {

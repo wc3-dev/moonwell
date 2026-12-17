@@ -186,7 +186,7 @@ namespace Moonwell
         }
 
         /// <summary>Sets a lightning's colour, as this machine is asked to; a removed one fails the case.</summary>
-        public bool ColourBolt(lightning bolt, float red, float green, float blue, float alpha)
+        public bool ColorBolt(lightning bolt, float red, float green, float blue, float alpha)
         {
             var fake = bolts[bolt];
             Live(fake.Ended, "lightning");
@@ -231,7 +231,7 @@ namespace Moonwell
         }
 
         /// <summary>Colours an image, and counts the colourings.</summary>
-        public void ColourImage(image image, int red, int green, int blue, int alpha)
+        public void ColorImage(image image, int red, int green, int blue, int alpha)
         {
             var fake = images[image];
             Live(fake.Ended, "image");

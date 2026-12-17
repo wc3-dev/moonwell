@@ -127,9 +127,9 @@ namespace Moonwell
             }
         }
 
-        /// <summary>The colour last set for everyone, white and opaque until set. A colour set for one viewer is not it.</summary>
+        /// <summary>The colour last set for everyone, white and opaque until set; a colour set for one viewer is not it (since 0.67.0; <c>Colour</c> before).</summary>
         [LocalSafe]
-        public Color Colour
+        public Color Color
         {
             get
             {
@@ -179,7 +179,7 @@ namespace Moonwell
         {
             if (handle != null && (viewer == null || Runtime.World.IsLocal(viewer.Handle)))
             {
-                Runtime.World.ColourBolt(handle, color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, color.A / 255.0f);
+                Runtime.World.ColorBolt(handle, color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, color.A / 255.0f);
             }
         }
 
