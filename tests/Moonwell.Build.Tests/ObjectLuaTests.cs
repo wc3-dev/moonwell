@@ -698,7 +698,7 @@ namespace Moonwell.Build.Tests
                     continue;
                 }
 
-                foreach (Match match in Regex.Matches(text, @"^    public (?:sealed )?class (\w+)", RegexOptions.Multiline | RegexOptions.CultureInvariant))
+                foreach (Match match in Regex.Matches(text, @"^    (?:public|internal) (?:sealed )?class (\w+)", RegexOptions.Multiline | RegexOptions.CultureInvariant))
                 {
                     left.Add(match.Groups[1].Value);
                 }

@@ -70,9 +70,9 @@ namespace Moonwell
         [LocalSafe]
         public float Height => height;
 
-        /// <summary>The colour and alpha it is drawn in, each 0 to 255; white and opaque until set.</summary>
+        /// <summary>The colour and alpha it is drawn in, each 0 to 255; white and opaque until set (since 0.67.0; <c>Colour</c> before).</summary>
         [LocalSafe]
-        public Color Colour => colour;
+        public Color Color => colour;
 
         /// <summary>Whether a player sees the image: the one it was shown to, or everyone. The same on every machine.</summary>
         [LocalSafe]
@@ -135,8 +135,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Whether it is turned on; setting it shows or hides the image for its viewers.</summary>
-        public bool Shown
+        /// <summary>Whether it is turned on; setting it shows or hides the image for its viewers (since 0.67.0; <c>Shown</c> before).</summary>
+        public bool Visible
         {
             get
             {
@@ -148,7 +148,7 @@ namespace Moonwell
                 shown = value;
                 if (handle != null && !HasEnded)
                 {
-                    Runtime.World.ImageShown(handle, Visible());
+                    Runtime.World.ImageShown(handle, DrawnHere());
                 }
             }
         }
@@ -177,8 +177,8 @@ namespace Moonwell
             return image;
         }
 
-        /// <summary>Moves the image so that its centre is on a place. Does nothing once it has ended.</summary>
-        public void MoveTo(float x, float y)
+        /// <summary>Puts the image so that its centre is on a place (since 0.67.0; <c>MoveTo</c> before). Does nothing once it has ended.</summary>
+        public void PlaceAt(float x, float y)
         {
             if (HasEnded)
             {
@@ -227,7 +227,7 @@ namespace Moonwell
             colour = color;
             if (handle != null)
             {
-                Runtime.World.ColourImage(handle, color.R, color.G, color.B, color.A);
+                Runtime.World.ColorImage(handle, color.R, color.G, color.B, color.A);
             }
         }
 
@@ -238,7 +238,7 @@ namespace Moonwell
         }
 
         /// <summary>Whether this machine's game is asked to show it: it is on, and for everyone or for this machine's player.</summary>
-        private bool Visible()
+        private bool DrawnHere()
         {
             return shown && (shownTo == null || Runtime.World.IsLocal(shownTo.Handle));
         }
@@ -255,10 +255,10 @@ namespace Moonwell
 
             if (!colour.Equals(Color.White))
             {
-                Runtime.World.ColourImage(handle, colour.R, colour.G, colour.B, colour.A);
+                Runtime.World.ColorImage(handle, colour.R, colour.G, colour.B, colour.A);
             }
 
-            Runtime.World.ImageShown(handle, Visible());
+            Runtime.World.ImageShown(handle, DrawnHere());
         }
 
         /// <summary>Removes the game's image.</summary>

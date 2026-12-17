@@ -6,8 +6,81 @@ and including B, and check each bullet against the map's code and tests. A versi
 The full notes of every release are on the [releases page](https://github.com/wc3-dev/moonwell/releases); the
 [guide](guide.md) marks what a version added with "since x.y.z".
 
+Members hidden from the editor (`[EditorBrowsable(EditorBrowsableState.Never)]`) are Moonwell's own and not covered by the
+promise on versions that holds from 0.70.0: a release, a fix release too, may change or remove one without an entry here.
+They are what the build's generated code and the packages' installs call, and a map may not call them (MW0045).
+
 A release that changes something a map must act on adds its entry here in the same change. The entries are taken from
 the notes of each release and from the guide's "since" remarks.
+
+## 0.67.0
+
+### Renamed or removed
+
+Search and replace, old to new. The compiler stops at each of these with error CS1061 (`'Unit' does not contain a
+definition for 'MoveTo'`) or CS0117, naming the old member, so a build lists what is left.
+
+| Before | Now |
+|---|---|
+| `unit.MoveTo(x, y)`, `unit.MoveTo(place)` | `unit.Teleport(x, y)`, `unit.Teleport(place)` (it moves the unit at once through pathing and ends its order; to make a unit walk, `unit.OrderAt(Orders.Move, x, y)`) |
+| `item.MoveTo(x, y)`, `item.MoveTo(place)` | `item.PlaceAt(x, y)`, `item.PlaceAt(place)` |
+| `WorldImage.MoveTo(x, y)` | `WorldImage.PlaceAt(x, y)` |
+| `Lightning.MoveTo(x1, y1, x2, y2)` | `Lightning.PlaceAt(x1, y1, x2, y2)` |
+| `Lightning.Colour`, `WorldImage.Colour` | `Lightning.Color`, `WorldImage.Color` (`Tint` of an effect and of a unit stays) |
+| `FakeWorld.ColourBolt`, `FakeWorld.ColourImage` (a test that reads the simulation's calls) | `FakeWorld.ColorBolt`, `FakeWorld.ColorImage` |
+| `Weather.Shown`, `WorldImage.Shown` | `Weather.Visible`, `WorldImage.Visible` (the `shown` parameter of `Weather.Create` is as it was) |
+| `unit.RemoveGameBuffs(negative: false, magic: true)` (also `CountGameBuffs`, `HasGameBuffs`) | `unit.RemoveGameBuffs(GameBuffs.Positive \| GameBuffs.Magic)`: one `[Flags] enum GameBuffs` of `Positive`, `Negative`, `Magic`, `Physical`, `TimedLife`, `Aura`, `AutoDispel`, in place of the seven bools; `unit.RemoveGameBuffs()` takes what it took |
+| `Components = new() { ... };` (and `PlayerComponents`, `Slots`, `Tiles`, `Cliffs` of a map class) | `Components.Add(...);` the lists of a unit, item, destructable and gizmo class, and of a map class, have no setter; the compiler says CS0200 (`Property or indexer 'Unit.Components' cannot be assigned to -- it is read only`). A list that was assigned dropped what a parent class had listed; now it is added to, and `Components.Clear();` first drops the parent's. |
+| `Moonwell.Objects.Declared`, `StandardValues`, `FieldRuleException`, and the attributes `[Field]`, `[GameValue]`, `[Limits]`, `[ListedValues]`, `[MaxEntries]`, `[MaxLength]`, `[NonNegative]`, `[NumberList]`, `[Required]`, `[Standard]` | internal: the build and the generator use them, a map does not. The compiler says CS0122 (inaccessible due to its protection level) for a map that names one. `[ObjectId]`, `[Replaces]`, `[BeyondLimits]`, `[AllowClash]`, `[AllowUnused]`, `Levels<T>`, `ObjectList<T>`, `ObjectRef<T>` and `Tip` stay public. |
+| `destructable.IsShown` | `!destructable.IsHidden` |
+| `destructable.Show()` | `destructable.IsHidden = false;` |
+| `destructable.Hide()` | `destructable.IsHidden = true;` (`IsHidden` reads false once the destructable is gone, as `Unit.IsHidden` does; `IsShown` kept its last value) |
+
+`Unit.PlaceAt` is as it was, and so are the `MoveTo` of a frame (a tween over time) and the `MoveTo` node of a behaviour
+tree.
+
+### The `moonwell` command
+
+- **The options say the same thing on every command.** `--game` is the game's install folder on every command that takes
+  it. On `run` and `watch --run` it was the game's exe, which is now `--exe <path>`; `--game` given an exe there stops with
+  an error that names `--exe`, and given a folder the build reads the game's data from it too, over `MOONWELL_WAR3`. The
+  graphics are `--graphics classic|hd|reforged` on `game find`, `game extract` and `mdx`, where it was `--mode sd|hd|de`,
+  and `--mode` stops with an error that names `--graphics`; `sd`, `de`, `0` and `2` still work as short forms. A script or
+  editor task that runs `moonwell run --game <exe>` or passes `--mode` has to change
+  ([The build](guide/build.md#the-build)).
+
+### What the compiler does not say
+
+- **A `Dictionary` lists its entries in the order they were added, as .NET's does, because `Map.OrderedDictionaries` is `true` by
+  default.** Before, the game's Lua walked a `Dictionary` of string, number or object keys in the order of its hash, so a
+  `foreach`, `Keys`, `Values`, `ToList()` and `First()` over one gave an order that differed from the map's tests; code that
+  settled on what it saw in the game now sees another order, and code that matched the tests now matches the game. The
+  build links `moonwell.ordered.lua` into every map, which adds 11,002 bytes to its script, and a `Dictionary` costs a
+  little more to add to and remove from and holds its entries in about twice the memory
+  ([Dictionary order](guide/multiplayer.md#dictionary-order)). A map that wants the old table sets
+  `OrderedDictionaries = false;` in its map class. A `HashSet` is not changed: its order in the game is still the table's.
+- **Game buff filters: the meaning of what is not named changed.** With the new `GameBuffs` flags (above), naming neither
+  `Positive` nor `Negative` takes both polarities for a removal too (`RemoveGameBuffs(positive: false, negative: false)` took
+  nothing), and naming `Magic` and `Physical` together takes either kind (it matched nothing). Code that relied on a removal
+  that took nothing or a filter that matched nothing now takes buffs.
+- **Rule MW0004 no longer reports a loop over a `Dictionary` while `OrderedDictionaries` is on**, which it is by default. It
+  still reports a `HashSet`, and a `Dictionary` when the map class sets `OrderedDictionaries` to anything but the constant
+  `true`.
+- **`ToUpper`, `ToLower` and the comparisons that ignore case map letters from 0x80 up in the game, as .NET does.** In the
+  game's Lua `"ä".ToUpper()` stayed `"ä"` and `"ä"` and `"Ä"` were different to `OrdinalIgnoreCase`, `Equals(.., true)`,
+  `string.Compare(.., true)` and `StringComparer.OrdinalIgnoreCase`; they now give `"Ä"` and are equal, for Latin, Greek,
+  Cyrillic and the rest of the Basic Multilingual Plane. A map that relied on such a letter staying as it was changes. A
+  text's length in bytes can change with its case (`"ſ".ToUpper()` is `"S"`); `Length`, the index and `Substring` still
+  count bytes ([Old maps](guide/old-maps.md#old-maps)). Needs `Moonwell.CSharpLua` 2.0.4-moonwell.52.
+- **The size of a text for `PlayerFile` is said in bytes.** The reports of a text that is too long say "bytes", and
+  `WriteTexts` measures a text in the bytes the game keeps (259 at most), also on .NET.
+
+### Nothing to change
+
+The explicit values of the enums that are cast from the game's numbers or held in a save (`Controller`, `PlayerColor`, `Race`,
+`SlotState`, `UnitKind`, `Stacking`, `Keeping`, `DataSet`, `ItemPlace`, `ReplaceState`, `AIDifficulty`, `SoundEnvironment`,
+`PingStyle`, `OrderKind`) are written in their source, as the values they had: nothing changes for a map, and a test fails
+when a member's value moves.
 
 ## 0.66.0
 

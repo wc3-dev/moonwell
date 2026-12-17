@@ -22,9 +22,9 @@ namespace Moonwell
         /// Writes a text to a file on the player's computer, replacing what it held; nothing happens on other machines. The game reads a
         /// path once a game, so a read of one it read before would give the text it held then; Moonwell hands back this text instead,
         /// from the write on, to <see cref="Read"/>, <c>ReadFile</c> and <c>Load</c>. A file
-        /// holds about 40,000 characters; a longer text is reported in development builds and not written. With
+        /// holds about 40,000 bytes of text (a letter from U+0080 up takes 2 to 4); a longer text is reported in development builds and not written. With
         /// <paramref name="encrypted"/> the text is sealed under the map's SaveKey and the player's name (decision 398): it
-        /// cannot be read or changed without the key, it holds about 29,000 characters, and it is read back with
+        /// cannot be read or changed without the key, it holds about 29,000 bytes, and it is read back with
         /// <c>encrypted: true</c>.
         /// </summary>
         [LocalSafe]
@@ -40,7 +40,7 @@ namespace Moonwell
             var pieces = FileText.Pieces(FileText.Escape(kept));
             if (pieces.Count > FileText.MostPieces)
             {
-                Dev.Report(label, path + " is too long for a file: " + text.Length + " characters");
+                Dev.Report(label, path + " is too long for a file: " + Utf8.ByteCount(text) + " bytes");
                 return;
             }
 
@@ -87,7 +87,7 @@ namespace Moonwell
         /// tooltips of an ability of its own, which <see cref="ReadPieces"/> reads back. The <paramref name="path"/> is under
         /// <c>CustomMapData</c> itself, not under the map's save folder, and may name folders: letters, digits, <c>-</c>,
         /// <c>_</c> and <c>.</c> in each name, <c>\</c> or <c>/</c> between them, ending in <c>.txt</c> or <c>.pld</c>. A text
-        /// is kept up to 259 characters; a longer one writes nothing, and a development build reports it.
+        /// is kept up to 259 bytes; a longer one writes nothing, and a development build reports it.
         /// </summary>
         [LocalSafe]
         public static void WriteTexts(Player player, string path, IReadOnlyList<string> texts)
@@ -100,9 +100,9 @@ namespace Moonwell
 
             for (var i = 0; i < texts.Count; i++)
             {
-                if (texts[i].Length > FileText.LongestText)
+                if (Utf8.ByteCount(texts[i]) > FileText.LongestText)
                 {
-                    Dev.Report(label, "the text " + i + " of " + path + " is " + texts[i].Length + " characters, and Preload keeps " + FileText.LongestText);
+                    Dev.Report(label, "the text " + i + " of " + path + " is " + Utf8.ByteCount(texts[i]) + " bytes, and Preload keeps " + FileText.LongestText);
                     return;
                 }
             }
@@ -137,7 +137,7 @@ namespace Moonwell
         /// has, rather than the save folder and Moonwell's own store ability: the text is escaped and cut into pieces, and each
         /// piece is a text that sets a tooltip of <paramref name="ability"/>, which must keep a tooltip for each level as
         /// <see cref="ReadPieces"/> says. <see cref="ReadAs"/> reads it back. The
-        /// <paramref name="path"/> is as for <see cref="WriteTexts"/>, and the limit of a file is the same, about 40,000 characters.
+        /// <paramref name="path"/> is as for <see cref="WriteTexts"/>, and the limit of a file is the same, about 40,000 bytes.
         /// </summary>
         [LocalSafe]
         public static void WriteAs(Player player, string path, string ability, string text)
@@ -151,7 +151,7 @@ namespace Moonwell
             var pieces = FileText.Pieces(FileText.Escape(text));
             if (pieces.Count > FileText.MostPieces)
             {
-                Dev.Report(label, path + " is too long for a file: " + text.Length + " characters");
+                Dev.Report(label, path + " is too long for a file: " + Utf8.ByteCount(text) + " bytes");
                 return;
             }
 

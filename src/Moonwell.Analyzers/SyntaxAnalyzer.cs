@@ -153,7 +153,7 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
         return type is { SpecialType: SpecialType.System_Char } || (type is { TypeKind: TypeKind.Enum } && !IsChoice(type)) ? type : null;
     }
 
-    private const string OnlyItsNumber = "which in the game's Lua is only its number: shown, compared and used as a key as that number; write .ToString() for its text, or (int) for its number";
+    private const string OnlyItsNumber = "which in the game's Lua is only its number once it is held as one: in a variable, a list, a key, a comparison, a char's ToString() or any ToString() of ValueType; it shows its name only when joined with +, put in an interpolation hole or given to string's, StringBuilder's and Console's text methods; write .ToString() for its text, or (int) for its number";
 
     private static void ReportBoxed(OperationAnalysisContext context, SyntaxNode node, string why)
     {
@@ -193,8 +193,25 @@ public sealed class SyntaxAnalyzer : DiagnosticAnalyzer
 
     private static bool IsShownByName(IConversionOperation conversion, ITypeSymbol from)
     {
-        if (conversion.Parent is IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String }
+        // An enum cast to Enum or IComparable is then boxed to object for the + or the hole: that conversion is implicit, and no more of the value's own.
+        var joined = conversion.Parent;
+        while (joined is IConversionOperation { IsImplicit: true } && joined.Parent is not null)
+        {
+            joined = joined.Parent;
+        }
+
+        if (joined is IBinaryOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String }
             or ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Type.SpecialType: SpecialType.System_String } or IInterpolationOperation)
+        {
+            return true;
+        }
+
+        // ((object)green).ToString(), ((Enum)green).ToString(), ((IComparable)green).ToString(), ((IFormattable)green).ToString() and
+        // ((IConvertible)green).ToString() give the name, a nullable enum's too (seen in Lua, 2026-12-17), except through Enum for a
+        // nullable one, which stops. A char's gives its number, and ValueType's ToString stops.
+        if (conversion.Parent is IInvocationOperation { TargetMethod.Name: "ToString", Arguments.Length: 0 } text && text.Instance == conversion
+            && from.TypeKind == TypeKind.Enum && conversion.Type?.SpecialType != SpecialType.System_ValueType
+            && !(conversion.Type?.SpecialType == SpecialType.System_Enum && conversion.Operand.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }))
         {
             return true;
         }

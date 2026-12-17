@@ -44,7 +44,7 @@ namespace Moonwell
         /// Roots the unit for a time and/or while a scope lasts, as <c>Stun</c> does, but it still attacks and casts: it
         /// walks no more (its prop window is 0), and the game's ensnare shows at its feet. A walking order is taken and
         /// not carried out while it lasts, and the unit still turns to attack and casts at a target in range. A place the
-        /// map gives the unit (<c>X</c>, <c>Y</c>, <c>MoveTo</c>, <c>PlaceAt</c>), or a push, is kept. A brain's move order
+        /// map gives the unit (<c>X</c>, <c>Y</c>, <c>Teleport</c>, <c>PlaceAt</c>), or a push, is kept. A brain's move order
         /// to a place is refused while it lasts. Does nothing once the unit is gone.
         /// </summary>
         public void Root(float seconds, Unit? source = null, Scope? heldBy = null)

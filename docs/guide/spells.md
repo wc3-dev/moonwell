@@ -439,7 +439,7 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
 - `WeatherKind` names the game's 48 weathers (rain, snow, wind, dungeon fog, rays of light, energy fields and the
   rest), and any id of the map's own Weather.slk works too. `Weather.Create(kind, scope)` covers the whole map,
   `Weather.Create(kind, left, bottom, right, top, scope)` a rect.
-- `Lightning.Create(kind, x1, y1, x2, y2, scope)` draws one between points, which `MoveTo` moves;
+- `Lightning.Create(kind, x1, y1, x2, y2, scope)` draws one between points, which `PlaceAt(x1, y1, x2, y2)` moves (since 0.67.0; `MoveTo` before);
   `Lightning.Between(kind, from, to, scope)` one between units, moved every 1/32 s, which also ends when either unit
   ends. Each end is drawn `FromHeight` and `ToHeight` (60 unless set) above the ground, or above a unit's feet and
   its flying height. Of the game's looks, Drain Life, Drain Mana and Aerial Shackles stay drawn; Chain Lightning,
@@ -447,10 +447,10 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   (seen), so they are for `Lightning.PlayOnce`, which draws one and removes it 2 s later. `LightningKind` says which
   each is; the rest are not seen yet.
 - `WorldImage` (since 0.35.0) is a flat picture the game draws on the ground from a texture: `WorldImage.Create(texture, x, y, width,
-  height, scope)` places it by its centre in a scope, which ends it. `MoveTo(x, y)` moves it, `SetColor(red, green, blue,
+  height, scope)` places it by its centre in a scope, which ends it. `PlaceAt(x, y)` moves it (since 0.67.0; `MoveTo` before), `SetColor(red, green, blue,
   alpha)` colours it (0 to 255), `Layer` sets the game's image type (`WorldImageLayer`: selection, indicator, occlusion
   mask, ubersplat; four overlapping images, one of each, drew in that order from the top, seen 12-12), `RenderAlways` (true unless set) draws it out of the camera's sight too, `AboveWater` asks for it to
-  be drawn above the water and `Shown` turns it off and on. `shownTo: player` makes it on every machine and shows it at
+  be drawn above the water and `Visible` turns it off and on (since 0.67.0; `Shown` before, and the same on `Weather`). `shownTo: player` makes it on every machine and shows it at
   that player's alone, as weather is. The game has no call to size an image, so `Resize(width, height)` destroys the
   game's image and makes another with all that was set on it, and `Handle` is the new one. A width or height below 0 is
   refused; the game makes an image of a size of 0, and takes the four layers (seen 12-11). A path the game cannot read
@@ -463,7 +463,7 @@ var skull = boss.AddMinimapIcon(MinimapIcon.Boss, Color.Red, this);
   request that may do nothing:
   `bolt.SetColor(new Color(255, 0, 0, 128))` asks the game for a colour and alpha for everyone, and `bolt.SetColor(255, 0,
   0, 128, viewer: player)` for one player only (every machine keeps it, only that player's machine asks the game, so the
-  others see the bolt as it was). `bolt.Colour` reads the one set for everyone, white until set. The colours are set
+  others see the bolt as it was). `bolt.Color` (since 0.67.0; `Colour` before) reads the one set for everyone, white until set. The colours are set
   again, in the order they were, on a bolt Moonwell makes again after a load. **Not checked in the game:** whether a bolt
   made for a flat line (`FromHeight` and `ToHeight` 0) is drawn in the colour, or in the colour only for that viewer;
   a Drain Life bolt was not.

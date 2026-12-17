@@ -30,8 +30,8 @@ namespace Moonwell
         /// <summary>The Hook2 bit mask of the reactions this class overrides, worked out with Mask.</summary>
         internal int Mask2;
 
-        /// <summary>The components the class starts with, added in order when the item is taken in. Assigning a new list drops what a parent class listed.</summary>
-        protected List<ItemComponent> Components { get; set; } = new List<ItemComponent>();
+        /// <summary>The components the class starts with, added in order when the item is taken in. Only added to: the list has no setter (since 0.67.0), so what a parent class listed stays.</summary>
+        protected List<ItemComponent> Components { get; } = new List<ItemComponent>();
 
         /// <summary>The game's handle of the item.</summary>
         [LocalSafe]
@@ -425,8 +425,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Moves the item to a place (SetItemPosition), through the game's pathing: a place on a tree or a farm becomes a pathable spot nearby, and past the edge it stops inside the playable area (seen), so X and Y may read other than what was given. Does nothing once the item is gone.</summary>
-        public void MoveTo(float x, float y)
+        /// <summary>Puts the item at a place (SetItemPosition; since 0.67.0, <c>MoveTo</c> before), through the game's pathing: a place on a tree or a farm becomes a pathable spot nearby, and past the edge it stops inside the playable area (seen), so X and Y may read other than what was given. Does nothing once the item is gone.</summary>
+        public void PlaceAt(float x, float y)
         {
             if (InGame())
             {

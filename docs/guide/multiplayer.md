@@ -36,8 +36,10 @@ which is in each player's language. The build rejects, as compile errors:
   A list assigned to a local later, given as a parameter, or returned by a method or a property with a body, is not seen.
 - `new Random()` without a seed, anywhere (MW0038): it reseeds the game's own random generator with each machine's
   clock. Use `Game.Random`, or `new Dice(seed)` with a seed every machine shares (see Random numbers).
-- `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
-  `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
+- `GetHandleId` (MW0003), looping over a `HashSet`, or one held as `ISet` or an `ICollection` (MW0004; use `OrderedSet`),
+  and over a `Dictionary` (or one held as `IDictionary`) too when the map class sets `OrderedDictionaries = false;` (since
+  0.67.0 a `Dictionary` is ordered by default, and the rule reads the setting from the assignments in your project: any
+  value but the constant `true` counts as off; use `OrderedMap` then), and `long`, `ulong`, `uint`, `double` and `decimal`
   (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
   `Average()`); use `MathF`, `int.Parse` and `float`. The game's numbers are 32-bit floats, so a `double` computes
   differently there: write `float` and `MathF.Pow`, `MathF.Floor`, and convert the result to `int` at the end. A
@@ -88,10 +90,12 @@ Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (se
 A `Dictionary` of string, number or object keys is, in the game's Lua, the table of those keys, which Lua walks in the order of its
 hash: a `foreach` over it, its `Keys` and `Values`, `ToList()`, `First()` and `ToArray()` give an order that changes with the keys
 and with what was added and removed, where .NET gives the order the entries were added in (a removed entry's place going to the next
-one added). A map whose code does not depend on the order does not need anything. For one that does (a `foreach` that picks the first
-fit, a list written out from a `Dictionary`), `OrderedMap` is the way; setting `OrderedDictionaries = true;` in the map class is the
-other, for code that cannot change: the build then links `moonwell.ordered.lua` after the core system, and every `Dictionary` with
-string, number or object keys is one that keeps its entries in an array as .NET's does, with a table of key to place beside it. After
+one added). So that a map behaves in the game as its tests do, `OrderedDictionaries` is on by default (since 0.67.0; `OrderedDictionaries
+= false;` in the map class turns it off, and a map built before 0.67.0 had it off): the build links `moonwell.ordered.lua` after the core
+system, and every `Dictionary` with string, number or object keys is one that keeps its entries in an array as .NET's does, with a table
+of key to place beside it. A `HashSet` is not changed by it: its order in the game is still the table's, so a loop over one is still
+what MW0004 refuses, and `OrderedSet` is the way. With the setting off, `OrderedMap` is the way for code that depends on the order (a
+`foreach` that picks the first fit, a list written out from a `Dictionary`). After
 any run of adds, sets, removes and clears it lists as .NET's does (Moonwell's tests check 16,000 random steps against .NET's
 `Dictionary`). It throws what the plain one throws, a `foreach` that adds or removes a key included. A `Dictionary` with a comparer, or
 with keys that have their own `GetHashCode` (a record, a struct with `GetHashCode`), is ordered either way.
@@ -113,7 +117,8 @@ with int keys and with string keys, the faster of seven runs, two sets of runs, 
 So it is about as fast as the plain table to look up, set and walk, up to a third slower to add and remove, and holds the entries in
 twice and a third the memory, which matters for a `Dictionary` of hundreds of thousands of entries and not for one of hundreds. The
 runs vary by a fifth either way (`OrderedDictionaryTests`, in `Moonwell.Lua.Tests`, prints them: `dotnet test --logger
-"console;verbosity=detailed"`). Not checked in the game's own Lua. A NaN key stops the script with either.
+"console;verbosity=detailed"`). The linked file, `moonwell.ordered.lua`, adds 11,002 bytes to a map's script. Not checked in the game's own
+Lua. A NaN key stops the script with either.
 
 ## Files and sharing
 
@@ -121,7 +126,7 @@ runs vary by a fifth either way (`OrderedDictionaryTests`, in `Moonwell.Lua.Test
 `Documents\Warcraft III\CustomMapData\` and the map's save folder, replacing what it held; no other machine writes
 anything. The folder is the map's `SaveFolder` (`SaveFolder = "MyRpg";` in `Map.cs`), else its name, in letters and
 digits only; a `SaveFolder` keeps hyphens and underscores too, where a folder taken from the name keeps the spelling it has had, so players' saves stay found. A file name has letters, digits, `-`, `_` and `.`, and ends in `.txt` or `.pld`, the files the game reads
-back. A file holds about 40,000 characters, fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
+back. A file holds about 40,000 bytes of text (a letter from U+0080 up takes 2 to 4), fewer with quotes, tildes, backslashes and line breaks; a name the game cannot use, or a
 longer text, writes nothing, and a development build reports it.
 
 A map that has files of its own already, with its own layout, can read and write them. `PlayerFile.WriteTexts(player,
@@ -129,7 +134,7 @@ A map that has files of its own already, with its own layout, can read and write
 "A0P1")` inside `Local.For` reads a file through the tooltips of the map's ability `A0P1`: the file's texts are
 `call BlzSetAbilityTooltip('A0P1', "piece", 0)` lines (the extended tooltips take the pieces after the first 100), and the
 pieces come back in order. The ability must keep a tooltip for each level, as a multi-level ability such as `AHbz` does: one that keeps only level 0 (`Ahea`) gave the same piece at every level (seen 12-11), so the read returns null there and a development build reports it. The read overwrites that ability's tooltips, so use one no unit shows. A text is kept up to
-259 characters. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
+259 bytes. These paths are under `CustomMapData` itself, not the map's save folder, and may name folders with letters,
 digits, `-`, `_` and `.`, joined by `\` or `/`; a path with `..`, an empty part or another ending writes nothing, and a
 development build reports it. `PlayerFile.WriteAs(player, path, "A0P1", text)` and `PlayerFile.ReadAs(path, "A0P1")` are
 `Write` and `Read` with that path and ability: the same escaping and pieces, in a file and an ability of your own. The
@@ -145,7 +150,7 @@ The game reads a path once a game: a second read of a path gives the text the fi
 map wrote it. Moonwell hides that for what the map writes with `Write` and `WriteAs` (since 0.58.0): `Read`,
 `ReadFile` and `Load` of a path read before give the text last written to it in this game on that player's machine,
 plain or encrypted, and a path no read has met is read as it is on disk. A path read and then written is kept in
-memory from the write on, its text as it is on disk (about 40,000 characters at most, less when encrypted), until
+memory from the write on, its text as it is on disk (about 40,000 bytes at most, less when encrypted), until
 the game ends; a path read once and never written again, and one written before it is read, keep nothing. Texts
 written with `WriteTexts` are not kept, so `ReadPieces` of such a path after a read still gives the first
 texts, as the game does: read it once, or write it to another path. A file changed from outside the game after the

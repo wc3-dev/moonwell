@@ -11,7 +11,7 @@ namespace Moonwell.Objects
     /// </summary>
     /// @CSharpLua.Ignore
     [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
-    public sealed class ListedValuesAttribute : Attribute
+    internal sealed class ListedValuesAttribute : Attribute
     {
         /// <summary>The numbers of the values listed.</summary>
         public int[] Numbers { get; }

@@ -122,8 +122,8 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Moves the unit to a place through the game's pathing (SetUnitPosition): the game finds a free spot, and the unit's order ends. Does nothing once the unit is gone.</summary>
-        public void MoveTo(float x, float y)
+        /// <summary>Puts the unit at a place at once, through the game's pathing (SetUnitPosition; since 0.67.0, <c>MoveTo</c> before): the game finds a free spot, the unit does not walk there, and its order ends (it is not given another). To make a unit walk, give it an order: <c>OrderAt(Orders.Move, x, y)</c>. <c>PlaceAt</c> puts it at a place with no pathing and keeps its order. Does nothing once the unit is gone.</summary>
+        public void Teleport(float x, float y)
         {
             if (InGame())
             {

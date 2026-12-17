@@ -72,6 +72,42 @@ namespace Moonwell
             return code;
         }
 
+        /// <summary>How many letters the text has: a surrogate pair is one, and in the game so is a letter's UTF-8 bytes (a byte that is no letter counts as one).</summary>
+        internal static int Letters(string text)
+        {
+            var count = 0;
+            for (var at = 0; at < text.Length; at += LetterLength(text, at))
+            {
+                count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>How many chars the first <paramref name="letters"/> letters of the text take (all of it when it has fewer).</summary>
+        internal static int CharsOf(string text, int letters)
+        {
+            var at = 0;
+            for (var count = 0; count < letters && at < text.Length; count++)
+            {
+                at += LetterLength(text, at);
+            }
+
+            return at;
+        }
+
+        /// <summary>The first <paramref name="letters"/> letters of the text, never half of one.</summary>
+        internal static string Cut(string text, int letters)
+        {
+            return text.Substring(0, CharsOf(text, letters));
+        }
+
+        /// <summary>How many bytes the text is in UTF-8, as the game counts its length.</summary>
+        internal static int ByteCount(string text)
+        {
+            return BytesAlready ? text.Length : Encode(text).Count;
+        }
+
         /// <summary>The text in pieces of at most <paramref name="length"/>, none ending inside a letter unless no letter starts in a whole piece; the empty text is one empty piece.</summary>
         internal static List<string> Pieces(string text, int length)
         {

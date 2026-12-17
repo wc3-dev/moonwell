@@ -149,9 +149,11 @@ names in it is warned of as missing, as for a file the map does not have.
 
 `moonwell build` builds the map in the current folder into `build\MyMap.w3x`; `moonwell run` builds it and starts the
 game with it. Both make a development build: it checks the values Moonwell receives and keeps the Lua readable.
-`--release` makes the release build. `moonwell run --game <exe>` names the game when it is not in its usual place.
-`--graphics <classic|reforged|0|2>` (on `run`, and on `watch --run`) starts the game in that graphics mode, as the game's own
-`-hd 0` or `-hd 2`; 2 is Reforged, which reads the Definitive Edition art. The game saves the mode to its settings, so it
+`--release` makes the release build. `moonwell run --game <folder>` names the game's install folder when it is not in its
+usual place (the build of that command reads the game's data from it too, and it wins over `MOONWELL_WAR3` when that is set; a folder with no `.build.info` stops the command before the build), and `--exe <path>` its exe when that is not the one in the folder (`--exe` wins when both are given); `--game`
+given an exe stops with an error that names `--exe` (before 0.67.0, `--game` was the exe on these two commands).
+`--graphics <classic|reforged>` (on `run`, and on `watch --run`) starts the game in that graphics mode, as the game's own
+`-hd 0` or `-hd 2`; `reforged` reads the Definitive Edition art. The game saves the mode to its settings, so it
 stays for the next game.
 A second build of the same map started while one runs (a `watch` and a `run`, say) waits for the first to end and
 says so.
@@ -194,9 +196,12 @@ commands to type next.
 | `moonwell mdx <model>` | Shows a tree of the files a model names (its textures, the models and effects of its emitters) and what those name in turn, each marked `game`, `custom` (the project's `assets/` or `map.w3x/`, or beside a model outside a project) or in neither. The model is a file, or a path in the project or the game (`moonwell mdx Units\Human\Footman\Footman.mdx`). Under the tree it says the box the model's points fit in (`extents  x -42 to 42, y -37 to 37, z 0 to 112`) and its animations by name and length (`animations  Stand 2.0 s, Walk 1.0 s`), so a stock model can be picked for what it plays (since 0.61.0). For a model of the game's it also notes when its Classic and Reforged files differ much in shape, and along which axis the Reforged one is the Classic one turned the other way round |
 
 Each takes the project's folder after the command, as `build` does; `new` takes the name, and `import` the map first.
-The `game` commands and `mdx` need no project. They take `--mode sd`, `hd` or `de` for the graphics the file is looked
-up in (Classic when not given; HD for `mdx`), and `--game <folder>` for an install that is not in its usual place. They
-end with 1 when the game has no such file.
+The `game` commands and `mdx` need no project. They take `--graphics classic`, `hd` or `reforged` for the art the file is
+looked up in (`classic` when not given; `hd` for `mdx`), and `--game <folder>` for an install that is not in its usual
+place. `classic` is the Classic files (`sd`), `hd` the files of `_HD.w3mod`, and `reforged` the Definitive Edition files
+of `_DE.w3mod`, which the game reads in the mode `run --graphics reforged` starts it in; `sd`, `de`, `0` and `2` are accepted
+for `classic`, `reforged`, `classic` and `reforged`, and the same words work on `run` and `watch`, except `hd`, which the
+game has no mode to start in. They end with 1 when the game has no such file.
 
 The build also rejects `using static Moonwell.Natives` (MW0008; write `Natives.X`), which hides `Player` behind
 `Natives.Player`, and a call to what only the code it writes calls (MW0045): `Runtime.Start`, a package's `Install` and

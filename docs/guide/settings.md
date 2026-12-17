@@ -9,8 +9,8 @@ and `RecommendedPlayers`; one left empty keeps World Editor's value, and one tha
 noted by the build. `DataSet` and `DataVersion` pick the balance the
 map plays with, as World Editor's Data Set and Data Version; a map that sets neither keeps the ones World Editor saved in
 `war3map.w3i`, which is what an imported map plays with (the build notes a map that changes them). `Components` lists the game components the game
-starts with: `Components.Add(new Start(), new Rules());` adds them, and `Components = new() { new Start(), new Rules() };`
-replaces the list.
+starts with: `Components.Add(new Start(), new Rules());` adds them. The list has no setter (since 0.67.0; `Components = new() { ... }`
+replaced the list and dropped what a parent class had listed), and the same holds for the other lists of the map class and for `Components` of a unit, item, destructable and gizmo class.
 
 `PlayerComponents` lists what every player in the game starts with, people and computers:
 `PlayerComponents.Add(() => new Aim(), () => new Score());`. A component is on one actor only, so each `() =>` makes a
@@ -268,9 +268,9 @@ StartHidden = true;                                            // black screen a
   characters of the script for every three 32 by 32 cells (about 175,000 for a map of 128 by 128 tiles, 2.5 million for
   the largest; whether the game loads a script that long has not been checked in the game). The build notes a map that
   sets it without the package.
-- **`OrderedDictionaries`** (since 0.37.0; `OrderedDictionaries = true;`, off by default) has the build link a `Dictionary` that lists its entries in
-  the order they were added, as .NET's does, in place of the game's plain table of the keys, which a `foreach` walks in the table's
-  hash order ([Dictionary order](multiplayer.md#dictionary-order) has what it costs).
+- **`OrderedDictionaries`** (since 0.37.0; on by default since 0.67.0, `OrderedDictionaries = false;` turns it off) has the build link a
+  `Dictionary` that lists its entries in the order they were added, as .NET's does, in place of the game's plain table of the keys, which a
+  `foreach` walks in the table's hash order ([Dictionary order](multiplayer.md#dictionary-order) has what it costs).
 - **`Cliffs`** (since 0.36.0; `Cliffs.Add(Cliff.AtLevel(0, 0, 512, 384, 3, Tile.LordaeronSummerGrassCliff));`) has the build change the
   ground's cliffs in the map's `war3map.w3e` and bring `war3map.wpm` in step, so a map needs no World Editor session to
   raise a plateau. `Cliff.AtLevel(left, bottom, right, top, level, tile)` gives the corners on or inside a rectangle a cliff

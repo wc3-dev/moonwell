@@ -61,7 +61,7 @@ namespace Moonwell.Testing
             Expect.Equal(true, world.Weathers[1].Shown, "turned on for this machine's player");
         }
 
-        /// <summary>A lightning between points is drawn 60 over the ground at each end, moves with MoveTo and its heights, and ends once.</summary>
+        /// <summary>A lightning between points is drawn 60 over the ground at each end, moves with PlaceAt and its heights, and ends once.</summary>
         public static void LightningPoints(FakeWorld world)
         {
             world.Ground = (x, y) => x > 500f ? 100f : 0f;
@@ -70,7 +70,7 @@ namespace Moonwell.Testing
             Expect.Equal("LEAS", made.Kind, "the code given to the game");
             Expect.Near(60f, made.Z1, "the start's height");
             Expect.Near(160f, made.Z2, "the end's height over raised ground");
-            bolt.MoveTo(10f, 20f, 30f, 40f);
+            bolt.PlaceAt(10f, 20f, 30f, 40f);
             Expect.Near(20f, made.Y1, "moved start");
             Expect.Near(30f, made.X2, "moved end");
             Expect.Near(40f, bolt.Y2, "the end reads the move");
@@ -78,7 +78,7 @@ namespace Moonwell.Testing
             Expect.Near(200f, made.Z1, "a height redraws it");
             bolt.End();
             Expect.Equal(true, made.Ended, "removed in the game");
-            bolt.MoveTo(1f, 1f, 1f, 1f);
+            bolt.PlaceAt(1f, 1f, 1f, 1f);
             bolt.ToHeight = 5f;
             Expect.Near(60f, bolt.ToHeight, "a set after the end does nothing");
         }
@@ -170,23 +170,23 @@ namespace Moonwell.Testing
             Expect.Equal(false, world.Bolts[0].Ended, "and not the dropped ones");
         }
 
-        /// <summary>SetColor asks the game for the colour on every machine for everyone, and for one viewer on that viewer's machine only; Colour reads the one for everyone; a bolt made again at a load is coloured again; an ended bolt asks nothing.</summary>
+        /// <summary>SetColor asks the game for the colour on every machine for everyone, and for one viewer on that viewer's machine only; Color reads the one for everyone; a bolt made again at a load is coloured again; an ended bolt asks nothing.</summary>
         public static void LightningColour(FakeWorld world)
         {
             world.LocalSlot = 0;
             var bolt = Lightning.Create(LightningKind.DrainLife, 0f, 0f, 600f, 0f, Game.Instance);
             var made = world.Bolts[0];
             Expect.Equal(0, made.Colourings, "no colour asked of the game before one is set");
-            Expect.Equal(true, bolt.Colour.Equals(new Color(255, 255, 255, 255)), "white until set");
+            Expect.Equal(true, bolt.Color.Equals(new Color(255, 255, 255, 255)), "white until set");
             bolt.SetColor(new Color(255, 0, 0, 128));
             Expect.Equal(1, made.Colourings, "asked once");
             Expect.Near(1f, made.Red, "red");
             Expect.Near(0f, made.Green, "no green");
             Expect.Near(128f / 255f, made.Alpha, "alpha");
-            Expect.Equal(255, bolt.Colour.R, "read back");
+            Expect.Equal(255, bolt.Color.R, "read back");
             bolt.SetColor(0, 255, 0, viewer: Player.Two);
             Expect.Equal(1, made.Colourings, "another player's colour is not asked on this machine");
-            Expect.Equal(255, bolt.Colour.R, "and Colour is still the one for everyone");
+            Expect.Equal(255, bolt.Color.R, "and Color is still the one for everyone");
             bolt.SetColor(0, 0, 255, 255, Player.One);
             Expect.Equal(2, made.Colourings, "this machine's player's is asked");
             Expect.Near(1f, made.Blue, "blue");
@@ -214,24 +214,24 @@ namespace Moonwell.Testing
             Expect.Equal(true, made.RenderAlways, "drawn always");
             Expect.Equal(true, made.Shown, "shown");
             Expect.Equal(0, made.Colourings, "no colour asked before one is set");
-            ring.MoveTo(0f, 0f);
+            ring.PlaceAt(0f, 0f);
             Expect.Near(-32f, made.Left, "moved by its centre");
             Expect.Near(-16f, made.Bottom, "moved by its centre");
             Expect.Near(0f, ring.X, "reads the centre");
             ring.SetColor(255, 0, 0, 128);
             Expect.Equal(255, made.Red, "red");
             Expect.Equal(128, made.Alpha, "alpha");
-            Expect.Equal(128, ring.Colour.A, "read back");
+            Expect.Equal(128, ring.Color.A, "read back");
             ring.Layer = WorldImageLayer.Indicator;
             Expect.Equal(2, made.Layer, "retyped");
             ring.AboveWater = true;
             Expect.Equal(true, made.AboveWater, "above the water");
-            ring.Shown = false;
+            ring.Visible = false;
             Expect.Equal(false, made.Shown, "hidden");
             holder.End();
             Expect.Equal(true, ring.HasEnded, "ended with its scope");
             Expect.Equal(true, made.Ended, "destroyed in the game");
-            ring.MoveTo(5f, 5f);
+            ring.PlaceAt(5f, 5f);
             ring.SetColor(Color.Green);
             var late = WorldImage.Create("Textures\\Ring.blp", 0f, 0f, 1f, 1f, holder);
             Expect.Equal(true, late.HasEnded, "ended at once in an ended scope");
@@ -277,13 +277,13 @@ namespace Moonwell.Testing
             Expect.Equal(false, world.Images[0].Shown, "left hidden here");
             Expect.Equal(true, other.IsShownTo(Player.Two), "the player sees it");
             Expect.Equal(false, other.IsShownTo(Player.One), "this player does not");
-            other.Shown = true;
+            other.Visible = true;
             Expect.Equal(false, world.Images[0].Shown, "still hidden here");
             var mine = WorldImage.Create("a.blp", 0f, 0f, 8f, 8f, Game.Instance, shownTo: Player.One);
             Expect.Equal(true, world.Images[1].Shown, "shown for this machine's player");
-            mine.Shown = false;
+            mine.Visible = false;
             Expect.Equal(false, world.Images[1].Shown, "hidden");
-            mine.Shown = true;
+            mine.Visible = true;
             Expect.Equal(true, world.Images[1].Shown, "shown again");
         }
 

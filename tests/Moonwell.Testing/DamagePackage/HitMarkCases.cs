@@ -104,8 +104,8 @@ namespace Moonwell.Testing
         {
             StageCases.Arena(world, out var source, out var target);
             var fake = StageCases.Fake;
-            source.MoveTo(100f, 200f);
-            target.MoveTo(900f, -700f);
+            source.Teleport(100f, 200f);
+            target.Teleport(900f, -700f);
             target.Taking = hit => hit.Miss();
             fake.Hit(source.Handle, target.Handle, 10f, damageType: 4);
             Expect.Equal(1, world.Texts.Count, "one text");

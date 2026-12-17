@@ -181,19 +181,19 @@ namespace Moonwell.Testing
         {
             Arena(world, out var source, out var target);
             target.SetBase(Stat.Parry, 100.0f);
-            target.MoveTo(0.0f, 0.0f);
+            target.Teleport(0.0f, 0.0f);
             target.FaceNow(0.0f);
-            source.MoveTo(100.0f, 0.0f);
+            source.Teleport(100.0f, 0.0f);
             Swing(source, target);
             Expect.Near(0.0f, Lost(target), "from the front it is parried");
             Expect.Equal("parry", world.Texts[0].Words, "the text");
-            source.MoveTo(0.0f, 100.0f);
+            source.Teleport(0.0f, 100.0f);
             Swing(source, target);
             Expect.Near(0.0f, Lost(target), "from the side, 90 degrees, still the front half");
-            source.MoveTo(-100.0f, 0.0f);
+            source.Teleport(-100.0f, 0.0f);
             Swing(source, target);
             Expect.Near(100.0f, Lost(target), "from behind it lands");
-            source.MoveTo(100.0f, 0.0f);
+            source.Teleport(100.0f, 0.0f);
             fake.Body(source.Handle).Melee = false;
             fake.Body(source.Handle).Ranged = true;
             Swing(source, target);
@@ -705,8 +705,8 @@ namespace Moonwell.Testing
         public static void TextsWhere(FakeWorld world)
         {
             Arena(world, out var source, out var target);
-            source.MoveTo(100.0f, 200.0f);
-            target.MoveTo(600.0f, 700.0f);
+            source.Teleport(100.0f, 200.0f);
+            target.Teleport(600.0f, 700.0f);
             target.FaceNow(225.0f);
             target.SetBase(Stat.Evasion, 100.0f);
             Swing(source, target);
@@ -827,7 +827,7 @@ namespace Moonwell.Testing
         {
             Arena(world, out var source, out var target);
             target.SetBase(Stat.Parry, 100.0f);
-            target.MoveTo(0.0f, 0.0f);
+            target.Teleport(0.0f, 0.0f);
             var lost = 0.0f;
             for (var facing = 0; facing < 360; facing += 90)
             {
@@ -835,14 +835,14 @@ namespace Moonwell.Testing
                 for (var side = -90; side <= 90; side += 180)
                 {
                     var angle = (facing + side) * 0.017453292f;
-                    source.MoveTo((float)System.Math.Round(System.Math.Cos(angle)) * 100.0f, (float)System.Math.Round(System.Math.Sin(angle)) * 100.0f);
+                    source.Teleport((float)System.Math.Round(System.Math.Cos(angle)) * 100.0f, (float)System.Math.Round(System.Math.Sin(angle)) * 100.0f);
                     Swing(source, target);
                     Expect.Near(lost, Lost(target), "a melee attack at " + (side > 0 ? "+" : "-") + "90 degrees of the facing " + facing + " is parried");
                 }
             }
 
             target.FaceNow(0.0f);
-            source.MoveTo(-100.0f, 0.0f);
+            source.Teleport(-100.0f, 0.0f);
             Swing(source, target);
             Expect.Near(100.0f, Lost(target), "from directly behind it still lands");
         }

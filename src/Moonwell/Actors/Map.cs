@@ -142,16 +142,16 @@ namespace Moonwell
         public bool KeepPathing { get; protected set; }
 
         /// <summary>
-        /// True to have a <c>Dictionary</c> list its entries in the order they were added, as .NET does (J245). The game's Lua walks the
+        /// True, the default (since 0.67.0; false before), has a <c>Dictionary</c> list its entries in the order they were added, as .NET does (J245). The game's Lua walks the
         /// table a <c>Dictionary</c> with string, number or object keys is by its hash, so a <c>foreach</c> over it, its <c>Keys</c>
         /// and <c>Values</c>, <c>ToList</c> and <c>First</c> give an order that changes with the keys and with what is added, where
         /// .NET gives the order of adding (a removed entry's place is the next added one's, as in .NET). The build then links
         /// <c>moonwell.ordered.lua</c> after the core system, which replaces the <c>Dictionary</c> of such keys. It costs a little in
-        /// every <c>Dictionary</c> (the guide, "Dictionary order", has the times). False, the default, keeps the plain table, whose
+        /// every <c>Dictionary</c> (the guide, "Dictionary order", has the times). False turns it off and keeps the plain table, whose
         /// order a map must not depend on (a dictionary with a comparer, or with keys that have their own <c>GetHashCode</c>, is
         /// ordered either way).
         /// </summary>
-        public bool OrderedDictionaries { get; protected set; }
+        public bool OrderedDictionaries { get; protected set; } = true;
 
         /// <summary>
         /// The children a scope may hold before a development build reports a scope leak (<c>holds 500 things it has not ended</c>), and
@@ -177,18 +177,18 @@ namespace Moonwell
         /// <summary>The game data version the map's class set, null for none (the build keeps World Editor's).</summary>
         internal DataVersion? DataVersionSetting { get; private set; }
 
-        /// <summary>The components the game starts with, added in list order when the game starts; the constructor lists them, or assigns a new list.</summary>
-        protected List<GameComponent> Components { get; set; } = new List<GameComponent>();
+        /// <summary>The components the game starts with, added in list order when the game starts; the constructor lists them (the list has no setter since 0.67.0).</summary>
+        protected List<GameComponent> Components { get; } = new List<GameComponent>();
 
         /// <summary>What makes the components each player in the game starts with, people and computers: when the game starts each maker runs once for each player, in list order, before the units already in the map come in. The constructor lists them, or assigns a new list.</summary>
-        protected List<Func<PlayerComponent>> PlayerComponents { get; set; } = new List<Func<PlayerComponent>>();
+        protected List<Func<PlayerComponent>> PlayerComponents { get; } = new List<Func<PlayerComponent>>();
 
         /// <summary>
         /// The player slots the map sets up, each on a team, in place of World Editor's players and forces: the build writes them
         /// into war3map.w3i, with fixed player settings, and numbers the teams in the order the slots first name them. Empty
         /// keeps World Editor's (decision 198).
         /// </summary>
-        protected List<Slot> Slots { get; set; } = new List<Slot>();
+        protected List<Slot> Slots { get; } = new List<Slot>();
 
         /// <summary>
         /// The ground tiles the map's code paints, as <c>Tile</c> constants: the build adds the ones war3map.w3e does not list
@@ -196,14 +196,14 @@ namespace Moonwell
         /// listed stay where they are, and so does every painted corner. A tile whose summary says it needs Reforged graphics
         /// fails the build in a map that supports classic graphics (<c>SupportedGraphics</c>).
         /// </summary>
-        protected List<int> Tiles { get; set; } = new List<int>();
+        protected List<int> Tiles { get; } = new List<int>();
 
         /// <summary>
         /// The changes to the ground's cliffs the build makes to <c>war3map.w3e</c>, in list order, and to the cliffs' pathing in
         /// <c>war3map.wpm</c> (<c>Cliff.AtLevel</c>, <c>Cliff.OnRamp</c>); a change made in World Editor stays where no change
         /// reaches it.
         /// </summary>
-        protected List<Cliff> Cliffs { get; set; } = new List<Cliff>();
+        protected List<Cliff> Cliffs { get; } = new List<Cliff>();
 
         /// <summary>The slots the map sets up, in the order they were listed.</summary>
         internal List<Slot> StartSlots => Slots;

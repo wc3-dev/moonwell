@@ -5,7 +5,7 @@ namespace Moonwell.Objects
     /// <summary>Marks a property of a kind base as the object field with this id (such as <c>uhpm</c>).</summary>
     /// @CSharpLua.Ignore
     [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
-    public sealed class FieldAttribute : Attribute
+    internal sealed class FieldAttribute : Attribute
     {
         /// <summary>The id of the field.</summary>
         public string Id { get; }

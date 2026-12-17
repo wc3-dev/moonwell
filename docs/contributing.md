@@ -287,6 +287,13 @@ with and passes. The list of a package is cut at 100 lines in the log, and all o
 the feed. To try it on two releases that exist, pack the new one and name the old version: `.github/scripts/Check-PublicApi.ps1
 -Feed feed -Baseline 0.63.1`.
 
+A member hidden from the editor (`[EditorBrowsable(EditorBrowsableState.Never)]`) is Moonwell's own, whatever its access: the
+build's generated code, the registrations and installs of a package and a few other members the build writes calls to
+(a map may not call them either: MW0045). The promise above does not cover them, and the tool's report of such a member
+is for the reviewer to read, not a failure. A member a map must be able to call is not hidden. A type or member that only
+the build and the generator use is `internal` with `InternalsVisibleTo` where it can be (the standard objects' `Declared`
+and the attributes of its field rules are), and hidden from the editor with MW0045 where it cannot.
+
 What the tool sees, and what a map can depend on: a removed type, member or enum member (also a `protected` one, which
 a map that inherits the class uses), a changed parameter or return type, a changed parameter name (a map calls by name;
 the script turns that rule on), an abstract member added to a class a map inherits, and a changed attribute. What it

@@ -28,7 +28,7 @@ MyMap.Tests\GuardTests.cs
 
   <ItemGroup>
     <ProjectReference Include="..\MyMap\MyMap.csproj" />
-    <PackageReference Include="Moonwell.Simulation" Version="0.66.0" />
+    <PackageReference Include="Moonwell.Simulation" Version="0.67.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -494,7 +494,7 @@ A test of an ability's cast, with what makes it pass for the right reason, is in
   The string "cancel" is no order of the game's, so `Order("cancel")` answers false there too and issues nothing
   (since 0.50.0).
 - With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
-  or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
+  or is moved by code (`Teleport`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
   unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
   loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
   the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or
@@ -797,7 +797,7 @@ A test of an ability's cast, with what makes it pass for the right reason, is in
     stop, a move, an attack again), is paused, dies or is removed. The cooldown it began is given back for an order and
     a pause (the next swing begins when the unit next acts: 0.16 s after an order, a step after the unit is freed),
     which the game showed for a stop, a move, a pause and a storm bolt's stun. A stun is a game buff, since 0.47.0: a unit
-    holding `BPSE` or `BSTN` (given with `world.GameBuffs.Give`, or by a dummy spell's effect with `GameBuffs.Hit`) does
+    holding `BPSE` or `BSTN` (given with `world.GameBuffs.Give`, or by a dummy spell's effect with `world.GameBuffs.Hit`) does
     nothing while it holds it: no swing, no walking, no acquiring, and its swing under way is dropped, with no hit and the
     cooldown not spent. The next swing begins 5 steps, 0.1 s, after the buff is gone (the game's stun at 0.25 s and 0.45 s
     into a footman's swing, at 0.15 s and 0.81 s into an archer's did so, and its next swing began 0.1 s after the stun's

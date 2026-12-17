@@ -12,8 +12,8 @@ namespace Moonwell.Build.Tests
     {
         private const string Usage =
             "moonwell build         [folder] [--release] [--verbose] [--out <path>] [--check-unused]\n" +
-            "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
-            "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]\n" +
+            "moonwell run           [folder] [--release] [--verbose] [--out <path>] [--game <folder>] [--exe <path>] [--graphics <classic|reforged>]\n" +
+            "moonwell watch         [folder] [--release] [--verbose] [--out <path>] [--run] [--game <folder>] [--exe <path>] [--graphics <classic|reforged>]\n" +
             "moonwell new           <name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>] [--melee]\n" +
             "moonwell resize        [folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]\n" +
             "moonwell import        <map> <name>\n" +
@@ -21,9 +21,9 @@ namespace Moonwell.Build.Tests
             "moonwell migrate       objects [folder] [--write]\n" +
             "moonwell clean         [folder]\n" +
             "moonwell objects       [folder] [--to-map]\n" +
-            "moonwell mdx           <model> [--mode sd|hd|de] [--game <folder>]\n" +
-            "moonwell game find     <path> [--mode sd|hd|de] [--strict] [--game <folder>]\n" +
-            "moonwell game extract  <path> [--out <path>] [--mode sd|hd|de] [--strict] [--game <folder>]\n" +
+            "moonwell mdx           <model> [--graphics classic|hd|reforged] [--game <folder>]\n" +
+            "moonwell game find     <path> [--graphics classic|hd|reforged] [--strict] [--game <folder>]\n" +
+            "moonwell game extract  <path> [--out <path>] [--graphics classic|hd|reforged] [--strict] [--game <folder>]\n" +
             "moonwell game scripts  [--out <folder>] [--game <folder>]";
 
         private readonly SampleBuilds builds;
@@ -136,7 +136,7 @@ namespace Moonwell.Build.Tests
             var error = new StringWriter();
 
             var exitCode = Cli.Run(
-                new[] { "run", folders.TemporaryCopyOfSampleForTheGame(), "--game", game },
+                new[] { "run", folders.TemporaryCopyOfSampleForTheGame(), "--exe", game },
                 output,
                 error,
                 (_, _) => throw new InvalidOperationException("starter failed"));
@@ -207,8 +207,9 @@ namespace Moonwell.Build.Tests
         [InlineData("--out needs a path", "build", "--out")]
         [InlineData("--out needs a path", "build", "--out", "--release")]
         [InlineData("--out needs a path", "watch", "--out", "--run")]
-        [InlineData("--game needs the game's exe", "run", "--game", "--release")]
-        [InlineData("--graphics takes classic, reforged, 0 or 2", "run", "--graphics", "--release")]
+        [InlineData("--game needs the game's folder", "run", "--game", "--release")]
+        [InlineData("--exe needs the game's exe", "run", "--exe", "--release")]
+        [InlineData("--graphics takes classic or reforged (sd, de, 0 and 2 also work; hd is for the game commands and mdx)", "run", "--graphics", "--release")]
         [InlineData("--namespace needs a name", "new", "One", "--namespace", "--size", "128", "128")]
         [InlineData("--size needs a width and a height in tiles, such as --size 128 128", "new", "One", "--size", "--namespace", "X")]
         [InlineData("--packages needs the packages' names, such as --packages AI,Kit, or all", "new", "One", "--packages", "--size", "128", "128")]
@@ -222,7 +223,13 @@ namespace Moonwell.Build.Tests
         [InlineData("unknown option '--fast' for build", "build", "--fast")]
         [InlineData("unexpected argument 'two'", "build", "one", "two")]
         [InlineData("unknown option '--game' for build", "build", "--game", "game.exe")]
-        [InlineData("--game needs the game's exe", "run", "--game")]
+        [InlineData("--game needs the game's folder", "run", "--game")]
+        [InlineData("--game takes the game's folder, not its exe: write --exe C:\\Games\\Warcraft III.exe", "run", "--game", "C:\\Games\\Warcraft III.exe")]
+        [InlineData("--game takes the game's folder, not its exe: write --exe x.exe", "watch", "--run", "--game", "x.exe")]
+        [InlineData("--mode is now --graphics: --graphics takes classic or reforged (sd, de, 0 and 2 also work; hd is for the game commands and mdx)", "run", "--mode", "hd")]
+        [InlineData("--mode is now --graphics: --graphics takes classic or reforged (sd, de, 0 and 2 also work; hd is for the game commands and mdx)", "watch", "--mode", "classic")]
+        [InlineData("--mode is now --graphics: --graphics takes classic, hd or reforged (sd, de, 0 and 2 also work)", "mdx", "x.mdx", "--mode", "sd")]
+        [InlineData("--mode is now --graphics: --graphics takes classic, hd or reforged (sd, de, 0 and 2 also work)", "game", "extract", "x", "--mode", "de")]
         [InlineData("new needs a name", "new")]
         [InlineData("unexpected argument 'Two'", "new", "One", "Two")]
         [InlineData("unknown option '--release' for new", "new", "One", "--release")]
@@ -252,7 +259,8 @@ namespace Moonwell.Build.Tests
         [InlineData("unexpected argument 'extra'", "migrate", "objects", "folder", "extra")]
         [InlineData("unknown option '--run' for objects", "objects", "--run")]
         [InlineData("unknown option '--to-map' for build", "build", "--to-map")]
-        [InlineData("--game needs --run", "watch", "--game", "game.exe")]
+        [InlineData("--game needs --run", "watch", "--game", "folder")]
+        [InlineData("--exe needs --run", "watch", "--exe", "game.exe")]
         [InlineData("game needs find, extract or scripts", "game")]
         [InlineData("unexpected argument 'x'", "game", "scripts", "x")]
         [InlineData("unknown option '--mode' for game scripts", "game", "scripts", "--mode", "hd")]
@@ -261,7 +269,8 @@ namespace Moonwell.Build.Tests
         [InlineData("unknown command 'game list'", "game", "list", "x")]
         [InlineData("game find needs a path", "game", "find")]
         [InlineData("unexpected argument 'two'", "game", "find", "one", "two")]
-        [InlineData("--mode takes sd, hd or de", "game", "find", "x", "--mode", "ultra")]
+        [InlineData("--graphics takes classic, hd or reforged (sd, de, 0 and 2 also work)", "game", "find", "x", "--graphics", "ultra")]
+        [InlineData("--graphics takes classic, hd or reforged (sd, de, 0 and 2 also work)", "mdx", "x.mdx", "--graphics")]
         [InlineData("unknown option '--out' for game find", "game", "find", "x", "--out", "here")]
         [InlineData("--out needs a path", "game", "extract", "x", "--out")]
         [InlineData("--game needs the game's folder", "mdx", "x.mdx", "--game")]
@@ -351,7 +360,7 @@ namespace Moonwell.Build.Tests
             temporaryFiles.Add(game);
             var sample = folders.TemporaryCopyOfSampleForTheGame();
 
-            var (exitCode, _, _, started) = Run("run", sample, "--game", game);
+            var (exitCode, _, _, started) = Run("run", sample, "--exe", game);
 
             Assert.Equal(0, exitCode);
             var call = Assert.Single(started);
@@ -364,8 +373,10 @@ namespace Moonwell.Build.Tests
         [InlineData("classic", true, 0)]
         [InlineData("Classic", true, 0)]
         [InlineData("0", true, 0)]
+        [InlineData("sd", true, 0)]
         [InlineData("reforged", true, 2)]
         [InlineData("REFORGED", true, 2)]
+        [InlineData("de", true, 2)]
         [InlineData("2", true, 2)]
         [InlineData("1", false, 0)]
         [InlineData("hd", false, 0)]
@@ -374,6 +385,83 @@ namespace Moonwell.Build.Tests
         {
             Assert.Equal(valid, Cli.TryGraphicsMode(text, out var mode));
             Assert.Equal(expected, mode);
+        }
+
+        [Theory]
+        [InlineData("classic", true, "sd")]
+        [InlineData("SD", true, "sd")]
+        [InlineData("0", true, "sd")]
+        [InlineData("hd", true, "hd")]
+        [InlineData("Hd", true, "hd")]
+        [InlineData("reforged", true, "de")]
+        [InlineData("de", true, "de")]
+        [InlineData("2", true, "de")]
+        [InlineData("1", false, "sd")]
+        [InlineData("ultra", false, "sd")]
+        [InlineData("", false, "sd")]
+        public void the_file_commands_read_a_graphics_mode_as_the_game_tables_name_it(string text, bool valid, string expected)
+        {
+            Assert.Equal(valid, Cli.TryGraphics(text, out var mode));
+            Assert.Equal(expected, mode);
+        }
+
+        [InstallFact]
+        public void run_takes_the_exe_of_the_install_folder_it_is_given_and_reads_the_game_there_over_the_environment_variable()
+        {
+            var install = GameInstall.Find()!;
+            var exe = Path.Combine(install, "_retail_", "x86_64", "Warcraft III.exe");
+            var sample = folders.TemporaryCopyOfSampleForTheGame();
+            var before = Environment.GetEnvironmentVariable(GameInstall.Variable);
+            var seen = new List<string?>();
+            var started = new List<string>();
+            try
+            {
+                Environment.SetEnvironmentVariable(GameInstall.Variable, @"C:\nowhere");
+                var exitCode = Cli.Run(new[] { "run", sample, "--game", install }, new StringWriter(), new StringWriter(), (program, _) =>
+                {
+                    started.Add(program);
+                    seen.Add(Environment.GetEnvironmentVariable(GameInstall.Variable));
+                });
+
+                Assert.Equal(0, exitCode);
+                Assert.Equal(new[] { exe }, started);
+                Assert.Equal(new[] { install }, seen);
+                Assert.Equal(@"C:\nowhere", Environment.GetEnvironmentVariable(GameInstall.Variable));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(GameInstall.Variable, before);
+            }
+        }
+
+        [InstallFact]
+        public void an_exe_wins_over_the_folder_of_the_game()
+        {
+            var game = Path.Combine(Path.GetTempPath(), "moonwell-game-" + Guid.NewGuid().ToString("N") + ".exe");
+            File.WriteAllText(game, string.Empty);
+            temporaryFiles.Add(game);
+            var sample = folders.TemporaryCopyOfSampleForTheGame();
+
+            var (exitCode, _, _, started) = Run("run", sample, "--game", GameInstall.Find()!, "--exe", game);
+
+            Assert.Equal(0, exitCode);
+            Assert.Equal(game, Assert.Single(started).Exe);
+        }
+
+        [Theory]
+        [InlineData("run")]
+        [InlineData("watch", "--run")]
+        public void a_game_folder_with_no_install_stops_before_the_build(params string[] command)
+        {
+            var empty = folders.TemporaryFolderOutsideRepository();
+            var sample = TestFolders.Fixture("Sample");
+
+            var (exitCode, output, error, started) = Run(command.Take(1).Append(sample).Concat(command.Skip(1)).Concat(new[] { "--game", empty }).ToArray());
+
+            Assert.Equal(1, exitCode);
+            Assert.Equal($"error    {empty} holds no Warcraft III install: it has no .build.info", error.Trim());
+            Assert.Empty(started);
+            Assert.Equal(string.Empty, output);
         }
 
         [Fact]
@@ -388,12 +476,13 @@ namespace Moonwell.Build.Tests
         [InlineData("run", "--graphics", "hd")]
         [InlineData("run", "--graphics")]
         [InlineData("watch", "--run", "--graphics", "3")]
+        [InlineData("run", "--graphics", "1")]
         public void a_graphics_mode_that_is_none_is_refused_before_the_build(params string[] command)
         {
             var (exitCode, _, error, started) = Run(command.Take(1).Append(TestFolders.Fixture("Sample")).Concat(command.Skip(1)).ToArray());
 
             Assert.Equal(2, exitCode);
-            Assert.Contains("--graphics takes classic, reforged, 0 or 2", error);
+            Assert.Contains("--graphics takes classic or reforged (sd, de, 0 and 2 also work; hd is for the game commands and mdx)", error);
             Assert.Empty(started);
         }
 
@@ -412,7 +501,7 @@ namespace Moonwell.Build.Tests
         {
             var game = Path.Combine(Path.GetTempPath(), "moonwell-missing-" + Guid.NewGuid().ToString("N") + ".exe");
 
-            var (exitCode, output, error, started) = Run("run", TestFolders.Fixture("Sample"), "--game", game);
+            var (exitCode, output, error, started) = Run("run", TestFolders.Fixture("Sample"), "--exe", game);
 
             Assert.Equal(1, exitCode);
             Assert.Equal($"error    the game is not at {game}", error.Trim());
@@ -439,7 +528,7 @@ namespace Moonwell.Build.Tests
             var archive = Path.Combine(folder, "build", "Long.w3x");
             Assert.Equal(Cli.LongestMapPath + 1, archive.Length);
 
-            var (exitCode, _, error, started) = Run(command.Take(1).Append(folder).Concat(command.Skip(1)).Concat(new[] { "--game", game }).ToArray());
+            var (exitCode, _, error, started) = Run(command.Take(1).Append(folder).Concat(command.Skip(1)).Concat(new[] { "--exe", game }).ToArray());
 
             Assert.Equal(1, exitCode);
             Assert.Contains($"the built map's path is 174 characters ({archive}), and the game never loads one over 173: build from a shorter folder", error);
@@ -785,7 +874,7 @@ namespace Moonwell.Build.Tests
             var error = new StringWriter();
 
             var watching = Task.Run(() => Cli.Run(
-                new[] { "watch", folder, "--run", "--game", game },
+                new[] { "watch", folder, "--run", "--exe", game },
                 TextWriter.Synchronized(new StringWriter()),
                 TextWriter.Synchronized(error),
                 (_, _) => started.Release(),
@@ -930,9 +1019,9 @@ namespace Moonwell.Build.Tests
             Assert.Equal(0, exitCode);
             Assert.Equal("War3.w3mod:ReplaceableTextures/CommandButtons/BTNPeasant.dds", output.Trim(), ignoreCase: true);
 
-            // --game takes the exe that run takes, and a mode reads its own tier first.
+            // --game takes an exe too, as it did, and a mode reads its own tier first.
             var exe = Path.Combine(GameInstall.Find()!, "_retail_", "x86_64", "Warcraft III.exe");
-            (exitCode, output, _, _) = Run("game", "find", "ReplaceableTextures/CommandButtons/BTNPeasant.blp", "--mode", "de", "--game", exe);
+            (exitCode, output, _, _) = Run("game", "find", "ReplaceableTextures/CommandButtons/BTNPeasant.blp", "--graphics", "reforged", "--game", exe);
             Assert.Equal(0, exitCode);
             Assert.StartsWith("War3.w3mod:_DE.w3mod:", output, StringComparison.OrdinalIgnoreCase);
 

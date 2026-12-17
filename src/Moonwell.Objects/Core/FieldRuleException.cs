@@ -12,7 +12,7 @@ namespace Moonwell.Objects
     /// allows 1 to 500000; [BeyondLimits] goes past it</c>. The build puts the file and line before it.
     /// </summary>
     /// @CSharpLua.Ignore
-    public sealed class FieldRuleException : Exception
+    internal sealed class FieldRuleException : Exception
     {
         /// <summary>Makes the error of one value.</summary>
         /// <param name="property">The class and the property, as a modder writes them: <c>Arthas.MaxLife</c>.</param>

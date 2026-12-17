@@ -156,7 +156,7 @@ public sealed class KillCounter : UnitComponent
     within a second of its end), a channel under way ends, and cooldowns, buffs and timed life run on.
   - A root leaves the unit its attacks and casts: it walks no more. A walking order is taken and stays its current
     order, though the unit does not go, and it is not walked to a target out of reach; it turns to attack and
-    casts at a target in range. A place the map gives it (`PlaceAt`, `MoveTo`) or a push is kept, and the
+    casts at a target in range. A place the map gives it (`PlaceAt`, `Teleport`) or a push is kept, and the
     ensnare's net shows at its feet. The root ends with its time or scope, and the unit walks on with the order it
     had. The game's own ensnare is not used.
 - The game's dispels (Dispel Magic, Abolish Magic, Purge) and spell immunity do not reach a buff put on by `Apply`: it
@@ -165,19 +165,22 @@ public sealed class KillCounter : UnitComponent
 - `unit.HasGameBuff(id)` asks the game whether the unit has a buff of its own by the buff's id, with no class of the map
   for it: `unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))`. `unit.HasGameBuff<Frozen>()` (since 0.47.0) asks for the id of a
   buff class instead. It is false once the unit is gone.
-- `unit.HasGameBuffs(...)` asks whether `CountGameBuffs(...)` with the same filters is above 0: `unit.HasGameBuffs(positive: false)`
-  is whether any harmful buff is on, and `HasGameBuffs(negative: false, magic: true)` whether a positive magic buff is, the
-  ones `RemoveGameBuffs(negative: false, magic: true)` dispels.
-- `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take the game's own filters as named arguments (`positive`,
-  `negative`, `magic`, `physical`, `timedLife`, `aura`, `autoDispel`: the seven of `UnitRemoveBuffsEx` and
-  `UnitCountBuffsEx`, in that order). `positive` and `negative` (both true by default) say the polarities; with both
-  false nothing is removed, while a count takes both. `magic`, `physical` and `autoDispel` narrow to buffs of that kind,
-  so `magic` and `physical` together match nothing, and with neither every buff is taken, a stun or Frost Armor's slow,
-  which are neither, included. `aura` and `timedLife` add the auras' buffs and a summon's timed life (removing it kills
-  the summon); the timed life of `UnitApplyTimedLife` with `'BTLF'` is not reached. A dispel of a positive magic buff
-  only reads `unit.RemoveGameBuffs(negative: false, magic: true)`. They reach the game's buffs only, not one put on by
-  `Apply`. A test says a buff's kind with the flags of `GameBuffs.Give` (negative and magic unless given). A gone unit
-  counts 0 and takes no removal.
+- `unit.HasGameBuffs(...)` asks whether `CountGameBuffs(...)` with the same filters is above 0: `unit.HasGameBuffs(GameBuffs.Negative)`
+  is whether any harmful buff is on, and `HasGameBuffs(GameBuffs.Positive | GameBuffs.Magic)` whether a positive magic buff is, the
+  ones `RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic)` dispels.
+- `unit.RemoveGameBuffs(...)` and `unit.CountGameBuffs(...)` take one `[Flags] enum GameBuffs` (since 0.67.0; seven `bool`s
+  named `positive`, `negative`, `magic`, `physical`, `timedLife`, `aura` and `autoDispel` before, the seven of `UnitRemoveBuffsEx`
+  and `UnitCountBuffsEx`): `Positive`, `Negative`, `Magic`, `Physical`, `TimedLife`, `Aura` and `AutoDispel`, joined with `|`.
+  The same meaning in all three. Naming neither `Positive` nor `Negative` takes both polarities (it took none for a removal
+  with both bools false before). Naming neither `Magic` nor `Physical` takes every kind, a stun or Frost Armor's slow, which are
+  neither, included; naming one narrows to it, and naming both takes either (the game's native matches nothing for both, so Moonwell
+  asks twice, and counts add up: the game has been seen to give no buff that is both). `AutoDispel` narrows to the buffs the game
+  can dispel by itself. `Aura` and `TimedLife` add the auras' buffs and a summon's timed life (removing it kills the summon);
+  the timed life of `UnitApplyTimedLife` with `'BTLF'` is not reached. Nothing named, `unit.RemoveGameBuffs()`, takes what it took
+  before. A dispel of a positive magic buff only reads `unit.RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic)`. They reach the
+  game's buffs only, not one put on by `Apply`. A test says a buff's kind with the flags of `Give` on `world.GameBuffs` (negative and magic
+  unless given). A gone unit counts 0 and takes no removal. `unit.RemoveBuffs(positive, negative)` is the game's smaller native
+  (`UnitRemoveBuffs`), which also reaches what the filters do not say; it stays.
 - A buff class a spell lists (`Default.Buffs.Set<Frozen>()` in an ability class, or a `[Replaces]` class of a standard buff)
   runs its code when the game puts its buff on, from a spell, an aura or an attack. Moonwell sees it in the same instant
   after a hit, a cast or an aura, and within a second otherwise; its `Source` is the caster, the attacker or the
@@ -371,7 +374,7 @@ members here read only fields every unit, hero and building has.
 | `Life`, `MaxLife`, `Mana`, `MaxMana` | read and set; a `Life` of 0.405 or less kills, above the most it clamps; the most are whole numbers |
 | `MoveSpeed` | read and set; the game's speed now, with what Moonwell's [stats](stats.md#the-games-stats-and-owning-one) put on it, held to the map's least and most speed (150 to 400 under standard gameplay constants, configurable in map constants and in tests via `sim.World.MinMoveSpeed` and `sim.World.MaxMoveSpeed`); 0 once the unit is gone; in a declared class's constructor it is error MW0012, set `Default.Speed` |
 | `Owner` | read and set; the player the unit belongs to; setting gives the unit the new owner's colour |
-| `X`, `Y` | read; `MoveTo(x, y)` through the game's pathing, `PlaceAt(x, y)` with none, not even the map's edge |
+| `X`, `Y` | read; `Teleport(x, y)` (since 0.67.0; `MoveTo` before) through the game's pathing, which ends the unit's order and is not a walk (`OrderAt(Orders.Move, x, y)` is), `PlaceAt(x, y)` with no pathing, not even the map's edge |
 | `Facing` | read and set (the unit turns over time, [as its type's fields say](objects.md#turning), so a read at once gives the old one); `FaceNow(degrees)` turns at once, a walking unit turns back |
 | `Level` | read; a hero's hero level; a unit's level is declared with `Default.Level` in its class's constructor |
 | `IsAlive`, `Kill()` | whether it lives; kills it, with `OnDeath` run |
@@ -537,7 +540,7 @@ away got 32). A killed level 1 hero of a player gave a level 1 hero 100, whateve
 | `Name` | its type's name until set; read inside `Local.For` only (each player's language), set anywhere outside it: it renames this item only; the name every item of the class starts with is `Default.Name`, set in its class's constructor |
 | `TooltipText`, `TooltipExtendedText` | the text of its button and the text its inventory slot shows, since 0.59.0; its type's until set (a shop's "Purchase ..." for the button); read inside `Local.For` only, set anywhere outside it for this item only: a piece with rolled bonuses shows its own, another item of the type keeps the type's. A set lasts through a pick-up, a drop and a change of charges; a save is not measured |
 | `Item.InRange(x, y, radius)`, `Item.InRect(left, bottom, right, top)` | the items lying on the ground there, as a new list, or into a list you keep as `Unit.InRange` does, with the same last argument, a filter; an item counts by its place; one a unit carries is not in it; not for `Local.For`. For where a unit can stand, `Terrain.CanStand` (Moonwell.Terrain) is the walkability check |
-| `X`, `Y` | read; `MoveTo(x, y)` goes to a pathable spot; while a unit holds the item, in its inventory, bag or equipment slots, they read the unit's place |
+| `X`, `Y` | read; `PlaceAt(x, y)` (since 0.67.0; `MoveTo` before) goes to a pathable spot; while a unit holds the item, in its inventory, bag or equipment slots, they read the unit's place |
 | `Carrier`, `IsCarried` | the unit that picked it up, while it still holds it: null for an item in a bag or equipped (the 3.0 inventory), and in `OnDropped` it is still the unit, except for a drop at a death or after `RemoveUnit` (below), where it is already null |
 | `Carry` | a scope from each pick-up into the inventory or an equipment slot to the drop: what it holds, `heldBy: Item.Carry` in `OnPickedUp`, ends at the drop, with no `OnDropped` to write; still live in `OnDropped`; it ends inside `Drop`, and a moment after a drop the player makes, since the game fires a drop for a move between slots too, which keeps it; the 3.0 bag starts none, so a gift held by it is not given there |
 
@@ -562,7 +565,7 @@ comment.
 | `Restore()` | brings a dead destructable back at its most life, with `OnRestored` run; `Restore(showBirth: true)` plays its birth animation; does nothing to a living one |
 | `X`, `Y` | read; where the game put it, which is not always where it was asked: a tree asked at 1000 stands at 960 |
 | `Open()`, `Close()`, `IsOpen` | a gate, as World Editor's gate action: `Open` kills it with its "death alternate" animation, `Close` brings it back with its birth; neither runs `OnDeath` or `OnRestored` |
-| `Show()`, `Hide()`, `IsShown` | a hidden destructable keeps its life and is still found |
+| `IsHidden` | read and set, as on a unit (since 0.67.0; `Show()`, `Hide()` and `IsShown` before): a hidden destructable keeps its life and is still found |
 | `PlayAnimation(name)`, `QueueAnimation(name)`, `AnimationSpeed` | as on units, by name only |
 | `Tint(red, green, blue, alpha)` | tints its model; nothing to read back |
 | `Invulnerable`, `OccluderHeight` | read and set; `Kill()` and `Life` still kill an invulnerable one |

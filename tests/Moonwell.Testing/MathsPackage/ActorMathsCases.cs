@@ -13,7 +13,7 @@ namespace Moonwell.Testing
         private static Item ItemAt(FakeWorld world, float x, float y)
         {
             var item = Item.Of(world.NewItem(ObjectTypes.FourCC("ratc")))!;
-            item.MoveTo(x, y);
+            item.PlaceAt(x, y);
             return item;
         }
 
@@ -24,7 +24,7 @@ namespace Moonwell.Testing
             Expect.True(ItemAt(world, 7f, 8f).Position() == new Vector2(7f, 8f), "item");
         }
 
-        /// <summary>PlaceAt and MoveTo reach the same world calls as core's float methods of those names.</summary>
+        /// <summary>PlaceAt and Teleport reach the same world calls as core's float methods of those names.</summary>
         public static void PlaceAndMove(FakeWorld world)
         {
             var unit = UnitAt(world, 0f, 0f);
@@ -32,11 +32,11 @@ namespace Moonwell.Testing
             unit.PlaceAt(new Vector2(10f, 20f));
             Expect.Equal("place", world.UnitCalls[world.UnitCalls.Count - 1], "PlaceAt places");
             Expect.True(unit.Position() == new Vector2(10f, 20f), "placed at (10, 20)");
-            unit.MoveTo(new Vector2(30f, 40f));
-            Expect.Equal("move", world.UnitCalls[world.UnitCalls.Count - 1], "MoveTo moves");
+            unit.Teleport(new Vector2(30f, 40f));
+            Expect.Equal("move", world.UnitCalls[world.UnitCalls.Count - 1], "Teleport moves");
             Expect.True(unit.Position() == new Vector2(30f, 40f), "moved to (30, 40)");
             var item = ItemAt(world, 0f, 0f);
-            item.MoveTo(new Vector2(5f, 6f));
+            item.PlaceAt(new Vector2(5f, 6f));
             Expect.True(item.Position() == new Vector2(5f, 6f), "item moved to (5, 6)");
         }
 

@@ -58,6 +58,7 @@ namespace Moonwell.Testing
             AddAuditAreas(list);
             AddInput(list);
             AddFrames(list);
+            AddLetterCases(list);
             AddFrames2(list);
             AddFrames3(list);
             AddFrames4(list);
@@ -2259,7 +2260,6 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "local.guard.local-things-silent", Run = LocalCases.LocalThingsAreSilent });
             list.Add(new Case { Name = "map.components-in-order", Run = MapCases.ComponentsInOrder });
             list.Add(new Case { Name = "map.components-not-added-early", Run = MapCases.ComponentsNotAddedEarly });
-            list.Add(new Case { Name = "map.components-assigned", Run = MapCases.ComponentsAssigned });
             list.Add(new Case { Name = "map.components-add-many", Run = MapCases.ComponentsAddMany });
             list.Add(new Case { Name = "map.begin-takes-in-placed", Run = MapCases.BeginTakesInPlaced });
         }
@@ -2269,12 +2269,10 @@ namespace Moonwell.Testing
         {
             list.Add(new Case { Name = "map.player-components-per-player", Run = MapCases.PlayerComponentsPerPlayer });
             list.Add(new Case { Name = "map.player-components-in-order", Run = MapCases.PlayerComponentsInOrder });
-            list.Add(new Case { Name = "map.player-components-assigned", Run = MapCases.PlayerComponentsAssigned });
             list.Add(new Case { Name = "map.player-components-not-made-early", Run = MapCases.PlayerComponentsNotMadeEarly });
             list.Add(new Case { Name = "map.player-components-hear-placed-units", Run = MapCases.PlayerComponentsHearPlacedUnits });
             list.Add(new Case { Name = "map.player-component-maker-fails", Run = MapCases.PlayerComponentMakerFails });
             list.Add(new Case { Name = "map.player-components-none-listed", Run = MapCases.PlayerComponentsNoneListed });
-            list.Add(new Case { Name = "units.subclass-assigning-drops-parent", Run = MapCases.SubclassAssigningDropsParent });
             list.Add(new Case { Name = "units.subclass-add-many-keeps-parent", Run = MapCases.SubclassAddManyKeepsParent });
             list.Add(new Case { Name = "units.create-default-facing", Run = MapCases.CreateDefaultFacing });
             list.Add(new Case { Name = "map.settings-default-empty", Run = MapCases.SettingsDefaultEmpty });
@@ -2302,7 +2300,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.dictionary-key", Run = UnitCases.DictionaryKey });
             list.Add(new Case { Name = "units.life-and-mana", Run = UnitCases.LifeAndMana });
             list.Add(new Case { Name = "units.position", Run = UnitCases.Position });
-            list.Add(new Case { Name = "units.move-to", Run = UnitCases.MoveTo });
+            list.Add(new Case { Name = "units.teleport", Run = UnitCases.Teleport });
             list.Add(new Case { Name = "units.facing", Run = UnitCases.Facing });
             list.Add(new Case { Name = "units.level", Run = UnitCases.Level });
             list.Add(new Case { Name = "units.kill", Run = UnitCases.Kill });
@@ -3489,8 +3487,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "items.owner-follows-an-unseen-pick-up", Run = ItemCases.OwnerFollowsAnUnseenPickUp });
             list.Add(new Case { Name = "items.owner-follows-a-new-carrier", Run = ItemCases.OwnerFollowsANewCarrier });
             list.Add(new Case { Name = "items.position", Run = ItemCases.Position });
-            list.Add(new Case { Name = "items.move-keeps-the-place-the-game-gives", Run = ItemCases.MoveToKeepsThePlaceTheGameGives });
-            list.Add(new Case { Name = "items.move-removed-keeps-the-last-place", Run = ItemCases.MoveToOnARemovedItemKeepsTheLastPlace });
+            list.Add(new Case { Name = "items.place-keeps-the-place-the-game-gives", Run = ItemCases.PlaceAtKeepsThePlaceTheGameGives });
+            list.Add(new Case { Name = "items.place-removed-keeps-the-last-place", Run = ItemCases.PlaceAtOnARemovedItemKeepsTheLastPlace });
             list.Add(new Case { Name = "items.carrier", Run = ItemCases.Carrier });
             list.Add(new Case { Name = "items.carrier-in-hooks", Run = ItemCases.CarrierInHooks });
             list.Add(new Case { Name = "items.carrier-dies", Run = ItemCases.CarrierDies });
@@ -3624,6 +3622,16 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "cast.ends-with-unit", Run = AbilityCases.EndsWithUnit });
             list.Add(new Case { Name = "cast.other-ability-end-keeps", Run = AbilityCases.OtherAbilityEndKeeps });
             list.Add(new Case { Name = "cast.map-cast-listens", Run = AbilityCases.MapCastListens });
+        }
+
+        private static void AddLetterCases(List<Case> list)
+        {
+            list.Add(new Case { Name = "letters.command-in-other-case", Run = LetterCaseCases.CommandInOtherCase });
+            list.Add(new Case { Name = "letters.prefix-name-of-another-length", Run = LetterCaseCases.PrefixNameOfAnotherLength });
+            list.Add(new Case { Name = "letters.class-found-in-any-case", Run = LetterCaseCases.ClassFoundInAnyCase });
+            list.Add(new Case { Name = "letters.transmission-time", Run = LetterCaseCases.TransmissionTimeByLetters });
+            list.Add(new Case { Name = "letters.label-text-cut-at-letters", Run = LetterCaseCases.LabelTextCutAtLetters });
+            list.Add(new Case { Name = "letters.file-text-in-bytes", Run = LetterCaseCases.FileTextCountedInBytes });
         }
 
         private static void AddLast4(List<Case> list)

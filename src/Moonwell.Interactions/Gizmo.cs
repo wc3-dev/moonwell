@@ -26,8 +26,8 @@ namespace Moonwell
         /// <summary>The seconds between ticks; 0 for none.</summary>
         internal float tick;
 
-        /// <summary>The components the class starts with, added in order when the gizmo is created: after its scope is set and before OnCreated runs. A class lists them in its constructor. Assigning a new list drops what a parent class listed.</summary>
-        protected List<GizmoComponent> Components { get; set; } = new List<GizmoComponent>();
+        /// <summary>The components the class starts with, added in order when the gizmo is created: after its scope is set and before OnCreated runs. A class lists them in its constructor. Only added to: the list has no setter (since 0.67.0), so what a parent class listed stays.</summary>
+        protected List<GizmoComponent> Components { get; } = new List<GizmoComponent>();
 
         /// <summary>The gizmo's left-to-right place. Setting it moves the gizmo's entry to the cell of the new place at once.</summary>
         [LocalSafe]

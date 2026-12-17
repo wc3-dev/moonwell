@@ -4,21 +4,21 @@ namespace Moonwell
     public enum Controller
     {
         /// <summary>A person.</summary>
-        User,
+        User = 0,
 
         /// <summary>A computer.</summary>
-        Computer,
+        Computer = 1,
 
         /// <summary>A rescuable player.</summary>
-        Rescuable,
+        Rescuable = 2,
 
         /// <summary>A neutral player.</summary>
-        Neutral,
+        Neutral = 3,
 
         /// <summary>The creeps.</summary>
-        Creep,
+        Creep = 4,
 
         /// <summary>No one.</summary>
-        None,
+        None = 5,
     }
 }

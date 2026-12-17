@@ -26,7 +26,7 @@ namespace Moonwell
         /// <summary>How deep order reactions are nested now: an order given inside an order reaction runs its own inside.</summary>
         private static int orderDepth;
 
-        /// <summary>How many of Moonwell's calls that give a unit an order event are open now (its Order, OrderAt and OrderOn, MoveTo, Give to a slot, a change of owner): an order whose event comes inside one is from code. A count, so a nested call can't reset it.</summary>
+        /// <summary>How many of Moonwell's calls that give a unit an order event are open now (its Order, OrderAt and OrderOn, Teleport, Give to a slot, a change of owner): an order whose event comes inside one is from code. A count, so a nested call can't reset it.</summary>
         internal static int CodeOrders;
 
         /// <summary>The value of CodeOrders inside the innermost open queue call (Queue, QueueAt, QueueOn), which an order given inside it, by a reaction, is deeper than. An order event with CodeOrders equal to it is the queued order's own, and leaves the orders the unit is expected to be given back as they are; any other order from code drops the game's queue.</summary>

@@ -40,8 +40,8 @@ namespace Moonwell
         /// <summary>The cast the unit has started and that has not yet taken effect (decision 225); null when none.</summary>
         internal Cast? Starting;
 
-        /// <summary>The components the class starts with, added in order when the unit enters. Assigning a new list drops what a parent class listed.</summary>
-        protected List<UnitComponent> Components { get; set; } = new List<UnitComponent>();
+        /// <summary>The components the class starts with, added in order when the unit enters. Only added to: the list has no setter (since 0.67.0), so what a parent class listed stays.</summary>
+        protected List<UnitComponent> Components { get; } = new List<UnitComponent>();
 
         // The instance fields are internal, not private, as a map's subclass may name a field of its own the same (see Scope).
 

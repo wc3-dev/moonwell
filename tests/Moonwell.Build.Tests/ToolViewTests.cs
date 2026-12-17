@@ -202,7 +202,7 @@ namespace Moonwell.Build.Tests
         [InstallFact]
         public void mdx_shows_the_games_files_a_model_names_and_what_those_name()
         {
-            var (exitCode, output, error) = Mdx(@"Abilities\Spells\Orc\LightningBolt\LightningBoltMissile.mdx", "--mode", "sd");
+            var (exitCode, output, error) = Mdx(@"Abilities\Spells\Orc\LightningBolt\LightningBoltMissile.mdx", "--graphics", "classic");
 
             Assert.True(exitCode == 0, error);
             var lines = output.Split('\n').Select(line => line.TrimEnd('\r')).ToList();

@@ -191,12 +191,12 @@ namespace Moonwell.Testing
             Expect.Near(-64.0f, world.UnitY(handle), "the game's y");
         }
 
-        /// <summary>MoveTo moves the unit through the game's pathing, which is another call than PlaceAt.</summary>
-        public static void MoveTo(FakeWorld world)
+        /// <summary>Teleport moves the unit through the game's pathing, which is another call than PlaceAt.</summary>
+        public static void Teleport(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
 
-            unit.MoveTo(512.0f, 256.0f);
+            unit.Teleport(512.0f, 256.0f);
 
             Expect.Equal(1, world.UnitCalls.Count, "calls to the game");
             Expect.Equal("move", world.UnitCalls[0], "the call was a move");
@@ -764,39 +764,50 @@ namespace Moonwell.Testing
             world.GameBuffs.Give(unit.Handle, ObjectTypes.FourCC("Badp"), 0.0f, false, true, false, false, true);
         }
 
-        /// <summary>RemoveGameBuffs and CountGameBuffs pass the seven filters of UnitRemoveBuffsEx and UnitCountBuffsEx in order, and the simulation reads them as the game does (seen 12-05): magic, physical and autoDispel narrow, aura and timedLife add, and with no polarity a count takes both and a removal nothing. A gone unit counts 0 and ignores the removal.</summary>
+        /// <summary>RemoveGameBuffs and CountGameBuffs pass the filters of one GameBuffs to UnitRemoveBuffsEx and UnitCountBuffsEx, and the simulation reads them as the game does (seen 12-05): magic, physical and autoDispel narrow, aura and timedLife add, and with no polarity a count takes both and a removal nothing. A gone unit counts 0 and ignores the removal.</summary>
         public static void GameBuffFilters(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
             GiveKinds(world, unit);
 
-            Expect.Equal(5, unit.CountGameBuffs(), "defaults: both polarities, any kind, no aura and no timed life");
-            Expect.Equal(1, unit.CountGameBuffs(negative: false, magic: true), "positive magic only");
-            Expect.Equal(4, unit.CountGameBuffs(positive: false), "negative only");
-            Expect.Equal(3, unit.CountGameBuffs(magic: true), "magic only");
-            Expect.Equal(1, unit.CountGameBuffs(physical: true), "physical only");
-            Expect.Equal(0, unit.CountGameBuffs(magic: true, physical: true), "no buff is both");
-            Expect.Equal(1, unit.CountGameBuffs(autoDispel: true), "auto-dispel only");
-            Expect.Equal(6, unit.CountGameBuffs(aura: true), "the aura flag adds the aura's buff");
-            Expect.Equal(6, unit.CountGameBuffs(timedLife: true), "the timed life flag adds the timed life's buff");
-            Expect.Equal(5, unit.CountGameBuffs(positive: false, negative: false), "a count with no polarity takes both");
-            unit.RemoveGameBuffs(positive: false, negative: false);
-            Expect.Equal(5, unit.CountGameBuffs(), "a removal with none takes nothing");
+            Expect.Equal(5, unit.CountGameBuffs(), "nothing named: both polarities, any kind, no aura and no timed life");
+            Expect.Equal(1, unit.CountGameBuffs(GameBuffs.Positive | GameBuffs.Magic), "positive magic only");
+            Expect.Equal(4, unit.CountGameBuffs(GameBuffs.Negative), "negative only");
+            Expect.Equal(5, unit.CountGameBuffs(GameBuffs.Positive | GameBuffs.Negative), "both polarities named is the same as neither");
+            Expect.Equal(3, unit.CountGameBuffs(GameBuffs.Magic), "magic only");
+            Expect.Equal(1, unit.CountGameBuffs(GameBuffs.Physical), "physical only");
+            Expect.Equal(4, unit.CountGameBuffs(GameBuffs.Magic | GameBuffs.Physical), "both kinds named: either, where the native matches nothing, each buff counted once");
+            Expect.Equal(1, unit.CountGameBuffs(GameBuffs.AutoDispel), "auto-dispel only");
+            Expect.Equal(1, unit.CountGameBuffs(GameBuffs.AutoDispel | GameBuffs.Magic | GameBuffs.Physical), "auto-dispel, of either kind");
+            Expect.Equal(6, unit.CountGameBuffs(GameBuffs.Aura), "the aura flag adds the aura's buff");
+            Expect.Equal(6, unit.CountGameBuffs(GameBuffs.TimedLife), "the timed life flag adds the timed life's buff");
+            Expect.True(unit.HasGameBuffs(GameBuffs.Positive), "a helpful one");
+            Expect.True(!unit.HasGameBuffs(GameBuffs.Positive | GameBuffs.Physical), "no positive physical one");
 
-            unit.RemoveGameBuffs(negative: false, magic: true);
+            unit.RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic);
             Expect.Equal(0, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bpos")), "the positive magic buff is off");
             Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bneg")), "the negative magic buff stays");
             Expect.Equal(4, unit.CountGameBuffs(), "and the rest");
 
-            unit.RemoveGameBuffs(physical: true);
+            unit.RemoveGameBuffs(GameBuffs.Physical);
             Expect.Equal(0, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bphy")), "a physical removal takes the physical buff");
             Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bnon")), "and leaves the one that is neither");
 
+            unit.RemoveGameBuffs(GameBuffs.Magic | GameBuffs.Physical);
+            Expect.Equal(0, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bneg")), "magic and physical named: the magic ones go");
+            Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Bnon")), "and the one that is neither stays");
+
             unit.RemoveGameBuffs();
-            Expect.Equal(0, unit.CountGameBuffs(), "the defaults take every kind");
-            Expect.Equal(1, world.AbilityLevel(unit.Handle, ObjectTypes.FourCC("Baur")), "but an aura's buff stays");
-            unit.RemoveGameBuffs(timedLife: true, aura: true);
-            Expect.Equal(0, unit.CountGameBuffs(timedLife: true, aura: true), "all gone with the flags");
+            Expect.Equal(0, unit.CountGameBuffs(), "nothing named takes every kind");
+            unit.RemoveGameBuffs(GameBuffs.TimedLife | GameBuffs.Aura);
+            Expect.Equal(0, unit.CountGameBuffs(GameBuffs.TimedLife | GameBuffs.Aura), "all gone with the flags");
+
+            var other = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
+            GiveKinds(world, other);
+            other.RemoveGameBuffs(GameBuffs.Aura);
+            Expect.Equal(0, world.AbilityLevel(other.Handle, ObjectTypes.FourCC("Baur")), "naming only Aura takes both polarities and any kind, the aura's buff with them");
+            Expect.Equal(0, other.CountGameBuffs(), "the others go too");
+            Expect.Equal(1, world.AbilityLevel(other.Handle, ObjectTypes.FourCC("Btlf")), "but the timed life stays");
 
             var gone = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
             GiveKinds(world, gone);
@@ -895,7 +906,7 @@ namespace Moonwell.Testing
             unit.Mana = 1.0f;
             unit.MaxMana = 1.0f;
             unit.PlaceAt(99.0f, 99.0f);
-            unit.MoveTo(99.0f, 99.0f);
+            unit.Teleport(99.0f, 99.0f);
             unit.Facing = 99.0f;
             unit.FaceNow(99.0f);
             unit.IsPaused = false;

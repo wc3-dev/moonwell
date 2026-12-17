@@ -109,7 +109,7 @@ protected override void OnAdded()
   map's `OnUnitOrdered` still hear them. An item's use, a toggle or an autocast change nothing the unit does and get
   no answer.
 - An order from code always goes through: the brain's own, the unit's `Order`, `OrderAt`, `OrderOn`, `Build` and
-  `Train`, and the stop that `MoveTo` or a change of owner gives. The order that comes back after a queued one from
+  `Train`, and the stop that `Teleport` or a change of owner gives. The order that comes back after a queued one from
   code (`Queue`, `QueueAt`, `QueueOn`) counts as from code when it was, so a unit given a move and then a queued
   order in front of it goes on with the move; one that was a player's is answered as before. The repair the game
   orders a human's worker to do on the building its `Build` just laid down counts as from code too; a build given with the natives does not. On the brain's attack-move the unit fights what it meets, as an attack-move

@@ -116,7 +116,7 @@ namespace Moonwell.Build
                 ReadCliffs(map, name),
                 SettingOf(map, "KeepPathing").GetValue(map) is true,
                 ReadNumber(map, "StockAssets"),
-                SettingOf(map, "OrderedDictionaries").GetValue(map) is true,
+                SettingOf(map, "OrderedDictionaries").GetValue(map) is not false,
                 meleeSetting ?? InfoMelee(project),
                 meleeSetting.HasValue);
         }

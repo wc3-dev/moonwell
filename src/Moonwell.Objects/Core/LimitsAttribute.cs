@@ -11,7 +11,7 @@ namespace Moonwell.Objects
     /// </summary>
     /// @CSharpLua.Ignore
     [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
-    public sealed class LimitsAttribute : Attribute
+    internal sealed class LimitsAttribute : Attribute
     {
         /// <summary>The lowest value allowed; <see cref="double.NegativeInfinity"/> for no lower limit.</summary>
         public double Min { get; }

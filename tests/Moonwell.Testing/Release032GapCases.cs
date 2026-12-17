@@ -100,13 +100,13 @@ namespace Moonwell.Testing
             Expect.True(!unit.HasGameBuffs(), "no buffs");
             world.GameBuffs.Give(handle, ObjectTypes.FourCC("Bslo"));
             Expect.True(unit.HasGameBuffs(), "a buff");
-            Expect.True(unit.HasGameBuffs(positive: false), "a harmful one");
-            Expect.True(!unit.HasGameBuffs(negative: false, magic: true), "no positive magic buff");
+            Expect.True(unit.HasGameBuffs(GameBuffs.Negative), "a harmful one");
+            Expect.True(!unit.HasGameBuffs(GameBuffs.Positive | GameBuffs.Magic), "no positive magic buff");
             world.GameBuffs.Give(handle, ObjectTypes.FourCC("Bblo"), positive: true);
-            Expect.True(unit.HasGameBuffs(negative: false, magic: true), "a positive magic buff");
-            unit.RemoveGameBuffs(negative: false, magic: true);
-            Expect.True(!unit.HasGameBuffs(negative: false, magic: true), "dispelled");
-            Expect.True(unit.HasGameBuffs(positive: false), "the harmful one stays");
+            Expect.True(unit.HasGameBuffs(GameBuffs.Positive | GameBuffs.Magic), "a positive magic buff");
+            unit.RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic);
+            Expect.True(!unit.HasGameBuffs(GameBuffs.Positive | GameBuffs.Magic), "dispelled");
+            Expect.True(unit.HasGameBuffs(GameBuffs.Negative), "the harmful one stays");
         }
 
         /// <summary>IsUnderConstruction starts listening for construction at its first read and follows the start and finish of a building.</summary>

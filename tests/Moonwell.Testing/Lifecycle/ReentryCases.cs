@@ -391,7 +391,7 @@ namespace Moonwell.Testing
             unit.FlyHeight = 50.0f;
             unit.Name = "Gone";
             unit.Tint(1, 2, 3);
-            unit.MoveTo(5.0f, 5.0f);
+            unit.Teleport(5.0f, 5.0f);
             unit.PlaceAt(5.0f, 5.0f);
             unit.FaceNow(10.0f);
             unit.Kill();

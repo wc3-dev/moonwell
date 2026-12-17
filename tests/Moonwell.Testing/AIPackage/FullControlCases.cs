@@ -259,7 +259,7 @@ namespace Moonwell.Testing
             Expect.Equal("move", unit.CurrentOrder, "and the unit is on it, not left on hold");
         }
 
-        /// <summary>Moonwell's calls that give the unit an order event are from code: MoveTo's stop, a slot move's 852005 and a change of owner's stop are never answered; an item's use, an instant order, isn't either, whoever gives it.</summary>
+        /// <summary>Moonwell's calls that give the unit an order event are from code: Teleport's stop, a slot move's 852005 and a change of owner's stop are never answered; an item's use, an instant order, isn't either, whoever gives it.</summary>
         public static void CodeCalls(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(Footman, slot: 0))!;
@@ -270,8 +270,8 @@ namespace Moonwell.Testing
             world.Orders.Clear();
 
             brain.OrderAt(Orders.Move, 500f, 0f);
-            unit.MoveTo(100f, 0f);
-            Expect.Equal("", unit.CurrentOrder, "MoveTo stops the unit");
+            unit.Teleport(100f, 0f);
+            Expect.Equal("", unit.CurrentOrder, "Teleport stops the unit");
             brain.OrderAt(Orders.Move, 500f, 0f);
             Expect.True(unit.Give(item, 3), "the item moves to the fourth slot");
             Expect.Equal("move", unit.CurrentOrder, "and the move goes on");

@@ -4,21 +4,21 @@ namespace Moonwell
     public enum Race
     {
         /// <summary>Human.</summary>
-        Human,
+        Human = 0,
 
         /// <summary>Orc.</summary>
-        Orc,
+        Orc = 1,
 
         /// <summary>Undead.</summary>
-        Undead,
+        Undead = 2,
 
         /// <summary>Night elf.</summary>
-        NightElf,
+        NightElf = 3,
 
         /// <summary>Demon, the game's race of some neutral players.</summary>
-        Demon,
+        Demon = 4,
 
         /// <summary>Any other race.</summary>
-        Other,
+        Other = 5,
     }
 }

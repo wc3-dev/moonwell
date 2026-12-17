@@ -161,16 +161,16 @@ namespace Moonwell
     public enum SoundEnvironment
     {
         /// <summary>The game's default, as World Editor's "Default".</summary>
-        Default,
+        Default = 0,
 
         /// <summary>A dungeon's.</summary>
-        Dungeon,
+        Dungeon = 1,
 
         /// <summary>A lake's.</summary>
-        Lake,
+        Lake = 2,
 
         /// <summary>The psychotic one.</summary>
-        Psychotic,
+        Psychotic = 3,
     }
 
     /// <summary>
