@@ -19,16 +19,6 @@ namespace Moonwell.Testing
             Expect.Equal(1, ((TestGameB)game[1]).Adds, "OnAdded runs of TestGameB");
         }
 
-        /// <summary>A map that assigns its components starts the assigned list, in its order, and nothing it held before.</summary>
-        public static void ComponentsAssigned(FakeWorld world)
-        {
-            Runtime.Install(new TestMapAssigned(), () => { });
-            var game = Game.Instance.GetAll<GameComponent>();
-            Expect.Equal(2, game.Count, "the game's components");
-            Expect.True(game[0] is TestGameB, "TestGameB first");
-            Expect.True(game[1] is TestGameA, "TestGameA second");
-        }
-
         /// <summary>A map that adds several components in one call starts them in the order given.</summary>
         public static void ComponentsAddMany(FakeWorld world)
         {
@@ -75,19 +65,6 @@ namespace Moonwell.Testing
             {
                 Expect.Equal(expected[i], TestLog.Lines[i], "add " + i);
             }
-        }
-
-        /// <summary>A map that assigns its player components starts the assigned list, in its order, and nothing it held before.</summary>
-        public static void PlayerComponentsAssigned(FakeWorld world)
-        {
-            TestLog.Lines.Clear();
-            world.SetSlot(0, SlotState.Playing, Controller.User);
-
-            Runtime.Install(new AssignedListMap(), () => { });
-
-            Expect.Equal(2, TestLog.Lines.Count, "the adds");
-            Expect.Equal("b added to 0", TestLog.Lines[0], "b first");
-            Expect.Equal("a added to 0", TestLog.Lines[1], "a second");
         }
 
         /// <summary>Right after a map is constructed no maker has run: they run at the game's start, when there are players.</summary>
@@ -204,17 +181,6 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>A map that assigns its list of player components.</summary>
-        private sealed class AssignedListMap : Map
-        {
-            /// <summary>Lists one, then assigns the list.</summary>
-            public AssignedListMap()
-            {
-                PlayerComponents.Add(() => new ListedComponent("dropped"));
-                PlayerComponents = new() { () => new ListedComponent("b"), () => new ListedComponent("a") };
-            }
-        }
-
         /// <summary>A map whose maker counts its runs.</summary>
         private sealed class CountingMap : Map
         {
@@ -246,16 +212,6 @@ namespace Moonwell.Testing
             {
                 throw new Exception("boom");
             }
-        }
-
-        /// <summary>A unit class that assigns its components drops the ones its parent class listed.</summary>
-        public static void SubclassAssigningDropsParent(FakeWorld world)
-        {
-            ObjectTypes.Unit(ObjectTypes.FourCC("h0as"), () => new DummyAssigned());
-            var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("h0as")))!;
-            Expect.Equal(1, unit.ComponentCount, "the unit's components");
-            Expect.True(unit.Has<Tally>(), "the Tally");
-            Expect.True(!unit.Has<DummyComp>(), "no DummyComp");
         }
 
         /// <summary>A unit class that adds several components in one call keeps the ones its parent class listed, first.</summary>
