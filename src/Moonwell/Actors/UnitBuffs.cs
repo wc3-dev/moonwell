@@ -11,25 +11,57 @@ namespace Moonwell
             }
         }
 
-        /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx, with the same seven filters in the same order). <c>positive</c> and <c>negative</c> say the polarities taken; with both false nothing is. <c>magic</c> narrows to magic buffs and <c>physical</c> to physical ones, so both true match nothing, and neither takes any buff, those that are neither (a stun, Frost Armor's slow) included. <c>autoDispel</c> narrows to the buffs the game can dispel by itself. <c>aura</c> and <c>timedLife</c> add the auras' buffs and a summon's timed life, which are left alone otherwise; taking a Water Elemental's timed life kills it, and the one UnitApplyTimedLife gives with 'BTLF' is not reached. All seen 12-05. A positive magic buff alone reads <c>RemoveGameBuffs(negative: false, magic: true)</c>. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. Does nothing once the unit is gone.</summary>
-        public void RemoveGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        /// <summary>Takes off the game's buffs the filters match (UnitRemoveBuffsEx; since 0.67.0 the filters are one <see cref="GameBuffs"/>, where seven bools were). Naming neither <c>Positive</c> nor <c>Negative</c> takes both polarities; naming neither <c>Magic</c> nor <c>Physical</c> takes buffs of any kind, those that are neither (a stun, Frost Armor's slow) included; naming both takes either, which the game's native does not (it matches nothing), so it is asked twice. <c>AutoDispel</c> narrows to the buffs the game can dispel by itself. <c>Aura</c> and <c>TimedLife</c> add the auras' buffs and a summon's timed life, which are left alone otherwise; taking a Water Elemental's timed life kills it, and the one UnitApplyTimedLife gives with 'BTLF' is not reached. A positive magic buff alone reads <c>RemoveGameBuffs(GameBuffs.Positive | GameBuffs.Magic)</c>, and with nothing named it takes every game buff of both polarities and any kind but an aura's and a timed life's, as before. The native does not reach a buff put on by <c>Apply</c>, nor one of Moonwell's classes whose game buff it takes off: that class ends as when the game takes the buff off. Does nothing once the unit is gone.</summary>
+        public void RemoveGameBuffs(GameBuffs buffs = default)
         {
             if (InGame())
             {
-                Runtime.World.RemoveGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel);
+                var both = (buffs & (GameBuffs.Positive | GameBuffs.Negative)) == 0;
+                var positive = both || (buffs & GameBuffs.Positive) != 0;
+                var negative = both || (buffs & GameBuffs.Negative) != 0;
+                var timedLife = (buffs & GameBuffs.TimedLife) != 0;
+                var aura = (buffs & GameBuffs.Aura) != 0;
+                var autoDispel = (buffs & GameBuffs.AutoDispel) != 0;
+                if ((buffs & GameBuffs.Magic) != 0 && (buffs & GameBuffs.Physical) != 0)
+                {
+                    // The native matches nothing when both are asked for: the magic ones, then the physical ones.
+                    Runtime.World.RemoveGameBuffs(Handle, positive, negative, true, false, timedLife, aura, autoDispel);
+                    Runtime.World.RemoveGameBuffs(Handle, positive, negative, false, true, timedLife, aura, autoDispel);
+                }
+                else
+                {
+                    Runtime.World.RemoveGameBuffs(Handle, positive, negative, (buffs & GameBuffs.Magic) != 0, (buffs & GameBuffs.Physical) != 0, timedLife, aura, autoDispel);
+                }
             }
         }
 
-        /// <summary>How many of the game's buffs the filters match (UnitCountBuffsEx), read as <c>RemoveGameBuffs</c> reads them but for one thing: with <c>positive</c> and <c>negative</c> both false the game counts both polarities, where it removes none (seen 12-05). It counts the game's buffs only, not a buff put on by <c>Apply</c>. Reads 0 once the unit is gone.</summary>
-        public int CountGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        /// <summary>How many of the game's buffs the filters match (UnitCountBuffsEx), with the meaning of <c>RemoveGameBuffs</c>; with <c>Magic</c> and <c>Physical</c> both named it is the magic ones and the physical ones added, a buff counted once (the game has been seen to give none that is both). It counts the game's buffs only, not a buff put on by <c>Apply</c>. Reads 0 once the unit is gone.</summary>
+        public int CountGameBuffs(GameBuffs buffs = default)
         {
-            return InGame() ? Runtime.World.CountGameBuffs(Handle, positive, negative, magic, physical, timedLife, aura, autoDispel) : 0;
+            if (!InGame())
+            {
+                return 0;
+            }
+
+            var both = (buffs & (GameBuffs.Positive | GameBuffs.Negative)) == 0;
+            var positive = both || (buffs & GameBuffs.Positive) != 0;
+            var negative = both || (buffs & GameBuffs.Negative) != 0;
+            var timedLife = (buffs & GameBuffs.TimedLife) != 0;
+            var aura = (buffs & GameBuffs.Aura) != 0;
+            var autoDispel = (buffs & GameBuffs.AutoDispel) != 0;
+            if ((buffs & GameBuffs.Magic) != 0 && (buffs & GameBuffs.Physical) != 0)
+            {
+                return Runtime.World.CountGameBuffs(Handle, positive, negative, true, false, timedLife, aura, autoDispel)
+                    + Runtime.World.CountGameBuffs(Handle, positive, negative, false, true, timedLife, aura, autoDispel);
+            }
+
+            return Runtime.World.CountGameBuffs(Handle, positive, negative, (buffs & GameBuffs.Magic) != 0, (buffs & GameBuffs.Physical) != 0, timedLife, aura, autoDispel);
         }
 
-        /// <summary>Whether the game's buffs the filters match are on the unit: <c>CountGameBuffs(...) &gt; 0</c>, with the same seven filters. <c>HasGameBuffs(positive: false)</c> asks for harmful (negative) buffs of any kind, <c>HasGameBuffs(negative: false, magic: true)</c> for the positive magic buffs <c>RemoveGameBuffs</c> would dispel. False once the unit is gone.</summary>
-        public bool HasGameBuffs(bool positive = true, bool negative = true, bool magic = false, bool physical = false, bool timedLife = false, bool aura = false, bool autoDispel = false)
+        /// <summary>Whether the game's buffs the filters match are on the unit: <c>CountGameBuffs(buffs) &gt; 0</c>, with the same filters. <c>HasGameBuffs(GameBuffs.Negative)</c> asks for harmful buffs of any kind, <c>HasGameBuffs(GameBuffs.Positive | GameBuffs.Magic)</c> for the positive magic buffs <c>RemoveGameBuffs</c> would dispel. False once the unit is gone.</summary>
+        public bool HasGameBuffs(GameBuffs buffs = default)
         {
-            return CountGameBuffs(positive, negative, magic, physical, timedLife, aura, autoDispel) > 0;
+            return CountGameBuffs(buffs) > 0;
         }
 
         /// <summary>Whether the unit has a game buff with this id now, as the game answers it (GetUnitAbilityLevel of the buff's id): <c>unit.HasGameBuff(ObjectTypes.FourCC("Bclf"))</c>. For a buff of the game's own, a spell's or an aura's, that no map class stands for. False once the unit is gone.</summary>
