@@ -24,7 +24,7 @@ Moonwell runs on Windows. You need:
 
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - Warcraft III: Reforged
-- Moonwell is designed to work on the latest patch. 1.29 not yet supported.
+- Moonwell is designed to work on the latest patch. Its natives and standard object values were made from game 3.0.1.24371, and a build warns when the installed game is another version. 1.29 not yet supported.
 
 Install the cli:
 

@@ -1,0 +1,3 @@
+# Written by Moonwell.Generator natives: the game the natives and the standard objects were made from. Do not edit.
+version	3.0.1.24371
+common.j	fb271158724464165a824cd77d6ea826aaf107ba7d511c346bb263997e1ae0c0

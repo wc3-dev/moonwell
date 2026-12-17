@@ -123,6 +123,7 @@ namespace Moonwell.Build
             }
 
             AssetChecks.Run(project, targetPath, objects, log, standardForChecks, setForChecks);
+            GameVersionCheck.Warn(log, options.SayGameVersionOnce);
 
             var archivePath = string.IsNullOrWhiteSpace(options.Output) ? project.ArchivePath : Path.GetFullPath(options.Output);
             try

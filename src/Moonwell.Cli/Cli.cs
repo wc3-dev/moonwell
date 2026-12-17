@@ -439,14 +439,14 @@ namespace Moonwell.Tool
             }
         }
 
-        private static void Build(Options options, TextWriter output, TextWriter error, Action<string, string> start)
+        private static void Build(Options options, TextWriter output, TextWriter error, Action<string, string> start, bool watching = false)
         {
             if (options.Launch)
             {
                 CheckLaunch(options, MapProject.Find(options.Folder));
             }
 
-            var archive = BuildView.Show(output, error, options.Verbose, (log, step) => MapBuild.Run(options.Folder, new BuildOptions { Release = options.Release, Step = step, Output = options.Out, CheckUnused = options.CheckUnused }, log))
+            var archive = BuildView.Show(output, error, options.Verbose, (log, step) => MapBuild.Run(options.Folder, new BuildOptions { Release = options.Release, Step = step, Output = options.Out, CheckUnused = options.CheckUnused, SayGameVersionOnce = watching }, log))
                 ?? throw new ReportedException();
             if (options.Launch)
             {
@@ -536,7 +536,7 @@ namespace Moonwell.Tool
                 path => IsOutputFile(archivePath, path));
             while (true)
             {
-                Report(error, () => Build(options, output, error, start));
+                Report(error, () => Build(options, output, error, start, watching: true));
                 var say = new Say(output);
                 say.Line();
                 say.Line("[dim]Watching for changes; Ctrl+C stops[/]");

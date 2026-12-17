@@ -15,6 +15,9 @@ namespace Moonwell.Build
         /// <summary>True to run the unused-object check even when an imported map has an unreadable old script.</summary>
         public bool CheckUnused { get; init; }
 
+        /// <summary>True to say the warning of a game other than the one Moonwell's data was made from once for the process, not at each build: <c>moonwell watch</c> builds again and again.</summary>
+        public bool SayGameVersionOnce { get; init; }
+
         /// <summary>
         /// The version the map's Moonwell packages must have: null for this build's own, <see cref="PackageSources.ToolVersion"/>.
         /// The tests set it for the packages they pack with a version of their own.
