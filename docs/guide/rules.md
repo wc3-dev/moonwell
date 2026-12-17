@@ -14,7 +14,7 @@ its rule, and the one to write instead, where it is code, must build and get no 
 | MW0001 | [Changes the game inside Local.For](multiplayer.md#multiplayer) | `Local.For(p, () => u.Kill());` | `u.Kill();`, outside the block |
 | MW0002 | [Machine-local value outside Local.For](multiplayer.md#multiplayer) | `var me = Natives.GetLocalPlayer();` | `Local.For(p, () => Game.Print(u.Name));`, reading it inside the block |
 | MW0003 | [GetHandleId](multiplayer.md#multiplayer) | `var id = Natives.GetHandleId(u.Handle);` | `var hits = new OrderedMap<Unit, int>();`, keyed by the object itself |
-| MW0004 | [Loop over a Dictionary or HashSet](multiplayer.md#multiplayer) | `foreach (var pair in new Dictionary<Unit, int>()) { }` | `foreach (var pair in new OrderedMap<Unit, int>()) { }` |
+| MW0004 | [Loop over a Dictionary or HashSet](multiplayer.md#multiplayer) | `foreach (var unit in new HashSet<Unit>()) { }` | `foreach (var unit in new OrderedSet<Unit>()) { }` |
 | MW0005 | [Number type the game cannot carry](multiplayer.md#multiplayer) | `long total = 0;` | `int total = 0;` |
 | MW0006 | [Desyncs wherever it runs](multiplayer.md#multiplayer) | `Natives.SelectGroupForPlayerBJ(Natives.CreateGroup(), p.Handle);` | `p.Select(u);` |
 | MW0008 | [using static Moonwell.Natives](build.md#the-build) | `using static Moonwell.Natives;` | `var x = Natives.GetUnitX(u.Handle);` |

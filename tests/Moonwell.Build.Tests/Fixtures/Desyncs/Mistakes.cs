@@ -12,7 +12,7 @@ namespace Desyncs
             Local.For(player, () => Natives.CreateUnit(player.Handle, 0, 0f, 0f, 0f));
             var x = Natives.GetCameraTargetPositionX();
             var id = Natives.GetHandleId(player.Handle);
-            foreach (var pair in new Dictionary<int, int>())
+            foreach (var pair in new HashSet<int>())
             {
             }
 

@@ -36,8 +36,10 @@ which is in each player's language. The build rejects, as compile errors:
   A list assigned to a local later, given as a parameter, or returned by a method or a property with a body, is not seen.
 - `new Random()` without a seed, anywhere (MW0038): it reseeds the game's own random generator with each machine's
   clock. Use `Game.Random`, or `new Dice(seed)` with a seed every machine shares (see Random numbers).
-- `GetHandleId` (MW0003), looping over a `Dictionary` or `HashSet`, or one held as `IDictionary`, `ISet` or an
-  `ICollection` (MW0004; use `OrderedMap` and `OrderedSet`), and `long`, `ulong`, `uint`, `double` and `decimal`
+- `GetHandleId` (MW0003), looping over a `HashSet`, or one held as `ISet` or an `ICollection` (MW0004; use `OrderedSet`),
+  and over a `Dictionary` (or one held as `IDictionary`) too when the map class sets `OrderedDictionaries = false;` (since
+  0.67.0 a `Dictionary` is ordered by default, and the rule reads the setting from the assignments in your project: any
+  value but the constant `true` counts as off; use `OrderedMap` then), and `long`, `ulong`, `uint`, `double` and `decimal`
   (MW0005), written or given by a member of .NET or a library (`Math.PI`, `Math.Sin(x)`, `long.Parse(s)`, `double.MaxValue`,
   `Average()`); use `MathF`, `int.Parse` and `float`. The game's numbers are 32-bit floats, so a `double` computes
   differently there: write `float` and `MathF.Pow`, `MathF.Floor`, and convert the result to `int` at the end. A
