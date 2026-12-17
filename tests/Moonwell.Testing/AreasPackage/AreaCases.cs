@@ -32,10 +32,45 @@ namespace Moonwell.Testing
             protected override void OnCreated() => TestLog.Lines.Add("created");
         }
 
+        /// <summary>A pooled class whose OnCreated makes a unit of the type in Inner (0 for none) at the same place.</summary>
+        private sealed class Maker : Unit
+        {
+            public static int Inner;
+
+            protected override void OnCreated()
+            {
+                TestLog.Lines.Add("created");
+                if (Inner != 0)
+                {
+                    var type = Inner;
+                    Inner = 0;
+                    Unit.Create(type, Player.Get(1), 120.0f, 120.0f, Game.Instance);
+                }
+            }
+        }
+
+        /// <summary>A second pooled class, which the first one's OnCreated makes.</summary>
+        private sealed class Inner : Unit
+        {
+            protected override void OnCreated() => TestLog.Lines.Add("inner");
+        }
+
         /// <summary>Logs the map's OnUnitCreated, and listens for orders and owner changes, as a map that makes the pool's units take part in them.</summary>
         private sealed class PoolWatch : GameComponent
         {
-            public override void OnUnitCreated(Unit createdUnit) => TestLog.Lines.Add("unitCreated");
+            /// <summary>A type the map makes a unit of in its next OnUnitCreated, once; 0 for none.</summary>
+            public static int MakeNext;
+
+            public override void OnUnitCreated(Unit createdUnit)
+            {
+                TestLog.Lines.Add("unitCreated");
+                if (MakeNext != 0)
+                {
+                    var type = MakeNext;
+                    MakeNext = 0;
+                    Unit.Create(type, Player.Get(1), 120.0f, 120.0f, Game.Instance);
+                }
+            }
 
             public override void OnUnitOrdered(Order order) => TestLog.Lines.Add("ordered");
 
@@ -63,6 +98,46 @@ namespace Moonwell.Testing
             Game.Instance.Add(area);
             world.Advance(0.1f);
             return area;
+        }
+
+        /// <summary>A pooled unit given out inside its area, whose OnCreated makes another unit (pooled kept inside, or never pooled): both enter once.</summary>
+        public static void PooledUnitMakingAnotherUnit(FakeWorld world)
+        {
+            PoolSetup(world);
+            var maker = ObjectTypes.FourCC("hpea");
+            var footman = ObjectTypes.FourCC("hfoo");
+            ObjectTypes.Unit(maker, () => new Maker());
+            ObjectTypes.Pooled(maker);
+            var model = world.NewUnit(maker, slot: 0);
+            world.SetMaxLife(model, 420.0f);
+            world.SetLife(model, 420.0f);
+            UnitPool.Made(maker, model);
+            world.MoveUnit(model, 5000.0f, 5000.0f);
+            var first = Unit.Create(maker, Player.Get(0), 100.0f, 100.0f, Game.Instance);
+            world.Advance(0.1f);
+            first.Remove();
+            world.Advance(0.1f);
+            TestLog.Lines.Clear();
+            Maker.Inner = footman;
+            var again = Unit.Create(maker, Player.Get(0), 110.0f, 110.0f, Game.Instance);
+            Expect.Same(first.Handle, again.Handle, "the kept unit given out");
+            world.Advance(0.1f);
+            world.Advance(1.0f);
+            var heard = Heard().Split(", ");
+            Expect.Equal(2, Array.FindAll(heard, line => line == "entered").Length, "the outer and the inner unit enter once each: " + string.Join(", ", heard));
+        }
+
+        /// <summary>A pooled unit given out inside its area, while the map's OnUnitCreated makes another unit: both enter once.</summary>
+        public static void PooledUnitWhileTheMapMakesAnother(FakeWorld world)
+        {
+            PoolSetup(world);
+            KeptInside(world);
+            PoolWatch.MakeNext = ObjectTypes.FourCC("hfoo");
+            Unit.Create(ObjectTypes.FourCC("hfoo"), Player.Get(0), 110.0f, 110.0f, Game.Instance);
+            world.Advance(0.1f);
+            world.Advance(1.0f);
+            var heard = Heard().Split(", ");
+            Expect.Equal(2, Array.FindAll(heard, line => line == "entered").Length, "both enter once each: " + string.Join(", ", heard));
         }
 
         /// <summary>A second area over the same square, whose lines end in B.</summary>
