@@ -26,7 +26,7 @@ var (command, root) = (args[0], args[1]);
 var copied = command == "natives" ? "--scripts" : "--export";
 if (args.Length == 5 && args[2] == copied)
 {
-    return command == "natives" ? Natives(ScriptsFolder(args[3]), root, args[4]) : Objects(GameTables.OpenExport(args[3]), root, args[4]);
+    return command == "natives" ? Natives(ScriptsFolder(args[3]), root, args[4], File.ReadAllBytes(Path.Combine(args[3], "common.j"))) : Objects(GameTables.OpenExport(args[3]), root, args[4]);
 }
 
 if (args.Length != 2 && (args.Length != 4 || args[2] != "--install"))
@@ -49,7 +49,7 @@ catch (DirectoryNotFoundException missing)
 using var files = GameFiles.Open(folder);
 if (command == "natives")
 {
-    return Natives(InstallScripts(files), root, files.Build.Version);
+    return Natives(InstallScripts(files), root, files.Build.Version, files.Read("Scripts/common.j") ?? throw new FileNotFoundException("Scripts/common.j is not in the install", "common.j"));
 }
 
 if (command == "tiles")
@@ -123,7 +123,7 @@ static Func<string, string> InstallScripts(GameFiles files)
     };
 }
 
-static int Natives(Func<string, string> script, string root, string gameVersion)
+static int Natives(Func<string, string> script, string root, string gameVersion, byte[] commonBytes)
 {
     var scripts = Jass.Read(script("common.j"), script("blizzard.j"));
     LuaExtras.AddTo(scripts, script("common.ai"));
@@ -133,6 +133,11 @@ static int Natives(Func<string, string> script, string root, string gameVersion)
     File.WriteAllText(Path.Combine(natives, "Generated", "Types.g.cs"), NativesWriter.WriteTypes(scripts, gameVersion));
     File.WriteAllText(Path.Combine(natives, "Generated", "Natives.g.cs"), NativesWriter.WriteNatives(scripts, gameVersion));
     File.WriteAllText(Path.Combine(natives, "Generated", "types.lua"), NativesWriter.WriteLuaTypes(scripts, gameVersion));
+
+    // Where the build reads which game the natives and the standard objects were made from, to warn of another (Moonwell.Build.GameVersionCheck).
+    var made = Path.Combine(root, "src", "Moonwell.Build", "Data", "MadeFrom.txt");
+    Directory.CreateDirectory(Path.GetDirectoryName(made)!);
+    File.WriteAllText(made, $"# Written by Moonwell.Generator natives: the game the natives and the standard objects were made from. Do not edit.\nversion\t{gameVersion}\ncommon.j\t{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(commonBytes)).ToLowerInvariant()}\n");
 
     Console.WriteLine($"{scripts.Types.Count} types, {scripts.Functions.Count} functions, {scripts.Globals.Count} globals");
     return 0;

@@ -18,6 +18,8 @@
     <EmbeddedResource Include="Data/Destructables.txt" LogicalName="Moonwell.Build.Data.Destructables.txt" />
     <!-- The ground tiles that need Reforged graphics, written by Moonwell.Generator tiles from the game's Terrain.slk. -->
     <EmbeddedResource Include="Data/ReforgedTiles.txt" LogicalName="Moonwell.Build.Data.ReforgedTiles.txt" />
+    <!-- The game the natives and the standard objects were made from, written by Moonwell.Generator natives; the build warns of another. -->
+    <EmbeddedResource Include="Data/MadeFrom.txt" LogicalName="Moonwell.Build.Data.MadeFrom.txt" />
   </ItemGroup>
 
   <ItemGroup>
