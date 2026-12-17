@@ -111,6 +111,7 @@ namespace Moonwell
             }
 
             Unit? taken;
+            var outer = UnitPool.GivingOut;
             try
             {
                 UnitPool.GivingOut = given;
@@ -124,7 +125,8 @@ namespace Moonwell
             }
             finally
             {
-                UnitPool.GivingOut = null;
+                // What was there before: a unit made inside this one's OnCreated must not clear it.
+                UnitPool.GivingOut = outer;
             }
 
             if (taken == null)

@@ -793,6 +793,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "pool.helper-type-refused", Run = PoolCases.HelperTypeRefused });
             list.Add(new Case { Name = "areas.pooled-unit-given-out-into-an-area", Run = AreaCases.PooledUnitGivenOutIntoAnArea });
             list.Add(new Case { Name = "areas.pooled-unit-given-out-into-the-same-area", Run = AreaCases.PooledUnitGivenOutIntoTheSameArea });
+            list.Add(new Case { Name = "areas.pooled-unit-while-the-map-makes-another", Run = AreaCases.PooledUnitWhileTheMapMakesAnother });
+            list.Add(new Case { Name = "areas.pooled-unit-making-another-unit", Run = AreaCases.PooledUnitMakingAnotherUnit });
             list.Add(new Case { Name = "areas.pooled-unit-given-out-into-two-areas", Run = AreaCases.PooledUnitGivenOutIntoTwoAreas });
             list.Add(new Case { Name = "areas.pooled-unit-given-out-and-ended-before-the-check", Run = AreaCases.PooledUnitGivenOutAndEndedBeforeTheCheck });
             list.Add(new Case { Name = "areas.pooled-unit-given-out-refused-by-accepts", Run = AreaCases.PooledUnitGivenOutRefusedByAccepts });
