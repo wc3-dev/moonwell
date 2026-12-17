@@ -265,6 +265,106 @@ namespace Moonwell.Testing
             Expect.Equal(0, Disagree(fake), "each machine's ground is Height");
         }
 
+        /// <summary>Seats two people, which a game with several is.</summary>
+        private static void SeatTwo(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.User);
+        }
+
+        /// <summary>
+        /// In a game of several people a load makes the same craters on every machine, whatever each reads: the load dropped
+        /// the raised ground on both, the second machine reads a corner another deformation moved, and both ask the craters
+        /// of every raised corner once, none reading the ground (the twin run checks the calls are the same).
+        /// </summary>
+        public static void LoadSeveralPeopleMakeTheSameCraters(FakeWorld world)
+        {
+            SeatTwo(world);
+            var fake = Flat();
+            Terrain.Raise(1280f, 1280f, 256f, 100f, Game.Instance);
+            Terrain.Raise(0f, 0f, 20, new float[400], Game.Instance);
+            world.Advance(0.1f);
+            fake.Flatten();
+            if (FakeWorld.MachineShift == 1)
+            {
+                fake.Nudge(10, 10, 3f);
+            }
+
+            var reads = fake.HeightCalls;
+            var asked = fake.Raised.Count;
+            Inbound.GameLoaded();
+            world.Advance(6f);
+            Expect.Equal(9, fake.Raised.Count - asked, "a crater for each of the 9 raised corners, on either machine");
+            Expect.Equal(reads, fake.HeightCalls, "no read of the ground by the look");
+            Expect.Equal(1, Moonwell.Engine.Changes.SetRightByLook.Count, "one look, as a second would raise again what the first did");
+            Expect.Equal(9, Moonwell.Engine.Changes.SetRightByLook[0], "which set the 9 corners");
+            if (FakeWorld.MachineShift == 0)
+            {
+                Expect.Equal(0, Disagree(fake), "the game's ground is Height");
+            }
+        }
+
+        /// <summary>
+        /// A load of a game of several people while craters still wait their turn, with a raise made just after it over some
+        /// of the same corners: what waits is asked after the load, and the new raise too, so the replay asks neither again
+        /// and the ground ends as Height, on both machines.
+        /// </summary>
+        public static void LoadSeveralPeopleWhileCratersWait(FakeWorld world)
+        {
+            SeatTwo(world);
+            var fake = Flat();
+            var by = new float[400];
+            for (var k = 0; k < by.Length; k++)
+            {
+                by[k] = 10f;
+            }
+
+            Terrain.Raise(0f, 0f, 20, by, Game.Instance);
+            Terrain.Raise(0f, 0f, 20, by, Game.Instance);
+            Expect.True(Terrain.CratersWaiting > 0, "past the 500 at once, some wait: " + Terrain.CratersWaiting);
+            fake.Flatten();
+            Inbound.GameLoaded();
+            Terrain.Raise(1280f, 1280f, 256f, 40f, Game.Instance);
+            CatchUp(world);
+            world.Advance(6f);
+            Expect.Equal(1, Moonwell.Engine.Changes.SetRightByLook.Count, "one replay");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height");
+        }
+
+        /// <summary>A computer does not make a game one of several people: a person and a computer look at the ground, three times, as one person does.</summary>
+        public static void LoadWithAComputerLooksAtTheGround(FakeWorld world)
+        {
+            world.SetSlot(0, SlotState.Playing, Controller.User);
+            world.SetSlot(1, SlotState.Playing, Controller.Computer);
+            var fake = Flat();
+            Terrain.Raise(1280f, 1280f, 256f, 100f, Game.Instance);
+            world.Advance(0.1f);
+            fake.Flatten();
+            var reads = fake.HeightCalls;
+            Inbound.GameLoaded();
+            world.Advance(6f);
+            Expect.Equal(3, Moonwell.Engine.Changes.SetRightByLook.Count, "three looks");
+            Expect.Equal(true, fake.HeightCalls > reads, "which read the ground");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height");
+        }
+
+        /// <summary>That a game has several people is decided when the first raise is made: one who has left by the load leaves it so, and no look reads the ground.</summary>
+        public static void LoadAfterOneLeftIsStillSeveral(FakeWorld world)
+        {
+            SeatTwo(world);
+            var fake = Flat();
+            Terrain.Raise(1280f, 1280f, 256f, 100f, Game.Instance);
+            world.Advance(0.1f);
+            world.SetSlot(1, SlotState.Left, Controller.User);
+            fake.Flatten();
+            var reads = fake.HeightCalls;
+            Inbound.GameLoaded();
+            world.Advance(6f);
+            Expect.Equal(1, Moonwell.Engine.Changes.SetRightByLook.Count, "one look");
+            Expect.Equal(reads, fake.HeightCalls, "reading nothing");
+            Expect.Equal(0, Disagree(fake), "the game's ground is Height");
+        }
+
         /// <summary>A load while craters still wait their turn: the look starts only once none waits and the last has had a second to show.</summary>
         public static void LoadWaitsForCraters(FakeWorld world)
         {
