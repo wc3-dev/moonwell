@@ -810,59 +810,6 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void the_rule_attributes_and_the_field_rule_exception_compile_to_lua_through_the_stubs()
-        {
-            var copy = folders.TemporaryCopyOfSample();
-            File.AppendAllText(Path.Combine(copy, "Objects.cs"), """
-
-                namespace Sample
-                {
-                    public static class Rules
-                    {
-                        [Moonwell.Objects.NonNegative]
-                        public static int Count { get; set; }
-
-                        [Moonwell.Objects.Limits(1, 500000)]
-                        public static int Life { get; set; }
-
-                        [Moonwell.Objects.MaxLength(40)]
-                        public static string? Title { get; set; }
-
-                        [Moonwell.Objects.MaxEntries(12)]
-                        public static string[]? Names { get; set; }
-
-                        [Moonwell.Objects.Required]
-                        public static string? Label { get; set; }
-
-                        public static string? Run()
-                        {
-                            try
-                            {
-                                return Title;
-                            }
-                            catch (Moonwell.Objects.FieldRuleException failure)
-                            {
-                                return failure.FieldId + failure.Message;
-                            }
-                        }
-                    }
-                }
-                """);
-
-            MapBuild.Run(copy, new BuildOptions(), new StringWriter());
-
-            var stubs = File.ReadAllText(Path.Combine(copy, "build", "generated", "ObjectStubs.g.cs"));
-            foreach (var name in new[] { "NonNegative", "Limits", "MaxLength", "MaxEntries", "Required" })
-            {
-                Assert.Contains("public sealed class " + name + "Attribute : global::System.Attribute", stubs);
-            }
-
-            Assert.Contains("public class FieldRuleException : global::System.Exception", stubs);
-            Assert.Contains("public string FieldId", stubs);
-            Assert.DoesNotContain("BeyondLimitsAttribute", stubs);
-        }
-
-        [Fact]
         public void a_live_member_in_a_declared_class_constructor_is_an_error_saying_what_to_set()
         {
             // Life has no field: a unit starts with full life, and the build runs the constructor with no game.

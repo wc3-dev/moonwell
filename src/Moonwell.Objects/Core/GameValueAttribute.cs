@@ -12,7 +12,7 @@ namespace Moonwell.Objects
     /// </summary>
     /// @CSharpLua.Ignore
     [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
-    public sealed class GameValueAttribute : Attribute
+    internal sealed class GameValueAttribute : Attribute
     {
         /// <summary>The text the object file holds for the member.</summary>
         public string Text { get; }

@@ -10,7 +10,7 @@ namespace Moonwell.Objects
     /// </summary>
     /// @CSharpLua.Ignore
     [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
-    public sealed class NonNegativeAttribute : Attribute
+    internal sealed class NonNegativeAttribute : Attribute
     {
     }
 }

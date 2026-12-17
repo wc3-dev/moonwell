@@ -5,7 +5,7 @@ namespace Moonwell.Objects
 {
     /// <summary>Where the values of the game's standard objects come from while a class is made on .NET.</summary>
     /// @CSharpLua.Ignore
-    public static class StandardValues
+    internal static class StandardValues
     {
         /// <summary>Gives the game's value as text for a standard id, a field id and a level (0 when the field has none); null when it has none. The build sets it.</summary>
         public static Func<string, string, int, string?>? Read { get; set; }
