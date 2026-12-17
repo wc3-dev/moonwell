@@ -13,8 +13,8 @@ namespace Moonwell.Tool
         private static readonly (string Command, string Takes)[] Commands =
         {
             ("build", "[folder] [--release] [--verbose] [--out <path>] [--check-unused]"),
-            ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
-            ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <exe>] [--graphics <classic|reforged|0|2>]"),
+            ("run", "[folder] [--release] [--verbose] [--out <path>] [--game <folder>] [--exe <path>] [--graphics <classic|reforged>]"),
+            ("watch", "[folder] [--release] [--verbose] [--out <path>] [--run] [--game <folder>] [--exe <path>] [--graphics <classic|reforged>]"),
             ("new", "<name> [--namespace <Name>] [--size <width> <height>] [--packages <names|all>] [--melee]"),
             ("resize", "[folder] <width> <height> [--drop-outside] [--anchor <place>] [--offset <x>,<y>] [--keep-border]"),
             ("import", "<map> <name>"),
@@ -22,9 +22,9 @@ namespace Moonwell.Tool
             ("migrate", "objects [folder] [--write]"),
             ("clean", "[folder]"),
             ("objects", "[folder] [--to-map]"),
-            ("mdx", "<model> [--mode sd|hd|de] [--game <folder>]"),
-            ("game find", "<path> [--mode sd|hd|de] [--strict] [--game <folder>]"),
-            ("game extract", "<path> [--out <path>] [--mode sd|hd|de] [--strict] [--game <folder>]"),
+            ("mdx", "<model> [--graphics classic|hd|reforged] [--game <folder>]"),
+            ("game find", "<path> [--graphics classic|hd|reforged] [--strict] [--game <folder>]"),
+            ("game extract", "<path> [--out <path>] [--graphics classic|hd|reforged] [--strict] [--game <folder>]"),
             ("game scripts", "[--out <folder>] [--game <folder>]"),
         };
 
@@ -340,19 +340,24 @@ namespace Moonwell.Tool
             return $"-launch -nowfpause -windowmode windowedfullscreen{mode} -loadfile \"{archive}\"";
         }
 
-        /// <summary>Reads a graphics mode: <c>classic</c> or <c>0</c> is classic, <c>reforged</c> or <c>2</c> is Reforged, whose art is the Definitive Edition's (game facts: mode 2 reads the <c>_DE.w3mod</c> files).</summary>
+        /// <summary>
+        /// Reads the graphics mode the game is started in: <c>classic</c> (<c>sd</c>, <c>0</c>) or <c>reforged</c> (<c>de</c>,
+        /// <c>2</c>), whose art is the Definitive Edition's (game facts: mode 2 reads the <c>_DE.w3mod</c> files).
+        /// </summary>
         /// <param name="text">The option's value, in any case.</param>
         /// <param name="mode">The game's <c>-hd</c> number.</param>
-        /// <returns>False for any other text.</returns>
+        /// <returns>False for any other text, <c>hd</c> too: the game has no mode to start in for it.</returns>
         internal static bool TryGraphicsMode(string? text, out int mode)
         {
             switch (text?.Trim().ToLowerInvariant())
             {
                 case "classic":
+                case "sd":
                 case "0":
                     mode = 0;
                     return true;
                 case "reforged":
+                case "de":
                 case "2":
                     mode = 2;
                     return true;
@@ -362,12 +367,42 @@ namespace Moonwell.Tool
             }
         }
 
+        /// <summary>
+        /// Reads the graphics a file is looked up in, by the name the game's tables use: <c>classic</c> (<c>sd</c>, <c>0</c>) is
+        /// <c>sd</c>, <c>hd</c> is the art of <c>_HD.w3mod</c>, and <c>reforged</c> (<c>de</c>, <c>2</c>) is <c>de</c>, the art
+        /// of <c>_DE.w3mod</c> that the game reads in the mode <c>run --graphics reforged</c> starts it in.
+        /// </summary>
+        /// <param name="text">The option's value, in any case.</param>
+        /// <param name="mode"><c>sd</c>, <c>hd</c> or <c>de</c>.</param>
+        /// <returns>False for any other text.</returns>
+        internal static bool TryGraphics(string? text, out string mode)
+        {
+            if (text?.Trim().ToLowerInvariant() == "hd")
+            {
+                mode = "hd";
+                return true;
+            }
+
+            var found = TryGraphicsMode(text, out var number);
+            mode = number == 2 ? "de" : "sd";
+            return found;
+        }
+
+        private const string RunGraphics = "--graphics takes classic or reforged (sd, de, 0 and 2 also work; hd is for the game commands and mdx)";
+
+        private const string FileGraphics = "--graphics takes classic, hd or reforged (sd, de, 0 and 2 also work)";
+
+        private const string ModeIsGraphics = "--mode is now --graphics";
+
+        // The game's exe: what --game, which takes the install's folder, was not given.
+        private static bool IsExe(string path) => path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || File.Exists(path);
+
         // What the game needs before a build that starts it: the game, and a map path it loads (J185).
         private static void CheckLaunch(Options options, MapProject project)
         {
-            if (!File.Exists(options.Game))
+            if (!File.Exists(options.GameExe))
             {
-                throw new BuildException($"the game is not at {options.Game}");
+                throw new BuildException($"the game is not at {options.GameExe}");
             }
 
             var archivePath = string.IsNullOrWhiteSpace(options.Out) ? project.ArchivePath : Path.GetFullPath(options.Out);
@@ -388,7 +423,7 @@ namespace Moonwell.Tool
                 ?? throw new ReportedException();
             if (options.Launch)
             {
-                start(options.Game, LaunchArguments(archive, options.Graphics));
+                start(options.GameExe, LaunchArguments(archive, options.Graphics));
             }
         }
 
@@ -700,7 +735,7 @@ namespace Moonwell.Tool
             File.WriteAllBytes(target, bytes ?? throw new BuildException($"the game's storage does not hold {target}"));
         }
 
-        // --game takes the install's folder or anything inside it, such as the exe that run takes.
+        // --game takes the install's folder or anything inside it, such as the game's exe.
         private static string? InstallOf(string? given)
         {
             for (var folder = given; !string.IsNullOrEmpty(folder); folder = Path.GetDirectoryName(folder))
@@ -732,9 +767,10 @@ namespace Moonwell.Tool
             {
                 var argument = args[i];
                 var next = i + 1 < args.Length && IsValue(args[i + 1]) ? args[i + 1] : null;
-                if (argument == "--mode" && !options.Scripts && next is "sd" or "hd" or "de")
+                if (argument == "--graphics" && !options.Scripts && next != null && TryGraphics(next, out var graphics))
                 {
-                    options.Mode = args[++i];
+                    options.Mode = graphics;
+                    i++;
                 }
                 else if (argument == "--strict" && !model && !options.Scripts)
                 {
@@ -752,7 +788,8 @@ namespace Moonwell.Tool
                 {
                     problem = argument switch
                     {
-                        "--mode" when !options.Scripts =>"--mode takes sd, hd or de",
+                        "--graphics" when !options.Scripts => FileGraphics,
+                        "--mode" when !options.Scripts => $"{ModeIsGraphics}: {FileGraphics}",
                         "--game" => "--game needs the game's folder",
                         "--out" when options.Extract || options.Scripts => "--out needs a path",
                         _ => Unexpected(argument, command),
@@ -801,7 +838,7 @@ namespace Moonwell.Tool
             options.Command = args[0];
             options.Launch = args[0] == "run";
             var builds = args[0] is "build" or "run" or "watch";
-            var gameGiven = false;
+            string? gameGiven = null;
             var positionals = new List<string>();
             for (var i = 1; i < args.Length; i++)
             {
@@ -883,10 +920,15 @@ namespace Moonwell.Tool
                     options.Height = up;
                     i += 2;
                 }
-                else if (argument == "--game" && options.Command is "run" or "watch" && HasValue(args, i))
+                else if (argument == "--game" && options.Command is "run" or "watch" && HasValue(args, i) && !IsExe(args[i + 1]))
                 {
                     options.Game = args[++i];
-                    gameGiven = true;
+                    gameGiven ??= "--game";
+                }
+                else if (argument == "--exe" && options.Command is "run" or "watch" && HasValue(args, i))
+                {
+                    options.Exe = args[++i];
+                    gameGiven = "--exe";
                 }
                 else if (argument == "--graphics" && options.Command is "run" or "watch" && i + 1 < args.Length && TryGraphicsMode(args[i + 1], out var graphics))
                 {
@@ -900,8 +942,10 @@ namespace Moonwell.Tool
                         : argument == "--anchor" && options.Command == "resize" ? $"--anchor takes {string.Join(", ", MapResize.Anchors)}"
                         : argument == "--offset" && options.Command == "resize" ? "--offset needs a number of tiles across and up, such as --offset 160,0 or --offset -32,64"
                         : argument == "--size" && options.Command == "new" ? "--size needs a width and a height in tiles, such as --size 128 128"
-                        : argument == "--game" && options.Command is "run" or "watch" ? "--game needs the game's exe"
-                        : argument == "--graphics" && options.Command is "run" or "watch" ? "--graphics takes classic, reforged, 0 or 2"
+                        : argument == "--game" && options.Command is "run" or "watch" ? (HasValue(args, i) ? $"--game takes the game's folder, not its exe: write --exe {args[i + 1]}" : "--game needs the game's folder")
+                        : argument == "--exe" && options.Command is "run" or "watch" ? "--exe needs the game's exe"
+                        : argument == "--graphics" && options.Command is "run" or "watch" ? RunGraphics
+                        : argument == "--mode" && options.Command is "run" or "watch" ? $"{ModeIsGraphics}: {RunGraphics}"
                         : argument == "--out" && builds ? "--out needs a path"
                         : Unexpected(argument, options.Command);
                     return false;
@@ -945,7 +989,7 @@ namespace Moonwell.Tool
             }
 
             // A game is named only for a command that starts one; new needs its name, import its map and name.
-            problem = gameGiven && !options.Launch ? "--game needs --run"
+            problem = gameGiven != null && !options.Launch ? $"{gameGiven} needs --run"
                 : options.Graphics != null && !options.Launch ? "--graphics needs --run"
                 : options.Command == "new" && positionals.Count != 1 ? "new needs a name"
                 : options.Command == "resize" && options.Width == 0 ? "resize needs a width and a height in tiles, after the folder when there is one"
@@ -1070,7 +1114,13 @@ namespace Moonwell.Tool
             // run and watch --run, --graphics: the game's -hd mode; the game's own setting when not given.
             public int? Graphics { get; set; }
 
-            public string Game { get; set; } = Path.Combine(GameInstall.Places()[0], "_retail_", "x86_64", "Warcraft III.exe");
+            // run and watch --run, --game: the install's folder, when it is not in its usual place.
+            public string? Game { get; set; }
+
+            // run and watch --run, --exe: the game's exe, when it is not the one in the install's folder.
+            public string? Exe { get; set; }
+
+            public string GameExe => Exe ?? Path.Combine(GameInstall.Places(Game)[0], "_retail_", "x86_64", "Warcraft III.exe");
         }
     }
 }

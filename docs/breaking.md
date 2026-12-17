@@ -35,7 +35,7 @@ definition for 'MoveTo'`) or CS0117, naming the old member, so a build lists wha
 | `FakeWorld.ColourBolt`, `FakeWorld.ColourImage` (a test that reads the simulation's calls) | `FakeWorld.ColorBolt`, `FakeWorld.ColorImage` |
 | `Weather.Shown`, `WorldImage.Shown` | `Weather.Visible`, `WorldImage.Visible` (the `shown` parameter of `Weather.Create` is as it was) |
 | `unit.RemoveGameBuffs(negative: false, magic: true)` (also `CountGameBuffs`, `HasGameBuffs`) | `unit.RemoveGameBuffs(GameBuffs.Positive \| GameBuffs.Magic)`: one `[Flags] enum GameBuffs` of `Positive`, `Negative`, `Magic`, `Physical`, `TimedLife`, `Aura`, `AutoDispel`, in place of the seven bools; `unit.RemoveGameBuffs()` takes what it took |
-| `Components = new() { ... };` (and `PlayerComponents`, `Slots`, `Tiles`, `Cliffs` of a map class) | `Components.Add(...);` the lists of a unit, item, destructable and gizmo class, and of a map class, have no setter; the compiler says CS0200 (`Property or indexer 'Unit.Components' cannot be assigned to -- it is read only`). A list that was assigned dropped what a parent class had listed; now it is added to. |
+| `Components = new() { ... };` (and `PlayerComponents`, `Slots`, `Tiles`, `Cliffs` of a map class) | `Components.Add(...);` the lists of a unit, item, destructable and gizmo class, and of a map class, have no setter; the compiler says CS0200 (`Property or indexer 'Unit.Components' cannot be assigned to -- it is read only`). A list that was assigned dropped what a parent class had listed; now it is added to, and `Components.Clear();` first drops the parent's. |
 | `Moonwell.Objects.Declared`, `StandardValues`, `FieldRuleException`, and the attributes `[Field]`, `[GameValue]`, `[Limits]`, `[ListedValues]`, `[MaxEntries]`, `[MaxLength]`, `[NonNegative]`, `[NumberList]`, `[Required]`, `[Standard]` | internal: the build and the generator use them, a map does not. The compiler says CS0122 (inaccessible due to its protection level) for a map that names one. `[ObjectId]`, `[Replaces]`, `[BeyondLimits]`, `[AllowClash]`, `[AllowUnused]`, `Levels<T>`, `ObjectList<T>`, `ObjectRef<T>` and `Tip` stay public. |
 | `destructable.IsShown` | `!destructable.IsHidden` |
 | `destructable.Show()` | `destructable.IsHidden = false;` |
@@ -43,6 +43,15 @@ definition for 'MoveTo'`) or CS0117, naming the old member, so a build lists wha
 
 `Unit.PlaceAt` is as it was, and so are the `MoveTo` of a frame (a tween over time) and the `MoveTo` node of a behaviour
 tree.
+
+### The `moonwell` command
+
+- **`moonwell`'s options say the same thing on every command.** `--game` is the game's install folder on every command
+  that takes it, and on `run` and `watch --run` the build reads the game's data from it too, over `MOONWELL_WAR3`; on `run` and `watch --run` it was the game's exe, which is now `--exe <path>`, and `--game` given an exe
+  there stops with an error that names `--exe`. The graphics are `--graphics classic|hd|reforged` on `game find`, `game
+  extract` and `mdx`, where it was `--mode sd|hd|de`, and `--mode` stops with an error that names `--graphics`; `sd`, `de`,
+  `0` and `2` still work as short forms. A script or editor task that starts the game with `moonwell run --game <exe>` or
+  that passes `--mode` has to change ([The build](guide/build.md#the-build)).
 
 ### What the compiler does not say
 
@@ -61,6 +70,14 @@ tree.
 - **Rule MW0004 no longer reports a loop over a `Dictionary` while `OrderedDictionaries` is on**, which it is by default. It
   still reports a `HashSet`, and a `Dictionary` when the map class sets `OrderedDictionaries` to anything but the constant
   `true`.
+- **`ToUpper`, `ToLower` and the comparisons that ignore case map letters from 0x80 up in the game, as .NET does.** In the
+  game's Lua `"ä".ToUpper()` stayed `"ä"` and `"ä"` and `"Ä"` were different to `OrdinalIgnoreCase`, `Equals(.., true)`,
+  `string.Compare(.., true)` and `StringComparer.OrdinalIgnoreCase`; they now give `"Ä"` and are equal, for Latin, Greek,
+  Cyrillic and the rest of the Basic Multilingual Plane. A map that relied on such a letter staying as it was changes. A
+  text's length in bytes can change with its case (`"ſ".ToUpper()` is `"S"`); `Length`, the index and `Substring` still
+  count bytes ([Old maps](guide/old-maps.md#old-maps)). Needs `Moonwell.CSharpLua` 2.0.4-moonwell.52.
+- **The size of a text for `PlayerFile` is said in bytes.** The reports of a text that is too long say "bytes", and
+  `WriteTexts` measures a text in the bytes the game keeps (259 at most), also on .NET.
 
 ## 0.66.0
 
