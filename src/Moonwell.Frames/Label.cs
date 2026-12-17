@@ -369,7 +369,7 @@ namespace Moonwell
         /// <summary>The label told apart in a refusal, as " (the label "Gold: 120", found as "GoldText")": its text cut at 24 letters, and the name it was found by in its window's template when it has one.</summary>
         private string Which()
         {
-            var which = text.Length == 0 ? " (a label with no text yet" : " (the label \"" + (text.Length > WhichLetters ? text.Substring(0, WhichLetters) + "..." : text) + "\"";
+            var which = text.Length == 0 ? " (a label with no text yet" : " (the label \"" + (Utf8.Letters(text) > WhichLetters ? Utf8.Cut(text, WhichLetters) + "..." : text) + "\"";
             return foundName.Length == 0 ? which + ")" : which + ", found as \"" + foundName + "\")";
         }
 
