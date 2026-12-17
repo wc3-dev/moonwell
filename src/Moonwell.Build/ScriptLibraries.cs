@@ -65,7 +65,7 @@ namespace Moonwell.Build
         /// <exception cref="BuildException">A library or its embedded Lua is missing.</exception>
         public static List<string> Extract(string targetPath, string folder, bool development)
         {
-            return Extract(targetPath, folder, development, false);
+            return Extract(targetPath, folder, development, true);
         }
 
         /// <summary>Writes the Lua files to link, as <see cref="Extract(string, string, bool)"/>; with <paramref name="orderedDictionaries"/> it also links <c>moonwell.ordered.lua</c>, the insertion-ordered <c>Dictionary</c>, after <c>moonwell.lua</c> (J245).</summary>

@@ -226,6 +226,7 @@ namespace Moonwell.Build.Tests
             var project = MapProject.Find(folder);
             var assembly = DotnetBuild.Run(project, false, TextWriter.Null);
             var settings = MapSettingsReader.Read(assembly, project);
+            Assert.True(settings.OrderedDictionaries);
 
             var map = SourceMap.Open(project, settings, TextWriter.Null);
 
@@ -459,24 +460,24 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
-        public void the_ordered_dictionary_is_in_the_script_only_when_the_map_class_asks_for_it()
+        public void the_ordered_dictionary_is_in_the_script_unless_the_map_class_turns_it_off()
         {
-            Assert.DoesNotContain("Moonwell.OrderedDictionaryEnumerator", builds.Development.Script);
+            Assert.Contains("Moonwell.OrderedDictionaryEnumerator", builds.Development.Script);
+            Assert.True(builds.Development.Script.IndexOf("Moonwell.OrderedDictionaryEnumerator", StringComparison.Ordinal) > builds.Development.Script.IndexOf("function MoonwellOverrides", StringComparison.Ordinal), "moonwell.ordered.lua is linked after moonwell.lua");
 
             var folder = folders.TemporaryCopyOfSample();
             File.WriteAllText(
                 Path.Combine(folder, "Map.cs"),
                 "using Moonwell;\n\nnamespace Sample\n{\n    public sealed class SampleMap : Map\n    {\n        public SampleMap()\n        {\n"
                 + "            Components.Add(new Hello());\n"
-                + "            OrderedDictionaries = true;\n"
+                + "            OrderedDictionaries = false;\n"
                 + "        }\n    }\n}\n");
 
             MapBuild.Run(folder, new BuildOptions(), TextWriter.Null);
 
             var script = File.ReadAllText(Path.Combine(folder, "build", "Sample", "war3map.lua"));
             Assert.Contains("System.Collections.Generic.Dictionary", script);
-            Assert.Contains("Moonwell.OrderedDictionaryEnumerator", script);
-            Assert.True(script.IndexOf("Moonwell.OrderedDictionaryEnumerator", StringComparison.Ordinal) > script.IndexOf("function MoonwellOverrides", StringComparison.Ordinal), "moonwell.ordered.lua is linked after moonwell.lua");
+            Assert.DoesNotContain("Moonwell.OrderedDictionaryEnumerator", script);
         }
 
         [Fact]

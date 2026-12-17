@@ -88,10 +88,12 @@ Moonwell rule off, `[SyncUnchecked]` included, so nothing is silenced unseen (se
 A `Dictionary` of string, number or object keys is, in the game's Lua, the table of those keys, which Lua walks in the order of its
 hash: a `foreach` over it, its `Keys` and `Values`, `ToList()`, `First()` and `ToArray()` give an order that changes with the keys
 and with what was added and removed, where .NET gives the order the entries were added in (a removed entry's place going to the next
-one added). A map whose code does not depend on the order does not need anything. For one that does (a `foreach` that picks the first
-fit, a list written out from a `Dictionary`), `OrderedMap` is the way; setting `OrderedDictionaries = true;` in the map class is the
-other, for code that cannot change: the build then links `moonwell.ordered.lua` after the core system, and every `Dictionary` with
-string, number or object keys is one that keeps its entries in an array as .NET's does, with a table of key to place beside it. After
+one added). So that a map behaves in the game as its tests do, `OrderedDictionaries` is on by default (since 0.67.0; `OrderedDictionaries
+= false;` in the map class turns it off, and a map built before 0.67.0 had it off): the build links `moonwell.ordered.lua` after the core
+system, and every `Dictionary` with string, number or object keys is one that keeps its entries in an array as .NET's does, with a table
+of key to place beside it. A `HashSet` is not changed by it: its order in the game is still the table's, so a loop over one is still
+what MW0004 refuses, and `OrderedSet` is the way. With the setting off, `OrderedMap` is the way for code that depends on the order (a
+`foreach` that picks the first fit, a list written out from a `Dictionary`). After
 any run of adds, sets, removes and clears it lists as .NET's does (Moonwell's tests check 16,000 random steps against .NET's
 `Dictionary`). It throws what the plain one throws, a `foreach` that adds or removes a key included. A `Dictionary` with a comparer, or
 with keys that have their own `GetHashCode` (a record, a struct with `GetHashCode`), is ordered either way.
@@ -113,7 +115,8 @@ with int keys and with string keys, the faster of seven runs, two sets of runs, 
 So it is about as fast as the plain table to look up, set and walk, up to a third slower to add and remove, and holds the entries in
 twice and a third the memory, which matters for a `Dictionary` of hundreds of thousands of entries and not for one of hundreds. The
 runs vary by a fifth either way (`OrderedDictionaryTests`, in `Moonwell.Lua.Tests`, prints them: `dotnet test --logger
-"console;verbosity=detailed"`). Not checked in the game's own Lua. A NaN key stops the script with either.
+"console;verbosity=detailed"`). The linked file, `moonwell.ordered.lua`, adds 11,002 bytes to a map's script. Not checked in the game's own
+Lua. A NaN key stops the script with either.
 
 ## Files and sharing
 
