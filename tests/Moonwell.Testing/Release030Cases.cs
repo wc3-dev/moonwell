@@ -292,6 +292,25 @@ namespace Moonwell.Testing
             Expect.True(world.Logged[0].Contains("a chain of 3"), "error reports configured cap");
         }
 
+        /// <summary>Hit.MaxChain takes up to Hit.MaxChainLimit: a development build refuses more, a release build holds it at the limit.</summary>
+        public static void HitMaxChainLimit(FakeWorld world)
+        {
+            StageCases.Arena(world, out _, out _);
+            Expect.Equal(16, Hit.MaxChainLimit, "the limit is 16");
+            Hit.MaxChain = Hit.MaxChainLimit;
+            Expect.Equal(16, Hit.MaxChain, "the limit itself is taken");
+            Hit.MaxChain = 5;
+#if DEBUG
+            Expect.Throws<MoonwellException>(() => Hit.MaxChain = 17, "17 is refused");
+            Expect.Equal(5, Hit.MaxChain, "a refused number changes nothing");
+#else
+            Hit.MaxChain = 17;
+            Expect.Equal(16, Hit.MaxChain, "17 is held at the limit");
+            Hit.MaxChain = 5000;
+            Expect.Equal(16, Hit.MaxChain, "5000 is held at the limit");
+#endif
+        }
+
         /// <summary>J487: Game and Player FadeOut/FadeIn honour Color.A.</summary>
         public static void FadeAlphaFromColor(FakeWorld world)
         {

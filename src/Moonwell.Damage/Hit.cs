@@ -19,7 +19,18 @@ namespace Moonwell
             Original = amount;
         }
 
-        /// <summary>How deep a chain of hits dealt from reactions may nest before throwing; 8 by default. Must be 1 or more.</summary>
+        /// <summary>
+        /// The most <see cref="MaxChain"/> may be: 16. The game drops an event with no word once too many calls are open, and every
+        /// hit of a chain holds an event and the calls around it (decision 276: the game drops a chain at 39 hits at best through
+        /// <c>Unit.Damage</c>, and at 21 once each holds nine calls). 16 leaves room for what nests around a hit, a death or a cast
+        /// event, and is below the 20 nested events that Moonwell reports.
+        /// </summary>
+        public const int MaxChainLimit = 16;
+
+        /// <summary>
+        /// How deep a chain of hits dealt from reactions may nest before throwing; 8 by default. Must be 1 or more and at most
+        /// <see cref="MaxChainLimit"/>: a development build refuses a higher number with an error, and a release build holds it at the limit.
+        /// </summary>
         [LocalSafe]
         public static int MaxChain
         {
@@ -27,9 +38,10 @@ namespace Moonwell
             set
             {
                 Dev.Check(value >= 1, "Hit.MaxChain: must be 1 or more");
+                Dev.Check(value <= MaxChainLimit, "Hit.MaxChain: " + value + " is more than " + MaxChainLimit + ", the most that holds in the game: it drops the events of a deeper chain without a word. Keep a chain short, or start the next hit from a timer (After(0))");
                 if (value >= 1)
                 {
-                    Pipeline.MaxChain = value;
+                    Pipeline.MaxChain = value > MaxChainLimit ? MaxChainLimit : value;
                 }
             }
         }
