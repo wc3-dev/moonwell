@@ -3809,6 +3809,9 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "compiler.forms.enum-text", Run = FormCases.EnumText });
             list.Add(new Case { Name = "compiler.forms.handle-casts", Run = FormCases.HandleCasts });
             list.Add(new Case { Name = "compiler.forms.silent", Run = FormCases.Silent });
+            list.Add(new Case { Name = "compiler.forms.goto-labels-words-of-lua", Run = GotoLabelCases.WordsOfLua });
+            list.Add(new Case { Name = "compiler.forms.goto-labels-keywords-of-lua", Run = GotoLabelCases.KeywordsOfLua });
+            list.Add(new Case { Name = "compiler.forms.goto-labels-of-the-compiler", Run = GotoLabelCases.LabelsOfTheCompiler });
             list.Add(new Case { Name = "compiler.library.collections", Run = LibraryCases.Collections });
             list.Add(new Case { Name = "compiler.library.linq", Run = LibraryCases.Linq });
             list.Add(new Case { Name = "compiler.library.text", Run = LibraryCases.Text });
