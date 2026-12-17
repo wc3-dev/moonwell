@@ -188,10 +188,10 @@ namespace Moonwell.Tool
                         Objects(options.Folder, say);
                         break;
                     case "watch":
-                        Watch(options, output, error, start, stop ?? (() => { }), cancel);
+                        InGameFolder(options, () => Watch(options, output, error, start, stop ?? (() => { }), cancel));
                         break;
                     default:
-                        Build(options, output, error, start);
+                        InGameFolder(options, () => Build(options, output, error, start));
                         break;
                 }
             });
@@ -396,6 +396,33 @@ namespace Moonwell.Tool
 
         // The game's exe: what --game, which takes the install's folder, was not given.
         private static bool IsExe(string path) => path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || File.Exists(path);
+
+        // run and watch --run with --game: the install the build reads the game's data from is that folder too, whatever
+        // MOONWELL_WAR3 says, for the build and for what it starts. A folder with no install stops before the build.
+        private static void InGameFolder(Options options, Action work)
+        {
+            if (options.Game == null)
+            {
+                work();
+                return;
+            }
+
+            if (!GameInstall.IsInstall(options.Game))
+            {
+                throw new BuildException($"{options.Game} holds no Warcraft III install: it has no .build.info");
+            }
+
+            var before = Environment.GetEnvironmentVariable(GameInstall.Variable);
+            Environment.SetEnvironmentVariable(GameInstall.Variable, options.Game);
+            try
+            {
+                work();
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(GameInstall.Variable, before);
+            }
+        }
 
         // What the game needs before a build that starts it: the game, and a map path it loads (J185).
         private static void CheckLaunch(Options options, MapProject project)
