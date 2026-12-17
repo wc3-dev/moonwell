@@ -240,8 +240,8 @@ namespace Moonwell
             RemoveLater(bolt.handle!);
         }
 
-        /// <summary>Moves a lightning between points to two other points. Does nothing on one between units, and once it has ended.</summary>
-        public void MoveTo(float x1, float y1, float x2, float y2)
+        /// <summary>Puts a lightning between points at two other points (since 0.67.0; <c>MoveTo</c> before). Does nothing on one between units, and once it has ended.</summary>
+        public void PlaceAt(float x1, float y1, float x2, float y2)
         {
             if (handle == null || HasEnded || from != null)
             {

@@ -191,12 +191,12 @@ namespace Moonwell.Testing
             Expect.Near(-64.0f, world.UnitY(handle), "the game's y");
         }
 
-        /// <summary>MoveTo moves the unit through the game's pathing, which is another call than PlaceAt.</summary>
-        public static void MoveTo(FakeWorld world)
+        /// <summary>Teleport moves the unit through the game's pathing, which is another call than PlaceAt.</summary>
+        public static void Teleport(FakeWorld world)
         {
             var unit = Unit.Of(world.NewUnit(ObjectTypes.FourCC("hfoo")))!;
 
-            unit.MoveTo(512.0f, 256.0f);
+            unit.Teleport(512.0f, 256.0f);
 
             Expect.Equal(1, world.UnitCalls.Count, "calls to the game");
             Expect.Equal("move", world.UnitCalls[0], "the call was a move");
@@ -895,7 +895,7 @@ namespace Moonwell.Testing
             unit.Mana = 1.0f;
             unit.MaxMana = 1.0f;
             unit.PlaceAt(99.0f, 99.0f);
-            unit.MoveTo(99.0f, 99.0f);
+            unit.Teleport(99.0f, 99.0f);
             unit.Facing = 99.0f;
             unit.FaceNow(99.0f);
             unit.IsPaused = false;

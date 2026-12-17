@@ -61,7 +61,7 @@ namespace Moonwell.Testing
             Expect.Equal(true, world.Weathers[1].Shown, "turned on for this machine's player");
         }
 
-        /// <summary>A lightning between points is drawn 60 over the ground at each end, moves with MoveTo and its heights, and ends once.</summary>
+        /// <summary>A lightning between points is drawn 60 over the ground at each end, moves with PlaceAt and its heights, and ends once.</summary>
         public static void LightningPoints(FakeWorld world)
         {
             world.Ground = (x, y) => x > 500f ? 100f : 0f;
@@ -70,7 +70,7 @@ namespace Moonwell.Testing
             Expect.Equal("LEAS", made.Kind, "the code given to the game");
             Expect.Near(60f, made.Z1, "the start's height");
             Expect.Near(160f, made.Z2, "the end's height over raised ground");
-            bolt.MoveTo(10f, 20f, 30f, 40f);
+            bolt.PlaceAt(10f, 20f, 30f, 40f);
             Expect.Near(20f, made.Y1, "moved start");
             Expect.Near(30f, made.X2, "moved end");
             Expect.Near(40f, bolt.Y2, "the end reads the move");
@@ -78,7 +78,7 @@ namespace Moonwell.Testing
             Expect.Near(200f, made.Z1, "a height redraws it");
             bolt.End();
             Expect.Equal(true, made.Ended, "removed in the game");
-            bolt.MoveTo(1f, 1f, 1f, 1f);
+            bolt.PlaceAt(1f, 1f, 1f, 1f);
             bolt.ToHeight = 5f;
             Expect.Near(60f, bolt.ToHeight, "a set after the end does nothing");
         }
@@ -214,7 +214,7 @@ namespace Moonwell.Testing
             Expect.Equal(true, made.RenderAlways, "drawn always");
             Expect.Equal(true, made.Shown, "shown");
             Expect.Equal(0, made.Colourings, "no colour asked before one is set");
-            ring.MoveTo(0f, 0f);
+            ring.PlaceAt(0f, 0f);
             Expect.Near(-32f, made.Left, "moved by its centre");
             Expect.Near(-16f, made.Bottom, "moved by its centre");
             Expect.Near(0f, ring.X, "reads the centre");
@@ -231,7 +231,7 @@ namespace Moonwell.Testing
             holder.End();
             Expect.Equal(true, ring.HasEnded, "ended with its scope");
             Expect.Equal(true, made.Ended, "destroyed in the game");
-            ring.MoveTo(5f, 5f);
+            ring.PlaceAt(5f, 5f);
             ring.SetColor(Color.Green);
             var late = WorldImage.Create("Textures\\Ring.blp", 0f, 0f, 1f, 1f, holder);
             Expect.Equal(true, late.HasEnded, "ended at once in an ended scope");

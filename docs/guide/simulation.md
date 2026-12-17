@@ -494,7 +494,7 @@ A test of an ability's cast, with what makes it pass for the right reason, is in
   The string "cancel" is no order of the game's, so `Order("cancel")` answers false there too and issues nothing
   (since 0.50.0).
 - With the [Areas](#areas) package in the map, an `Area` hears units enter and leave in a simulation: a unit that walks
-  or is moved by code (`MoveTo`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
+  or is moved by code (`Teleport`) across its edge fires `OnUnitLeft` and then `OnUnitEntered` inside the step or call; a
   unit made inside enters when time next advances; a unit that dies leaves at its death; a unit removed, hidden or
   loaded leaves at the area's own check, up to a quarter second later, as in the game. The area covers the whole 32 cells
   the game gives it. A World Editor region (`AreaShape.Region("Shop")`) is not read in a simulation: use a rect, circle or

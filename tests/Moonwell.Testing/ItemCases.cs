@@ -400,14 +400,14 @@ namespace Moonwell.Testing
             Expect.Equal(2, item.Owner.Slot, "the new carrier's player");
         }
 
-        /// <summary>An item is created at its place; X and Y read it, and MoveTo moves it.</summary>
+        /// <summary>An item is created at its place; X and Y read it, and PlaceAt moves it.</summary>
         public static void Position(FakeWorld world)
         {
             var item = Item.Create(ObjectTypes.FourCC("ofoo"), 100.5f, -50.0f, Game.Instance);
             Expect.Near(100.5f, item.X, "x at creation");
             Expect.Near(-50.0f, item.Y, "y at creation");
 
-            item.MoveTo(-300.0f, 64.25f);
+            item.PlaceAt(-300.0f, 64.25f);
 
             Expect.Near(-300.0f, item.X, "the new x");
             Expect.Near(64.25f, item.Y, "the new y");
@@ -415,16 +415,16 @@ namespace Moonwell.Testing
             Expect.Equal("move", world.ItemCalls[0], "the call");
         }
 
-        /// <summary>MoveTo keeps the place the game gives, not the one asked (the game snaps it, seen 10-21), also as the last place once the game has removed the item.</summary>
-        public static void MoveToKeepsThePlaceTheGameGives(FakeWorld world)
+        /// <summary>PlaceAt keeps the place the game gives, not the one asked (the game snaps it, seen 10-21), also as the last place once the game has removed the item.</summary>
+        public static void PlaceAtKeepsThePlaceTheGameGives(FakeWorld world)
         {
             var handle = world.NewItem(ObjectTypes.FourCC("ofoo"));
             var item = Item.Of(handle)!;
             world.ItemLandsAt = new float[] { 3312.0f, 40.0f };
 
-            item.MoveTo(5000.0f, 40.0f);
+            item.PlaceAt(5000.0f, 40.0f);
 
-            // Nothing read in between: the last place is the one MoveTo stored.
+            // Nothing read in between: the last place is the one PlaceAt stored.
             world.VanishItem(handle);
             world.Advance(0.3f);
 
@@ -433,21 +433,21 @@ namespace Moonwell.Testing
             Expect.Near(40.0f, item.Y, "the last y of the removed item");
 
             var other = Item.Of(world.NewItem(ObjectTypes.FourCC("ofoo")))!;
-            other.MoveTo(5000.0f, 41.0f);
+            other.PlaceAt(5000.0f, 41.0f);
             Expect.Near(3312.0f, other.X, "the x the game gives");
             Expect.Near(40.0f, other.Y, "the y the game gives");
         }
 
-        /// <summary>An item the game removed but the sweep has not found reads 0 (seen 10-21): MoveTo then does not overwrite the last place with that 0.</summary>
-        public static void MoveToOnARemovedItemKeepsTheLastPlace(FakeWorld world)
+        /// <summary>An item the game removed but the sweep has not found reads 0 (seen 10-21): PlaceAt then does not overwrite the last place with that 0.</summary>
+        public static void PlaceAtOnARemovedItemKeepsTheLastPlace(FakeWorld world)
         {
             var handle = world.NewItem(ObjectTypes.FourCC("ofoo"));
             var item = Item.Of(handle)!;
-            item.MoveTo(120.0f, 45.0f);
+            item.PlaceAt(120.0f, 45.0f);
 
             world.VanishItem(handle);
             Expect.True(!item.IsGone, "the sweep has not found the item yet");
-            item.MoveTo(5000.0f, 41.0f);
+            item.PlaceAt(5000.0f, 41.0f);
             world.Advance(0.3f);
 
             Expect.True(item.IsGone, "the sweep found the item gone");
@@ -884,7 +884,7 @@ namespace Moonwell.Testing
             var swept = Item.Of(handle)!;
             swept.Charges = 4;
             swept.Owner = Player.Get(2);
-            swept.MoveTo(10.0f, 20.0f);
+            swept.PlaceAt(10.0f, 20.0f);
             Expect.Equal(4, swept.Charges, "read: charges");
             Expect.Near(10.0f, swept.X, "read: x");
             Expect.Near(20.0f, swept.Y, "read: y");
@@ -923,7 +923,7 @@ namespace Moonwell.Testing
             var unread = Item.Of(world.NewItem(ObjectTypes.FourCC("ofoo")))!;
             unread.Charges = 9;
             unread.Owner = Player.Get(4);
-            unread.MoveTo(1.5f, 2.5f);
+            unread.PlaceAt(1.5f, 2.5f);
             unread.Remove();
             Expect.Equal(9, unread.Charges, "unread: charges");
             Expect.Equal(4, unread.Owner.Slot, "unread: player");
@@ -936,7 +936,7 @@ namespace Moonwell.Testing
         {
             item.Charges = 99;
             item.Owner = Player.Get(5);
-            item.MoveTo(500.0f, 600.0f);
+            item.PlaceAt(500.0f, 600.0f);
             Expect.Equal(calls, world.ItemCalls.Count, what + ": calls that changed the item");
             Expect.Equal(0, world.GoneCalls, what + ": calls to the game for the gone item");
         }
@@ -948,7 +948,7 @@ namespace Moonwell.Testing
             var handle = world.NewItem(ObjectTypes.FourCC("ofoo"));
             var item = Item.Of(handle)!;
             item.Charges = 4;
-            item.MoveTo(10.0f, 20.0f);
+            item.PlaceAt(10.0f, 20.0f);
             Expect.Equal(4, item.Charges, "charges read");
             Expect.Near(10.0f, item.X, "x read");
             Expect.Near(20.0f, item.Y, "y read");

@@ -22,7 +22,7 @@ target.PlaceAt(Vector2.Lerp(start, end, Ease.OutQuad(t)));
   and `Intersects` counts touching. Godot's `Rect2` leaves them out.
 - In the game a vector is a table to make: in code that runs every tick on many objects, use the float forms in
   `Maths` (`Maths.Distance`, `Maths.AngleToPoint`, `Maths.Polar`), which make none.
-- `unit.Position()` is a method. `PlaceAt` ignores pathing and keeps the unit's order, which a push wants; `MoveTo`
+- `unit.Position()` is a method. `PlaceAt` ignores pathing and keeps the unit's order, which a push wants; `Teleport` (since 0.67.0; `MoveTo` before)
   goes through pathing and ends it.
 - `unit.OrderAt("move", place)`, `owner.CreateUnit<Footman>(place, scope)` and `player.Start()` take or give a
   `Vector2` where core takes two floats. `CreateUnit` is the owner's method, as a package can add no static method to
@@ -637,7 +637,7 @@ hills.Plan(Terrain.Playable).Apply(Game.Instance);
   - Chunks are made one at a time in steps of 4 ms, as `Make` makes ground, and taken back one a step, so no frame
     does more than one.
   - Once a chunk is made, a unit by one of its new trees or blocked corners is put back through the game's pathing at
-    its own place (`MoveTo`): the game finds the nearest free spot, and the unit's order ends. Flying, hidden and dead
+    its own place (`Teleport`): the game finds the nearest free spot, and the unit's order ends. Flying, hidden and dead
     units are left as they are. Then `Made` runs. Taking a chunk back traps nobody, and moves nobody.
   - Taking a chunk back removes its heights, tiles, blocked corners and trees, cut and dead ones too, and what the map
     made in `chunk.Scope`. A cut tree stands again when its chunk is made again.

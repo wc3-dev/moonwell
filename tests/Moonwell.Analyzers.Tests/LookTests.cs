@@ -22,7 +22,7 @@ public class LookTests
                 Game.Ping(0f, 0f);
                 p.Ping(0f, 0f, Color.Gold, 2f, PingStyle.Flashy);
                 rain.End();
-                bolt.MoveTo(0f, 0f, 2f, 2f);
+                bolt.PlaceAt(0f, 0f, 2f, 2f);
                 p.Hide(0f, 0f, 100f, Game.Instance);
                 Game.BlackMask = false;
             });

@@ -111,9 +111,9 @@ namespace Moonwell.Testing
         {
             var sim = Simulation.Start();
             var area = AreaAt(1000.0f, "a", out var walker, sim);
-            walker.MoveTo(1000.0f, 0.0f);
+            walker.Teleport(1000.0f, 0.0f);
             Expect.Equal("entered a", string.Join(",", area.Log.ToArray()), "entered in the call");
-            walker.MoveTo(-1000.0f, 0.0f);
+            walker.Teleport(-1000.0f, 0.0f);
             Expect.Equal("entered a,left a", string.Join(",", area.Log.ToArray()), "left in the call");
         }
 
@@ -134,7 +134,7 @@ namespace Moonwell.Testing
         {
             var sim = Simulation.Start();
             var area = AreaAt(1000.0f, "a", out var walker, sim);
-            walker.MoveTo(1000.0f, 0.0f);
+            walker.Teleport(1000.0f, 0.0f);
             Expect.Equal("entered a", string.Join(",", area.Log.ToArray()), "inside");
             walker.Remove();
             Expect.True(sim.RunUntil(() => area.Log.Count > 1, 1.0f), "it leaves");
@@ -146,7 +146,7 @@ namespace Moonwell.Testing
         {
             var sim = Simulation.Start();
             var area = AreaAt(1000.0f, "a", out var walker, sim);
-            walker.MoveTo(1000.0f, 0.0f);
+            walker.Teleport(1000.0f, 0.0f);
             walker.Kill();
             sim.Run(0.1f);
             Expect.Equal("entered a,left a", string.Join(",", area.Log.ToArray()), "dead, it left");

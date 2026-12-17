@@ -2302,7 +2302,7 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "units.dictionary-key", Run = UnitCases.DictionaryKey });
             list.Add(new Case { Name = "units.life-and-mana", Run = UnitCases.LifeAndMana });
             list.Add(new Case { Name = "units.position", Run = UnitCases.Position });
-            list.Add(new Case { Name = "units.move-to", Run = UnitCases.MoveTo });
+            list.Add(new Case { Name = "units.teleport", Run = UnitCases.Teleport });
             list.Add(new Case { Name = "units.facing", Run = UnitCases.Facing });
             list.Add(new Case { Name = "units.level", Run = UnitCases.Level });
             list.Add(new Case { Name = "units.kill", Run = UnitCases.Kill });
@@ -3489,8 +3489,8 @@ namespace Moonwell.Testing
             list.Add(new Case { Name = "items.owner-follows-an-unseen-pick-up", Run = ItemCases.OwnerFollowsAnUnseenPickUp });
             list.Add(new Case { Name = "items.owner-follows-a-new-carrier", Run = ItemCases.OwnerFollowsANewCarrier });
             list.Add(new Case { Name = "items.position", Run = ItemCases.Position });
-            list.Add(new Case { Name = "items.move-keeps-the-place-the-game-gives", Run = ItemCases.MoveToKeepsThePlaceTheGameGives });
-            list.Add(new Case { Name = "items.move-removed-keeps-the-last-place", Run = ItemCases.MoveToOnARemovedItemKeepsTheLastPlace });
+            list.Add(new Case { Name = "items.place-keeps-the-place-the-game-gives", Run = ItemCases.PlaceAtKeepsThePlaceTheGameGives });
+            list.Add(new Case { Name = "items.place-removed-keeps-the-last-place", Run = ItemCases.PlaceAtOnARemovedItemKeepsTheLastPlace });
             list.Add(new Case { Name = "items.carrier", Run = ItemCases.Carrier });
             list.Add(new Case { Name = "items.carrier-in-hooks", Run = ItemCases.CarrierInHooks });
             list.Add(new Case { Name = "items.carrier-dies", Run = ItemCases.CarrierDies });

@@ -177,8 +177,8 @@ namespace Moonwell
             return image;
         }
 
-        /// <summary>Moves the image so that its centre is on a place. Does nothing once it has ended.</summary>
-        public void MoveTo(float x, float y)
+        /// <summary>Puts the image so that its centre is on a place (since 0.67.0; <c>MoveTo</c> before). Does nothing once it has ended.</summary>
+        public void PlaceAt(float x, float y)
         {
             if (HasEnded)
             {
