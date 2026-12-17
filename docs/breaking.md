@@ -11,6 +11,21 @@ the notes of each release and from the guide's "since" remarks.
 
 ## 0.67.0
 
+### Renamed or removed
+
+Search and replace, old to new. The compiler stops at each of these with error CS1061 (`'Unit' does not contain a
+definition for 'MoveTo'`) or CS0117, naming the old member, so a build lists what is left.
+
+| Before | Now |
+|---|---|
+| `unit.MoveTo(x, y)`, `unit.MoveTo(place)` | `unit.Teleport(x, y)`, `unit.Teleport(place)` (it moves the unit at once through pathing and ends its order; to make a unit walk, `unit.OrderAt(Orders.Move, x, y)`) |
+| `item.MoveTo(x, y)`, `item.MoveTo(place)` | `item.PlaceAt(x, y)`, `item.PlaceAt(place)` |
+| `WorldImage.MoveTo(x, y)` | `WorldImage.PlaceAt(x, y)` |
+| `Lightning.MoveTo(x1, y1, x2, y2)` | `Lightning.PlaceAt(x1, y1, x2, y2)` |
+
+`Unit.PlaceAt` is as it was, and so are the `MoveTo` of a frame (a tween over time) and the `MoveTo` node of a behaviour
+tree.
+
 ### What the compiler does not say
 
 - **A `Dictionary` lists its entries in the order they were added, as .NET's does, because `Map.OrderedDictionaries` is `true` by

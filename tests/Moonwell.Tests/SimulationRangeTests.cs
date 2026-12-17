@@ -163,7 +163,7 @@ namespace Moonwell.Tests
             var first = target.Life;
             Assert.True(first < target.MaxLife - 12.0f);
 
-            target.MoveTo(155.0f, 0.0f);
+            target.Teleport(155.0f, 0.0f);
             sim.Run(1.0f);
             var settled = target.Life;
             sim.Run(5.0f);

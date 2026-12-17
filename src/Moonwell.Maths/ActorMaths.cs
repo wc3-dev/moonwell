@@ -13,10 +13,10 @@ namespace Moonwell
             return new Vector2(unit.X, unit.Y);
         }
 
-        /// <summary>Moves the unit through the game's pathing, as Unit.MoveTo(x, y): the game finds a free spot, and the unit's order ends.</summary>
-        public static void MoveTo(this Unit unit, Vector2 place)
+        /// <summary>Puts the unit at a place at once through the game's pathing, as Unit.Teleport(x, y): the game finds a free spot, and the unit's order ends.</summary>
+        public static void Teleport(this Unit unit, Vector2 place)
         {
-            unit.MoveTo(place.X, place.Y);
+            unit.Teleport(place.X, place.Y);
         }
 
         /// <summary>Gives the unit an order to a place, as Unit.OrderAt(order, x, y), and returns the game's answer.</summary>
@@ -136,10 +136,10 @@ namespace Moonwell
             return new Vector2(item.X, item.Y);
         }
 
-        /// <summary>Moves the item to a place, as Item.MoveTo(x, y).</summary>
-        public static void MoveTo(this Item item, Vector2 place)
+        /// <summary>Puts the item at a place, as Item.PlaceAt(x, y).</summary>
+        public static void PlaceAt(this Item item, Vector2 place)
         {
-            item.MoveTo(place.X, place.Y);
+            item.PlaceAt(place.X, place.Y);
         }
 
         /// <summary>The distance from the item to a unit.</summary>
