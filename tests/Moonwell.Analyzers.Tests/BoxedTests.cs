@@ -30,7 +30,15 @@ public class BoxedTests
     [InlineData("ValueType e = green;", "green")]
     [InlineData("var t = Obj(green);", "green")]
     [InlineData("var t = Params(green, Color.Blue);", "green", "Color.Blue")]
-    [InlineData("var t = ((object)green).ToString();", "green")]
+    [InlineData("var t = ((object)a).ToString();", "a")]
+    [InlineData("var t = ((IComparable)a).ToString();", "a")]
+    [InlineData("char? c = 'A'; var t = ((object)c).ToString();", "c")]
+    [InlineData("var t = ((ValueType)green).ToString();", "green")]
+    [InlineData("Color? k = green; var t = ((Enum)k).ToString();", "k")]
+    [InlineData("var t = ((Enum)green).ToString(\"D\");", "green")]
+    [InlineData("object held = green; var t = \"x\" + held;", "green")]
+    [InlineData("var t = string.Join(\",\", new List<object> { green });", "green")]
+    [InlineData("var d = new Dictionary<object, int>(); var b = d.ContainsKey((Enum)green);", "green")]
     [InlineData("var t = Equals(green, 5);", "green")]
     [InlineData("var t = green.Equals(5);", "green.Equals(5)")]
     [InlineData("var al = new System.Collections.ArrayList { green };", "green")]
@@ -63,6 +71,10 @@ public class BoxedTests
     [InlineData("var sb = new System.Text.StringBuilder(); sb.Append(green).Append((object)a).AppendFormat(\"{0}\", green).AppendJoin(\",\", green, Color.Blue).Insert(0, green).AppendLine();")]
     [InlineData("Console.WriteLine(green); Console.WriteLine(\"{0}\", green); Console.Write(a);")]
     [InlineData("var t = green.ToString() + a.ToString(); Color? k = green; var w = k.ToString() + \"a\" + k + $\"{k}\"; var b = k == 0;")]
+    [InlineData("Color? k = green; var t = \"x\" + (object)green + (Enum)green + (IComparable)green + (IFormattable)green + (IConvertible)green + (ValueType)green + (object)a + (Enum)k + (object)k + (IComparable)a + (ValueType)a + (IFormattable)a + (IConvertible)a;")]
+    [InlineData("Color? k = green; var t = $\"{(object)green}{(Enum)green}{(IComparable)green}{(ValueType)green}{(object)a}{(IComparable)a}{(object)k}{(Enum)k}\";")]
+    [InlineData("Color? k = green; var t = \"s\"; t += (Enum)green; t += (IComparable)a; t += (object)k;")]
+    [InlineData("Color? k = green; var t = ((object)green).ToString() + ((Enum)green).ToString() + ((IComparable)green).ToString() + ((IFormattable)green).ToString() + ((IConvertible)green).ToString() + ((object)k).ToString() + ((IComparable)k).ToString() + ((IFormattable)k).ToString() + ((IConvertible)k).ToString();")]
     [InlineData("var l = new List<Color> { green }; var d = new Dictionary<Color, int> { [green] = 1 }; var b = l.Contains(Color.Blue) && d.ContainsKey(green);")]
     [InlineData("var b = green.Equals(Color.Blue) || Equals(green, Color.Blue) || a.Equals('b');")]
     [InlineData("var t = green.CompareTo(Color.Blue) + a.CompareTo('b');")]
@@ -85,8 +97,8 @@ public class BoxedTests
     {
         Assert.Equal(new[]
         {
-            "'green' turns a Color into an object, which in the game's Lua is only its number: shown, compared and used as a key as that number; write .ToString() for its text, or (int) for its number",
-            "'a' turns a char into an object, which in the game's Lua is only its number: shown, compared and used as a key as that number; write .ToString() for its text, or (int) for its number",
+            "'green' turns a Color into an object, which in the game's Lua is only its number once it is held as one: in a variable, a list, a key, a comparison, a char's ToString() or any ToString() of ValueType; it shows its name only when joined with +, put in an interpolation hole or given to string's, StringBuilder's and Console's text methods; write .ToString() for its text, or (int) for its number",
+            "'a' turns a char into an object, which in the game's Lua is only its number once it is held as one: in a variable, a list, a key, a comparison, a char's ToString() or any ToString() of ValueType; it shows its name only when joined with +, put in an interpolation hole or given to string's, StringBuilder's and Console's text methods; write .ToString() for its text, or (int) for its number",
         }, MapCode.Messages("var green = Color.Green; var a = 'a'; object o = green; object q = a;", Types));
     }
 }
