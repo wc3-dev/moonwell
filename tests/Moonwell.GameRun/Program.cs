@@ -10,7 +10,7 @@ const string Usage = """
     usage: Moonwell.GameRun <map.w3x> --file <run file> [--over <line>] [--loading <line>] [--fail <start>]... [--expect <start>]...
                             [--limit <s>] [--load-limit <s>] [--stall <s>] [--focus-stall <s>]
                             [--wait-free <s>] [--hidden] [--hd <0|2>] [--window <width>x<height>] [--game <exe>] [--docs <folder>]
-                            [--kept-in <folder>] [--lock <file>] [--capture <start>]...
+                            [--kept-in <folder>] [--lock <file>] [--put-back-wait <s>] [--capture <start>]...
                             [--capture-by <window|key>] [--capture-wait <s>] [--allow-blank-captures]
       --file        the run's Preload file, relative to Documents\Warcraft III\CustomMapData; GameRun reads only
                     lines framed via Preload("\")\n" + line + "\n//") and ignores plain Preload(line) calls
@@ -39,6 +39,14 @@ const string Usage = """
       --lock        the lock file held while the settings file may change, the same for every project's runs so that two
                     runners never change the file at once (default %LOCALAPPDATA%\Moonwell\War3Preferences.lock). A run
                     waits for it as long as --wait-free says. Another program takes part by opening that file with no sharing
+      --put-back-wait  seconds to wait for a Warcraft III or its crash dialog to close before the settings file is put back,
+                    at the run's end and for a copy an earlier run left (default 60). When it runs out the copy is kept and
+                    the message names the command that puts it back: --put-back
+      --put-back    put back the kept copy of the settings file without starting a game, and end: it takes the lock, waits
+                    --put-back-wait seconds for the game to close, writes the file and says what it did. It writes only if
+                    the file differs from the copy in the lines a game changes (hd, windowmode, windowwidth, windowheight,
+                    windowx, windowy), never over what you edited. Needs no map or --file; takes --kept-in, --lock and --docs.
+                    Exits 0 when the file is put back or no copy is kept, 1 when it was not put back, 3 when the lock is held
       --capture     a start of a line the map writes: when the run's file gets a line that starts with it, a picture is saved
                     beside the run's file, named after it and the start (run.txt and "shot a" give run.shot_a.png, or the
                     game's own extension); repeatable, one picture for each. Each is said before the verdict ("capture:"
@@ -54,14 +62,16 @@ const string Usage = """
       --allow-blank-captures  do not fail a run whose pictures show nothing (none saved, all black inside the window, or all one
                     picture); it is still said
 
+    Usage of --put-back alone: Moonwell.GameRun --put-back [--put-back-wait <s>] [--kept-in <folder>] [--lock <file>] [--docs <folder>]
+
     The game saves --hd, --hidden's windowmode=0 and --window's size (windowwidth, windowheight, windowx, windowy) to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
     A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
     game has closed, however the run ends: it fails, times out, crashes, is cut off by Ctrl+C or the console's closing. If the
     runner itself is killed, the next run puts the copy back first and says so, unless you changed the file in between (in more
     than the lines of those settings): then the file is left as you have it, the copy is moved aside to a dated name beside it
     and the lines that differ are said. The file is never written while a Warcraft III
-    or its crash dialog is open: the runner waits up to 60 s for them to go, and if they do not, it leaves the copy where it is,
-    fails, and says where the copy is and the command that puts it back. What the game changed in the file (hd=0 -> hd=2) is
+    or its crash dialog is open: the runner waits up to --put-back-wait seconds (60) for them to go, and if they do not, it leaves the copy
+    where it is, fails, and says where the copy is and the command that puts it back (--put-back). What the game changed in the file (hd=0 -> hd=2) is
     printed before the verdict, as "preferences:" lines. A file that did not exist is left as the game made it, and that is said.
     """;
 
@@ -79,6 +89,8 @@ var captureBy = CaptureMethod.Auto;
 var captureWait = TimeSpan.FromSeconds(10);
 var allowBlank = false;
 var waitFree = TimeSpan.Zero;
+var putBackWait = TimeSpan.FromSeconds(60);
+var putBack = false;
 var hidden = false;
 int? hd = null;
 WindowSize? window = null;
@@ -103,6 +115,8 @@ for (var i = 0; i < args.Length; i++)
             case "--stall": rules = rules with { Stall = SecondsValue() }; break;
             case "--focus-stall": rules = rules with { FocusStall = SecondsValue(orNone: true) }; break;
             case "--wait-free": waitFree = SecondsValue(orNone: true); break;
+            case "--put-back-wait": putBackWait = SecondsValue(orNone: true); break;
+            case "--put-back": putBack = true; break;
             case "--hidden": hidden = true; break;
             case "--hd": hd = Value() switch { "0" => 0, "2" => 2, _ => throw new ArgumentException("--hd needs 0 (classic) or 2 (Reforged)") }; break;
             case "--window": window = WindowSize.Parse(Value()); break;
@@ -129,6 +143,55 @@ for (var i = 0; i < args.Length; i++)
         Console.Error.WriteLine(problem.Message);
         Console.Error.WriteLine(Usage);
         return 2;
+    }
+}
+
+if (putBack)
+{
+    var putting = new GameRunOptions
+    {
+        Map = "",
+        File = "",
+        Program = program,
+        PutBackWithin = putBackWait,
+        StandInGame = Environment.GetEnvironmentVariable("MOONWELL_GAMERUN_STAND_IN") == "1",
+        Progress = line => Console.Error.WriteLine("gamerun: " + line),
+    };
+    if (docs != null)
+    {
+        putting = putting with { Documents = docs };
+    }
+
+    if (keptIn != null)
+    {
+        putting = putting with { PreferencesKeptIn = keptIn };
+    }
+
+    if (lockFile != null)
+    {
+        putting = putting with { PreferencesLockFile = lockFile };
+    }
+
+    try
+    {
+        var report = GameRunner.PutBack(putting);
+        if (report == null)
+        {
+            Console.WriteLine("preferences: no copy of the settings file is kept: nothing to put back");
+            return 0;
+        }
+
+        foreach (var line in report.Lines)
+        {
+            Console.WriteLine("preferences: " + line);
+        }
+
+        return report.Ok ? 0 : 1;
+    }
+    catch (InvalidOperationException problem)
+    {
+        Console.Error.WriteLine("gamerun: " + problem.Message);
+        return 3;
     }
 }
 
@@ -164,6 +227,7 @@ var options = new GameRunOptions
     Hidden = hidden,
     Hd = hd,
     Window = window,
+    PutBackWithin = putBackWait,
     Capture = stages,
     CaptureBy = captureBy,
     CaptureWait = captureWait,
