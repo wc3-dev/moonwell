@@ -520,6 +520,187 @@ namespace Moonwell.Build.Tests
             Assert.Equal("Launcher", (options with { StandInGame = true }).GameProcessName);
         }
 
+        private GameRunOptions PutBackOptions(TimeSpan within)
+        {
+            return new GameRunOptions
+            {
+                Map = "",
+                File = "",
+                Documents = documents,
+                PreferencesKeptIn = kept,
+                PreferencesLockFile = Path.Combine(root, "lock", PreferencesLock.FileName),
+                PutBackWithin = within,
+                Progress = said.Add,
+            };
+        }
+
+        [Fact]
+        public void the_wait_before_the_file_is_put_back_is_60_s_unless_it_is_given()
+        {
+            var plain = new GameRunOptions { Map = "m.w3x", File = "f.txt" };
+
+            Assert.Equal(TimeSpan.FromSeconds(60), plain.PutBackWithin);
+            Assert.Equal(TimeSpan.FromSeconds(5), (plain with { PutBackWithin = TimeSpan.FromSeconds(5) }).PutBackWithin);
+        }
+
+        [Fact]
+        public void a_wait_that_runs_out_names_the_command_that_puts_the_copy_back_without_a_game()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var preferences = Make(() => new[] { "Warcraft III (process 7)" }, never: true);
+
+            preferences.Keep();
+            System.IO.File.WriteAllBytes(Settings, Changed);
+            var report = preferences.Restore();
+
+            Assert.False(report.Ok);
+            Assert.Contains($"Moonwell.GameRun --put-back --kept-in '{kept}'", report.Message);
+            Assert.Contains("--put-back-wait", report.Message);
+        }
+
+        [Fact]
+        public void a_second_game_that_closes_during_the_wait_lets_the_file_be_put_back()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var looks = 0;
+            var preferences = Make(() => ++looks <= 6 ? new[] { "Warcraft III (process 7)" } : Array.Empty<string>());
+
+            preferences.Keep();
+            System.IO.File.WriteAllBytes(Settings, Changed);
+            var report = preferences.Restore();
+
+            Assert.Equal(PreferencesOutcome.PutBack, report.Outcome);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
+        public void a_second_game_that_rewrites_the_games_own_lines_during_the_wait_does_not_stop_the_put_back()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var looks = 0;
+            var preferences = Make(() =>
+            {
+                if (++looks == 2)
+                {
+                    System.IO.File.WriteAllBytes(Settings, "[Video]\r\nhd=0\r\nwindowmode=0\r\n[Sound]\r\nvolume=70\r\n"u8.ToArray());
+                }
+
+                return looks <= 3 ? new[] { "Warcraft III (process 7)" } : Array.Empty<string>();
+            });
+
+            preferences.Keep();
+            System.IO.File.WriteAllBytes(Settings, Changed);
+            var report = preferences.Restore();
+
+            Assert.Equal(PreferencesOutcome.PutBack, report.Outcome);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
+        public void a_file_the_user_edited_during_the_wait_is_not_written_over_and_the_copy_is_moved_aside()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var looks = 0;
+            var edited = "[Video]\r\nhd=2\r\nwindowmode=0\r\n[Sound]\r\nvolume=30\r\n"u8.ToArray();
+            var preferences = Make(() =>
+            {
+                if (++looks == 2)
+                {
+                    System.IO.File.WriteAllBytes(Settings, edited);
+                }
+
+                return looks <= 3 ? new[] { "Warcraft III (process 7)" } : Array.Empty<string>();
+            });
+
+            preferences.Keep();
+            System.IO.File.WriteAllBytes(Settings, Changed);
+            var report = preferences.Restore();
+
+            Assert.Equal(PreferencesOutcome.LeftAsEdited, report.Outcome);
+            Assert.True(report.Ok);
+            Assert.Equal(edited, System.IO.File.ReadAllBytes(Settings));
+            Assert.Contains("volume=70 -> volume=30", report.Changes);
+            var aside = Assert.Single(Directory.GetFiles(kept));
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(aside));
+            Assert.False(System.IO.File.Exists(preferences.InfoPath));
+        }
+
+        [Fact]
+        public void put_back_with_no_copy_kept_says_so_and_changes_nothing()
+        {
+            System.IO.File.WriteAllBytes(Settings, Changed);
+
+            var report = GameRunner.PutBack(PutBackOptions(Limit), () => Array.Empty<string>());
+
+            Assert.Null(report);
+            Assert.Equal(Changed, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
+        public void put_back_writes_a_kept_copy_once_the_game_has_closed_and_takes_and_lets_go_of_the_lock()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var killed = Make();
+            killed.Keep();
+            System.IO.File.WriteAllBytes(Settings, Changed);
+            var looks = 0;
+            var options = PutBackOptions(Limit);
+
+            var report = GameRunner.PutBack(options, () => ++looks <= 3 ? new[] { "Warcraft III (process 7)" } : Array.Empty<string>());
+
+            Assert.Equal(PreferencesOutcome.PutBack, report!.Outcome);
+            Assert.True(looks > 3);
+            Assert.Equal(Original, System.IO.File.ReadAllBytes(Settings));
+            Assert.False(System.IO.File.Exists(killed.KeptPath));
+            Assert.False(System.IO.File.Exists(killed.InfoPath));
+            using (PreferencesLock.Acquire(options.PreferencesLockFile, TimeSpan.Zero, "the test"))
+            {
+            }
+        }
+
+        [Fact]
+        public void put_back_leaves_the_copy_when_the_game_stays_open_for_the_whole_wait_and_does_not_throw()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var killed = Make();
+            killed.Keep();
+            System.IO.File.WriteAllBytes(Settings, Changed);
+
+            var report = GameRunner.PutBack(PutBackOptions(Short), () => new[] { "Warcraft III (process 7)" });
+
+            Assert.False(report!.Ok);
+            Assert.Equal(PreferencesOutcome.NotPutBack, report.Outcome);
+            Assert.Equal(Changed, System.IO.File.ReadAllBytes(Settings));
+            Assert.True(System.IO.File.Exists(killed.InfoPath));
+            Assert.Contains("SETTINGS NOT PUT BACK", report.Message);
+        }
+
+        [Fact]
+        public void put_back_never_writes_over_a_file_the_user_edited_since()
+        {
+            System.IO.File.WriteAllBytes(Settings, Original);
+            var killed = Make();
+            killed.Keep();
+            var edited = "[Video]\r\nhd=0\r\nwindowmode=1\r\n[Sound]\r\nvolume=30\r\n"u8.ToArray();
+            System.IO.File.WriteAllBytes(Settings, edited);
+
+            var report = GameRunner.PutBack(PutBackOptions(Limit), () => Array.Empty<string>());
+
+            Assert.Equal(PreferencesOutcome.LeftAsEdited, report!.Outcome);
+            Assert.Equal(edited, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
+        public void put_back_gives_up_at_once_when_another_run_holds_the_lock_and_the_wait_is_over()
+        {
+            var options = PutBackOptions(Short);
+            using var held = PreferencesLock.Acquire(options.PreferencesLockFile, TimeSpan.Zero, "another run");
+
+            var thrown = Assert.Throws<InvalidOperationException>(() => GameRunner.PutBack(options, () => Array.Empty<string>()));
+
+            Assert.Contains("another run holds the lock", thrown.Message);
+        }
+
         [Fact]
         public void a_mode_that_is_neither_classic_nor_reforged_is_refused_before_anything_starts()
         {

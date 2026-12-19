@@ -398,6 +398,24 @@ public static class GameRunner
         }
     }
 
+    /// <summary>
+    /// Puts back the settings file's copy a run left (a run that ran out of its wait, or was killed) without starting a game: it takes the
+    /// settings lock, waits as long as <see cref="GameRunOptions.PutBackWithin"/> says for the game and its crash dialog to close, and writes
+    /// the file only if it differs from the copy in the lines a game changes alone, as the next run's start does.
+    /// </summary>
+    /// <param name="options">Where the file and its copy are (<see cref="GameRunOptions.Documents"/>, <see cref="GameRunOptions.PreferencesKeptIn"/>, <see cref="GameRunOptions.PreferencesLockFile"/>) and the wait; the map and run file are not read.</param>
+    /// <param name="openNow">What of the game is open now; the real processes by default. Faked in tests.</param>
+    /// <returns>What it did, or null when no copy is kept.</returns>
+    /// <exception cref="InvalidOperationException">The settings lock is held by another run for the whole wait, or a note of the copy cannot be read.</exception>
+    public static PreferencesReport? PutBack(GameRunOptions options, Func<IReadOnlyList<string>>? openNow = null)
+    {
+        var say = options.Progress ?? (_ => { });
+        using var settingsLock = PreferencesLock.Acquire(options.PreferencesLockFile, options.PutBackWithin, "Moonwell.GameRun --put-back", say);
+        var game = options.GameProcessName;
+        var preferences = new Preferences(options.Documents, options.PreferencesKeptIn, openNow ?? (() => Preferences.OpenNow(game)), say, options.PutBackWithin);
+        return preferences.PutBackKept();
+    }
+
     /// <summary>The errors among the lines of the map's own log: those that start "Moonwell: " and say " failed", as <c>Errors</c> writes them.</summary>
     public static IReadOnlyList<string> LogErrorLines(IReadOnlyList<string> logLines)
     {

@@ -137,13 +137,13 @@ public sealed class Preferences
                     {
                         if (!process.HasExited)
                         {
-                            open.Add($"{name} (process {process.Id})");
+                            open.Add($"{name} ({OtherGameCheck.Describe(process)})");
                         }
                     }
                     catch (Win32Exception)
                     {
                         // Windows does not say whether it has ended: it counts as open.
-                        open.Add($"{name} (process {process.Id})");
+                        open.Add($"{name} ({OtherGameCheck.Describe(process)}; Windows does not say whether it has ended)");
                     }
                 }
             }
@@ -159,6 +159,23 @@ public sealed class Preferences
     /// <returns>What it did, or null when there was no copy.</returns>
     /// <exception cref="InvalidOperationException">The copy could not be put back; it is kept, and the message says where and how to put it back.</exception>
     public PreferencesReport? RecoverLeftover()
+    {
+        var told = PutBackKept();
+        if (told is { Ok: false })
+        {
+            throw new InvalidOperationException($"the run was not started. {told.Message}");
+        }
+
+        return told;
+    }
+
+    /// <summary>
+    /// Puts back the copy a run left, once nothing of the game is open (for as long as the limit allows), whether the run is over or
+    /// was killed: the file is written only when it still differs from the copy in the lines a run's game changes alone, so what a
+    /// person edited since is never written over. It does not throw for a file that stays held back; the report says so.
+    /// </summary>
+    /// <returns>What it did (<see cref="PreferencesReport.Ok"/> is false when the file was not put back), or null when there was no copy.</returns>
+    public PreferencesReport? PutBackKept()
     {
         lock (gate)
         {
@@ -192,11 +209,6 @@ public sealed class Preferences
 
             var bytes = present ? File.ReadAllBytes(keptPath) : null;
             var settled = Settle(target, bytes, guardEdits: true);
-            if (!settled.Ok)
-            {
-                throw new InvalidOperationException($"{intro}, and it still cannot be put back; the run was not started. {settled.Message}");
-            }
-
             var told = settled with { Message = $"{intro}: {settled.Message}" };
             say(told.Message);
             return told;
@@ -467,11 +479,12 @@ public sealed class Preferences
     private PreferencesReport Settle(string target, byte[]? bytes, bool guardEdits = false)
     {
         var kept = bytes != null ? keptPath : null;
+        var onEntry = ReadOrNull(target);
         var open = WaitUntilClosed();
         if (open.Count > 0)
         {
             var how = kept != null
-                ? $" Its copy from before the run is {kept}. Once nothing of Warcraft III is open, put it back with: {Command(kept, target)}"
+                ? $" Its copy from before the run is {kept}. Once nothing of Warcraft III is open, put it back without starting a game by running: {PutBackCommand} (it waits as long as --put-back-wait says, 60 s by default). Or by hand with: {Command(kept, target)}"
                 : " It did not exist before the run; what the game made is left as it is.";
             return new PreferencesReport(
                 PreferencesOutcome.NotPutBack,
@@ -497,15 +510,27 @@ public sealed class Preferences
                 return new PreferencesReport(PreferencesOutcome.Unchanged, changes, $"{target} is byte for byte as before the run: the game changed nothing");
             }
 
+            var names = string.Join(", ", GameChangedSettings.Select(name => name + "="));
             if (guardEdits && now != null && OtherDifferences(bytes, now) is { Count: > 0 } edited)
             {
                 var aside = MoveAside();
-                var names = string.Join(", ", GameChangedSettings.Select(name => name + "="));
                 return new PreferencesReport(
                     PreferencesOutcome.LeftAsEdited,
                     edited,
                     $"{target} differs from the copy in more than the lines a run's game changes ({names}), so it was edited since: it is left as it is, and nothing was put back. "
                     + $"The old copy is at {aside}; to go back to it: Copy-Item -LiteralPath '{aside}' -Destination '{target}' -Force");
+            }
+
+            // The file the run's own game left is written over; a file that changed in more than the game's lines while the wait went on is a
+            // person's edit (or a program's), and is never written over.
+            if (!guardEdits && onEntry != null && now != null && OtherDifferences(onEntry, now) is { Count: > 0 } changedMeanwhile)
+            {
+                var aside = MoveAside();
+                return new PreferencesReport(
+                    PreferencesOutcome.LeftAsEdited,
+                    changedMeanwhile,
+                    $"{target} was changed in more than the lines a run's game changes ({names}) after the run's game had ended, while the runner waited for the games to close, so it was edited since: it is left as it is, and nothing was put back. "
+                    + $"The copy from before the run is at {aside}; to go back to it: Copy-Item -LiteralPath '{aside}' -Destination '{target}' -Force");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -529,6 +554,18 @@ public sealed class Preferences
                 kept != null
                     ? $"SETTINGS NOT PUT BACK: {problem.Message} The copy is {kept}. Put it back with: {Command(kept, target)}"
                     : $"SETTINGS NOT CHECKED: {problem.Message}");
+        }
+    }
+
+    private static byte[]? ReadOrNull(string file)
+    {
+        try
+        {
+            return File.Exists(file) ? File.ReadAllBytes(file) : null;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -571,6 +608,9 @@ public sealed class Preferences
         File.Delete(keptPath);
         File.Delete(infoPath);
     }
+
+    // The command that puts the kept copy back with the runner's own code, without starting a game.
+    private string PutBackCommand => $"Moonwell.GameRun --put-back --kept-in '{Path.GetDirectoryName(keptPath)}'";
 
     // A PowerShell command that puts a copy back and removes the runner's note of it, so a later run does not put it back again.
     private string Command(string kept, string target)
