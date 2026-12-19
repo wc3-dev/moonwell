@@ -60,11 +60,11 @@ public sealed class Preferences
     /// <summary>
     /// The settings a run's game is known to change in the file: the names of the lines <c>hd=</c> (it saves <c>-hd</c>) and
     /// <c>windowmode=</c> (a hidden game writes <c>windowmode=0</c>), and the window's geometry lines <c>windowwidth=</c>,
-    /// <c>windowheight=</c>, <c>windowx=</c> and <c>windowy=</c> (the names are in the file, in its Video section, beside windowmode; whether a run
+    /// <c>windowheight=</c>, <c>windowx=</c> and <c>windowy=</c>, and <c>gamespeed=</c> (seen 12-19: a hidden run changed <c>gamespeed=1</c> to <c>2</c> though the map set no speed) (the names are in the file, in its Video section, beside windowmode; whether a run
     /// with a sized window changes them was not seen when they were added, and the run says what it changed in "preferences:" lines). A leftover copy
     /// is put back over a file that differs from it in these lines alone; add a name here if a run is seen to change another.
     /// </summary>
-    public static readonly IReadOnlyList<string> GameChangedSettings = new[] { "hd", "windowmode", "windowwidth", "windowheight", "windowx", "windowy" };
+    public static readonly IReadOnlyList<string> GameChangedSettings = new[] { "hd", "windowmode", "windowwidth", "windowheight", "windowx", "windowy", "gamespeed" };
 
     private const string KeptName = "War3Preferences.kept";
     private const string InfoName = "War3Preferences.kept.info";

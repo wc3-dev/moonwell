@@ -45,7 +45,7 @@ const string Usage = """
       --put-back    put back the kept copy of the settings file without starting a game, and end: it takes the lock, waits
                     --put-back-wait seconds for the game to close, writes the file and says what it did. It writes only if
                     the file differs from the copy in the lines a game changes (hd, windowmode, windowwidth, windowheight,
-                    windowx, windowy), never over what you edited. Needs no map or --file; takes --kept-in, --lock and --docs.
+                    windowx, windowy, gamespeed), never over what you edited. Needs no map or --file; takes --kept-in, --lock and --docs.
                     Exits 0 when the file is put back or no copy is kept, 1 when it was not put back, 3 when the lock is held
       --capture     a start of a line the map writes: when the run's file gets a line that starts with it, a picture is saved
                     beside the run's file, named after it and the start (run.txt and "shot a" give run.shot_a.png, or the
@@ -64,7 +64,7 @@ const string Usage = """
 
     Usage of --put-back alone: Moonwell.GameRun --put-back [--put-back-wait <s>] [--kept-in <folder>] [--lock <file>] [--docs <folder>]
 
-    The game saves --hd, --hidden's windowmode=0 and --window's size (windowwidth, windowheight, windowx, windowy) to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
+    The game saves --hd, --hidden's windowmode=0 and --window's size (windowwidth, windowheight, windowx, windowy) and gamespeed to Documents\Warcraft III\War3Preferences.txt, which is your own setting.
     A run with either keeps an exact byte copy of that file first, in %LOCALAPPDATA%\Moonwell\runs, and puts it back once the
     game has closed, however the run ends: it fails, times out, crashes, is cut off by Ctrl+C or the console's closing. If the
     runner itself is killed, the next run puts the copy back first and says so, unless you changed the file in between (in more

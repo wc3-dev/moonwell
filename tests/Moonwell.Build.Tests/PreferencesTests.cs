@@ -702,6 +702,45 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void a_kept_copy_is_put_back_when_the_game_also_changed_gamespeed()
+        {
+            var before = "[Video]\r\nwindowmode=1\r\n[Game]\r\ngamespeed=1\r\n"u8.ToArray();
+            var after = "[Video]\r\nwindowmode=0\r\n[Game]\r\ngamespeed=2\r\n"u8.ToArray();
+            System.IO.File.WriteAllBytes(Settings, before);
+            Make().Keep();
+            System.IO.File.WriteAllBytes(Settings, after);
+
+            var report = Make().PutBackKept();
+
+            Assert.Equal(PreferencesOutcome.PutBack, report!.Outcome);
+            Assert.Equal(before, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
+        public void gamespeed_written_by_a_game_while_the_put_back_waits_is_no_edit()
+        {
+            var before = "[Video]\r\nwindowmode=1\r\n[Game]\r\ngamespeed=1\r\n"u8.ToArray();
+            System.IO.File.WriteAllBytes(Settings, before);
+            var looks = 0;
+            var preferences = Make(() =>
+            {
+                if (++looks == 2)
+                {
+                    System.IO.File.WriteAllBytes(Settings, "[Video]\r\nwindowmode=0\r\n[Game]\r\ngamespeed=2\r\n"u8.ToArray());
+                }
+
+                return looks <= 3 ? new[] { "Warcraft III (process 7)" } : Array.Empty<string>();
+            });
+
+            preferences.Keep();
+            System.IO.File.WriteAllBytes(Settings, "[Video]\r\nwindowmode=0\r\n[Game]\r\ngamespeed=1\r\n"u8.ToArray());
+            var report = preferences.Restore();
+
+            Assert.Equal(PreferencesOutcome.PutBack, report.Outcome);
+            Assert.Equal(before, System.IO.File.ReadAllBytes(Settings));
+        }
+
+        [Fact]
         public void a_mode_that_is_neither_classic_nor_reforged_is_refused_before_anything_starts()
         {
             var options = new GameRunOptions { Map = "m.w3x", File = "f.txt", Hd = 1 };
