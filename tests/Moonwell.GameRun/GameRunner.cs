@@ -530,6 +530,7 @@ public static class GameRunner
             }
 
             var lastOtherLook = TimeSpan.Zero;
+            var others = new OtherGameCheck(game.ProcessId, started);
             var screenshots = options.Capture.Count > 0 && options.CapturesByKey
                 ? new ScreenshotCapture(options.Documents, () => game.PostKey(GameKey.Snapshot), options.CaptureWait, () => game.HasExited)
                 : null;
@@ -589,7 +590,13 @@ public static class GameRunner
                         break;
                     }
 
-                    if (OtherGame(game, options.GameProcessName))
+                    var other = LookForOtherGame(game, others, options.GameProcessName);
+                    foreach (var note in other.Notes)
+                    {
+                        say(note);
+                    }
+
+                    if (other.Another)
                     {
                         say("another Warcraft III runs: this run tells nothing, and the other game is left running");
                         watch.End(RunOutcome.AnotherGame);
@@ -697,20 +704,11 @@ public static class GameRunner
         return true;
     }
 
-    // Whether a Warcraft III that is not in this run's job runs; which one is not said.
-    private static bool OtherGame(GameJob game, string name)
+    // What the processes of the game's name are now. They are read before the job's list: a process the job gains between the two is then in the list.
+    private static OtherGameLook LookForOtherGame(GameJob game, OtherGameCheck check, string name)
     {
-        var own = game.ProcessIds;
-        var other = false;
-        foreach (var process in Process.GetProcessesByName(name))
-        {
-            using (process)
-            {
-                other |= process.Id != game.ProcessId && !own.Contains(process.Id);
-            }
-        }
-
-        return other;
+        var seen = OtherGameCheck.ReadNamed(name);
+        return check.Look(seen, game.ProcessIds);
     }
 
     // Waits until no Warcraft III runs, saying so once; a game this runner did not start is never ended.
