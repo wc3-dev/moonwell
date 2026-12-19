@@ -3930,11 +3930,50 @@ namespace Moonwell.Testing
             }
         }
 
-        /// <summary>Runs every case on a fresh world, and returns a PASS or FAIL line for each, then DONE.</summary>
+        /// <summary>
+        /// Whether a case name is in a filter: the filter is empty (every case), or a list of names and prefixes with commas
+        /// between, and a name is in it when it is one of them or starts with one (<c>unit.</c> is every case of that group).
+        /// </summary>
+        public static bool InFilter(string name, string filter)
+        {
+            if (string.IsNullOrEmpty(filter))
+            {
+                return true;
+            }
+
+            foreach (var part in filter.Split(','))
+            {
+                var wanted = part.Trim();
+                if (wanted.Length > 0 && name.StartsWith(wanted, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The filter the Lua test host sets before the map's entry runs (the global MoonwellCaseFilter); empty on .NET and for a full run.</summary>
+        /// @CSharpLua.Template = "(rawget(_G, 'MoonwellCaseFilter') or '')"
+        public static string CaseFilter()
+        {
+            return string.Empty;
+        }
+
+        /// <summary>Runs every case on a fresh world, and returns a PASS or FAIL line for each, then DONE. Only the cases in CaseFilter() run when the Lua host set one.</summary>
         public static List<string> RunAll()
         {
             var lines = new List<string>();
-            var cases = All();
+            var filter = CaseFilter();
+            var cases = new List<Case>();
+            foreach (var one in All())
+            {
+                if (InFilter(one.Name, filter))
+                {
+                    cases.Add(one);
+                }
+            }
+
             foreach (var testCase in cases)
             {
                 var world = FakeWorld.Install();

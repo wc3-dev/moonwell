@@ -110,8 +110,9 @@ internal static class LuaScript
     /// integers and single floats. No case here sees an integer wrap at 2^31, a float rounded to single precision or printed
     /// as the game prints it, the game's math.ceil(0.0) of 1, or a call to what only 5.4 has (warn, coroutine.close).
     /// </para>
+    /// <para>caseFilter is Cases.InFilter's: a list of case names and prefixes, and only those cases run (null or empty: every case).</para>
     /// </summary>
-    public static List<string> Run(string script)
+    public static List<string> Run(string script, string caseFilter = null)
     {
         output = new List<string>();
         // The stand-in disposes the host.
@@ -130,6 +131,12 @@ internal static class LuaScript
         game.Run("MoonwellLines = { files = {}, map = \"\" }");
         // The debug library comes back after the script is loaded, so CoreSystem has taken its paths without it, as in the game, and only the leak check's holder walk (a closure's upvalues) reads it, as it does where there is one.
         game.Run("debug = LuaHostDebug");
+        // Only the cases the filter names run (Cases.InFilter); none set, every case does.
+        if (!string.IsNullOrEmpty(caseFilter))
+        {
+            game.Run("MoonwellCaseFilter = \"" + caseFilter.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"");
+        }
+
         game.Run("main()");
         return output;
     }

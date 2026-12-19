@@ -88,14 +88,21 @@ public class LuaRuntimeTests
     internal static IEnumerable<string> CaseNames(bool release)
     {
         var names = Cases.All().Select(testCase => testCase.Name).Where(name => !name.StartsWith("debug.", StringComparison.Ordinal));
-        if (release)
+        if (!release)
         {
-            return names;
+            var source = File.ReadAllText(Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Cases.cs"));
+            names = names.Concat(Regex.Matches(source, @"Name = ""(debug\.[^""]+)""").Select(match => match.Groups[1].Value));
         }
 
-        var source = File.ReadAllText(Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Testing", "Cases.cs"));
-        return names.Concat(Regex.Matches(source, @"Name = ""(debug\.[^""]+)""").Select(match => match.Groups[1].Value));
+        return names.Where(name => Cases.InFilter(name, Filter));
     }
+
+    /// <summary>
+    /// The cases to try, from the environment variable MOONWELL_LUA_CASES: names and prefixes with commas between (<c>unit.heal</c>,
+    /// or <c>areas.,timers.</c> for two groups). The script is compiled whole, but only these cases run and have a row; unset or
+    /// empty, every case does, as on GitHub.
+    /// </summary>
+    internal static string Filter => Environment.GetEnvironmentVariable("MOONWELL_LUA_CASES") ?? string.Empty;
 
     private static (string Script, List<string> Lines, bool TempEmpty) CompileAndRun(bool release)
     {
@@ -105,7 +112,7 @@ public class LuaRuntimeTests
         try
         {
             var script = LuaScript.Compile(project, release, temp.FullName);
-            var lines = LuaScript.Run(script);
+            var lines = LuaScript.Run(script, Filter);
             return (script, lines, !temp.EnumerateFileSystemInfos().Any());
         }
         finally
