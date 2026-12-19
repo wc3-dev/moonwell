@@ -159,6 +159,9 @@ namespace Moonwell
         /// spell's buff, hits and kills are this unit's (decision 168), and the cast runs no cast reactions (decision 171). A
         /// spell with no target is cast with the dummy standing at the target. A target in the player's fog is seen for the
         /// instant; an invisible one is refused (decision 186). Ending the scope stops what the dummy still does, a channel.
+        /// It is the hidden dummy that casts, so caster art set on the spell (<c>Default.Caster</c>) may not show on this
+        /// unit (seen once, with the cause not isolated): art that belongs on this unit is played on it by the map at the cast,
+        /// as <see cref="PlayEffectOnce"/> does.
         /// Returns the game's answer: false for a target the spell can't take, a spell the player hasn't researched (decision
         /// 185, reported in a development build), or a unit that is gone.
         /// </summary>
@@ -173,7 +176,8 @@ namespace Moonwell
 
         /// <summary>
         /// Casts a spell of a registered class at a place for this unit, through a hidden dummy that stands at this unit, as
-        /// CastOn&lt;T&gt; does; a spell with no target is cast with the dummy standing at the place.
+        /// CastOn&lt;T&gt; does; a spell with no target is cast with the dummy standing at the place. As for CastOn&lt;T&gt;, caster
+        /// art set on the spell may not show on this unit: play it on the unit with <see cref="PlayEffectOnce"/>.
         /// </summary>
         public bool CastAt<T>(float x, float y, Scope scope, int level = 1)
             where T : Ability => CastAt(ObjectTypes.IdOf<T>(), x, y, scope, level);

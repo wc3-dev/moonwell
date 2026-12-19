@@ -31,7 +31,12 @@ namespace Moonwell
         [LocalSafe]
         public object? Tag { get; internal set; }
 
-        /// <summary>Whether the damage is an attack.</summary>
+        /// <summary>
+        /// Whether the damage is an attack: a unit's own attack, or damage from Unit.Damage called with its attack flag. It does not tell a
+        /// spell from other damage that is no attack (cleave, spirit link and thorns are not attacks either), and this class has no damage
+        /// type or attack type, so <c>!IsAttack</c> is not "a spell". The damage package's <c>Hit</c> (Moonwell.Damage) has
+        /// <c>IsSpell</c>, <c>DamageKind</c> and the attack type.
+        /// </summary>
         [LocalSafe]
         public bool IsAttack { get; }
 
