@@ -409,6 +409,40 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void beyond_limits_names_a_property_as_fields_dot_the_property_or_as_a_string_and_the_class_builds()
+        {
+            // The form BeyondLimitsAttribute's summary shows: a plain nameof(MaxLife) is CS0103 on a declared unit.
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    [ObjectId("h001")]
+                    [BeyondLimits(nameof(Fields.MaxLife))]
+                    public sealed class Giant : Moonwell.Objects.Human.Units.Footman
+                    {
+                        public Giant()
+                        {
+                            Default.MaxLife = 600000;
+                        }
+                    }
+
+                    [ObjectId("h002")]
+                    [BeyondLimits("MaxLife")]
+                    public sealed class Titan : Moonwell.Objects.Human.Units.Footman
+                    {
+                        public Titan()
+                        {
+                            Default.MaxLife = 600000;
+                        }
+                    }
+                }
+                """);
+
+            Assert.DoesNotContain("allows 1 to 500000", log);
+        }
+
+        [Fact]
         public void a_shop_given_sell_items_is_not_warned_of_select_hero_but_two_real_buttons_at_one_place_are()
         {
             var log = Build("""
