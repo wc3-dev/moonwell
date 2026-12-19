@@ -83,6 +83,43 @@ public class LuaRuntimeTests
         Assert.Equal("DONE " + rows.Count, lines.LastOrDefault());
     }
 
+    // J830: a pin that went back to an older package left the newer core files in bin, and the script was built from both.
+    [Fact]
+    public void The_script_names_the_compiler_and_core_it_was_built_with_and_the_core_files_are_the_pinned_package_s()
+    {
+        var first = Runs[Development].Value.Script.Split('\n')[0];
+        var build = File.ReadAllText(Path.Combine(LuaScript.RepoRoot, "src", "Moonwell.Build", "Moonwell.Build.csproj"));
+        var tests = File.ReadAllText(Path.Combine(LuaScript.RepoRoot, "tests", "Moonwell.Lua.Tests", "Moonwell.Lua.Tests.csproj"));
+        var compiler = Pin(build, "Moonwell.CSharpLua");
+        var core = Pin(build, "Moonwell.CSharpLua.CoreSystem");
+
+        Assert.Equal(core, Pin(tests, "Moonwell.CSharpLua.CoreSystem"));
+        Assert.Matches("^-- built with CSharp.lua [^,]+, core [^,]+, core files [0-9a-f]{16}$", first);
+        Assert.StartsWith("-- built with CSharp.lua " + compiler.Split('-')[0], first, StringComparison.Ordinal);
+        Assert.Contains(", core " + core.Split('-')[0], first, StringComparison.Ordinal);
+        Assert.EndsWith(" " + LuaScript.CoreFilesHash(), first, StringComparison.Ordinal);
+
+        // Each core file in bin is the pinned package's, byte for byte; skipped where the package is not in the NuGet folder.
+        var packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+        var content = Path.Combine(packages, "moonwell.csharplua.coresystem", core, "contentFiles", "any", "netstandard2.0");
+        if (!Directory.Exists(content))
+        {
+            return;
+        }
+
+        var differing = CSharpLua.CoreSystem.CoreSystemProvider.GetCoreSystemFiles()
+            .Where(file => !File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, file)).SequenceEqual(File.ReadAllBytes(Path.Combine(content, file))))
+            .ToList();
+        Assert.True(differing.Count == 0, "core files in bin that are not the pinned package's " + core + ": " + string.Join(", ", differing));
+    }
+
+    private static string Pin(string project, string package)
+    {
+        var match = Regex.Match(project, "<PackageReference Include=\"" + Regex.Escape(package) + "\" Version=\"([^\"]+)\"");
+        Assert.True(match.Success, package + " is not pinned");
+        return match.Groups[1].Value;
+    }
+
     // The cases of a build. The debug mode's cases exist only in a development build (Cases.AddDebug), whatever this test was
     // built as, so they are read from the source the script is compiled from.
     internal static IEnumerable<string> CaseNames(bool release)

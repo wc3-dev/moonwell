@@ -46,4 +46,9 @@
     <PackageReference Include="Pfim" Version="0.11.4" />
   </ItemGroup>
 
+  <!-- The package's core files are copied to the output only when newer than the copy there, so a pin that goes back to an older package leaves the newer files in bin and the script is built from two versions (J830). Always copies a file that differs. -->
+  <ItemGroup>
+    <Content Update="@(Content->WithMetadataValue('NuGetPackageId', 'Moonwell.CSharpLua.CoreSystem'))" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+
 </Project>

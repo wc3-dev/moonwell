@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Text;
 using System.Text.RegularExpressions;
+using CSharpLua.CoreSystem;
 using Moonwell.Build;
 using Moonwell.TestLua;
 using War3Net.Build;
@@ -43,7 +46,7 @@ internal static class LuaScript
             // The libraries the script is linked with are read from beside the project's assembly, as a map build reads them from
             // beside the map's: here the ones this test was built with.
             var assembly = Path.Combine(AppContext.BaseDirectory, Path.GetFileNameWithoutExtension(csproj) + ".dll");
-            var script = LuaCompiler.Compile(project, map, assembly, release);
+            var script = Header() + "\n" + LuaCompiler.Compile(project, map, assembly, release);
 
             // Kept beside the test's own files, where the next run replaces it, so a Lua error naming a line of the script can be looked up.
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, release ? "cases-release.lua" : "cases-development.lua"), script);
@@ -54,6 +57,35 @@ internal static class LuaScript
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    /// <summary>The first line of a built script: the compiler and the core's versions it was made with, and a hash of the core files in bin (J830).</summary>
+    public static string Header()
+    {
+        return "-- built with CSharp.lua " + VersionOf(typeof(CSharpLua.Compiler)) + ", core " + VersionOf(typeof(CSharpLua.CoreSystem.CoreSystemProvider)) + ", core files " + CoreFilesHash();
+    }
+
+    private static string VersionOf(Type type)
+    {
+        var version = type.Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? type.Assembly.GetName().Version.ToString();
+        var plus = version.IndexOf('+');
+        return plus < 0 ? version : version.Substring(0, plus);
+    }
+
+    /// <summary>A hash of the names and the text of the core's files as this test's bin holds them, which is what the script is linked with.</summary>
+    public static string CoreFilesHash()
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        foreach (var file in CoreSystemProvider.GetCoreSystemFiles().OrderBy(one => one, StringComparer.Ordinal))
+        {
+            var name = Encoding.UTF8.GetBytes(file + "\n");
+            sha.TransformBlock(name, 0, name.Length, null, 0);
+            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, file));
+            sha.TransformBlock(bytes, 0, bytes.Length, null, 0);
+        }
+
+        sha.TransformFinalBlock(new byte[0], 0, 0);
+        return Convert.ToHexString(sha.Hash).Substring(0, 16).ToLowerInvariant();
     }
 
     // A copy of the project with its project references made absolute; the projects it references are compiled as they are,

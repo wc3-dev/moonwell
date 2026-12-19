@@ -20,6 +20,11 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
 
+  <!-- The package's core files are copied to the output only when newer than the copy there, so a pin that goes back to an older package leaves the newer files in bin and the script is built from two versions (J830). Always copies a file that differs. -->
+  <ItemGroup>
+    <Content Update="@(Content->WithMetadataValue('NuGetPackageId', 'Moonwell.CSharpLua.CoreSystem'))" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
