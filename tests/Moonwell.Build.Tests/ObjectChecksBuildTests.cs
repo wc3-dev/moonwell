@@ -329,6 +329,86 @@ namespace Moonwell.Build.Tests
         }
 
         [Fact]
+        public void an_ability_with_hide_button_set_draws_no_button_so_it_neither_clashes_nor_counts_unless_a_level_sets_it_back()
+        {
+            var log = Build("""
+                using Moonwell.Objects;
+
+                namespace Sample
+                {
+                    // Hide Button set by the class itself, with an icon and Move's place (0, 0).
+                    [ObjectId("A001")]
+                    public sealed class Declared : Moonwell.Objects.Creeps.Abilities.AttributeBonus
+                    {
+                        public Declared()
+                        {
+                            Default.HideButton = true;
+                            Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHeroPaladin.blp";
+                            Default.ButtonPositionNormalX = 0;
+                            Default.ButtonPositionNormalY = 0;
+                        }
+                    }
+
+                    // All Brawn's own data hides its button; this class keeps that and takes an icon and place.
+                    [ObjectId("A002")]
+                    public sealed class Inherited : Moonwell.Objects.Other.Abilities.AllBrawn
+                    {
+                        public Inherited()
+                        {
+                            Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHeroPaladin.blp";
+                            Default.ButtonPositionNormalX = 0;
+                            Default.ButtonPositionNormalY = 0;
+                        }
+                    }
+
+                    // The same base with Hide Button set back to false: a button again.
+                    [ObjectId("A003")]
+                    public sealed class Back : Moonwell.Objects.Other.Abilities.AllBrawn
+                    {
+                        public Back()
+                        {
+                            Default.HideButton = false;
+                            Default.Icon = "ReplaceableTextures\\CommandButtons\\BTNHeroPaladin.blp";
+                            Default.ButtonPositionNormalX = 0;
+                            Default.ButtonPositionNormalY = 0;
+                        }
+                    }
+
+                    [ObjectId("h001")]
+                    public sealed class WithDeclared : Moonwell.Objects.Human.Units.Footman
+                    {
+                        public WithDeclared()
+                        {
+                            Default.Abilities.Add<Declared>();
+                        }
+                    }
+
+                    [ObjectId("h002")]
+                    public sealed class WithInherited : Moonwell.Objects.Human.Units.Footman
+                    {
+                        public WithInherited()
+                        {
+                            Default.Abilities.Add<Inherited>();
+                        }
+                    }
+
+                    [ObjectId("h003")]
+                    public sealed class WithBack : Moonwell.Objects.Human.Units.Footman
+                    {
+                        public WithBack()
+                        {
+                            Default.Abilities.Add<Back>();
+                        }
+                    }
+                }
+                """);
+
+            Assert.DoesNotContain("Sample.WithDeclared:", log);
+            Assert.DoesNotContain("Sample.WithInherited:", log);
+            Assert.Matches(@"warning: Sample\.WithBack: .*Sample\.Back.* at button \(0, 0\) of its command card", log);
+        }
+
+        [Fact]
         public void a_shop_given_sell_items_is_not_warned_of_select_hero_but_two_real_buttons_at_one_place_are()
         {
             var log = Build("""

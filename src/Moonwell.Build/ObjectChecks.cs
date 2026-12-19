@@ -683,7 +683,7 @@ namespace Moonwell.Build
                 }
             }
 
-            /// <summary>A listed thing's button: null for one with no icon, or one off the card's 4 by 3 places.</summary>
+            /// <summary>A listed thing's button: null for one with no icon, an ability with Hide Button set, or one off the card's 4 by 3 places.</summary>
             public Button? Button(string id)
             {
                 var declared = byId.GetValueOrDefault(id);
@@ -697,6 +697,12 @@ namespace Moonwell.Build
                     _ => ("uico", "ubpx", "ubpy", "uhot", 0),
                 };
                 if (string.IsNullOrEmpty(Value(declared, id, icon, level)))
+                {
+                    return null;
+                }
+
+                // Hide Button (Ihid): the game draws no button for the ability, though it has an icon and a place. The game's reading by level is not seen: level 1's is taken.
+                if (kind == "ability" && IsTrue(Value(declared, id, "Ihid", 1)))
                 {
                     return null;
                 }
@@ -725,6 +731,12 @@ namespace Moonwell.Build
                 }
 
                 return standard.Value(declared?.StandardRoot ?? id, field, level, set);
+            }
+
+            // The game's text of a flag ("1") or a declared one ("True").
+            private static bool IsTrue(string? text)
+            {
+                return text == "1" || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
             }
 
             private static int Number(string? text)
